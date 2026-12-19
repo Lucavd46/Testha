@@ -15,6 +15,10 @@ export interface SearchParams {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  minLat?: number;
+  maxLat?: number;
+  minLng?: number;
+  maxLng?: number;
   /** Exclure les lieux qui contredisent un besoin indispensable (les inconnus restent, signalés). */
   excludeUnmet?: boolean;
   /** Inclure les données de démonstration (défaut : selon la configuration). */
@@ -118,6 +122,10 @@ export async function searchPlaces(params: SearchParams, sensitive?: NeedsInput)
     const dLng = params.radiusKm / (111 * Math.cos((params.lat * Math.PI) / 180));
     where.latitude = { gte: params.lat - dLat, lte: params.lat + dLat };
     where.longitude = { gte: params.lng - dLng, lte: params.lng + dLng };
+  }
+  if (params.minLat != null && params.maxLat != null && params.minLng != null && params.maxLng != null) {
+    where.latitude = { gte: params.minLat, lte: params.maxLat };
+    where.longitude = { gte: params.minLng, lte: params.maxLng };
   }
   const rows = await prisma.place.findMany({ where, include: { attributes: true, reports: OPEN_REPORTS_INCLUDE }, take: 2000 });
   const origin = params.lat != null && params.lng != null ? { lat: params.lat, lng: params.lng } : undefined;

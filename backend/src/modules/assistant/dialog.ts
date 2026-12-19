@@ -54,14 +54,14 @@ export function ordinal(t: string): number | null {
 }
 
 const BOOKING = /\b(reserve|reserver|reservez|reservation|achete|acheter|achetez|paye|payer|commande|commander|prends? (les|des|mes) (billets|places))\b/;
-const PLAN_VERB = /\b(organise|organiser|organisez|prepare|preparer|planifie|planifier|je veux aller|j ai envie|envie d|on sort|sortir|on va|allons)\b/;
+const PLAN_VERB = /(?:^\s*sortie\b)|\b(organise|organiser|organisez|prepare|preparer|planifie|planifier|je veux aller|j ai envie|envie d|on sort|sortir|on va|allons)\b/;
 const EXPLAIN = /\b(pourquoi|explique|expliquer|score|freedom score|compatib|fiable|confiance)\b/;
 const JOURNEY = /\b(trajet|itineraire|comment (y )?aller|comment je vais|m y rendre|y aller|bus|tram|transport en commun|transports en commun|quel arret)\b/;
 const SCENARIOS = /\b(plusieurs|options|scenarios|scenario|alternatives|compare|comparer|choix|propositions)\b/;
 const MODIFY = /\b(plutot|change|changer|modifie|modifier|decale|decaler|avance|avancer|recule|un autre lieu|autre endroit|ailleurs|pas ce lieu)\b/;
 const EVENTS = /\b(concert|concerts|spectacle|spectacles|theatre|expo|exposition|festival|soiree|soirees|agenda|que faire|qu est-ce qu il y a|quoi faire|sorties|evenement|evenements|danse|humour|marche de noel)\b/;
 const YES = /^\s*(oui|ok|d accord|vas-y|go|parfait|super|c est bon|ca marche|volontiers|allez)\b/;
-const FIND = /\b(trouve|trouver|cherche|chercher|recommande|conseille|ou (aller|manger|boire|sortir)|connais|propose|proposer|un lieu|des lieux|lieux? accessibles?)\b/;
+const FIND = /\b(trouve|trouver|cherche|chercher|recommande|conseille|ou (aller|manger|boire|sortir)|connais|propose|proposer|un lieu|des lieux|lieux? accessibles?|(?:restaurant|bar|cinema|musee|salle)s? accessibles?)\b/;
 
 const GENRE_WORDS: Array<[RegExp, string]> = [
   [/\bconcerts?\b/, 'Concert'],

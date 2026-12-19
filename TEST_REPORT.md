@@ -12,6 +12,7 @@ Exécutions réelles du 19 décembre 2026 dans l'environnement de développement
 | Mobile : analyse statique | **0 problème** | `flutter analyze` |
 | Mobile : tests widget, accessibilité, design, modèles | **35 / 35 réussis** | `flutter test` |
 | Bout en bout : app Flutter (build web) ↔ API réelle ↔ PostgreSQL, piloté par Playwright | Réussi (voir ci-dessous) | script hors dépôt, captures dans `docs/screenshots/` |
+| GitHub Actions (premier run) | Jobs backend, mobile et image Docker **réussis** ; job APK en échec (Java 17 incompatible avec maplibre_gl) → passé à Java 21, comme en local | `.github/workflows/ci.yml` |
 | APK Android release (split par ABI) | Compilé : arm64-v8a 31,9 Mo, armeabi-v7a 26,8 Mo, x86_64 33,7 Mo | `flutter build apk --release --split-per-abi` |
 
 ## Backend (72 tests)
@@ -123,7 +124,6 @@ Application compilée en web, servie localement, pilotée par Playwright via l'a
 - Installation et exécution de l'APK sur un appareil ou émulateur Android (aucun disponible ici) ; iOS non compilé (pas de macOS).
 - Rendu et interactions de la carte MapLibre (impossible en test widget ; non affichée pendant le test E2E).
 - Lecteurs d'écran, contacteurs et commandes vocales réels (voir ACCESSIBILITY.md).
-- `docker compose up` et l'image Docker (pas de démon Docker dans l'environnement) ; le build d'image est vérifié par la CI.
-- Pipeline GitHub Actions : écrit, pas encore exécuté au moment du rapport.
+- `docker compose up` (pas de démon Docker dans l'environnement de développement). Le **build de l'image** API a réussi sur GitHub Actions.
 - Adaptateurs IA externes (Anthropic, compatible OpenAI) : aucune clé, aucun appel réel.
 - Performances : pas de test de charge. Mesure ponctuelle : suite d'intégration complète (72 tests, dont bcrypt coût 12) en 13,7 s.

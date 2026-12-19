@@ -30,7 +30,7 @@ const publicUser = (u: { id: string; email: string; displayName: string }) => ({
   displayName: u.displayName,
 });
 
-const registerSchema = z.object({
+export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email('Adresse e-mail invalide'),
   password: z
     .string()
@@ -60,7 +60,7 @@ authRouter.post(
   }),
 );
 
-const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1) });
+export const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1) });
 
 // Hash factice pour un temps de réponse constant quand l'e-mail est inconnu.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-unlimited', 12);
@@ -76,7 +76,7 @@ authRouter.post(
   }),
 );
 
-const refreshSchema = z.object({ refreshToken: z.string().min(20) });
+export const refreshSchema = z.object({ refreshToken: z.string().min(20) });
 
 authRouter.post(
   '/refresh',

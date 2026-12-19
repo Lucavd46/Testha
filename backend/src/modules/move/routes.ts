@@ -32,7 +32,7 @@ moveRouter.get(
   }),
 );
 
-const pointSchema = z.union([
+export const pointSchema = z.union([
   z.object({ stopId: z.string().max(40) }),
   z.object({ placeId: z.string().uuid() }),
   z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180), label: z.string().max(80).optional() }),
@@ -60,7 +60,7 @@ async function resolvePoint(userId: string, p: z.infer<typeof pointSchema>, home
   return { lat: p.lat, lon: p.lon, label: p.label ?? 'Point choisi' };
 }
 
-const journeySchema = z
+export const journeySchema = z
   .object({
     from: pointSchema,
     to: pointSchema,
@@ -104,7 +104,7 @@ moveRouter.post(
 
 // ── Signalement d'obstacles ────────────────────────────────────────────────────
 const KIND = ['ELEVATOR_OUT_OF_ORDER', 'SIDEWALK_BLOCKED', 'WORKS', 'MISSING_RAMP', 'STEP_OR_CURB', 'STOP_INACCESSIBLE', 'OTHER'] as const;
-const obstacleSchema = z.object({
+export const obstacleSchema = z.object({
   kind: z.enum(KIND),
   description: z.string().trim().max(500).optional(),
   lat: z.number().min(-90).max(90).optional(),

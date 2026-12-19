@@ -18,6 +18,8 @@ import { homeRouter } from './modules/home/routes';
 import { sessionRouter } from './modules/auth/sessionRoutes';
 import { moderationRouter } from './modules/moderation/routes';
 import { moveRouter } from './modules/move/routes';
+import { eventsRouter } from './modules/events/routes';
+import { openApiSpec } from './openapi';
 
 export function createApp() {
   const app = express();
@@ -44,6 +46,7 @@ export function createApp() {
   });
 
   const api = express.Router();
+  api.get('/openapi.json', (_req, res) => res.json(openApiSpec()));
   api.use('/auth', authRouter);
   api.use(requireAuth);
   api.use('/me', sessionRouter);
@@ -55,6 +58,7 @@ export function createApp() {
   api.use('/planner', plannerRouter);
   api.use('/assistant', assistantRouter);
   api.use('/move', moveRouter);
+  api.use('/events', eventsRouter);
   api.use('/moderation', moderationRouter);
   app.use('/api/v1', api);
 

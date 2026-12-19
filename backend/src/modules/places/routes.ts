@@ -12,7 +12,7 @@ export const placesRouter = Router();
 const csv = <T extends z.ZodTypeAny>(item: T) =>
   z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(item));
 
-const searchSchema = z.object({
+export const searchSchema = z.object({
   q: z.string().trim().max(100).optional(),
   city: z.string().trim().max(80).optional(),
   category: csv(z.nativeEnum(PlaceCategory)).optional(),
@@ -47,7 +47,7 @@ placesRouter.get(
   }),
 );
 
-const reviewSchema = z.object({
+export const reviewSchema = z.object({
   rating: z.number().int().min(1).max(5),
   accessibilityRating: z.number().int().min(1).max(5).nullable().optional(),
   comment: z.string().trim().max(1000).nullable().optional(),
@@ -78,7 +78,7 @@ placesRouter.delete(
   }),
 );
 
-const reportSchema = z.object({
+export const reportSchema = z.object({
   type: z.nativeEnum(ReportType),
   description: z.string().trim().max(1000).nullable().optional(),
 });
@@ -98,7 +98,7 @@ placesRouter.post(
   }),
 );
 
-const contributionSchema = z.object({
+export const contributionSchema = z.object({
   key: z.nativeEnum(AccessKey),
   value: z.string().trim().min(1).max(200),
 });

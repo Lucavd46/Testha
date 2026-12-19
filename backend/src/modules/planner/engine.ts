@@ -7,7 +7,8 @@ import type { FullProfile } from '../profile/service';
 import { detectConflicts, isImmovable, overlaps, type Slot } from '../calendar/conflicts';
 import { loadSlots } from '../calendar/routes';
 import { parseIntent, type ParsedIntent } from './intent';
-import { addLocalDays, atLocalTime, fmtHm, localHour } from '../../lib/tz';
+import { addLocalDays, atLocalTime, fmtHm, localHour, localParts, startOfLocalDay } from '../../lib/tz';
+import { eventVisibility } from '../events/routes';
 import { estimateTravel, type TravelEstimate } from '../move/service';
 
 /**
@@ -47,6 +48,8 @@ export interface PlaceOption {
   /** false si un besoin indispensable est explicitement non satisfait. */
   compatible: boolean;
   event?: { id: string; title: string; startsAt: string; isDemo: boolean } | null;
+  /** Lieu d'un événement Freedom Night non référencé dans UNLIMITED : aucune donnée d'accessibilité. */
+  virtualVenue?: boolean;
 }
 export interface PlanContent {
   version: 1;
@@ -68,6 +71,8 @@ export interface PlanContent {
   travel?: TravelEstimate;
   /** Heure limite de retour appliquée (ISO), si définie dans le profil. */
   returnDeadline?: string | null;
+  /** Freedom Night : événement réel à l'origine du plan. */
+  cultureEvent?: CultureEventRef | null;
 }
 
 /** Hypothèses par défaut, toujours présentées comme des estimations. */
@@ -143,6 +148,97 @@ export interface BuildOptions {
   forceEventId?: string | null;
   /** Intention déjà interprétée (recalcul d'un plan existant : la date ne doit pas glisser). */
   intent?: ParsedIntent;
+  /** Freedom Night : plan construit pour un événement réel importé. */
+  cultureEventId?: string;
+}
+
+/** Candidat construit à partir d'un événement Freedom Night (lieu UNLIMITED lié, sinon lieu de l'événement sans données d'accessibilité). */
+async function cultureCandidate(eventId: string, tz: string): Promise<{ candidate: Candidate; intent: ParsedIntent; event: CultureEventRef } | null> {
+  const e = await prisma.cultureEvent.findFirst({ where: { id: eventId, ...eventVisibility() } });
+  if (!e) return null;
+  const linked = e.placeId
+    ? await prisma.place.findFirst({ where: { id: e.placeId, ...demoFilter() }, include: { attributes: true, reports: OPEN_REPORTS_INCLUDE } })
+    : null;
+  const now = new Date();
+  const place =
+    linked ??
+    ({
+      id: `event-venue:${e.id}`,
+      name: e.venueName ?? e.title,
+      category: 'CONCERT_VENUE',
+      description: null,
+      address: [e.street, e.postalCode].filter(Boolean).join(' '),
+      city: e.city ?? '',
+      latitude: e.lat ?? null,
+      longitude: e.lon ?? null,
+      phone: e.phone,
+      website: e.website,
+      isDemo: e.isDemo,
+      attributes: [],
+      reports: [],
+    } as unknown as Candidate['place']);
+  const lp = localParts(e.startDate, tz);
+  const startTime = e.allDay ? '20:00' : `${String(lp.hour).padStart(2, '0')}:${String(lp.minute).padStart(2, '0')}`;
+  // Événement sur plusieurs jours déjà commencé : on vise aujourd'hui.
+  const day = e.startDate < now ? startOfLocalDay(now, tz) : startOfLocalDay(e.startDate, tz);
+  const intent: ParsedIntent = {
+    categories: ['CONCERT_VENUE'],
+    activityLabel: e.types[0]?.toLowerCase() ?? 'sortie',
+    date: day,
+    dateLabel: day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz }),
+    dateExplicit: true,
+    startTime,
+    timeExplicit: !e.allDay,
+    durationMinutes: 150,
+    withOthers: false,
+    companionsLabel: null,
+    city: e.city,
+    keywords: [],
+  };
+  const start = e.allDay ? atLocalTime(day, startTime, tz) : e.startDate < now ? atLocalTime(day, startTime, tz) : e.startDate;
+  const venueEvent = {
+    id: e.id,
+    placeId: place.id,
+    title: e.title,
+    startsAt: start,
+    endsAt: e.allDay || !e.endDate || e.endDate.getTime() - start.getTime() > 12 * 3600_000 ? null : e.endDate,
+    organizerContact: e.phone ?? e.email ?? e.website,
+    pmrInfo: e.accessibilityText ?? (e.accessibilityLabels.length ? e.accessibilityLabels.join(', ') : null),
+    isDemo: e.isDemo,
+    origin: 'IMPORTED',
+    officialUrl: e.bookingUrl ?? e.website,
+  } as unknown as VenueEvent;
+  return {
+    candidate: { place, event: venueEvent },
+    intent,
+    event: {
+      id: e.id,
+      title: e.title,
+      allDay: e.allDay,
+      bookingUrl: e.bookingUrl,
+      website: e.website,
+      phone: e.phone,
+      email: e.email,
+      accessibilityPublished: !!(e.accessibilityText || e.accessibilityLabels.length),
+      linkedPlace: !!linked,
+      source: e.source,
+      sourceUrl: e.sourceUrl,
+    },
+  };
+}
+
+export interface CultureEventRef {
+  id: string;
+  title: string;
+  allDay: boolean;
+  bookingUrl: string | null;
+  website: string | null;
+  phone: string | null;
+  email: string | null;
+  accessibilityPublished: boolean;
+  linkedPlace: boolean;
+  source: string;
+  sourceUrl: string | null;
 }
 
 export async function buildPlan(userId: string, text: string, profile: FullProfile, opts: BuildOptions = {}): Promise<PlanContent> {
@@ -150,7 +246,8 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
   const cities = await knownCities();
   const tz = profile.timeZone;
   const hhmm = (d: Date) => fmtHm(d, tz);
-  const intent = opts.intent ?? parseIntent(text, now, cities, tz);
+  const culture = opts.cultureEventId ? await cultureCandidate(opts.cultureEventId, tz) : null;
+  const intent = culture && !opts.intent ? culture.intent : (opts.intent ?? parseIntent(text, now, cities, tz));
   const city = intent.city ?? profile.city ?? null;
   const disclaimers: string[] = [
     'Les durées de trajet sont des estimations par défaut : aucun calcul d’itinéraire en temps réel n’est connecté.',
@@ -159,9 +256,9 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
 
   // 1. Candidats, classés selon les besoins déclarés ; les événements du jour sont prioritaires pour concerts/festivals.
   // Pas de repli silencieux vers une autre ville : la ville cherchée est toujours celle annoncée.
-  const candidates = await findCandidates(intent, city, tz);
+  const candidates = culture ? [culture.candidate] : opts.cultureEventId ? [] : await findCandidates(intent, city, tz);
   const otherCities =
-    !candidates.length && city && intent.categories.length
+    !culture && !candidates.length && city && intent.categories.length
       ? [...new Set((await findCandidates(intent, null, tz)).map((c) => c.place.city))].filter((c) => c.toLowerCase() !== city.toLowerCase())
       : [];
   const wantsEvent = intent.categories.some((c) => c === 'CONCERT_VENUE' || c === 'FESTIVAL');
@@ -174,6 +271,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
       options.find((o) => o.placeId === opts.forcePlaceId))
     : undefined;
   if (!chosen) chosen = options.find((o) => o.compatible && o.accessLevel !== 'not_accessible') ?? options[0];
+  if (culture && chosen && !culture.event.linkedPlace) chosen = { ...chosen, virtualVenue: true };
   const chosenCandidate = chosen ? candidates.find((c) => c.place.id === chosen!.placeId && (c.event?.id ?? null) === (chosen!.event?.id ?? null)) : undefined;
   const alternatives = options
     // Une alternative ne contredit jamais un besoin indispensable.
@@ -226,7 +324,8 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
   // ── Étape 1 : accessibilité ────────────────────────────────────────────────
   if (!chosen || !chosenCandidate) {
     blocked = true;
-    reasons.push(intent.categories.length ? `Aucun lieu de type « ${intent.activityLabel} » trouvé${city ? ` à ${city}` : ''}.` : 'Type de sortie non reconnu.');
+    if (opts.cultureEventId) reasons.push('Cet événement n’est plus disponible (passé ou retiré de la source).');
+    else reasons.push(intent.categories.length ? `Aucun lieu de type « ${intent.activityLabel} » trouvé${city ? ` à ${city}` : ''}.` : 'Type de sortie non reconnu.');
     if (otherCities.length) reasons.push(`Des lieux existent ailleurs (${otherCities.slice(0, 3).join(', ')}) : précisez la ville si vous souhaitez y aller.`);
     steps.push({
       id: 'accessibility',
@@ -272,6 +371,8 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
         ...(chosen.needs.length ? [] : ['Aucun besoin d’accessibilité renseigné dans votre profil : seules les informations générales du lieu sont utilisées.']),
         ...stale.map((a) => `Information vérifiée il y a plus de 18 mois : ${a.key}. À revérifier.`),
         ...(p.isDemo ? ['Lieu de démonstration : informations fictives.'] : []),
+        ...(chosen.virtualVenue ? ["Lieu de l'événement non référencé dans UNLIMITED : aucune information d'accessibilité vérifiée pour ce lieu."] : []),
+        ...(culture?.event.accessibilityPublished ? [`Accessibilité publiée par l'organisateur : ${chosenCandidate.event?.pmrInfo}`] : culture ? ["Accessibilité : non communiquée par la source de l'événement."] : []),
       ],
       userActions: unknown.length
         ? [`Confirmer auprès du lieu${p.phone ? ` (${p.phone})` : ''} : ${unknown.map((u) => u.label.toLowerCase()).join(', ')}.`]
@@ -290,6 +391,14 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
         : 'Places PMR : information inconnue.',
     );
     if (ev?.pmrInfo) ticketDetails.push(`Infos organisateur : ${ev.pmrInfo}`);
+    if (culture) {
+      ticketDetails.push(
+        culture.event.bookingUrl ? `Lien officiel de réservation (publié par la source) : ${culture.event.bookingUrl}` : 'Aucun lien de réservation publié par la source : contactez l’organisateur.',
+        'Disponibilité des billets et des places PMR : non vérifiée (aucune billetterie connectée).',
+      );
+      if (culture.event.allDay) ticketDetails.push("Heure de début non publiée : 20:00 est une hypothèse à confirmer auprès de l'organisateur.");
+      if (culture.event.allDay) needsConfirm = true;
+    }
     ticketDetails.push(
       companion && companion.status !== 'UNKNOWN' && companion.value
         ? `Accompagnement : ${companion.value} (${companion.status === 'VERIFIED' ? 'vérifié' : 'déclaré'}).`
@@ -510,6 +619,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     generatedAt: now.toISOString(),
     timeZone: tz,
     travel,
+    cultureEvent: culture?.event ?? null,
     returnDeadline: returnDeadline?.toISOString() ?? null,
     conflictKeys: clashing.map((s) => `${s.virtual ? 'routine' : 'event'}:${s.id}:${s.startAt.toISOString()}:${s.endAt.toISOString()}`).sort(),
   };

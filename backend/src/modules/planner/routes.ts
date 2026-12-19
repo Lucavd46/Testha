@@ -7,6 +7,7 @@ import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { buildPlan, planTitle, type PlanContent } from './engine';
+import { eventVisibility } from '../events/routes';
 
 export const plannerRouter = Router();
 
@@ -40,9 +41,10 @@ const serialize = (p: { id: string; intent: string; status: string; title: strin
   };
 };
 
-export async function createPlan(userId: string, intent: string, forcePlaceId?: string) {
+export async function createPlan(userId: string, intent: string, forcePlaceId?: string, cultureEventId?: string) {
   const profile = await getFullProfile(userId);
-  const content = await buildPlan(userId, intent, profile, { forcePlaceId });
+  const content = await buildPlan(userId, intent, profile, { forcePlaceId, cultureEventId });
+  if (cultureEventId && !content.cultureEvent) throw notFound('Événement');
   const plan = await prisma.plan.create({
     data: {
       userId,
@@ -58,8 +60,16 @@ export async function createPlan(userId: string, intent: string, forcePlaceId?: 
 plannerRouter.post(
   '/plans',
   ah(async (req, res) => {
-    const { intent } = z.object({ intent: z.string().trim().min(3, 'Décrivez votre envie').max(500) }).parse(req.body);
-    res.status(201).json(await createPlan(uid(req), intent));
+    const body = z
+      .object({ intent: z.string().trim().min(3, 'Décrivez votre envie').max(500).optional(), cultureEventId: z.string().uuid().optional() })
+      .refine((b) => b.intent || b.cultureEventId, 'Décrivez votre envie')
+      .parse(req.body);
+    if (body.cultureEventId) {
+      const e = await prisma.cultureEvent.findFirst({ where: { id: body.cultureEventId, ...eventVisibility() }, select: { title: true } });
+      if (!e) throw notFound('Événement');
+      return res.status(201).json(await createPlan(uid(req), body.intent ?? `Organiser ma sortie : ${e.title}`, undefined, body.cultureEventId));
+    }
+    res.status(201).json(await createPlan(uid(req), body.intent!));
   }),
 );
 
@@ -87,6 +97,7 @@ plannerRouter.post(
     const plan = await own(userId, z.string().uuid().parse(req.params.id));
     if (plan.status !== 'DRAFT') throw new HttpError(409, 'not_draft', 'Seul un brouillon peut être recalculé');
     const { placeId } = z.object({ placeId: z.string().uuid() }).parse(req.body);
+    if ((plan.content as unknown as PlanContent).cultureEvent) throw new HttpError(409, 'event_plan', 'Un plan d’événement garde son lieu : créez un autre plan pour changer de sortie');
     const profile = await getFullProfile(userId);
     const content = await buildPlan(userId, plan.intent, profile, { forcePlaceId: placeId });
     // Verrou optimiste : si le plan a été validé, annulé ou recalculé entre-temps, on n'écrase rien.
@@ -153,6 +164,7 @@ plannerRouter.post(
       forcePlaceId: shown.place.placeId,
       forceEventId: shown.place.event?.id ?? null,
       intent: restoreIntent(shown),
+      cultureEventId: shown.cultureEvent?.id,
     });
     if (planFingerprint(fresh) !== planFingerprint(shown)) {
       const updated = await prisma.plan.updateMany({

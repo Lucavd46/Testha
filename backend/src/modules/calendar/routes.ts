@@ -13,7 +13,7 @@ const fixedFor = (category: EventCategory, requested?: boolean) => ALWAYS_FIXED.
 
 export const calendarRouter = Router();
 
-const rangeSchema = z.object({ from: z.coerce.date(), to: z.coerce.date() }).refine((r) => r.to > r.from, 'Intervalle invalide')
+export const rangeSchema = z.object({ from: z.coerce.date(), to: z.coerce.date() }).refine((r) => r.to > r.from, 'Intervalle invalide')
   .refine((r) => r.to.getTime() - r.from.getTime() <= 62 * 86400_000, 'Intervalle limité à 62 jours');
 
 export async function loadSlots(userId: string, from: Date, to: Date) {
@@ -46,7 +46,7 @@ calendarRouter.get(
   }),
 );
 
-const eventSchema = z
+export const eventSchema = z
   .object({
     title: z.string().trim().min(1).max(120),
     category: z.nativeEnum(EventCategory),

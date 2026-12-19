@@ -21,7 +21,7 @@ assistantRouter.use(
 assistantRouter.get(
   '/conversations',
   ah(async (req, res) => {
-    const items = await prisma.conversation.findMany({ where: { userId: uid(req) }, orderBy: { updatedAt: 'desc' }, take: 30 });
+    const items = await prisma.conversation.findMany({ where: { userId: uid(req) }, omit: { contextEnc: true }, orderBy: { updatedAt: 'desc' }, take: 30 });
     res.json({ items });
   }),
 );
@@ -31,6 +31,7 @@ assistantRouter.get(
   ah(async (req, res) => {
     const conv = await prisma.conversation.findFirst({
       where: { id: z.string().uuid().parse(req.params.id), userId: uid(req) },
+      omit: { contextEnc: true },
       include: { messages: { orderBy: { createdAt: 'asc' } } },
     });
     if (!conv) throw notFound('Conversation');
@@ -46,7 +47,16 @@ assistantRouter.delete(
   }),
 );
 
-const messageSchema = z.object({
+/** Effacer tout l'historique Copilot. */
+assistantRouter.delete(
+  '/conversations',
+  ah(async (req, res) => {
+    await prisma.conversation.deleteMany({ where: { userId: uid(req) } });
+    res.status(204).end();
+  }),
+);
+
+export const messageSchema = z.object({
   conversationId: z.string().uuid().optional(),
   message: z.string().trim().min(1).max(2000),
 });

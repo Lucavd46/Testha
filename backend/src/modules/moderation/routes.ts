@@ -22,7 +22,7 @@ export async function requireModerator(req: Request, _res: Response, next: NextF
 }
 moderationRouter.use(requireModerator);
 
-const listSchema = z.object({ status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING') });
+export const listSchema = z.object({ status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING') });
 
 moderationRouter.get(
   '/contributions',
@@ -39,7 +39,7 @@ moderationRouter.get(
   }),
 );
 
-const decisionSchema = z.object({ decision: z.enum(['approve', 'reject']), note: z.string().trim().max(500).optional() });
+export const decisionSchema = z.object({ decision: z.enum(['approve', 'reject']), note: z.string().trim().max(500).optional() });
 
 moderationRouter.post(
   '/contributions/:id/decision',

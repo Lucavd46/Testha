@@ -2,6 +2,61 @@
 
 Exécutions réelles du 19 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Phase 2 « Freedom Intelligence » (19 décembre 2026)
+
+Résultats réels, commits 91a4fd1 → 54b9943 (branche `claude/unlimited-v2`, PR #1 non fusionnée). Détail des changements : [P2_CHANGES.md](P2_CHANGES.md).
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (vitest + PostgreSQL 16) | **175/175** (24 fichiers) | `cd backend && npx vitest run` |
+| Typage backend | OK | `npx tsc --noEmit` |
+| Flutter (widgets, design, accessibilité) | **122/122** | `cd mobile && flutter test` |
+| Analyse Flutter | 0 problème | `flutter analyze` |
+| CI GitHub Actions | **5/5 jobs verts** sur 54b9943 (dernier commit de code) : backend, mobile, apk, android-e2e, docker | `.github/workflows/ci.yml` |
+| E2E Android (émulateur Pixel 7, API 34) | **1/1**, 28 captures | `mobile/tool/e2e_android.sh` |
+| APK ARM64 release | Compilé, 32,7 Mo, clé de debug | `flutter build apk --release --split-per-abi --target-platform android-arm64` |
+
+Nouveaux tests backend (34) :
+- `p2.move` (8) : trajet sur les horaires réels sans accessibilité supposée, hors période (422), arrêt habituel vérifié et chiffré, durée forfaitaire annoncée comme telle, aller-retour et heure limite, obstacles (modération, pas d'auto-modération, isolation) ;
+- `p2.night` (7) : recherche et pagination, fiche honnête (PMR non communiqué, billets inconnus), démo exclue, favoris isolés, brouillon depuis un événement, événement passé refusé, import idempotent ;
+- `p2.copilot` (9) : questions manquantes, références multi-tours, score expliqué, scénarios, refus de réserver ou de déplacer un soin, contexte chiffré et historique supprimable, classification sensible, modèle externe simulé (sorties minimisées), conversation sensible gardée locale ;
+- `p2.openapi` (2) : la spécification et les routes Express correspondent ;
+- `p2.home-map` (2) : tableau de bord, recherche par zone visible ;
+- `p2.demo-exclusion` (2) ;
+- `p2.concurrency` (4) : validations simultanées, validation et annulation simultanées, recalcul concurrent, isolation des comptes.
+
+Nouveaux tests Flutter (43) :
+- `phase2_test.dart` (21) : regroupement des marqueurs (4), pagination, onglet Sorties, fiche événement et « Organiser ma sortie », Déplacements, sessions, consentements, fuseau, modération masquée, accueil, trajet du plan, Copilot (réponses rapides, scénarios, bandeau sensible, historique, micro) ;
+- 6 nouveaux écrans ajoutés aux tests texte 200 %, écran de 320 dp (100 % et 200 %) et mode sombre (24).
+
+Parcours E2E Android (en plus de celui du lot P1) :
+1. Explorer, onglet **Sorties** : événements réels, puis fiche d'une sortie et **« Organiser ma sortie »**, plan créé avec sa carte Trajet.
+2. **Copilot** : « Quels concerts à Nancy prochainement ? » renvoie des sorties réelles numérotées. « Organise-moi une sortie » déclenche une question de clarification avec ses réponses rapides.
+3. **Déplacements** : arrêt, marche, heure de retour, source des horaires STAN.
+4. **Carte sombre** (style OpenFreeMap `dark`) avec marqueurs regroupés.
+
+Défauts trouvés et corrigés pendant ce lot :
+1. Démo : `includeDemo=true` laissait passer des lieux fictifs en production. Le paramètre est maintenant ignoré quand `SHOW_DEMO_DATA=false`.
+2. Concurrence : un recalcul et une validation simultanés pouvaient réécrire un plan validé. Corrigé par un verrou optimiste sur `updatedAt`.
+3. Concurrence : le chevauchement était compté après le recalcul. Il est maintenant compté avant.
+4. Tests : bug latent selon l'heure. « Samedi soir », demandé un samedi soir tard, visait le samedi suivant et cassait 9 tests. Les tests disent désormais « samedi prochain soir ». Le seed ne place plus de démo le jour même.
+5. Données : faux rattachements événement → lieu (« Place Vaudémont » rattachée au restaurant « Le Vaudémont »). Seuil de ressemblance et mots génériques ajoutés.
+6. Copilot : « prochainement » était pris pour un mot-clé et ne trouvait rien. Message « le scénario 2 » proposé alors qu'il n'y avait qu'un scénario.
+7. Mobile : étiquettes des fiches événement en débordement horizontal (révélé par le test).
+8. E2E : la carte d'un lieu était masquée par le clavier, et d'anciens résultats restaient affichés pendant une nouvelle recherche. Explorer vide désormais la liste pendant la recherche.
+9. Carte : les nombres des groupes n'apparaissaient pas. Les polices du style ne se chargent pas sur l'émulateur, et l'ordre des couches était aussi en cause. Les pastilles sont maintenant dessinées par Flutter.
+10. Carte : deux réglages de collision appelés en parallèle créaient deux fois la même couche, ce qui plantait l'app (`CannotAddLayerException`, trouvé par l'E2E). Ils sont maintenant appliqués l'un après l'autre.
+
+Captures clés : [docs/screenshots/p2-parcours-emulateur.png](docs/screenshots/p2-parcours-emulateur.png) (accueil, sorties, fiche, trajet, Copilot, question, Déplacements, carte sombre avec groupes chiffrés).
+
+Non testé (aucun résultat inventé) :
+- **Galaxy A56 réel, TalkBack** : protocole [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md).
+- **Saisie vocale** : l'émulateur de la CI n'a ni micro ni reconnaissance sur l'appareil. Seul le bouton (libellé, zone tactile) est testé.
+- **Toucher d'un marqueur ou d'un groupe** sur la carte : vue native MapLibre, non pilotable depuis le test Flutter. Le regroupement est testé unitairement ; l'affichage est vérifié sur les captures.
+- **Noms de rues et de lieux sur la carte** : absents sur l'émulateur (polices du style non chargées) ; à vérifier sur un appareil réel.
+- **Fournisseur IA externe** : aucune clé, jamais appelé.
+- iOS.
+
 ## V2 — lot P1 et refonte « Horizon » (19 décembre 2026)
 
 Résultats réels, commit c3fa76e et suivants :

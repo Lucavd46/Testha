@@ -28,6 +28,37 @@ def norm(s):
     return re.sub(r'[^a-z0-9]+', ' ', s).strip()
 
 
+ABBR = {'st': 'saint', 'ste': 'sainte', 'bd': 'boulevard', 'av': 'avenue', 'pl': 'place'}
+STOP = {'le', 'la', 'les', 'l', 'de', 'du', 'des', 'd', 'et', 'a', 'au', 'aux', 'en'}
+
+
+def tokens(s):
+    return {ABBR.get(w, w) for w in norm(s).split() if w not in STOP}
+
+
+def same_place(a, b):
+    """Même établissement : noms dont l'un contient l'autre (après normalisation) ou très proches."""
+    ta, tb = tokens(a), tokens(b)
+    ca, cb = ''.join(sorted(ta)), ''.join(sorted(tb))
+    if ca and ca == cb or norm(a).replace(' ', '') == norm(b).replace(' ', ''):
+        return True
+    if not ta or not tb:
+        return False
+    small, big = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    return small <= big or len(ta & tb) / len(ta | tb) >= 0.6
+
+
+def pretty(name):
+    """Noms saisis tout en majuscules (fréquent dans Acceslibre) : mise en casse lisible, sans changer le contenu."""
+    if name != name.upper() or not any(c.isalpha() for c in name):
+        return name
+    small = {'de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux', 'à', 'sur', "d'", "l'"}
+    out = []
+    for i, w in enumerate(name.lower().split()):
+        out.append(w if (i and w in small) else w[:1].upper() + w[1:])
+    return re.sub(r"\b([dl])'(\w)", lambda m: m[1] + "'" + m[2].upper(), ' '.join(out))
+
+
 def dist_m(a, b):
     la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
@@ -105,7 +136,7 @@ for r in acs['rows']:
     addr = ' '.join(x for x in (r.get('numero'), r.get('voie') or r.get('lieu_dit')) if x).strip()
     city = 'Vandœuvre-lès-Nancy' if norm(r['commune']).startswith('vandoeuvre') else 'Nancy'
     places.append({
-        'sourceName': 'acceslibre', 'externalId': r['id'], 'name': r['name'].strip(), 'category': cat, 'activity': r.get('activite'),
+        'sourceName': 'acceslibre', 'externalId': r['id'], 'name': pretty(r['name'].strip()), 'category': cat, 'activity': r.get('activite'),
         'address': f"{addr}, {r.get('postal_code', '')} {city}".strip(', '), 'city': city,
         'latitude': float(r['latitude']), 'longitude': float(r['longitude']), 'website': r.get('site_internet') or None,
         'license': 'Licence Ouverte 2.0 — Acceslibre (ministère de la Transition écologique)',
@@ -122,21 +153,31 @@ for el in osm['elements']:
     name = t.get('name') or ('Toilettes publiques' if cat == 'TOILET' else None)
     if not cat or lat is None or not name:
         continue
-    if any(p['sourceName'] == 'acceslibre' and dist_m((lat, lon), (p['latitude'], p['longitude'])) < 40 and norm(p['name']) == norm(name) for p in places):
+    key = f"{el['type']}/{el['id']}"
+    photo = (com or {}).get('photos', {}).get(key)
+    # Crédit obligatoire (CC BY/BY-SA) : sans auteur identifiable, la photo n'est pas reprise.
+    if photo and (not re.sub('<[^>]+>', '', photo['artist']).strip() or 'unknown author' in photo['artist'].lower()):
+        photo = None
+    photo = photo and {'url': photo['thumb'], 'pageUrl': photo['page'], 'license': photo['license'],
+                       'author': re.sub('<[^>]+>', '', photo['artist']).strip()[:200], 'source': 'Wikimedia Commons'}
+    dup = next((p for p in places if p['sourceName'] == 'acceslibre' and dist_m((lat, lon), (p['latitude'], p['longitude'])) < (150 if norm(p['name']) == norm(name) else 80) and same_place(p['name'], name)), None)
+    if dup:
+        # Doublon d'un lieu Acceslibre : l'enregistrement OSM n'est pas repris (bases distinctes),
+        # seule la photo Commons (indépendante d'OSM, créditée) est rattachée au lieu, avec un nom plus lisible si besoin.
         skipped_dupes += 1
+        if photo and not dup['photo']:
+            dup['photo'] = photo
         continue
     city = t.get('addr:city') or ('Vandœuvre-lès-Nancy' if lat < 48.665 else 'Nancy')
     street = ' '.join(x for x in (t.get('addr:housenumber'), t.get('addr:street')) if x)
-    key = f"{el['type']}/{el['id']}"
-    photo = (com or {}).get('photos', {}).get(key)
     places.append({
         'sourceName': 'openstreetmap', 'externalId': key, 'name': name, 'category': cat, 'activity': t.get('amenity') or t.get('tourism'),
         'address': f"{street}, {city}" if street else city, 'city': city, 'latitude': lat, 'longitude': lon,
         'website': t.get('website') or t.get('contact:website'), 'phone': t.get('phone') or t.get('contact:phone'),
         'license': 'ODbL 1.0 — © les contributeurs d’OpenStreetMap', 'sourceUrl': f"https://www.openstreetmap.org/{key}",
-        'sourceUpdatedAt': osm['osm_base'], 'attributes': osm_attrs(t, cat),
-        'photo': photo and {'url': photo['thumb'], 'pageUrl': photo['page'], 'license': photo['license'],
-                            'author': re.sub('<[^>]+>', '', photo['artist']).strip()[:200], 'source': 'Wikimedia Commons'},
+        # Date de dernière modification de l'objet OSM (out meta) ; à défaut, date de l'extraction.
+        'sourceUpdatedAt': el.get('timestamp') or osm['osm_base'], 'attributes': osm_attrs(t, cat),
+        'photo': photo,
     })
 
 meta = {

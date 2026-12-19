@@ -7,21 +7,26 @@
 "license": "Licence Ouverte 2.0",
 "attribution": "Ministère de la Transition écologique – Téléchargées sur acceslibre.beta.gouv.fr",
 "updatedAt": "2026-12-19T00:06:05.002000+00:00",
-"fetchedAt": "2026-12-19T12:25:36Z"
+"fetchedAt": "2026-12-19T12:34:37Z"
 },
 {
 "name": "openstreetmap",
 "license": "ODbL 1.0",
 "attribution": "© les contributeurs d’OpenStreetMap",
-"updatedAt": "2026-12-19T12:25:06Z",
-"fetchedAt": "2026-12-19T12:26:18Z"
+"updatedAt": "2026-12-19T12:34:13Z",
+"fetchedAt": "2026-12-19T12:35:35Z"
+},
+{
+"name": "wikimedia_commons",
+"license": "Selon chaque photo (CC BY, CC BY-SA, CC0, domaine public)",
+"fetchedAt": "2026-12-19T12:36:17Z"
 }
 ],
 "counts": {
 "acceslibre": 352,
-"openstreetmap": 350,
-"osmDuplicatesSkipped": 35,
-"photos": 0
+"openstreetmap": 309,
+"osmDuplicatesSkipped": 76,
+"photos": 8
 }
 },
 "places": [
@@ -104,7 +109,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "c1d70da3-128f-4d20-be68-168b6af0e204",
-"name": "ACCRO PLONGEE",
+"name": "Accro Plongee",
 "category": "SPORT",
 "activity": "Club de sport",
 "address": "36 Rue Mac Mahon, 54000 Nancy",
@@ -464,7 +469,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "a1856eca-de74-4f51-9bd8-25f20194b66a",
-"name": "ARZU'M KEBAB",
+"name": "Arzu'm Kebab",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "11 Boulevard Jean Jaurès, 54000 Nancy",
@@ -558,7 +563,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "9b559180-4a86-47f6-81bf-b39e857f8fff",
-"name": "AU MERLE BLANC",
+"name": "Au Merle Blanc",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "8 Rue des Ponts, 54000 Nancy",
@@ -809,7 +814,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "bf94c054-1d45-42ba-8303-19033df180bb",
-"name": "BASIC-FIT",
+"name": "Basic-fit",
 "category": "SPORT",
 "activity": "Sports et loisirs",
 "address": "Boulevard d'Austrasie, 54000 Nancy",
@@ -842,7 +847,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "712732ce-e4eb-41fd-bba7-cad640d81645",
-"name": "BASIC-FIT",
+"name": "Basic-fit",
 "category": "SPORT",
 "activity": "Sports et loisirs",
 "address": "Rue Pierre Fourier, 54000 Nancy",
@@ -1834,7 +1839,13 @@
 "source": "Acceslibre (information déclarative)"
 }
 ],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/D%C3%A9tail_de_la_fa%C3%A7ade_de_lh%C3%B4tel-brasserie_Excelsior_%28Nancy%29_%283991421852%29.jpg/1280px-D%C3%A9tail_de_la_fa%C3%A7ade_de_lh%C3%B4tel-brasserie_Excelsior_%28Nancy%29_%283991421852%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:D%C3%A9tail_de_la_fa%C3%A7ade_de_lh%C3%B4tel-brasserie_Excelsior_(Nancy)_(3991421852).jpg",
+"license": "CC BY 2.0",
+"author": "Jean-Pierre Dalbéra from Paris, France",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
@@ -1991,7 +2002,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "518af975-6332-4f7f-8708-570cb96768b0",
-"name": "BURGER KEBAB",
+"name": "Burger Kebab",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "6 Avenue Foch, 54000 Nancy",
@@ -2138,7 +2149,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "47a6cbb8-b305-434c-814f-f9892d18ea5f",
-"name": "BUTTER",
+"name": "Butter",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "17 Grande rue Grande Rue, 54000 Nancy",
@@ -2294,7 +2305,13 @@
 "source": "Acceslibre (information déclarative)"
 }
 ],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Cam%C3%A9o_St._Sebastien.jpg/1280px-Cam%C3%A9o_St._Sebastien.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:Cam%C3%A9o_St._Sebastien.jpg",
+"license": "CC BY-SA 3.0",
+"author": "Ske",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
@@ -2510,7 +2527,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "66004688-5211-4cf4-be08-67d06e3c3ca0",
-"name": "CDT - MEURTHE ET MOSELLE TOURISME",
+"name": "Cdt - Meurthe et Moselle Tourisme",
 "category": "OTHER",
 "activity": "Office de tourisme",
 "address": "Rue Sergent Blandan, 54000 Nancy",
@@ -2751,7 +2768,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "461ea82e-957f-4081-93f5-5b915b7ffd56",
-"name": "CLID CENTRE LORRAIN D'INFORM POUR LE DEVELOPPE",
+"name": "Clid Centre Lorrain D'inform Pour le Developpe",
 "category": "OTHER",
 "activity": "Bibliothèque médiathèque",
 "address": "9 Rue Michel Ney, 54000 Nancy",
@@ -3038,7 +3055,13 @@
 "source": "Acceslibre (information déclarative)"
 }
 ],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Nancy-P1090800.jpg/1280px-Nancy-P1090800.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:Nancy-P1090800.jpg",
+"license": "CC BY-SA 4.0",
+"author": "Als33120",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
@@ -3071,7 +3094,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "04fa49bd-abe3-4847-9232-71b3b99f2349",
-"name": "COSMIC KIDS 54",
+"name": "Cosmic Kids 54",
 "category": "OTHER",
 "activity": "Salle de jeux",
 "address": "23 Rue Marcel Brot, 54000 Nancy",
@@ -3165,7 +3188,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "6875bf90-0c98-487e-be65-8696bb457ff8",
-"name": "CROQ PIZZA",
+"name": "Croq Pizza",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "29 Avenue de Boufflers, 54000 Nancy",
@@ -3571,7 +3594,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "07a3ea91-18c0-4dae-b507-c64d3123a7a2",
-"name": "ESCAPE HUNT NANCY",
+"name": "Escape Hunt Nancy",
 "category": "OTHER",
 "activity": "Salle de jeux",
 "address": "43 Rue Marcel Brot, 54000 Nancy",
@@ -3888,7 +3911,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "98826290-093e-4856-8d20-17f69035fb3b",
-"name": "GA DONER&GRILL",
+"name": "Ga Doner&grill",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "43 Rue de Malzéville, 54000 Nancy",
@@ -4307,7 +4330,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "53a1d273-ce0f-455b-805c-1dacf8ccbebc",
-"name": "HOTEL LE STANISLAS",
+"name": "Hotel le Stanislas",
 "category": "HOTEL",
 "activity": "Hôtel",
 "address": "22 Rue Sainte Catherine, 54000 Nancy",
@@ -5415,7 +5438,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "20414a65-86ea-4a52-85c6-f3f04d362295",
-"name": "LA COUR DES ARTS",
+"name": "La Cour des Arts",
 "category": "BAR",
 "activity": "Café, bar, brasserie",
 "address": "9 Cour des Arts, 54000 Nancy",
@@ -5722,7 +5745,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "0670e807-5276-4f94-b69a-f5df9d87ad00",
-"name": "L'ALPA",
+"name": "L'alpa",
 "category": "RESTAURANT",
 "activity": "Hôtel restaurant",
 "address": "95 Boulevard d'Austrasie, 54000 Nancy",
@@ -5831,7 +5854,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "c2c91de8-4fe4-4b30-8d33-b1dfe036a87e",
-"name": "LA MIAN JI RAMEN",
+"name": "La Mian Ji Ramen",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "79 Rue Saint Dizier, 54000 Nancy",
@@ -6071,7 +6094,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "521e40b2-8deb-4155-bdf1-d138d13cc831",
-"name": "LA ROSE",
+"name": "La Rose",
 "category": "RESTAURANT",
 "activity": "Restaurant",
 "address": "5 Rue Clodion, 54000 Nancy",
@@ -6365,7 +6388,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "f3827049-57ca-47ed-b338-a130a71b2c3a",
-"name": "L'AUTRE CANAL",
+"name": "L'autre Canal",
 "category": "CONCERT_VENUE",
 "activity": "Salle de concert",
 "address": "45 Boulevard d'Austrasie, 54000 Nancy",
@@ -6884,7 +6907,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "53230caf-a47f-4c4b-a4c6-eb96b6517e8e",
-"name": "LE KASHMIR",
+"name": "Le Kashmir",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "60 Rue des Ponts, 54000 Nancy",
@@ -8714,7 +8737,13 @@
 "source": "Acceslibre (information déclarative)"
 }
 ],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Nancy_-_Musee_des_Beaux_Arts.jpg/1280px-Nancy_-_Musee_des_Beaux_Arts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:Nancy_-_Musee_des_Beaux_Arts.jpg",
+"license": "CC BY-SA 3.0",
+"author": "photo uploaded by User:RicciSpeziari. Photographer: Riccardo Speziari",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
@@ -8747,7 +8776,13 @@
 "source": "Acceslibre (information déclarative)"
 }
 ],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Aquarium_nanCy_1005814.jpg/1280px-Aquarium_nanCy_1005814.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:Aquarium_nanCy_1005814.jpg",
+"license": "CC BY-SA 4.0",
+"author": "G.Garitan",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
@@ -9188,7 +9223,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "86bb374a-93b2-4bf5-b42d-68dd1a939c92",
-"name": "O FOOD NANCY",
+"name": "O Food Nancy",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "43 Rue du Maréchal Victor Duc de Bellune, 54000 Nancy",
@@ -10014,7 +10049,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "a825c761-257c-4a94-bd84-3c63b31b431b",
-"name": "PROFESSION SPORT 54",
+"name": "Profession Sport 54",
 "category": "SPORT",
 "activity": "Sports et loisirs",
 "address": "17bis Rue Laurent Bonnevay, 54100 Nancy",
@@ -10206,7 +10241,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "1e78beee-d2e8-45e6-a8ce-47117ecaf2ad",
-"name": "RAGAZZA",
+"name": "Ragazza",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "1 Rue des Carmes, 54000 Nancy",
@@ -10693,7 +10728,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "d17539ab-25ef-4e7c-b5c8-67c4d0d46325",
-"name": "RESTO RAPIDE LA CITADELLE",
+"name": "Resto Rapide la Citadelle",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "5 Rue de Malzéville, 54000 Nancy",
@@ -10810,7 +10845,13 @@
 "source": "Acceslibre (information déclarative)"
 }
 ],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Boieldieu_Salle_poirel_1504109.jpg/1280px-Boieldieu_Salle_poirel_1504109.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:Boieldieu_Salle_poirel_1504109.jpg",
+"license": "CC BY-SA 4.0",
+"author": "G.Garitan",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
@@ -11107,7 +11148,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "04ed5672-b036-4d44-b354-249f58c4fa64",
-"name": "TANTI GUSTI 2",
+"name": "Tanti Gusti 2",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "3 Rue de Bonsecours, 54000 Nancy",
@@ -11173,7 +11214,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "ca6c27e1-56f6-41a4-a2c1-cace53941a7c",
-"name": "T'CHIZ",
+"name": "T'chiz",
 "category": "RESTAURANT",
 "activity": "Restaurant",
 "address": "95 Boulevard d'Austrasie, 54000 Nancy",
@@ -11267,7 +11308,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "324e7698-a20e-49bc-a93a-4dae9f599104",
-"name": "THEATRE DE LA MANUFACTURE CENTRE DRAMATIQUE NA",
+"name": "Theatre de la Manufacture Centre Dramatique Na",
 "category": "CONCERT_VENUE",
 "activity": "Théâtre",
 "address": "10 Rue Baron Louis, 54000 Nancy",
@@ -11300,12 +11341,18 @@
 "source": "Acceslibre (information déclarative)"
 }
 ],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Theatre_Manufacture_Nancy.jpg/1280px-Theatre_Manufacture_Nancy.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:Theatre_Manufacture_Nancy.jpg",
+"license": "CC BY-SA 3.0",
+"author": "Speculos",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
 "externalId": "48687d8c-26f4-46e9-af23-96ab20540411",
-"name": "THEATRE DE LA PASSION LA",
+"name": "Theatre de la Passion la",
 "category": "CONCERT_VENUE",
 "activity": "Théâtre",
 "address": "3 Rue de la Foucotte, 54000 Nancy",
@@ -11449,7 +11496,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "401b818d-2ecd-4fc2-b036-eacbf56765be",
-"name": "THE TAKE WAY DRINK AND FOOD NANCY",
+"name": "The Take Way Drink And Food Nancy",
 "category": "RESTAURANT",
 "activity": "Restauration rapide",
 "address": "53 Rue Raymond Poincaré, 54000 Nancy",
@@ -11758,7 +11805,13 @@
 "sourceUrl": "https://acceslibre.beta.gouv.fr/",
 "sourceUpdatedAt": "2026-12-19T00:06:05.002000+00:00",
 "attributes": [],
-"photo": null
+"photo": {
+"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Rue_Saint_Jean_-_Nancy_%28FR54%29_-_2022-02-26_-_2.jpg/1280px-Rue_Saint_Jean_-_Nancy_%28FR54%29_-_2022-02-26_-_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"pageUrl": "https://commons.wikimedia.org/wiki/File:Rue_Saint_Jean_-_Nancy_(FR54)_-_2022-02-26_-_2.jpg",
+"license": "CC BY-SA 4.0",
+"author": "Chabe01",
+"source": "Wikimedia Commons"
+}
 },
 {
 "sourceName": "acceslibre",
@@ -11900,7 +11953,7 @@
 {
 "sourceName": "acceslibre",
 "externalId": "4b1aa95f-852c-4482-a668-d5ae5ecff2fd",
-"name": "VOYOU",
+"name": "Voyou",
 "category": "RESTAURANT",
 "activity": "Restaurant",
 "address": "20 Rue Stanislas, 54000 Nancy",
@@ -11949,7 +12002,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/283140432",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -11973,7 +12026,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/439855772",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12002,7 +12055,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/559175625",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12011,30 +12064,6 @@
 },
 {
 "key": "ACCESSIBLE_TOILET",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/575942391",
-"name": "Théâtre de la Manufacture",
-"category": "CONCERT_VENUE",
-"activity": "theatre",
-"address": "10, Nancy",
-"city": "Nancy",
-"latitude": 48.6960807,
-"longitude": 6.1718764,
-"website": "https://www.theatre-manufacture.fr",
-"phone": "+33 3 83374242",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/575942391",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
 "value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
@@ -12055,7 +12084,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/658408940",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12079,7 +12108,7 @@
 "phone": "+33 6 11754575",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/747786700",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12103,7 +12132,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/933114517",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12127,7 +12156,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1301939296",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12151,35 +12180,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1374547186",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/1374761881",
-"name": "KFC",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6901948,
-"longitude": 6.1809712,
-"website": "https://www.kfc.fr/nos-restaurants/kfc-nancy-saint-jean",
-"phone": "+33 3 83 49 32 26",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/1374761881",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -12199,35 +12204,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1374843506",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/1451560262",
-"name": "Caméo Saint-Sébastien",
-"category": "CINEMA",
-"activity": "cinema",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6889331,
-"longitude": 6.1787659,
-"website": "https://www.cameo-nancy.fr/",
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/1451560262",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "partial",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -12247,7 +12228,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1451604985",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12271,7 +12252,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1556273889",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12300,7 +12281,7 @@
 "phone": "+33 3 83 35 51 94",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992236",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12324,7 +12305,7 @@
 "phone": "+33 3 83 30 62 27",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992282",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12348,7 +12329,7 @@
 "phone": "+33 3 83 31 44 63",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992286",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12377,7 +12358,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992299",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12401,7 +12382,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1627459963",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12430,7 +12411,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1627459975",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12454,7 +12435,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1642933692",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12478,7 +12459,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1643016715",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12502,7 +12483,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1643016718",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12531,7 +12512,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1643016719",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12555,7 +12536,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1672428576",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12584,31 +12565,7 @@
 "phone": "+33 3 83 98 01 31",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1740120860",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/1748671499",
-"name": "Angeluzzo",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6919193,
-"longitude": 6.1956748,
-"website": "https://www.angeluzzo.fr/restaurant-nancy-kinepolis.php",
-"phone": "+33 3 83 19 74 95",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/1748671499",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12632,7 +12589,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1764542137",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12656,31 +12613,7 @@
 "phone": "+33 3 57 75 92 71",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1765528768",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/1786235340",
-"name": "Le Royal",
-"category": "BAR",
-"activity": "bar",
-"address": "22, Nancy",
-"city": "Nancy",
-"latitude": 48.6844502,
-"longitude": 6.1781088,
-"website": "https://leroyalroyal.fr",
-"phone": "+33 3 83 28 07 67",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/1786235340",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12704,7 +12637,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1802120466",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12733,7 +12666,7 @@
 "phone": "+33 9 81 08 48 20",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1802120573",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12757,7 +12690,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1827913977",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12766,30 +12699,6 @@
 },
 {
 "key": "ACCESSIBLE_TOILET",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/1835618263",
-"name": "Mac Carthy",
-"category": "BAR",
-"activity": "pub",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6922776,
-"longitude": 6.1774743,
-"website": null,
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/1835618263",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
 "value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
@@ -12810,7 +12719,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1876448710",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12839,7 +12748,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1917427286",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12849,30 +12758,6 @@
 {
 "key": "ACCESSIBLE_TOILET",
 "value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/1946672090",
-"name": "Factory",
-"category": "BAR",
-"activity": "bar",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6934552,
-"longitude": 6.179662,
-"website": null,
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/1946672090",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "partial",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -12892,7 +12777,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1970494555",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12916,7 +12801,7 @@
 "phone": "+33 383 571 112",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1970734415",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12940,40 +12825,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1973985027",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/1987567153",
-"name": "Brasserie Excelsior",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "50, Nancy",
-"city": "Nancy",
-"latitude": 48.6907751,
-"longitude": 6.1758437,
-"website": "https://www.brasserie-excelsior-nancy.fr/",
-"phone": "+33 3 83 35 24 57",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/1987567153",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "partial",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-},
-{
-"key": "ACCESSIBLE_TOILET",
-"value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -12993,7 +12849,7 @@
 "phone": "+33 7 81 53 69 99",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2081417256",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13017,7 +12873,7 @@
 "phone": "+33 9 50 98 50 32",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2096641780",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13041,7 +12897,7 @@
 "phone": "+33 9 82 53 40 60",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2111106059",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13065,7 +12921,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2111106091",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13089,7 +12945,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2115076944",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13113,35 +12969,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2196415778",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/2303800665",
-"name": "Les Nouveaux Abattoirs",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "4, Nancy",
-"city": "Nancy",
-"latitude": 48.6942969,
-"longitude": 6.197395,
-"website": "https://lesnouveauxabattoirsnancy.eatbu.com",
-"phone": "+33 3 83 35 46 25",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/2303800665",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -13161,7 +12993,7 @@
 "phone": "+33 3 83 35 51 58",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2338159400",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13185,7 +13017,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2343269694",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13209,7 +13041,7 @@
 "phone": "+33 3 57 75 94 47",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2383414107",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13233,7 +13065,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2403585893",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13243,30 +13075,6 @@
 {
 "key": "ACCESSIBLE_TOILET",
 "value": "partial",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/2430767495",
-"name": "Le L.E.M.",
-"category": "CONCERT_VENUE",
-"activity": "theatre",
-"address": "11, Nancy",
-"city": "Nancy",
-"latitude": 48.6948778,
-"longitude": 6.181354,
-"website": "https://lelem.fr/",
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/2430767495",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -13286,7 +13094,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2464293310",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13310,35 +13118,11 @@
 "phone": "+33 3 83 15 17 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2467816926",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/2470472675",
-"name": "Il Ristorante",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "3 place de Cincinnati, Nancy",
-"city": "Nancy",
-"latitude": 48.6915302,
-"longitude": 6.198797,
-"website": "https://www.ilristorante.fr/il-ristorante-le-restaurant-italien-de-nancy",
-"phone": "+33 3 83 25 30 30",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/2470472675",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -13358,7 +13142,7 @@
 "phone": "+33 3 83 40 23 77",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2472820993",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13382,7 +13166,7 @@
 "phone": "+33 383 306 849",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2475403566",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13406,7 +13190,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2475403572",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13430,7 +13214,7 @@
 "phone": "+33 9 53 87 48 87",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2485126548",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13454,7 +13238,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2537766756",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13478,35 +13262,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2544249324",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/2563657898",
-"name": "Domino's",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.669068,
-"longitude": 6.1690031,
-"website": "https://www.dominos.fr/magasin/nancy-haussonville_54000",
-"phone": "+33 3 83535354",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/2563657898",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -13526,7 +13286,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2568833857",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13550,7 +13310,7 @@
 "phone": "+33 9 66 80 71 73",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2606244479",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13579,7 +13339,7 @@
 "phone": "+33 9 52 88 43 06",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2619503602",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13603,31 +13363,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2623155769",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/2625894097",
-"name": "Brend'Oliv",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "141, Nancy",
-"city": "Nancy",
-"latitude": 48.6986782,
-"longitude": 6.1778748,
-"website": "https://www.brendoliv.com",
-"phone": "+33 3 83 22 37 46",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/2625894097",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13651,7 +13387,7 @@
 "phone": "+33 9 86 52 60 67",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2627758708",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13675,7 +13411,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2630581887",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13699,7 +13435,7 @@
 "phone": "+33 3 83295357",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2630581892",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13723,7 +13459,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2642561574",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13747,7 +13483,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2648698045",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13776,7 +13512,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2649481591",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13800,7 +13536,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2657544159",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13824,7 +13560,7 @@
 "phone": "+33 6 28373303",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2725502484",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13848,7 +13584,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2730067920",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13872,7 +13608,7 @@
 "phone": "+33 3 83 35 54 86",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2732079779",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13896,31 +13632,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2770859486",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/2772127467",
-"name": "Le Vestiaire",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "139, Nancy",
-"city": "Nancy",
-"latitude": 48.6985983,
-"longitude": 6.1779271,
-"website": "https://levestiairerestaurantnancycom.wordpress.com/",
-"phone": "+33 3 83329141",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/2772127467",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13944,7 +13656,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2772269416",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13973,7 +13685,7 @@
 "phone": "+33 3 65 67 00 45",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671526",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13997,7 +13709,7 @@
 "phone": "+33 3 83 17 09 43",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671527",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14021,7 +13733,7 @@
 "phone": "+33 3 83 46 80 35",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671531",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14045,7 +13757,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671558",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14074,7 +13786,7 @@
 "phone": "+33 3 83 47 21 49",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2796854144",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14098,7 +13810,7 @@
 "phone": "+33 3 83 20 49 04",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2821143798",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14122,7 +13834,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2925155189",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14146,7 +13858,7 @@
 "phone": "+33 9 86 17 34 24",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2925155190",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14170,7 +13882,7 @@
 "phone": "+33 3 83 53 96 49",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2959250820",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14194,7 +13906,7 @@
 "phone": "+33 3 83 27 58 42",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2992549358",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14218,7 +13930,7 @@
 "phone": "+33 953540551",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3006931403",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14242,7 +13954,7 @@
 "phone": "+33 3 83 41 58 49",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3042271145",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14266,7 +13978,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3057806539",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14290,7 +14002,7 @@
 "phone": "+33 3 59 28 35 97",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3110685431",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14314,7 +14026,7 @@
 "phone": "+33 3 83 32 49 48",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3122142069",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14338,7 +14050,7 @@
 "phone": "+33 3 54 51 51 32",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3126113940",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14362,88 +14074,11 @@
 "phone": "+33 3 83 61 42 04",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3234870367",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3248265860",
-"name": "Piopa",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6893051,
-"longitude": 6.1781807,
-"website": null,
-"phone": "+33 3 83 35 47 13",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3248265860",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3358052323",
-"name": "Arzum Kebab",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6835138,
-"longitude": 6.1771804,
-"website": null,
-"phone": "+33 9 50 87 38 90",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3358052323",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3387995044",
-"name": "Toilettes publiques",
-"category": "TOILET",
-"activity": "toilets",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6946942,
-"longitude": 6.1837142,
-"website": null,
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3387995044",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-},
-{
-"key": "ACCESSIBLE_TOILET",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -14463,7 +14098,7 @@
 "phone": "+33 6 28607674",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3425183327",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14487,83 +14122,11 @@
 "phone": "+33 6 66920966",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3729513325",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3729513326",
-"name": "La Gentilhommière",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "29, Nancy",
-"city": "Nancy",
-"latitude": 48.6940841,
-"longitude": 6.1809698,
-"website": "https://www.lagentilhommierenancy.fr",
-"phone": "+33 3 83 32 26 44",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3729513326",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3903073361",
-"name": "Butter Station",
-"category": "BAR",
-"activity": "pub",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6897533,
-"longitude": 6.1759454,
-"website": null,
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3903073361",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3905700761",
-"name": "La Bolée",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6877161,
-"longitude": 6.1825012,
-"website": "https://www.creperie-labolee.com",
-"phone": "+33 3 83 37 17 53",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3905700761",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -14583,7 +14146,7 @@
 "phone": "+33 9 82 55 10 44",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3905700763",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14607,88 +14170,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3906363739",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3906363743",
-"name": "Line Sushi",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6886024,
-"longitude": 6.182809,
-"website": "https://linesushi.fr/nancy",
-"phone": "+33 3 83 21 92 67",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3906363743",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3928353600",
-"name": "Les Arcades",
-"category": "BAR",
-"activity": "bar",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6964163,
-"longitude": 6.1794594,
-"website": null,
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3928353600",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/3930943598",
-"name": "Transparence",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "28, Nancy",
-"city": "Nancy",
-"latitude": 48.6930075,
-"longitude": 6.1812186,
-"website": "https://restaurant-transparence.fr/",
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/3930943598",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-},
-{
-"key": "ACCESSIBLE_TOILET",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -14708,40 +14194,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4100510587",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/4189707465",
-"name": "Toilettes publiques",
-"category": "TOILET",
-"activity": "toilets",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6949576,
-"longitude": 6.1912422,
-"website": null,
-"phone": "0 800 33 22 89",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/4189707465",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-},
-{
-"key": "ACCESSIBLE_TOILET",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -14761,7 +14218,7 @@
 "phone": "+33 3 83 22 85 94",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4243415200",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14785,7 +14242,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4252269965",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14814,7 +14271,7 @@
 "phone": "+33 356581718",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4309863418",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14838,7 +14295,7 @@
 "phone": "+33 3 83 28 22 10",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4309863419",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14867,7 +14324,7 @@
 "phone": "+33 3 83 39 59 82",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4319695812",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14896,7 +14353,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4329957591",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14920,7 +14377,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4378671448",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14944,7 +14401,7 @@
 "phone": "+33 3 83 30 44 77",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4394080365",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14968,7 +14425,7 @@
 "phone": "+33 9 77 73 79 05",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4394080369",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14992,7 +14449,7 @@
 "phone": "+33 3 83 27 19 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4394080375",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15016,7 +14473,7 @@
 "phone": "+33 3 83 35 17 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396365291",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15040,7 +14497,7 @@
 "phone": "+33 3 83321280",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396408241",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15064,7 +14521,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396408243",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15088,7 +14545,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396408245",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15112,7 +14569,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396547955",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15136,7 +14593,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396547957",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15160,7 +14617,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4427868727",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15184,7 +14641,7 @@
 "phone": "+33 9 83 75 70 63",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4428245129",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15208,7 +14665,7 @@
 "phone": "+33 7 77805079",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4428245130",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15232,7 +14689,7 @@
 "phone": "+33 3 83321589",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4431569174",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15256,7 +14713,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4433312900",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15280,7 +14737,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4459307035",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15304,7 +14761,7 @@
 "phone": "+33 6 95989467",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4537971749",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15328,7 +14785,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4574086066",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15352,7 +14809,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4716554889",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15381,7 +14838,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4783580205",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15405,7 +14862,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4890524594",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15429,7 +14886,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4893579032",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15458,7 +14915,7 @@
 "phone": "+33 3 83296722",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4969139353",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15482,35 +14939,11 @@
 "phone": "+33 3 83 26 86 60",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4997952894",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/5028243647",
-"name": "Bagelstein",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6903897,
-"longitude": 6.1844367,
-"website": "https://www.bagelstein.com/restaurant/nancy-mouja/",
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/5028243647",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -15530,7 +14963,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5163934126",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15554,7 +14987,7 @@
 "phone": "+33 9 83863407",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5248940375",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15578,7 +15011,7 @@
 "phone": "+33 6 51 76 54 50",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5275776157",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15607,7 +15040,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5275788642",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15631,7 +15064,7 @@
 "phone": "+33 3 83 34 19 53",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5396673991",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15655,7 +15088,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5520628716",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15684,35 +15117,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5600866789",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "partial",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/5600866793",
-"name": "Coyote",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6922487,
-"longitude": 6.1772187,
-"website": null,
-"phone": "+33 3 83301438",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/5600866793",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -15732,7 +15141,7 @@
 "phone": "+33 3 54594587",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5600866797",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15756,7 +15165,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5629274779",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15765,30 +15174,6 @@
 },
 {
 "key": "ACCESSIBLE_TOILET",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/5967392804",
-"name": "Les Pissenlits",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6883468,
-"longitude": 6.1819912,
-"website": "https://www.les-pissenlits.com/",
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/5967392804",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
 "value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
@@ -15809,7 +15194,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6254004666",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15838,7 +15223,7 @@
 "phone": "+33 3 83 35 95 43",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6281786238",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15862,7 +15247,7 @@
 "phone": "+33 3 57 75 90 94",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6370733230",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15886,7 +15271,7 @@
 "phone": "+33 3 83 41 39 12",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6397855882",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15915,7 +15300,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6447185153",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15939,7 +15324,7 @@
 "phone": "+33 3 83 46 68 67",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6454289403",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15963,7 +15348,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6537416416",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15987,7 +15372,7 @@
 "phone": "+33 3 83 54 37 37",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6537416417",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16011,7 +15396,7 @@
 "phone": "+33 3 83 20 76 44",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6557948485",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16040,7 +15425,7 @@
 "phone": "+33 3 83 35 41 42",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6574800296",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16064,7 +15449,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6614651499",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16073,30 +15458,6 @@
 },
 {
 "key": "ACCESSIBLE_TOILET",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/6654979924",
-"name": "Le Capu",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.692192,
-"longitude": 6.1806175,
-"website": "http://www.lecapu.com/",
-"phone": "+33 3 83 35 26 98",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/6654979924",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
 "value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
@@ -16117,7 +15478,7 @@
 "phone": "+33 7 67 47 37 31",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6694560385",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16141,7 +15502,7 @@
 "phone": "+33 3 83 17 00 28",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6694616151",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16165,7 +15526,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6700670028",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16189,7 +15550,7 @@
 "phone": "+33 9 83 38 18 48",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6707877429",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16213,7 +15574,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6736223630",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16242,7 +15603,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6763991812",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16266,7 +15627,7 @@
 "phone": "+33 9 50 34 64 05",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6763991814",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16290,7 +15651,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6771134904",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16314,7 +15675,7 @@
 "phone": "+33 3 83 91 88 99",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6771134913",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16338,7 +15699,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6950723680",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16367,7 +15728,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192012",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16396,7 +15757,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192013",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16425,7 +15786,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192014",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16454,7 +15815,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192015",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16483,7 +15844,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192017",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16512,7 +15873,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192019",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16541,7 +15902,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6987487736",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16570,7 +15931,7 @@
 "phone": "+33 3 83 44 20 38",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7017799676",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16599,7 +15960,7 @@
 "phone": "+33 7 45 10 44 73",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7037145609",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16623,7 +15984,7 @@
 "phone": "+33 3 83488135",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7037145657",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16647,7 +16008,7 @@
 "phone": "+33 6 98257826",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7037145659",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16671,7 +16032,7 @@
 "phone": "+33 9 80633675",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7040812701",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16695,7 +16056,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7051330334",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16719,7 +16080,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7051330336",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16748,7 +16109,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7157029624",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16772,7 +16133,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7247817877",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16801,7 +16162,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7248028109",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16830,7 +16191,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7252232886",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16859,39 +16220,10 @@
 "phone": "+33 3 83300256",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7406123826",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/7451890270",
-"name": "Pidélice",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6900831,
-"longitude": 6.1721897,
-"website": "https://pidelice.com",
-"phone": "+33 9 52 92 47 72",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/7451890270",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-},
-{
-"key": "ACCESSIBLE_TOILET",
 "value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
@@ -16912,7 +16244,7 @@
 "phone": "+33 3 83327060",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7589230949",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16936,7 +16268,7 @@
 "phone": "+33 3 83 32 73 97",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7810305472",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16960,7 +16292,7 @@
 "phone": "+33 3 83 27 25 95",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8174053298",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16984,7 +16316,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8174060433",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17013,7 +16345,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8174060438",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17037,7 +16369,7 @@
 "phone": "+33 3 83358133",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8187605359",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17061,7 +16393,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600135",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17090,7 +16422,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600136",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17119,7 +16451,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600137",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17148,7 +16480,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600138",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17177,7 +16509,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600166",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17206,7 +16538,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600167",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17235,7 +16567,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600168",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17264,7 +16596,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8567999230",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17288,7 +16620,7 @@
 "phone": "+33 383260202",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8574630517",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17312,7 +16644,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8749277586",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17321,30 +16653,6 @@
 },
 {
 "key": "ACCESSIBLE_TOILET",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/8808806597",
-"name": "L'Alpa",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6911445,
-"longitude": 6.2021765,
-"website": "http://Lalpa.fr",
-"phone": "+33 3 83 47 29 45",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/8808806597",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
 "value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
@@ -17365,7 +16673,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8862034029",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17389,7 +16697,7 @@
 "phone": "+33 3 54959130",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8954971048",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17413,7 +16721,7 @@
 "phone": "+33 6 59 39 91 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9060516964",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17437,7 +16745,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9208273746",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17466,35 +16774,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765621",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "partial",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/9258765631",
-"name": "O'Pacha Kebab",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6867126,
-"longitude": 6.1713431,
-"website": null,
-"phone": "+33 9 54 78 21 66",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/9258765631",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -17514,31 +16798,7 @@
 "phone": "+33 3 83401320",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765634",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/9258765638",
-"name": "Terroirs",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6813869,
-"longitude": 6.1662058,
-"website": "https://terroirs-nancy.com",
-"phone": "+33 3 83440120",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/9258765638",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17562,7 +16822,7 @@
 "phone": "+33 3 83479523",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765640",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17586,7 +16846,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765663",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17610,7 +16870,7 @@
 "phone": "+33 3 83 28 78 58",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765682",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17634,7 +16894,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9415803752",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17658,7 +16918,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9492727793",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17682,7 +16942,7 @@
 "phone": "+33 9 84 28 55 36",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9492774961",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17706,7 +16966,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9587201454",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17735,7 +16995,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9606456219",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17764,7 +17024,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9606456230",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17793,31 +17053,7 @@
 "phone": "+33 3 83353567",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9759001823",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/9822979162",
-"name": "Poké Bar",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.689573,
-"longitude": 6.1810953,
-"website": "https://www.pokebar.fr/poke-bar-nancy/",
-"phone": "+33 9 86161948",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/9822979162",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17841,7 +17077,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9905852349",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17870,7 +17106,7 @@
 "phone": "+33 3 83328571",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975299",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17894,7 +17130,7 @@
 "phone": "+33 3 83942865",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975303",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17918,7 +17154,7 @@
 "phone": "+33 9 50361111",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975306",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17942,31 +17178,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975313",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/10130975316",
-"name": "Made in France",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6966359,
-"longitude": 6.1791435,
-"website": "https://www.le-made-in-france.fr/restaurants-hiver/made-in-france-nancy-stepvre.html",
-"phone": "+33 3 83373336",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/10130975316",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17990,7 +17202,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140736",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18019,7 +17231,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140737",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18048,7 +17260,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140738",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18077,7 +17289,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140740",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18106,7 +17318,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140741",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18135,7 +17347,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140743",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18164,7 +17376,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140744",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18193,7 +17405,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140745",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18222,7 +17434,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10219834581",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18251,7 +17463,7 @@
 "phone": "+33 3 83 96 84 84",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10577804841",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18275,7 +17487,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10589104373",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18304,7 +17516,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10589104374",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18333,7 +17545,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10718641329",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18357,7 +17569,7 @@
 "phone": "+33 3 83 57 37 30",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880732",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18381,7 +17593,7 @@
 "phone": "+33 3 83563227",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880733",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18405,7 +17617,7 @@
 "phone": "+33 3 83 54 48 71",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880741",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18429,7 +17641,7 @@
 "phone": "+33 3 83 51 09 67",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880761",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18453,7 +17665,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069517",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18482,7 +17694,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069518",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18511,7 +17723,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069519",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18540,7 +17752,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069531",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18569,7 +17781,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069532",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18598,7 +17810,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069560",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18627,7 +17839,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069561",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18656,7 +17868,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069568",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18685,7 +17897,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069569",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18714,7 +17926,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069570",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18743,7 +17955,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069571",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18772,7 +17984,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069572",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18801,7 +18013,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069573",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18830,7 +18042,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069574",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18859,7 +18071,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069575",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18888,7 +18100,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069576",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18917,7 +18129,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069577",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18946,7 +18158,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069599",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18975,7 +18187,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069600",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19004,7 +18216,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192590",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19033,7 +18245,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192591",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19062,7 +18274,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192592",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19091,7 +18303,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192593",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19120,7 +18332,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192594",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19149,7 +18361,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192604",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19178,7 +18390,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003254005",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19207,7 +18419,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003254006",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19236,7 +18448,7 @@
 "phone": "+33 3 83239803",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11223041867",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19260,7 +18472,7 @@
 "phone": "+33 6 68 91 30 81",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11223041868",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19284,7 +18496,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358011",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19308,7 +18520,7 @@
 "phone": "+33 3 57 75 92 04",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358016",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19332,7 +18544,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358029",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19361,7 +18573,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358032",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19385,7 +18597,7 @@
 "phone": "+33 3 83 40 01 16",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358035",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19409,7 +18621,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11718394717",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19438,7 +18650,7 @@
 "phone": "+33 3 83287542",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11762314797",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19462,7 +18674,7 @@
 "phone": "+33 3 83 27 79 59",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11762314801",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19486,7 +18698,7 @@
 "phone": "+33 3 83 20 42 22",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11775608746",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19510,7 +18722,7 @@
 "phone": "+33 3 83 32 57 83",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11775655769",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19534,35 +18746,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11807280332",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/12022536373",
-"name": "Le Majeur",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.687469,
-"longitude": 6.1802162,
-"website": "https://www.lemajeurnancy.fr/",
-"phone": "+33 9 51 13 53 94",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/12022536373",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "partial",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -19582,7 +18770,7 @@
 "phone": "+33 3 83 37 15 87",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12057378246",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19606,7 +18794,7 @@
 "phone": "+33 7 68 67 72 38",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12068734757",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19635,7 +18823,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12299747718",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19664,7 +18852,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12299747721",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19674,30 +18862,6 @@
 {
 "key": "ACCESSIBLE_TOILET",
 "value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "node/12589832348",
-"name": "L'Etna",
-"category": "RESTAURANT",
-"activity": "restaurant",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6862192,
-"longitude": 6.1699424,
-"website": "http://etna-nancy.com/",
-"phone": "+33 3 83 28 23 04",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/node/12589832348",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -19717,7 +18881,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12802985802",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19746,7 +18910,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12803998490",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19775,7 +18939,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12803998495",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19804,7 +18968,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12987942370",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19833,7 +18997,7 @@
 "phone": "+33 3 83 37 05 03",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/13238571086",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19857,7 +19021,7 @@
 "phone": "+33 7 65 29 44 46",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/13471131431",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19881,7 +19045,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/14111329699",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19905,7 +19069,7 @@
 "phone": "+33 3 83 44 74 14",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/14120576964",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19929,55 +19093,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/14120576965",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "way/38161548",
-"name": "McDonald's Nancy Lobau",
-"category": "RESTAURANT",
-"activity": "fast_food",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6790934,
-"longitude": 6.1989291,
-"website": "https://www.mcdonalds.fr/restaurants/mcdonalds-nancy-lobau/639",
-"phone": "+33 3 83 32 01 01",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/way/38161548",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "way/41051488",
-"name": "Salle Poirel",
-"category": "CONCERT_VENUE",
-"activity": "theatre",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6904622,
-"longitude": 6.1771005,
-"website": "https://poirel.nancy.fr/",
-"phone": null,
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/way/41051488",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20001,7 +19117,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/45553189",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20025,40 +19141,11 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/45851400",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
 "value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "way/49791497",
-"name": "Musée de l'École de Nancy",
-"category": "MUSEUM",
-"activity": "museum",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.680535,
-"longitude": 6.1659982,
-"website": "https://musee-ecole-de-nancy.nancy.fr/",
-"phone": "+33 3 83853001",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/way/49791497",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "no",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-},
-{
-"key": "ACCESSIBLE_TOILET",
-"value": "no",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -20078,7 +19165,7 @@
 "phone": "+33 3 83 44 61 00",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89057553",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20102,7 +19189,7 @@
 "phone": "+33 3 83 54 24 24",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89074475",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20126,7 +19213,7 @@
 "phone": "+33 3 83533350",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89074969",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20150,7 +19237,7 @@
 "phone": "+33 3 83 56 95 95",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89096609",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20174,7 +19261,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89128682",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20203,7 +19290,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89128999",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20232,7 +19319,7 @@
 "phone": "+33 3 83 29 50 50",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/120189182",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20256,7 +19343,7 @@
 "phone": "+33 3 83 96 53 71",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/137353575",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20280,7 +19367,7 @@
 "phone": "+33 3 83 96 67 63",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/137353872",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20304,7 +19391,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/312610833",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20333,39 +19420,10 @@
 "phone": "+33 3 83 54 73 07",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/432065237",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "way/485279344",
-"name": "UGC",
-"category": "CINEMA",
-"activity": "cinema",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.6899829,
-"longitude": 6.1787967,
-"website": "https://www.ugc.fr/cinema.html?id=28",
-"phone": "+33 1 46 40 44 26",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/way/485279344",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-},
-{
-"key": "ACCESSIBLE_TOILET",
 "value": "yes",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
@@ -20386,7 +19444,7 @@
 "phone": "+33 3 83 53 33 50",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/498692760",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20410,7 +19468,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/510834313",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20439,7 +19497,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/623572553",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20449,30 +19507,6 @@
 {
 "key": "ACCESSIBLE_TOILET",
 "value": "yes",
-"source": "OpenStreetMap (contributeurs, déclaratif)"
-}
-],
-"photo": null
-},
-{
-"sourceName": "openstreetmap",
-"externalId": "way/753920204",
-"name": "Musée des Beaux-Arts",
-"category": "MUSEUM",
-"activity": "museum",
-"address": "Nancy",
-"city": "Nancy",
-"latitude": 48.693659,
-"longitude": 6.1819394,
-"website": "https://musee-des-beaux-arts.nancy.fr/",
-"phone": "+33 3 83853072",
-"license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
-"sourceUrl": "https://www.openstreetmap.org/way/753920204",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
-"attributes": [
-{
-"key": "ENTRANCE_STEP_FREE",
-"value": "partial",
 "source": "OpenStreetMap (contributeurs, déclaratif)"
 }
 ],
@@ -20492,7 +19526,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/832913309",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20521,7 +19555,7 @@
 "phone": "+33 3 83853001",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/854047053",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20545,7 +19579,7 @@
 "phone": "+33 617 755 692",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1089893722",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20569,7 +19603,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1102391614",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20593,7 +19627,7 @@
 "phone": "+33 767 857 712",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1102981336",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20617,7 +19651,7 @@
 "phone": "+33 383 546 458",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1104670392",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20641,7 +19675,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1109076027",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20665,7 +19699,7 @@
 "phone": "+33 383 512 833",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1109076029",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20689,7 +19723,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1117450233",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20713,7 +19747,7 @@
 "phone": "+33 620 615 923",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1157036559",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20737,7 +19771,7 @@
 "phone": "+33 383 562 286",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1157036560",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20761,7 +19795,7 @@
 "phone": "+33 9 82816980",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1160165676",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20785,7 +19819,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1164716177",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20809,7 +19843,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1165363805",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20838,7 +19872,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1344578218",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20862,7 +19896,7 @@
 "phone": "+33 3 83 47 01 19",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1362611113",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20886,7 +19920,7 @@
 "phone": "+33 3 56587407",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1449410560",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -20910,7 +19944,7 @@
 "phone": "+33 9 79 01 45 19",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1449410569",
-"sourceUpdatedAt": "2026-12-19T12:25:06Z",
+"sourceUpdatedAt": "2026-12-19T12:34:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",

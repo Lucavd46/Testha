@@ -73,6 +73,9 @@ export function provenance(p: Place & { attributes: AccessibilityAttribute[] }) 
     attribution: p.sourceName ? (ATTRIBUTION[p.sourceName] ?? null) : null,
     sourceUrl: p.sourceUrl,
     sourceUpdatedAt: p.sourceUpdatedAt,
+    /** Ce que date sourceUpdatedAt : Acceslibre ne date pas chaque fiche (date du jeu de données), OSM date chaque objet. */
+    sourceDateLabel:
+      p.sourceName === 'acceslibre' ? 'Jeu de données Acceslibre publié le' : p.sourceName === 'openstreetmap' ? 'Dernière modification dans OpenStreetMap' : 'Mise à jour à la source',
     importedAt: p.importedAt,
     /** Dernière vérification sur place d'une information (null = jamais vérifiée sur place). */
     lastVerifiedAt,

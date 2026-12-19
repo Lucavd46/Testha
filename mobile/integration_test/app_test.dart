@@ -41,7 +41,7 @@ Future<void> hold(WidgetTester tester, int seconds) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('parcours : connexion → accueil → plan → Explorer (liste, carte) → planning → profil', (tester) async {
+  testWidgets('parcours : connexion → accueil → plan (checklist, validation, annulation) → Explorer (réel, carte, fiche) → planning → profil → mode sombre', (tester) async {
     (await SharedPreferences.getInstance()).clear();
     await app.main();
     await waitFor(tester, find.text('Se connecter'));
@@ -65,8 +65,41 @@ void main() {
     step('03-plan');
     await hold(tester, 4);
     transition();
-    await tester.scrollUntilVisible(find.text('Les 8 étapes'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Les 8 étapes'), 200, scrollable: find.byType(Scrollable).first);
     step('03b-plan-etapes');
+    await hold(tester, 4);
+
+    // Checklist persistante : on coche une case, l'API l'enregistre (le compteur se met à jour après relecture du plan).
+    transition();
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 120, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byType(CheckboxListTile).first);
+    await hold(tester, 1);
+    await tester.tap(find.byType(CheckboxListTile).first);
+    await waitFor(tester, find.byWidgetPredicate((w) => w is CheckboxListTile && w.value == true));
+    await hold(tester, 2);
+    step('03c-plan-checklist');
+    await hold(tester, 4);
+
+    // Validation : plan « à confirmer » → dialogue de lecture des points ouverts → validé.
+    transition();
+    await tester.tap(find.text('Valider et ajouter au planning'));
+    await waitFor(tester, find.text('Avant de valider'));
+    step('03d-validation-dialogue');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.text('J’ai compris, valider'));
+    await waitFor(tester, find.text('Validé'));
+    expect(find.text('Valider et ajouter au planning'), findsNothing);
+    step('03e-plan-valide');
+    await hold(tester, 4);
+
+    // Annulation du plan validé : statut « Annulé », barre d'actions retirée.
+    transition();
+    await tester.tap(find.bySemanticsLabel('Annuler le plan'));
+    await waitFor(tester, find.text('Annulé'));
+    await waitFor(tester, find.text('Plan annulé'));
+    expect(find.bySemanticsLabel('Annuler le plan'), findsNothing);
+    step('03f-plan-annule');
     await hold(tester, 4);
     transition();
     // Retour système Android (comme le bouton retour du téléphone).
@@ -75,6 +108,8 @@ void main() {
 
     await tester.tap(find.text('Explorer'));
     await waitFor(tester, find.text('Liste'));
+    // Données réelles par défaut (Nancy / Vandœuvre importées en CI depuis l'instantané Acceslibre + OSM).
+    await waitFor(tester, find.textContaining('lieu(x) réels'));
     await hold(tester, 3);
     step('04-explorer-liste');
     await hold(tester, 4);
@@ -87,6 +122,35 @@ void main() {
     await hold(tester, 12);
 
     transition();
+    await tester.tap(find.text('Légende'));
+    await hold(tester, 2);
+    step('05b-explorer-legende');
+    await hold(tester, 4);
+
+    // Fiche d'un lieu réel avec photo (Théâtre de la Manufacture, photo Commons créditée).
+    transition();
+    await tester.tap(find.text('Liste'));
+    await hold(tester, 1);
+    await tester.enterText(find.widgetWithText(TextField, 'Rechercher un lieu'), 'Manufacture');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await waitFor(tester, find.textContaining('Manufacture'));
+    await hold(tester, 1);
+    await tester.tap(find.textContaining('Manufacture').last);
+    await waitFor(tester, find.text('Freedom Score'));
+    await hold(tester, 6); // chargement de la photo
+    step('05c-fiche-reelle');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('D’où viennent ces informations ?'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await hold(tester, 2);
+    step('05d-fiche-provenance');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+
+    transition();
     await tester.tap(find.text('Planning'));
     await hold(tester, 3);
     step('06-planning');
@@ -96,6 +160,28 @@ void main() {
     await tester.tap(find.text('Profil'));
     await hold(tester, 3);
     step('07-profil');
+    await hold(tester, 4);
+
+    // Mode sombre : réglage Affichage, puis retour sur l'accueil et Explorer.
+    transition();
+    await tester.scrollUntilVisible(find.textContaining('Affichage'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.textContaining('Affichage').first);
+    await waitFor(tester, find.text('Sombre'));
+    await tester.tap(find.text('Sombre'));
+    await hold(tester, 2);
+    step('08-reglages-sombre');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+    await tester.tap(find.text('Accueil'));
+    await hold(tester, 3);
+    step('09-accueil-sombre');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.text('Explorer'));
+    await hold(tester, 3);
+    step('10-explorer-sombre');
     await hold(tester, 4);
     transition();
     step('fin');

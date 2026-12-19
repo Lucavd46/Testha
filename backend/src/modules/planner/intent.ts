@@ -1,4 +1,4 @@
-import { addLocalDays, DEFAULT_TZ, localParts, localWeekday, startOfLocalDay, zoned } from '../../lib/tz';
+import { addLocalDays, atLocalTime, DEFAULT_TZ, localParts, localWeekday, startOfLocalDay, zoned } from '../../lib/tz';
 import type { PlaceCategory } from '@prisma/client';
 
 /**
@@ -56,7 +56,7 @@ const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
 const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
-function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: boolean } {
+function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: boolean; weekday?: boolean } {
   // Jours calculés dans le fuseau de l'utilisateur (minuit local), pas celui du serveur.
   const today = startOfLocalDay(now, tz);
   const todayWd = localWeekday(today, tz);
@@ -85,7 +85,7 @@ function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: bo
     if (new RegExp(`\\b${WEEKDAYS[i]}\\b`).test(t)) {
       let delta = (i - todayWd + 7) % 7;
       if (/\bprochain\b/.test(t) && delta === 0) delta = 7;
-      return { date: add(delta), explicit: true };
+      return { date: add(delta), explicit: true, weekday: true };
     }
   }
   return { date: today, explicit: false };
@@ -119,8 +119,14 @@ function parseCompanions(t: string): { withOthers: boolean; label: string | null
 export function parseIntent(text: string, now: Date, knownCities: string[] = [], tz: string = DEFAULT_TZ): ParsedIntent {
   const t = strip(text);
   const activity = ACTIVITIES.find((a) => a.match.test(t));
-  const { date, explicit: dateExplicit } = parseDate(t, now, tz);
+  const parsedDate = parseDate(t, now, tz);
+  const { explicit: dateExplicit } = parsedDate;
+  let { date } = parsedDate;
   const { time, explicit: timeExplicit } = parseTime(t, activity?.defaultTime ?? '19:00');
+  // « samedi soir » dit un samedi à 23 h : ce samedi-là est passé, on vise le suivant (jamais un plan dans le passé).
+  if (parsedDate.weekday && date.getTime() === startOfLocalDay(now, tz).getTime()) {
+    if (atLocalTime(date, time, tz) <= now) date = addLocalDays(date, 7, tz);
+  }
   const comp = parseCompanions(t);
   const city = knownCities.find((c) => new RegExp(`\\b${strip(c)}\\b`).test(t)) ?? null;
   const keywords = t

@@ -55,7 +55,7 @@ def osm():
   nwr["amenity"~"^(restaurant|bar|cafe|pub|fast_food|cinema|theatre|nightclub|toilets|arts_centre)$"]["wheelchair"]({s},{w},{n},{e});
   nwr["tourism"="museum"]["wheelchair"]({s},{w},{n},{e});
 );
-out center tags;"""
+out center meta;"""
     body = urllib.parse.urlencode({'data': q}).encode()
     data, last = None, None
     for attempt in range(6):  # Overpass est parfois injoignable : réessais + instances publiques alternatives

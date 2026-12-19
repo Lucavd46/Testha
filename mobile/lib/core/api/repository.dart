@@ -40,6 +40,8 @@ class Repository {
   Future<Plan> confirmPlan(String id, {bool acknowledgeWarnings = false}) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/confirm', {'acknowledgeWarnings': acknowledgeWarnings}) as Map<String, dynamic>);
   Future<Plan> cancelPlan(String id) async => Plan.fromJson(await api.post('/planner/plans/$id/cancel') as Map<String, dynamic>);
+  Future<Plan> setChecklistItem(String planId, String itemId, bool done) async =>
+      Plan.fromJson(await api.put('/planner/plans/$planId/checklist/$itemId', {'done': done}) as Map<String, dynamic>);
   Future<Plan> replan(String id, String placeId) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/replan', {'placeId': placeId}) as Map<String, dynamic>);
 
@@ -60,19 +62,22 @@ class PlaceQuery {
   final String? city;
   final String? category;
   final bool matchMyNeeds;
-  const PlaceQuery({this.q, this.city, this.category, this.matchMyNeeds = false});
+  /// real | demo : les données réelles et fictives ne sont jamais mélangées dans une même liste.
+  final String dataset;
+  const PlaceQuery({this.q, this.city, this.category, this.matchMyNeeds = false, this.dataset = 'real'});
 
   Map<String, dynamic> toQuery() => {
         if (q != null && q!.isNotEmpty) 'q': q,
         if (city != null && city!.isNotEmpty) 'city': city,
         if (category != null) 'category': category,
         if (matchMyNeeds) 'matchMyNeeds': 'true',
+        'dataset': dataset,
       };
 
   @override
-  bool operator ==(Object other) => other is PlaceQuery && other.q == q && other.city == city && other.category == category && other.matchMyNeeds == matchMyNeeds;
+  bool operator ==(Object other) => other is PlaceQuery && other.q == q && other.city == city && other.category == category && other.matchMyNeeds == matchMyNeeds && other.dataset == dataset;
   @override
-  int get hashCode => Object.hash(q, city, category, matchMyNeeds);
+  int get hashCode => Object.hash(q, city, category, matchMyNeeds, dataset);
 }
 
 final repositoryProvider = Provider<Repository>((ref) => Repository(ref.watch(apiProvider)));

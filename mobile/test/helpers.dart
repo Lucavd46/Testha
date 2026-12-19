@@ -37,11 +37,19 @@ class FakeRepository extends Repository {
   }
 
   @override
-  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture('place_detail'));
+  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture(id == 'real' ? 'place_detail_real' : 'place_detail'));
   @override
   Future<Plan> plan(String id) async => Plan.fromJson(fixture('plan'));
   @override
   Future<List<Plan>> plans() async => [Plan.fromJson(fixture('plan'))];
+  @override
+  Future<Plan> setChecklistItem(String planId, String itemId, bool done) async {
+    calls.add('check:$itemId:$done');
+    final j = fixture('plan');
+    j['checklist'] = [for (final c in j['checklist'] as List) {...(c as Map<String, dynamic>), if (c['id'] == itemId) 'done': done}];
+    return Plan.fromJson(j);
+  }
+
   @override
   Future<Plan> confirmPlan(String id, {bool acknowledgeWarnings = false}) async {
     calls.add('confirm:$id${acknowledgeWarnings ? ':ack' : ''}');

@@ -106,4 +106,23 @@ describe('Import des données réelles (zone pilote)', () => {
     expect(d.provenance.sourceUpdatedAt).toBe('2026-11-02T10:00:00.000Z');
     expect(d.history.length).toBe(2);
   });
+
+  it('retrait : un lieu disparu de la source est supprimé, sauf s’il porte des contributions', async () => {
+    const a = `t-ret-a-${Date.now()}`;
+    const b = `t-ret-b-${Date.now()}`;
+    const both: Snapshot = { ...snap(a, 'yes'), places: [...snap(a, 'yes').places, ...snap(b, 'yes').places] };
+    await importSnapshot(both);
+    const pb = await prisma.place.findFirstOrThrow({ where: { externalId: b } });
+    const u = await newUser();
+    await u.put(`/api/v1/favorites/${pb.id}`);
+    // Sans retire : rien n'est supprimé
+    await importSnapshot(snap('autre-' + a, 'yes'));
+    expect(await prisma.place.count({ where: { externalId: { in: [a, b] } } })).toBe(2);
+    // Avec retire, instantané ne contenant que « a » : les autres lieux importés sans contribution sont retirés, b (favori) conservé
+    const s = await importSnapshot(snap(a, 'yes'), new Date(), { retire: true });
+    expect(s.retiredKept).toBeGreaterThanOrEqual(1);
+    expect(await prisma.place.count({ where: { externalId: a } })).toBe(1);
+    expect(await prisma.place.count({ where: { externalId: b } })).toBe(1);
+    expect(await prisma.place.count({ where: { externalId: 'autre-' + a } })).toBe(0);
+  });
 });

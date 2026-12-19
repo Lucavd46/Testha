@@ -9,6 +9,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../../design/widgets/place_visuals.dart';
 
 class PlaceDetailScreen extends ConsumerWidget {
   final String id;
@@ -60,9 +61,12 @@ class _Body extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
       children: [
+        PlaceHero(category: s.category, photoUrl: d.photoUrls.isNotEmpty ? d.photoUrls.first : null, credit: d.photoCredit, height: 210),
+        const SizedBox(height: Space.m),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Semantics(header: true, child: Text(s.name, style: t.headlineMedium))),
-          if (s.isDemo) const Padding(padding: EdgeInsets.only(top: 8), child: DemoBadge()),
+          const SizedBox(width: Space.s),
+          Padding(padding: const EdgeInsets.only(top: 8), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: ProvenanceBadge(provenance: s.provenance))),
         ]),
         Text('${categoryLabels[s.category] ?? s.category} · ${s.address}', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.m),
@@ -73,6 +77,10 @@ class _Body extends ConsumerWidget {
         if (s.isDemo) ...[
           const SizedBox(height: Space.s),
           Text('Lieu fictif de démonstration : ces informations ne décrivent aucun lieu réel.', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
+        ],
+        if (s.freedomScore != null) ...[
+          const SizedBox(height: Space.m),
+          _FreedomScoreCard(score: s.freedomScore!),
         ],
         if (d.description != null) ...[const SizedBox(height: Space.m), Text(d.description!, style: t.bodyLarge)],
         const SizedBox(height: Space.m),
@@ -121,7 +129,24 @@ class _Body extends ConsumerWidget {
             for (final a in d.attributes) _AttributeTile(a: a, placeId: s.id, onChanged: refresh),
           ]),
         ),
-        if (d.source != null) Padding(padding: const EdgeInsets.only(top: Space.s), child: Text('Source : ${d.source}', style: t.bodySmall)),
+        const SectionHeader('D’où viennent ces informations ?'),
+        ProvenancePanel(provenance: s.provenance, photoCredit: d.photoCredit),
+        if (d.history.isNotEmpty) ...[
+          const SectionHeader('Historique des modifications'),
+          GlassCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final h in d.history)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '${h.changedAt.day}/${h.changedAt.month}/${h.changedAt.year} · ${d.attributes.where((a) => a.key == h.key).firstOrNull?.label ?? h.key} : '
+                    '${h.oldValue == null ? 'ajouté' : '${_v(h.oldValue!)} → ${_v(h.newValue)}'}'
+                    '${h.oldValue == null ? ' (${_v(h.newValue)})' : ''} · ${_cause(h.cause)}',
+                  ),
+                ),
+            ]),
+          ),
+        ],
         if (d.upcomingEvents.isNotEmpty) ...[
           const SectionHeader('Événements à venir'),
           for (final e in d.upcomingEvents)
@@ -177,6 +202,50 @@ class _Body extends ConsumerWidget {
   Future<void> _report(BuildContext context, WidgetRef ref) async {
     final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
     if (ok == true) refresh();
+  }
+}
+
+String _v(String v) => switch (v) { 'yes' => 'oui', 'no' => 'non', 'partial' => 'partiel', _ => v };
+String _cause(String c) => c.startsWith('import:') ? 'import ${c.substring(7) == 'acceslibre' ? 'Acceslibre' : 'OpenStreetMap'}' : c == 'moderation' ? 'contribution modérée' : c;
+
+/// Freedom Score : deux mesures distinctes, jamais fusionnées (compatibilité ≠ fiabilité des données).
+class _FreedomScoreCard extends StatelessWidget {
+  final FreedomScore score;
+  const _FreedomScoreCard({required this.score});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = Theme.of(context).textTheme;
+    final (Color c, IconData i, String l) = switch (score.compatibility) {
+      'compatible' => (p.verified, Icons.check_circle_rounded, 'Compatible'),
+      'uncertain' => (p.declared, Icons.pending_rounded, 'À confirmer'),
+      'incompatible' => (p.danger, Icons.block_rounded, 'Incompatible'),
+      _ => (p.muted, Icons.tune_rounded, 'Besoins non renseignés'),
+    };
+    return GlassCard(
+      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${score.summary}',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Freedom Score', style: t.titleMedium),
+        const SizedBox(height: Space.s),
+        // Text.rich + WidgetSpan : retour à la ligne possible (écrans étroits, texte 200 %).
+        Text.rich(TextSpan(children: [
+          WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: const EdgeInsets.only(right: 6), child: Icon(i, color: c, size: 20))),
+          TextSpan(text: score.compatibilityScore != null ? '$l · ${score.compatibilityScore}/100' : l, style: TextStyle(color: c, fontWeight: FontWeight.w800)),
+        ])),
+        const SizedBox(height: 4),
+        Text.rich(TextSpan(children: [
+          WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: const EdgeInsets.only(right: 6), child: Icon(Icons.shield_moon_rounded, color: p.primary, size: 20))),
+          TextSpan(text: 'Confiance dans les données : ${score.confidenceLabel} · ${score.confidence}/100', style: TextStyle(color: p.primary, fontWeight: FontWeight.w700)),
+        ])),
+        const SizedBox(height: Space.s),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(value: score.confidence / 100, minHeight: 8, color: p.primary, backgroundColor: p.surfaceHigh),
+        ),
+        const SizedBox(height: Space.s),
+        Text(score.summary, style: TextStyle(color: p.muted)),
+      ]),
+    );
   }
 }
 

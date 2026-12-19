@@ -21,6 +21,55 @@ class NeedCheck {
         reason = j['reason'] as String?;
 }
 
+/// Provenance d'un lieu : réel (source ouverte, licence) ou fictif (démonstration). Jamais inventée côté app.
+class Provenance {
+  final String kind; // real | demo
+  final String label;
+  final String? source;
+  final String? license;
+  final String? attribution;
+  final String? sourceUrl;
+  final DateTime? sourceUpdatedAt;
+  /// Ce que date [sourceUpdatedAt] (jeu de données entier ou objet précis).
+  final String? sourceDateLabel;
+  final DateTime? importedAt;
+  /// Dernière vérification sur place (null = jamais vérifié sur place).
+  final DateTime? lastVerifiedAt;
+  const Provenance({required this.kind, required this.label, this.source, this.license, this.attribution, this.sourceUrl, this.sourceUpdatedAt, this.sourceDateLabel, this.importedAt, this.lastVerifiedAt});
+  bool get isReal => kind == 'real';
+  factory Provenance.fromJson(Map<String, dynamic>? j, {required bool isDemo}) {
+    if (j == null) return Provenance(kind: isDemo ? 'demo' : 'real', label: isDemo ? 'Lieu fictif (démonstration)' : 'Données réelles');
+    DateTime? d(Object? v) => v == null ? null : _d(v);
+    return Provenance(
+      kind: j['kind'] as String,
+      label: j['label'] as String,
+      source: j['source'] as String?,
+      license: j['license'] as String?,
+      attribution: j['attribution'] as String?,
+      sourceUrl: j['sourceUrl'] as String?,
+      sourceUpdatedAt: d(j['sourceUpdatedAt']),
+      sourceDateLabel: j['sourceDateLabel'] as String?,
+      importedAt: d(j['importedAt']),
+      lastVerifiedAt: d(j['lastVerifiedAt']),
+    );
+  }
+}
+
+/// Freedom Score : compatibilité avec les besoins + niveau de confiance dans les données.
+class FreedomScore {
+  final String compatibility; // compatible | uncertain | incompatible | no_needs
+  final int? compatibilityScore;
+  final int confidence;
+  final String confidenceLabel;
+  final String summary;
+  FreedomScore.fromJson(Map<String, dynamic> j)
+      : compatibility = j['compatibility'] as String,
+        compatibilityScore = (j['compatibilityScore'] as num?)?.toInt(),
+        confidence = (j['confidence'] as num).toInt(),
+        confidenceLabel = j['confidenceLabel'] as String,
+        summary = j['summary'] as String;
+}
+
 class PlaceSummary {
   final String id;
   final String name;
@@ -38,6 +87,9 @@ class PlaceSummary {
   final String accessLevel;
   final List<NeedCheck> needs;
   final double? distanceKm;
+  final String? photoUrl;
+  final Provenance provenance;
+  final FreedomScore? freedomScore;
 
   PlaceSummary.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -53,7 +105,12 @@ class PlaceSummary {
         compatible = j['compatible'] as bool? ?? true,
         accessLevel = j['accessLevel'] as String,
         needs = (j['needs'] as List? ?? const []).map((e) => NeedCheck.fromJson(e as Map<String, dynamic>)).toList(),
-        distanceKm = (j['distanceKm'] as num?)?.toDouble();
+        distanceKm = (j['distanceKm'] as num?)?.toDouble(),
+        photoUrl = j['photoUrl'] as String?,
+        provenance = Provenance.fromJson((j['provenance'] as Map?)?.cast<String, dynamic>(), isDemo: j['isDemo'] as bool? ?? false),
+        freedomScore = j['freedomScore'] == null ? null : FreedomScore.fromJson((j['freedomScore'] as Map).cast<String, dynamic>());
+
+  String? get freedomLabel => freedomScore?.summary;
 
   int get unknownCount => needs.where((n) => n.result == 'unknown').length;
   int get unmetCount => needs.where((n) => n.result == 'unmet').length;
@@ -113,6 +170,10 @@ class PlaceDetail {
   final List<Review> reviews;
   final List<Map<String, dynamic>> openReports;
   final List<Map<String, dynamic>> upcomingEvents;
+  final List<String> photoUrls;
+  /// Crédit de la photo (auteur, licence, page source) : affiché à chaque fois que la photo l'est.
+  final PhotoCredit? photoCredit;
+  final List<({String key, String? oldValue, String newValue, String cause, DateTime changedAt})> history;
 
   PlaceDetail.fromJson(Map<String, dynamic> j)
       : summary = PlaceSummary.fromJson(j),
@@ -126,7 +187,47 @@ class PlaceDetail {
         reviewCount = j['reviewCount'] as int? ?? 0,
         reviews = (j['reviews'] as List).map((e) => Review.fromJson(e as Map<String, dynamic>)).toList(),
         openReports = (j['openReports'] as List).cast<Map<String, dynamic>>(),
-        upcomingEvents = (j['upcomingEvents'] as List).cast<Map<String, dynamic>>();
+        upcomingEvents = (j['upcomingEvents'] as List).cast<Map<String, dynamic>>(),
+        photoUrls = _sl(j['photoUrls']),
+        photoCredit = j['photoCredit'] == null ? null : PhotoCredit.fromJson((j['photoCredit'] as Map).cast<String, dynamic>()),
+        history = (j['history'] as List? ?? const [])
+            .map((e) => (
+                  key: (e as Map)['key'] as String,
+                  oldValue: e['oldValue'] as String?,
+                  newValue: e['newValue'] as String,
+                  cause: e['cause'] as String,
+                  changedAt: _d(e['changedAt']),
+                ))
+            .toList();
+}
+
+class PhotoCredit {
+  final String author;
+  final String license;
+  final String? pageUrl;
+  final String source;
+  PhotoCredit.fromJson(Map<String, dynamic> j)
+      : author = (j['author'] as String? ?? '').trim(),
+        license = j['license'] as String? ?? '',
+        pageUrl = j['pageUrl'] as String?,
+        source = j['source'] as String? ?? 'Wikimedia Commons';
+  String get text => '${author.isEmpty ? 'Auteur inconnu' : author} · $license · $source';
+}
+
+class ChecklistItem {
+  final String id;
+  final String stepId;
+  final String label;
+  final String kind; // action | prepare
+  final bool done;
+  const ChecklistItem({required this.id, required this.stepId, required this.label, required this.kind, required this.done});
+  ChecklistItem.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        stepId = j['stepId'] as String,
+        label = j['label'] as String,
+        kind = j['kind'] as String,
+        done = j['done'] as bool? ?? false;
+  ChecklistItem copyWith({bool? done}) => ChecklistItem(id: id, stepId: stepId, label: label, kind: kind, done: done ?? this.done);
 }
 
 class CalendarEvent {
@@ -245,6 +346,7 @@ class Plan {
   final List<PlanStep> steps;
   final List<({String time, String label, String kind})> timeline;
   final List<String> disclaimers;
+  final List<ChecklistItem> checklist;
 
   Plan.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -260,7 +362,8 @@ class Plan {
         timeline = ((j['content'] as Map)['timeline'] as List)
             .map((e) => (time: (e as Map)['time'] as String, label: e['label'] as String, kind: e['kind'] as String))
             .toList(),
-        disclaimers = _sl((j['content'] as Map)['disclaimers']);
+        disclaimers = _sl((j['content'] as Map)['disclaimers']),
+        checklist = (j['checklist'] as List? ?? const []).map((e) => ChecklistItem.fromJson(e as Map<String, dynamic>)).toList();
 }
 
 class Routine {

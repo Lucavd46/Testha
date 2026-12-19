@@ -45,8 +45,9 @@ export function loadSnapshot(file = DEFAULT_SNAPSHOT): Snapshot {
   return JSON.parse(readFileSync(file, 'utf8')) as Snapshot;
 }
 
-export async function importSnapshot(snap: Snapshot, now = new Date()) {
-  const stats = { created: 0, updated: 0, attributesChanged: 0, attributesUnchanged: 0, communityKept: 0, contested: 0 };
+/** retire : supprimer les lieux importés absents de l'instantané (uniquement pour un instantané complet de la zone). */
+export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { retire?: boolean } = {}) {
+  const stats = { created: 0, updated: 0, attributesChanged: 0, attributesUnchanged: 0, communityKept: 0, contested: 0, retired: 0, retiredKept: 0 };
   for (const sp of snap.places) {
     const sourceUpdatedAt = sp.sourceUpdatedAt ? new Date(sp.sourceUpdatedAt) : null;
     const data = {
@@ -105,13 +106,31 @@ export async function importSnapshot(snap: Snapshot, now = new Date()) {
       }
     });
   }
+  // Lieux absents du nouvel instantané (fermés, ou doublons désormais fusionnés) : supprimés s'ils ne portent
+  // aucune contribution d'utilisateur ; sinon conservés (comptés) pour ne pas perdre d'avis ni de favoris.
+  const sources = opts.retire ? [...new Set(snap.places.map((p) => p.sourceName))] : [];
+  for (const sourceName of sources) {
+    const keep = new Set(snap.places.filter((p) => p.sourceName === sourceName).map((p) => p.externalId));
+    const stale = await prisma.place.findMany({
+      where: { origin: 'IMPORTED', isDemo: false, sourceName, externalId: { notIn: [...keep] } },
+      select: { id: true, _count: { select: { reviews: true, reports: true, favorites: true, contributions: true, venueEvents: true } } },
+    });
+    for (const st of stale) {
+      if (Object.values(st._count).some((n) => n > 0)) {
+        stats.retiredKept++;
+        continue;
+      }
+      await prisma.place.delete({ where: { id: st.id } });
+      stats.retired++;
+    }
+  }
   return stats;
 }
 
 if (require.main === module) {
   const file = process.argv[2] ?? DEFAULT_SNAPSHOT;
   const snap = loadSnapshot(file);
-  importSnapshot(snap)
+  importSnapshot(snap, new Date(), { retire: true })
     .then((s) => console.log(`Import ${snap.meta.zone} :`, s))
     .finally(() => prisma.$disconnect());
 }

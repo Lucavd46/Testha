@@ -9,6 +9,11 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
+# Émulateur lent en CI : le lanceur (en arrière-plan) déclenche parfois une boîte « Pixel Launcher isn't responding »
+# qui recouvre l'app et intercepte les touchers (vu sur la capture 03d). On masque ces dialogues système.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure anr_show_background 0 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb logcat -c
 adb shell run-as app.unlimited.unlimited rm -f cache/e2e_step 2>/dev/null || true
 

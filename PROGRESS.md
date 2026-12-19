@@ -17,17 +17,33 @@ _Dernière mise à jour : 19 décembre 2026_
 - [x] Baseline avant modifications : 72/72 backend, 35/35 Flutter
 - [x] Test réel de `docker compose` (API + PostgreSQL, seed, connexion démo)
 - [x] P0 : 19 corrections d'audit avec tests de non-régression, détail dans [AUDIT_FIXES.md](AUDIT_FIXES.md) — backend 104/104, Flutter 37/37
-- [ ] Émulateur Android en CI (installation de l'APK, parcours, captures dont la carte)
-- [ ] P1 : Freedom Score, Planner 2.0, import de données réelles (zone pilote Nancy / Vandœuvre-lès-Nancy), Copilot à outils typés, Design V2, OpenAPI, guides de lancement et de déploiement, APK ARM64
+- [x] Émulateur Android en CI (installation, parcours, captures dont la carte)
+- [x] P1 (détail dans [P1_CHANGES.md](P1_CHANGES.md)) :
+  - Freedom Score ;
+  - modération ;
+  - fuseaux horaires et créneaux ;
+  - export RGPD complet ;
+  - plans expirés refusés ;
+  - checklist persistante ;
+  - données réelles Nancy / Vandœuvre ([DATA_SOURCES.md](DATA_SOURCES.md)) ;
+  - refonte UX/UI « Horizon » avec mode sombre ;
+  - E2E étendu (validation, annulation) ;
+  - APK ARM64.
+- [ ] P1 restant :
+  - Copilot à outils typés ;
+  - OpenAPI ;
+  - guides de lancement et de déploiement ;
+  - interface de modération ;
+  - réglage du fuseau horaire dans l'app (l'API le gère, l'app ne l'expose pas encore).
 
 ## À faire ensuite (priorité)
 1. Installer l'APK sur un appareil, tester avec TalkBack et un contacteur.
 2. Tests utilisateurs avec des personnes concernées.
-3. Données réelles de lieux (OpenStreetMap / partenaires), avec sources.
+3. Exécuter le protocole TalkBack sur Galaxy A56 ([docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md)). Étendre les données réelles à Lyon.
 4. Analyse juridique des données potentiellement de santé (AIPD, HDS).
 5. Modération, notifications, itinéraires réels (Phase 2).
 
 ## Décisions en attente de validation
 - Hébergement (France / UE, HDS ou non) et budget associé.
 - Choix d'un fournisseur IA externe éventuel (et accord de traitement des données).
-- Source de données de lieux et licences.
+- ODbL : publier la base dérivée d'OSM sous ODbL, ou ne pas exposer l'API publiquement (voir [DATA_SOURCES.md](DATA_SOURCES.md)).

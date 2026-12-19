@@ -21,6 +21,8 @@ Privacy by design, collecte minimale, aucune donnée de diagnostic, jamais de ci
 | IA | Mode local par défaut. IA externe uniquement avec consentement explicite, jamais pour un message contenant des termes de santé, identifiants masqués, historique filtré et borné, budget quotidien ; garde-fous médicaux avant et après le modèle |
 | Transport | HTTPS requis en production (serveur : CORS HTTPS ; app : `APP_ENV=prod` impose HTTPS et une liste de serveurs approuvés) ; HTTP autorisé uniquement en debug ou APK de test explicite |
 | Conservation | Conversations inactives supprimées après 90 jours (`CONVERSATION_RETENTION_DAYS`) |
+| Modération (V2 P1) | Contributions en attente de relecture, jamais publiées directement (20 par 24 h). Rôle `MODERATOR` attribué uniquement en ligne de commande (`npm run set-role`). Un modérateur ne peut pas valider sa propre contribution. Décision atomique (une seule décision par contribution, les suivantes reçoivent 409). L'identité de l'auteur est masquée dans la file de modération. |
+| Photos (V2 P1) | Les photos sont chargées directement depuis Wikimedia (`*.wikimedia.org`), donc l'adresse IP de l'appareil est visible par Wikimedia. Aucune donnée de compte n'est transmise. Un proxy d'images serait à envisager avant la production. |
 
 ## Inventaire des données personnelles
 
@@ -34,7 +36,8 @@ Privacy by design, collecte minimale, aucune donnée de diagnostic, jamais de ci
 | Événements du planning (titre, notes, lieu) | `CalendarEvent` | AES-256-GCM (dates et catégorie en clair pour la détection de conflits) | Non |
 | Plans (envie, titre, contenu) | `Plan` | AES-256-GCM (date et statut en clair) | Non |
 | Conversations et messages | `Conversation`, `ChatMessage` | AES-256-GCM ; supprimées après 90 j d'inactivité | Message courant masqué et historique filtré, à l'IA externe, si consentement et sans terme de santé |
-| Avis, signalements, contributions | `Review`, `Report`, `AccessibilityAttribute` | Clair (contenu public ou de modération) | Non |
+| Avis, signalements, contributions | `Review`, `Report`, `Contribution`, `AccessibilityAttribute` | Clair (contenu public ou de modération) ; inclus dans l'export | Non |
+| Checklist des plans (cases cochées) | `Plan.checklist` | Clair (identifiants de lignes et booléens, sans texte) | Non |
 | Sessions (appareil, dernière utilisation) | `RefreshToken` | Jeton haché | Non |
 | Compteur d'appels IA | `AiUsage` | Nombre par jour, sans contenu | Non |
 
@@ -46,5 +49,5 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - Rate limiting distribué (Redis) derrière un équilibreur de charge.
 - Audit de sécurité externe et tests d'intrusion.
 - Politique de confidentialité et CGU rédigées par un juriste.
-- Modération des contenus communautaires (avis, signalements).
+- Modération : outil web pour les modérateurs (l'API existe, pas d'interface) ; modération des avis texte.
 - Clé de signature Android dédiée (l'APK de test utilise la clé de debug).

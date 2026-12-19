@@ -1,0 +1,643 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/models.dart';
+import '../../core/api/repository.dart';
+import '../../design/theme.dart';
+import '../../design/tokens.dart';
+import '../../design/widgets/common.dart';
+
+const obstacleKindLabels = {
+  'ELEVATOR_OUT_OF_ORDER': 'Ascenseur en panne',
+  'SIDEWALK_BLOCKED': 'Trottoir encombré',
+  'WORKS': 'Travaux',
+  'MISSING_RAMP': 'Rampe absente',
+  'STEP_OR_CURB': 'Marche ou bordure haute',
+  'STOP_INACCESSIBLE': 'Arrêt inaccessible',
+  'OTHER': 'Autre obstacle',
+};
+
+const obstacleStatusLabels = {
+  'PENDING': 'En attente de modération',
+  'PUBLISHED': 'Publié',
+  'REJECTED': 'Refusé',
+  'RESOLVED': 'Levé',
+};
+
+String stopAccessLabel(String a) => switch (a) {
+      'declared_accessible_gtfs' => 'Accessibilité déclarée (STAN)',
+      'declared_accessible_osm' => 'Déclaré accessible (OpenStreetMap)',
+      'declared_limited_osm' => 'Accessibilité limitée (OpenStreetMap)',
+      'declared_not_accessible' => 'Déclaré non accessible',
+      _ => 'Accessibilité non renseignée',
+    };
+
+/// Recherche d'un arrêt STAN (horaires réels publiés).
+Future<TransitStop?> pickStop(BuildContext context, WidgetRef ref) => showModalBottomSheet<TransitStop>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _StopPicker(),
+    );
+
+class _StopPicker extends ConsumerStatefulWidget {
+  const _StopPicker();
+  @override
+  ConsumerState<_StopPicker> createState() => _StopPickerState();
+}
+
+class _StopPickerState extends ConsumerState<_StopPicker> {
+  final _q = TextEditingController();
+  Timer? _debounce;
+  List<TransitStop> _items = [];
+  String? _error;
+  bool _loading = false;
+
+  void _search(String v) {
+    _debounce?.cancel();
+    if (v.trim().length < 2) {
+      setState(() => _items = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      setState(() => _loading = true);
+      try {
+        final r = await ref.read(repositoryProvider).searchStops(v.trim());
+        if (mounted) setState(() => (_items = r, _error = null));
+      } catch (e) {
+        if (mounted) setState(() => _error = ApiException.from(e).message);
+      } finally {
+        if (mounted) setState(() => _loading = false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: EdgeInsets.only(left: Space.m, right: Space.m, bottom: MediaQuery.viewInsetsOf(context).bottom + Space.m),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.7,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Choisir un arrêt STAN', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: Space.s),
+          TextField(
+            key: const Key('stop-search'),
+            controller: _q,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Nom de l’arrêt', prefixIcon: Icon(Icons.search_rounded)),
+            onChanged: _search,
+          ),
+          if (_loading) const LinearProgressIndicator(),
+          if (_error != null) Padding(padding: const EdgeInsets.all(Space.s), child: Text(_error!, style: TextStyle(color: p.danger))),
+          Expanded(
+            child: ListView(children: [
+              for (final s in _items)
+                ListTile(
+                  minVerticalPadding: 12,
+                  leading: Icon(Icons.directions_bus_rounded, color: p.primary),
+                  title: Text(s.name),
+                  subtitle: Text(stopAccessLabel(s.accessibility)),
+                  onTap: () => Navigator.pop(context, s),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Préférences de déplacement : arrêt de domicile, marche, heure de retour, marge de correspondance.
+class MobilityScreen extends ConsumerStatefulWidget {
+  const MobilityScreen({super.key});
+  @override
+  ConsumerState<MobilityScreen> createState() => _MobilityScreenState();
+}
+
+class _MobilityScreenState extends ConsumerState<MobilityScreen> {
+  Profile? _loaded;
+  String? _homeStopId;
+  String? _homeStopName;
+  double _walk = 10;
+  double _buffer = 4;
+  String? _returnBy;
+  bool _saving = false;
+  Future<List<Map<String, dynamic>>>? _obstacles;
+
+  void _init(Profile p) {
+    if (_loaded != null) return;
+    _loaded = p;
+    _homeStopId = p.homeStopId;
+    _walk = p.maxWalkMinutes.toDouble();
+    _buffer = p.transferBufferMinutes.toDouble();
+    _returnBy = p.returnBy;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _obstacles = ref.read(repositoryProvider).myObstacles();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(repositoryProvider).updateProfile({
+        'sensitive': {
+          'homeStopId': _homeStopId,
+          'maxWalkMinutes': _walk.round(),
+          'transferBufferMinutes': _buffer.round(),
+          'returnBy': _returnBy,
+        },
+      });
+      ref.invalidate(profileProvider);
+      ref.invalidate(homeProvider);
+      if (mounted) showMessage(context, 'Préférences de déplacement enregistrées');
+    } catch (e) {
+      if (mounted) showMessage(context, ApiException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider);
+    final home = ref.watch(homeProvider).value;
+    final src = ref.watch(moveSourceProvider);
+    final p = context.palette;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Déplacements')),
+      body: AsyncView<Profile>(
+        value: profile,
+        onRetry: () => ref.invalidate(profileProvider),
+        builder: (pr) {
+          _init(pr);
+          final stopLabel = _homeStopName ?? (_homeStopId == pr.homeStopId ? home?.homeStopName : null) ?? _homeStopId;
+          return ListView(padding: const EdgeInsets.all(Space.m), children: [
+            Text('Ces réglages sont privés et chiffrés. Ils servent à calculer vos trajets sur les horaires publiés du réseau STAN.', style: TextStyle(color: p.muted)),
+            const SectionHeader('Arrêt proche de chez vous'),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('home-stop'),
+                minVerticalPadding: 14,
+                leading: Icon(Icons.home_rounded, color: p.primary),
+                title: Text(stopLabel ?? 'Aucun arrêt choisi'),
+                subtitle: const Text('Sert de point de départ et de retour'),
+                trailing: _homeStopId == null
+                    ? const Icon(Icons.chevron_right_rounded)
+                    : IconButton(
+                        tooltip: 'Retirer l’arrêt',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() => (_homeStopId = null, _homeStopName = null)),
+                      ),
+                onTap: () async {
+                  final s = await pickStop(context, ref);
+                  if (s != null) setState(() => (_homeStopId = s.id, _homeStopName = s.name));
+                },
+              ),
+            ),
+            const SectionHeader('Marche ou fauteuil'),
+            Text('Trajet à pied maximal : ${_walk.round()} min', style: Theme.of(context).textTheme.titleMedium),
+            Slider(
+              key: const Key('max-walk'),
+              value: _walk,
+              min: 2,
+              max: 30,
+              divisions: 28,
+              label: '${_walk.round()} min',
+              semanticFormatterCallback: (v) => '${v.round()} minutes',
+              onChanged: (v) => setState(() => _walk = v),
+            ),
+            Text('Marge de correspondance : ${_buffer.round()} min', style: Theme.of(context).textTheme.titleMedium),
+            Slider(
+              value: _buffer,
+              min: 1,
+              max: 20,
+              divisions: 19,
+              label: '${_buffer.round()} min',
+              semanticFormatterCallback: (v) => '${v.round()} minutes',
+              onChanged: (v) => setState(() => _buffer = v),
+            ),
+            const SectionHeader('Heure limite de retour'),
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('return-by'),
+                minVerticalPadding: 14,
+                leading: Icon(Icons.nightlight_round, color: p.primary),
+                title: Text(_returnBy == null ? 'Pas d’heure limite' : 'Être rentré avant $_returnBy'),
+                subtitle: const Text('Le planificateur vous prévient si le retour la dépasse'),
+                trailing: _returnBy == null
+                    ? const Icon(Icons.schedule_rounded)
+                    : IconButton(tooltip: 'Retirer l’heure limite', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _returnBy = null)),
+                onTap: () async {
+                  final parts = (_returnBy ?? '23:00').split(':');
+                  final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+                  if (t != null) setState(() => _returnBy = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}');
+                },
+              ),
+            ),
+            const SizedBox(height: Space.l),
+            FilledButton.icon(
+              key: const Key('save-mobility'),
+              onPressed: _saving ? null : _save,
+              icon: const Icon(Icons.check_rounded),
+              label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+            ),
+            const SectionHeader('Source des horaires'),
+            AsyncView<Map<String, dynamic>>(
+              value: src,
+              onRetry: () => ref.invalidate(moveSourceProvider),
+              builder: (m) => _SourceCard(data: m),
+            ),
+            const SectionHeader('Mes signalements d’obstacles'),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: _obstacles,
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+                if (snap.hasError) return Text(ApiException.from(snap.error!).message, style: TextStyle(color: p.danger));
+                final items = snap.data ?? [];
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (items.isEmpty) Text('Aucun signalement pour l’instant.', style: TextStyle(color: p.muted)),
+                  for (final o in items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Space.s),
+                      child: GlassCard(
+                        padding: EdgeInsets.zero,
+                        child: ListTile(
+                          title: Text(obstacleKindLabels[o['kind']] ?? '${o['kind']}'),
+                          subtitle: Text([
+                            obstacleStatusLabels[o['status']] ?? '${o['status']}',
+                            if ((o['description'] as String?)?.isNotEmpty ?? false) o['description'] as String,
+                          ].join(' · ')),
+                          trailing: (o['status'] == 'PENDING' || o['status'] == 'PUBLISHED')
+                              ? TextButton(
+                                  onPressed: () async {
+                                    try {
+                                      await ref.read(repositoryProvider).resolveObstacle(o['id'] as String);
+                                      setState(() => _obstacles = ref.read(repositoryProvider).myObstacles());
+                                    } catch (e) {
+                                      if (context.mounted) showMessage(context, ApiException.from(e).message);
+                                    }
+                                  },
+                                  child: const Text('Levé'),
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                  OutlinedButton.icon(
+                    key: const Key('report-obstacle'),
+                    icon: const Icon(Icons.report_gmailerrorred_rounded),
+                    label: const Text('Signaler un obstacle'),
+                    onPressed: () async {
+                      final ok = await showObstacleSheet(context);
+                      if (ok == true) setState(() => _obstacles = ref.read(repositoryProvider).myObstacles());
+                    },
+                  ),
+                ]);
+              },
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class _SourceCard extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _SourceCard({required this.data});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = data['transit'] as Map?;
+    final alts = (data['alternatives'] as List? ?? []).cast<Map>();
+    String d(String? iso) => iso == null ? '?' : DateFormat('d MMM yyyy', 'fr_FR').format(DateTime.parse(iso));
+    return GlassCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (t == null)
+          Text('Horaires indisponibles sur ce serveur : les durées de trajet restent des estimations forfaitaires.', style: TextStyle(color: p.danger))
+        else ...[
+          Text('${t['name']} · ${t['agency']}', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: Space.xs),
+          Text('Horaires théoriques valables du ${d(t['validFrom'] as String?)} au ${d(t['validTo'] as String?)}. Licence : ${t['licence']}.'),
+          const SizedBox(height: Space.xs),
+          Text(
+            'Accessibilité : ${t['stopsWithDeclaredAccessibility']} arrêts sur ${t['stopsTotal']} ont une information déclarée, '
+            '${t['vehiclesWithDeclaredAccessibility']} course(s) déclarée(s) accessible(s). Un trajet calculé n’est donc pas un trajet dont l’accessibilité est confirmée.',
+            style: TextStyle(color: p.muted),
+          ),
+        ],
+        if (alts.isNotEmpty) ...[
+          const SizedBox(height: Space.s),
+          for (final a in alts)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.phone_rounded, color: p.primary),
+              title: Text('${a['name']}'),
+              subtitle: Text('${a['phone'] ?? ''} · ${a['details'] ?? ''}'),
+              onTap: a['phone'] == null ? null : () => launchUrl(Uri(scheme: 'tel', path: (a['phone'] as String).replaceAll(' ', ''))),
+            ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Feuille de signalement d'un obstacle sur un arrêt (ou une position connue).
+Future<bool?> showObstacleSheet(BuildContext context, {double? lat, double? lon, String? placeName}) => showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ObstacleSheet(lat: lat, lon: lon, placeName: placeName),
+    );
+
+class _ObstacleSheet extends ConsumerStatefulWidget {
+  final double? lat, lon;
+  final String? placeName;
+  const _ObstacleSheet({this.lat, this.lon, this.placeName});
+  @override
+  ConsumerState<_ObstacleSheet> createState() => _ObstacleSheetState();
+}
+
+class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
+  String _kind = 'ELEVATOR_OUT_OF_ORDER';
+  TransitStop? _stop;
+  int _days = 7;
+  final _desc = TextEditingController();
+  bool _sending = false;
+
+  bool get _hasLocation => _stop != null || (widget.lat != null && widget.lon != null);
+
+  @override
+  void dispose() {
+    _desc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: EdgeInsets.only(left: Space.m, right: Space.m, bottom: MediaQuery.viewInsetsOf(context).bottom + Space.m),
+      child: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Text('Signaler un obstacle', style: Theme.of(context).textTheme.titleLarge),
+          Text('Visible par les autres après vérification par la modération. Ne mentionnez aucune information personnelle.', style: TextStyle(color: p.muted)),
+          const SizedBox(height: Space.m),
+          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+            for (final e in obstacleKindLabels.entries)
+              ChoiceChip(label: Text(e.value), selected: _kind == e.key, onSelected: (_) => setState(() => _kind = e.key)),
+          ]),
+          const SizedBox(height: Space.m),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.place_rounded, color: p.primary),
+            title: Text(_stop?.name ?? (widget.placeName != null ? 'Près de ${widget.placeName}' : 'Choisir un arrêt')),
+            subtitle: Text(_stop == null && widget.placeName != null ? 'Ou choisir un arrêt précis' : 'Arrêt STAN concerné'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () async {
+              final s = await pickStop(context, ref);
+              if (s != null) setState(() => _stop = s);
+            },
+          ),
+          TextField(controller: _desc, maxLength: 500, maxLines: 3, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
+          Text('Durée prévue : $_days jour(s)'),
+          Slider(value: _days.toDouble(), min: 1, max: 90, divisions: 89, label: '$_days j', onChanged: (v) => setState(() => _days = v.round())),
+          FilledButton(
+            key: const Key('send-obstacle'),
+            onPressed: !_hasLocation || _sending
+                ? null
+                : () async {
+                    setState(() => _sending = true);
+                    try {
+                      await ref.read(repositoryProvider).reportObstacle({
+                        'kind': _kind,
+                        if (_desc.text.trim().isNotEmpty) 'description': _desc.text.trim(),
+                        if (_stop != null) 'stopId': _stop!.id else ...{'lat': widget.lat, 'lon': widget.lon},
+                        'durationDays': _days,
+                      });
+                      if (context.mounted) {
+                        showMessage(context, 'Merci : le signalement sera visible après modération.');
+                        Navigator.pop(context, true);
+                      }
+                    } catch (e) {
+                      if (context.mounted) showMessage(context, ApiException.from(e).message);
+                    } finally {
+                      if (mounted) setState(() => _sending = false);
+                    }
+                  },
+            child: Text(_sending ? 'Envoi…' : 'Envoyer le signalement'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Appareils connectés : révoquer une session ou toutes les autres.
+class SessionsScreen extends ConsumerWidget {
+  const SessionsScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessions = ref.watch(sessionsProvider);
+    final p = context.palette;
+    final fmt = DateFormat("d MMM yyyy 'à' HH:mm", 'fr_FR');
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sessions et appareils')),
+      body: AsyncView<List<SessionInfo>>(
+        value: sessions,
+        onRetry: () => ref.invalidate(sessionsProvider),
+        builder: (items) => ListView(padding: const EdgeInsets.all(Space.m), children: [
+          Text('Chaque appareil connecté à votre compte apparaît ici. Révoquez ceux que vous ne reconnaissez pas.', style: TextStyle(color: p.muted)),
+          const SizedBox(height: Space.m),
+          for (final s in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: GlassCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  minVerticalPadding: 14,
+                  leading: Icon(s.current ? Icons.smartphone_rounded : Icons.devices_other_rounded, color: p.primary),
+                  title: Text(s.device),
+                  subtitle: Text('${s.current ? 'Cet appareil · ' : ''}Dernière activité le ${fmt.format(s.lastUsedAt.toLocal())}'),
+                  trailing: s.current
+                      ? null
+                      : TextButton(
+                          onPressed: () async {
+                            try {
+                              await ref.read(repositoryProvider).revokeSession(s.id);
+                              ref.invalidate(sessionsProvider);
+                            } catch (e) {
+                              if (context.mounted) showMessage(context, ApiException.from(e).message);
+                            }
+                          },
+                          child: const Text('Révoquer'),
+                        ),
+                ),
+              ),
+            ),
+          if (items.where((s) => !s.current).isNotEmpty) ...[
+            const SizedBox(height: Space.m),
+            OutlinedButton.icon(
+              key: const Key('revoke-others'),
+              icon: const Icon(Icons.logout_rounded),
+              label: const Text('Déconnecter tous les autres appareils'),
+              onPressed: () async {
+                try {
+                  await ref.read(repositoryProvider).revokeOtherSessions();
+                  ref.invalidate(sessionsProvider);
+                  if (context.mounted) showMessage(context, 'Les autres appareils ont été déconnectés');
+                } catch (e) {
+                  if (context.mounted) showMessage(context, ApiException.from(e).message);
+                }
+              },
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// Consentements : politique de confidentialité, IA externe, voix.
+class ConsentsScreen extends ConsumerStatefulWidget {
+  const ConsentsScreen({super.key});
+  @override
+  ConsumerState<ConsentsScreen> createState() => _ConsentsScreenState();
+}
+
+class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
+  bool _busy = false;
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider);
+    final p = context.palette;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Consentements')),
+      body: AsyncView<Profile>(
+        value: profile,
+        onRetry: () => ref.invalidate(profileProvider),
+        builder: (pr) => ListView(padding: const EdgeInsets.all(Space.m), children: [
+          GlassCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Politique de confidentialité', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: Space.xs),
+              Text(pr.privacyAcceptedAt == null
+                  ? 'Date d’acceptation non enregistrée.'
+                  : 'Acceptée le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.privacyAcceptedAt!.toLocal())}.'),
+            ]),
+          ),
+          const SizedBox(height: Space.m),
+          GlassCard(
+            padding: EdgeInsets.zero,
+            child: SwitchListTile(
+              key: const Key('ai-consent'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+              title: const Text('Copilot : autoriser une IA externe'),
+              subtitle: const Text(
+                'Désactivé, le Copilot fonctionne entièrement sur le serveur UNLIMITED (mode local). '
+                'Activé, et seulement si le serveur est configuré pour cela, les questions générales peuvent être envoyées à un fournisseur d’IA. '
+                'Une conversation qui contient une information de santé ou une autre donnée sensible reste toujours locale.',
+              ),
+              value: pr.aiExternalConsent,
+              onChanged: _busy
+                  ? null
+                  : (v) async {
+                      setState(() => _busy = true);
+                      try {
+                        await ref.read(repositoryProvider).updateProfile({'aiExternalConsent': v});
+                        ref.invalidate(profileProvider);
+                      } catch (e) {
+                        if (context.mounted) showMessage(context, ApiException.from(e).message);
+                      } finally {
+                        if (mounted) setState(() => _busy = false);
+                      }
+                    },
+            ),
+          ),
+          const SizedBox(height: Space.m),
+          GlassCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Saisie vocale', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: Space.xs),
+              Text(
+                'Facultative. Le micro n’est utilisé que lorsque vous appuyez sur le bouton micro du Copilot. '
+                'La reconnaissance est demandée en mode « sur l’appareil » : si votre téléphone ne la propose pas, la saisie vocale est désactivée plutôt que d’envoyer votre voix à un service tiers.',
+                style: TextStyle(color: p.muted),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+const _timeZones = [
+  ('Europe/Paris', 'France métropolitaine (Paris)'),
+  ('Europe/Brussels', 'Belgique (Bruxelles)'),
+  ('Europe/Luxembourg', 'Luxembourg'),
+  ('Europe/Zurich', 'Suisse (Zurich)'),
+  ('Europe/London', 'Royaume-Uni (Londres)'),
+  ('America/Guadeloupe', 'Guadeloupe'),
+  ('America/Martinique', 'Martinique'),
+  ('America/Cayenne', 'Guyane'),
+  ('Indian/Reunion', 'La Réunion'),
+  ('Indian/Mayotte', 'Mayotte'),
+  ('Pacific/Noumea', 'Nouvelle-Calédonie'),
+  ('Pacific/Tahiti', 'Polynésie française (Tahiti)'),
+  ('America/Montreal', 'Québec (Montréal)'),
+  ('UTC', 'UTC'),
+];
+
+/// Fuseau horaire utilisé pour le planning et le planificateur.
+class RegionScreen extends ConsumerWidget {
+  const RegionScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    final p = context.palette;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Fuseau horaire')),
+      body: AsyncView<Profile>(
+        value: profile,
+        onRetry: () => ref.invalidate(profileProvider),
+        builder: (pr) => RadioGroup<String>(
+          groupValue: pr.timeZone,
+          onChanged: (v) async {
+            if (v == null) return;
+            try {
+              await ref.read(repositoryProvider).updateProfile({'timeZone': v});
+              ref.invalidate(profileProvider);
+              if (context.mounted) showMessage(context, 'Fuseau horaire enregistré');
+            } catch (e) {
+              if (context.mounted) showMessage(context, ApiException.from(e).message);
+            }
+          },
+          child: ListView(padding: const EdgeInsets.all(Space.m), children: [
+            Text('Les heures de votre planning, de vos routines et des plans sont interprétées dans ce fuseau.', style: TextStyle(color: p.muted)),
+            const SizedBox(height: Space.s),
+            if (!_timeZones.any((t) => t.$1 == pr.timeZone)) RadioListTile<String>(value: pr.timeZone, title: Text(pr.timeZone)),
+            for (final t in _timeZones) RadioListTile<String>(key: Key('tz-${t.$1}'), value: t.$1, title: Text(t.$2), subtitle: Text(t.$1)),
+          ]),
+        ),
+      ),
+    );
+  }
+}

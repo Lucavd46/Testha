@@ -4,24 +4,34 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../core/api/models.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
+import 'map_cluster.dart';
 
 /// Carte MapLibre + OpenStreetMap (tuiles OpenFreeMap, sans clé).
 /// La carte est un complément : la liste reste l'accès principal, accessible au lecteur d'écran.
 const kMapStyle = String.fromEnvironment('MAP_STYLE_URL', defaultValue: 'https://tiles.openfreemap.org/styles/liberty');
+const kMapStyleDark = String.fromEnvironment('MAP_STYLE_DARK_URL', defaultValue: 'https://tiles.openfreemap.org/styles/dark');
+
+/// Style de carte selon la luminosité du thème (carte sombre en mode sombre).
+String mapStyleFor(Brightness b) => b == Brightness.dark ? kMapStyleDark : kMapStyle;
 
 /// Couleur et libellé d'un niveau d'accessibilité sur la carte (la légende reprend exactement ces paires).
 (Color, String) mapLevel(Palette p, String level) => switch (level) {
       'verified_accessible' => (p.verified, 'Accessible, vérifié'),
       'declared_accessible' || 'partial' => (p.declared, 'Déclaré ou partiel'),
       'not_accessible' => (p.danger, 'Non accessible'),
+      'mixed' => (p.primary, 'Groupe de lieux (niveaux variés)'),
       _ => (p.unknown, 'Information inconnue'),
     };
+
+typedef MapBounds = ({double s, double w, double n, double e});
 
 class ExploreMap extends StatefulWidget {
   final List<PlaceSummary> places;
   final String? selectedId;
   final ValueChanged<PlaceSummary> onSelect;
-  const ExploreMap({super.key, required this.places, required this.onSelect, this.selectedId});
+  /// Zone visible après chaque déplacement de la carte (pour « Rechercher dans cette zone »).
+  final ValueChanged<MapBounds>? onVisibleRegion;
+  const ExploreMap({super.key, required this.places, required this.onSelect, this.selectedId, this.onVisibleRegion});
   @override
   State<ExploreMap> createState() => _ExploreMapState();
 }
@@ -29,30 +39,61 @@ class ExploreMap extends StatefulWidget {
 class _ExploreMapState extends State<ExploreMap> {
   MapLibreMapController? _c;
   bool _styleReady = false;
-  final Map<String, PlaceSummary> _byCircle = {};
+  final Map<String, PlaceCluster> _byCircle = {};
+  double _zoom = 12.5;
+  double _drawnZoom = -1;
+  bool _drawing = false;
+  bool _redraw = false;
 
   String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   Future<void> _draw({bool fit = false}) async {
     final c = _c;
     if (c == null || !_styleReady) return;
-    final p = context.palette;
-    await c.clearCircles();
-    _byCircle.clear();
-    // Le lieu sélectionné est dessiné en dernier (au-dessus), plus grand, avec un anneau iris.
-    final ordered = [...widget.places]..sort((a, b) => (a.id == widget.selectedId ? 1 : 0) - (b.id == widget.selectedId ? 1 : 0));
-    for (final pl in ordered) {
-      final selected = pl.id == widget.selectedId;
-      final circle = await c.addCircle(CircleOptions(
-        geometry: LatLng(pl.latitude, pl.longitude),
-        circleRadius: selected ? 14 : 9,
-        circleColor: _hex(mapLevel(p, pl.accessLevel).$1),
-        circleStrokeColor: selected ? _hex(p.primary) : '#FFFFFF',
-        circleStrokeWidth: selected ? 5 : 2.5,
-      ));
-      _byCircle[circle.id] = pl;
+    if (_drawing) {
+      _redraw = true;
+      return;
     }
-    if (fit && widget.places.isNotEmpty) await _fit();
+    _drawing = true;
+    try {
+      final p = context.palette;
+      if (fit && widget.places.isNotEmpty) await _fit();
+      final clusters = clusterPlaces(widget.places, _zoom);
+      _drawnZoom = _zoom;
+      await c.clearCircles();
+      await c.clearSymbols();
+      _byCircle.clear();
+      // Le lieu sélectionné est dessiné en dernier (au-dessus), plus grand, avec un anneau iris.
+      bool isSel(PlaceCluster k) => k.isSingle && k.places.first.id == widget.selectedId;
+      clusters.sort((a, b) => (isSel(a) ? 1 : 0) - (isSel(b) ? 1 : 0));
+      for (final k in clusters) {
+        final selected = isSel(k);
+        final circle = await c.addCircle(CircleOptions(
+          geometry: LatLng(k.latitude, k.longitude),
+          circleRadius: k.isSingle ? (selected ? 14 : 9) : (14 + math.min(10, math.log(k.count) * 3)).toDouble(),
+          circleColor: _hex(mapLevel(p, k.level).$1),
+          circleStrokeColor: selected ? _hex(p.primary) : '#FFFFFF',
+          circleStrokeWidth: selected ? 5 : (k.isSingle ? 2.5 : 3),
+        ));
+        _byCircle[circle.id] = k;
+        if (!k.isSingle) {
+          await c.addSymbol(SymbolOptions(
+            geometry: LatLng(k.latitude, k.longitude),
+            textField: '${k.count}',
+            textSize: 13,
+            textColor: '#FFFFFF',
+            textHaloColor: '#000000',
+            textHaloWidth: 0.6,
+          ));
+        }
+      }
+    } finally {
+      _drawing = false;
+    }
+    if (_redraw) {
+      _redraw = false;
+      await _draw();
+    }
   }
 
   Future<void> _fit() async {
@@ -66,9 +107,32 @@ class _ExploreMapState extends State<ExploreMap> {
     }
     if ((n - s).abs() < 0.002 && (e - w).abs() < 0.002) {
       await _c?.moveCamera(CameraUpdate.newLatLngZoom(LatLng(s, w), 15));
-      return;
+    } else {
+      await _c?.moveCamera(CameraUpdate.newLatLngBounds(LatLngBounds(southwest: LatLng(s, w), northeast: LatLng(n, e)), left: 40, right: 40, top: 120, bottom: 220));
     }
-    await _c?.moveCamera(CameraUpdate.newLatLngBounds(LatLngBounds(southwest: LatLng(s, w), northeast: LatLng(n, e)), left: 40, right: 40, top: 120, bottom: 220));
+    _zoom = _c?.cameraPosition?.zoom ?? _zoom;
+  }
+
+  Future<void> _onIdle() async {
+    final c = _c;
+    if (c == null) return;
+    _zoom = c.cameraPosition?.zoom ?? _zoom;
+    if ((_zoom - _drawnZoom).abs() >= 0.5) _draw();
+    if (widget.onVisibleRegion != null) {
+      final r = await c.getVisibleRegion();
+      widget.onVisibleRegion!((s: r.southwest.latitude, w: r.southwest.longitude, n: r.northeast.latitude, e: r.northeast.longitude));
+    }
+  }
+
+  void _onTap(Circle circle) {
+    final k = _byCircle[circle.id];
+    if (k == null) return;
+    if (k.isSingle) {
+      widget.onSelect(k.places.first);
+    } else {
+      // Toucher un groupe zoome dessus (et le sépare) plutôt que d'ouvrir une liste.
+      _c?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(k.latitude, k.longitude), math.min(18, _zoom + 2)));
+    }
   }
 
   @override
@@ -85,29 +149,31 @@ class _ExploreMapState extends State<ExploreMap> {
 
   @override
   void dispose() {
-    _c?.onCircleTapped.clear();
+    _c?.onCircleTapped.remove(_onTap);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final first = widget.places.isNotEmpty ? widget.places.first : null;
+    final style = mapStyleFor(Theme.of(context).brightness);
     return Semantics(
       label: 'Carte de ${widget.places.length} lieux. La vue liste offre les mêmes informations.',
       child: MapLibreMap(
-        styleString: kMapStyle,
+        key: ValueKey(style),
+        styleString: style,
+        trackCameraPosition: true,
         initialCameraPosition: CameraPosition(target: LatLng(first?.latitude ?? 48.6921, first?.longitude ?? 6.1844), zoom: 12.5),
         onMapCreated: (c) {
           _c = c;
-          c.onCircleTapped.add((circle) {
-            final pl = _byCircle[circle.id];
-            if (pl != null) widget.onSelect(pl);
-          });
+          _styleReady = false;
+          c.onCircleTapped.add(_onTap);
         },
         onStyleLoadedCallback: () {
           _styleReady = true;
           _draw(fit: true);
         },
+        onCameraIdle: _onIdle,
         myLocationEnabled: false,
         compassEnabled: true,
         attributionButtonPosition: AttributionButtonPosition.bottomLeft,

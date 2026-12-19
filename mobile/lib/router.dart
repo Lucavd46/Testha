@@ -8,8 +8,11 @@ import 'features/calendar/calendar_screen.dart';
 import 'features/explore/explore_screen.dart';
 import 'features/explore/place_detail_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/moderation/moderation_screen.dart';
+import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/planner/plan_screens.dart';
+import 'features/profile/account_screens.dart';
 import 'features/profile/profile_screens.dart';
 import 'shell.dart';
 
@@ -54,6 +57,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/needs', builder: (_, _) => const NeedsEditorScreen()),
       GoRoute(path: '/profile/display', builder: (_, _) => const DisplaySettingsScreen()),
       GoRoute(path: '/profile/privacy', builder: (_, _) => const PrivacyScreen()),
+      GoRoute(path: '/profile/mobility', builder: (_, _) => const MobilityScreen()),
+      GoRoute(path: '/profile/sessions', builder: (_, _) => const SessionsScreen()),
+      GoRoute(path: '/profile/consents', builder: (_, _) => const ConsentsScreen()),
+      GoRoute(path: '/profile/region', builder: (_, _) => const RegionScreen()),
+      GoRoute(path: '/moderation', builder: (_, _) => const ModerationScreen()),
+      GoRoute(path: '/events', builder: (_, _) => Scaffold(appBar: AppBar(title: const Text('Concerts et sorties')), body: const EventsBrowser())),
+      GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
     ],
   );
 });

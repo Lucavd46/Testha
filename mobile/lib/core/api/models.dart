@@ -323,6 +323,8 @@ class PlanPlace {
   final bool isDemo;
   final String? eventTitle;
   final List<NeedCheck> needs;
+  /// Lieu d'un événement non référencé : pas de fiche UNLIMITED.
+  final bool virtualVenue;
   PlanPlace.fromJson(Map<String, dynamic> j)
       : placeId = j['placeId'] as String,
         name = j['name'] as String,
@@ -330,7 +332,8 @@ class PlanPlace {
         accessLevel = j['accessLevel'] as String,
         isDemo = j['isDemo'] as bool? ?? false,
         eventTitle = (j['event'] as Map?)?['title'] as String?,
-        needs = (j['needs'] as List? ?? const []).map((e) => NeedCheck.fromJson(e as Map<String, dynamic>)).toList();
+        needs = (j['needs'] as List? ?? const []).map((e) => NeedCheck.fromJson(e as Map<String, dynamic>)).toList(),
+        virtualVenue = j['virtualVenue'] as bool? ?? false;
 }
 
 class Plan {
@@ -347,6 +350,11 @@ class Plan {
   final List<({String time, String label, String kind})> timeline;
   final List<String> disclaimers;
   final List<ChecklistItem> checklist;
+  /// Freedom Move : trajet calculé ou forfaitaire (structure brute de l'API).
+  final Map<String, dynamic>? travel;
+  /// Freedom Night : événement à l'origine du plan.
+  final Map<String, dynamic>? cultureEvent;
+  final DateTime? returnDeadline;
 
   Plan.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -363,7 +371,10 @@ class Plan {
             .map((e) => (time: (e as Map)['time'] as String, label: e['label'] as String, kind: e['kind'] as String))
             .toList(),
         disclaimers = _sl((j['content'] as Map)['disclaimers']),
-        checklist = (j['checklist'] as List? ?? const []).map((e) => ChecklistItem.fromJson(e as Map<String, dynamic>)).toList();
+        checklist = (j['checklist'] as List? ?? const []).map((e) => ChecklistItem.fromJson(e as Map<String, dynamic>)).toList(),
+        travel = ((j['content'] as Map)['travel'] as Map?)?.cast<String, dynamic>(),
+        cultureEvent = ((j['content'] as Map)['cultureEvent'] as Map?)?.cast<String, dynamic>(),
+        returnDeadline = (j['content'] as Map)['returnDeadline'] == null ? null : _d((j['content'] as Map)['returnDeadline']);
 }
 
 class Routine {
@@ -397,9 +408,32 @@ class Profile {
   final List<Routine> routines;
   final int? prepTimeMinutes;
   final bool onboardingCompleted;
+  /// USER | MODERATOR (le rôle est attribué hors application).
+  final String role;
+  final DateTime? privacyAcceptedAt;
+  final String timeZone;
+  /// null = tous les besoins déclarés sont indispensables.
+  final List<String>? essentialNeeds;
+  final bool aiExternalConsent;
+  final String? homeStopId;
+  final int maxWalkMinutes;
+  final String? returnBy;
+  final int transferBufferMinutes;
+
+  bool get isModerator => role == 'MODERATOR';
+  bool isEssential(String need) => essentialNeeds == null ? accessNeeds.contains(need) : essentialNeeds!.contains(need);
 
   Profile.fromJson(Map<String, dynamic> j)
-      : displayName = j['displayName'] as String,
+      : role = j['role'] as String? ?? 'USER',
+        privacyAcceptedAt = j['privacyAcceptedAt'] == null ? null : _d(j['privacyAcceptedAt']),
+        timeZone = j['timeZone'] as String? ?? 'Europe/Paris',
+        essentialNeeds = (j['sensitive'] as Map)['essentialNeeds'] == null ? null : _sl((j['sensitive'] as Map)['essentialNeeds']),
+        aiExternalConsent = j['aiExternalConsent'] as bool? ?? false,
+        homeStopId = (j['sensitive'] as Map)['homeStopId'] as String?,
+        maxWalkMinutes = (j['sensitive'] as Map)['maxWalkMinutes'] as int? ?? 10,
+        returnBy = (j['sensitive'] as Map)['returnBy'] as String?,
+        transferBufferMinutes = (j['sensitive'] as Map)['transferBufferMinutes'] as int? ?? 4,
+        displayName = j['displayName'] as String,
         email = j['email'] as String,
         city = j['city'] as String?,
         mobilityModes = _sl(j['mobilityModes']),
@@ -422,9 +456,19 @@ class HomeData {
   final List<PlaceSummary> recommended;
   final List<({String kind, String text})> reminders;
   final List<String> suggestions;
+  final List<EventSummary> upcomingEvents;
+  final List<({String id, String label, bool done, String route})> setup;
+  final String? homeStopName;
+  final String? returnBy;
 
   HomeData.fromJson(Map<String, dynamic> j)
-      : greeting = j['greeting'] as String,
+      : upcomingEvents = (j['upcomingEvents'] as List? ?? const []).map((e) => EventSummary.fromJson(e as Map<String, dynamic>)).toList(),
+        setup = (j['setup'] as List? ?? const [])
+            .map((e) => (id: (e as Map)['id'] as String, label: e['label'] as String, done: e['done'] as bool, route: e['route'] as String))
+            .toList(),
+        homeStopName = ((j['mobility'] as Map?)?['homeStop'] as Map?)?['name'] as String?,
+        returnBy = (j['mobility'] as Map?)?['returnBy'] as String?,
+        greeting = j['greeting'] as String,
         today = (j['today'] as List).map((e) => CalendarEvent.fromJson(e as Map<String, dynamic>)).toList(),
         upcomingPlans = (j['upcomingPlans'] as List)
             .map((e) => (id: (e as Map)['id'] as String, title: e['title'] as String, date: _d(e['date']), status: e['status'] as String))
@@ -446,4 +490,124 @@ class ChatMessage {
         content = j['content'] as String,
         payload = (j['payload'] as Map?)?.cast<String, dynamic>(),
         createdAt = _d(j['createdAt']);
+}
+
+// ── Phase 2 ──────────────────────────────────────────────────────────────────
+
+/// Freedom Night : événement réel (DATAtourisme). Les champs absents de la source restent null.
+class EventSummary {
+  final String id;
+  final String title;
+  final List<String> types;
+  final DateTime startDate;
+  final DateTime? endDate;
+  final bool allDay;
+  final String? venueName;
+  final String? city;
+  final bool hasBookingLink;
+  final bool hasAccessibilityInfo;
+  final bool isDemo;
+  final bool favorite;
+  EventSummary.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        title = j['title'] as String,
+        types = _sl(j['types']),
+        startDate = _d(j['startDate']),
+        endDate = j['endDate'] == null ? null : _d(j['endDate']),
+        allDay = j['allDay'] as bool? ?? true,
+        venueName = j['venueName'] as String?,
+        city = j['city'] as String?,
+        hasBookingLink = j['hasBookingLink'] as bool? ?? false,
+        hasAccessibilityInfo = j['hasAccessibilityInfo'] as bool? ?? false,
+        isDemo = j['isDemo'] as bool? ?? false,
+        favorite = j['favorite'] as bool? ?? false;
+  /// Plusieurs jours (exposition, marché…) : affiché comme une période.
+  bool get isPeriod => endDate != null && endDate!.difference(startDate).inHours > 24;
+}
+
+class EventDetail {
+  final EventSummary summary;
+  final String? description;
+  final String? street;
+  final String? postalCode;
+  final String? placeId;
+  final String? email;
+  final String? phone;
+  final String? website;
+  final String? bookingUrl;
+  final String? priceText;
+  final String? accessibilityText;
+  final List<String> accessibilityLabels;
+  final String accessibilityStatus; // published_by_source | not_published
+  final String accessibilityAdvice;
+  final String ticketNote;
+  final String source;
+  final String? sourceUrl;
+  final String license;
+  final DateTime? sourceUpdatedAt;
+  EventDetail.fromJson(Map<String, dynamic> j)
+      : summary = EventSummary.fromJson(j),
+        description = j['description'] as String?,
+        street = j['street'] as String?,
+        postalCode = j['postalCode'] as String?,
+        placeId = j['placeId'] as String?,
+        email = (j['contacts'] as Map)['email'] as String?,
+        phone = (j['contacts'] as Map)['phone'] as String?,
+        website = (j['contacts'] as Map)['website'] as String?,
+        bookingUrl = j['bookingUrl'] as String?,
+        priceText = j['priceText'] as String?,
+        accessibilityText = (j['accessibility'] as Map)['text'] as String?,
+        accessibilityLabels = _sl((j['accessibility'] as Map)['labels']),
+        accessibilityStatus = (j['accessibility'] as Map)['status'] as String,
+        accessibilityAdvice = (j['accessibility'] as Map)['advice'] as String,
+        ticketNote = (j['ticketAvailability'] as Map)['note'] as String,
+        source = (j['provenance'] as Map)['source'] as String,
+        sourceUrl = (j['provenance'] as Map)['sourceUrl'] as String?,
+        license = (j['provenance'] as Map)['license'] as String,
+        sourceUpdatedAt = (j['provenance'] as Map)['sourceUpdatedAt'] == null ? null : _d((j['provenance'] as Map)['sourceUpdatedAt']);
+}
+
+class EventPage {
+  final List<EventSummary> items;
+  final int total;
+  final bool hasMore;
+  EventPage.fromJson(Map<String, dynamic> j)
+      : items = (j['items'] as List).map((e) => EventSummary.fromJson(e as Map<String, dynamic>)).toList(),
+        total = (j['total'] as num).toInt(),
+        hasMore = j['hasMore'] as bool? ?? false;
+}
+
+/// Freedom Move : arrêt du réseau STAN. L'accessibilité n'est affichée que si une source la déclare.
+class TransitStop {
+  final String id;
+  final String name;
+  final String accessibility; // declared_accessible_gtfs | declared_accessible_osm | declared_limited_osm | declared_not_accessible | unknown
+  final String? accessibilitySource;
+  TransitStop.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        name = j['name'] as String,
+        accessibility = j['accessibility'] as String? ?? 'unknown',
+        accessibilitySource = j['accessibilitySource'] as String?;
+}
+
+class SessionInfo {
+  final String id;
+  final String device;
+  final DateTime lastUsedAt;
+  final bool current;
+  SessionInfo.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        device = j['device'] as String,
+        lastUsedAt = _d(j['lastUsedAt']),
+        current = j['current'] as bool? ?? false;
+}
+
+class ConversationInfo {
+  final String id;
+  final String? title;
+  final DateTime updatedAt;
+  ConversationInfo.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        title = j['title'] as String?,
+        updatedAt = _d(j['updatedAt']);
 }

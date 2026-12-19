@@ -271,15 +271,30 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   }
 }
 
-class _PlanBody extends StatelessWidget {
+class _PlanBody extends StatefulWidget {
   final Plan plan;
   final bool busy;
   final Map<String, bool> pending;
   final void Function(ChecklistItem item, bool done) onToggle;
   final ValueChanged<String> onChooseAlternative;
   const _PlanBody({required this.plan, required this.busy, required this.pending, required this.onToggle, required this.onChooseAlternative});
+  @override
+  State<_PlanBody> createState() => _PlanBodyState();
+}
 
-  bool _done(ChecklistItem i) => pending[i.id] ?? i.done;
+class _PlanBodyState extends State<_PlanBody> {
+  /// Vue simplifiée : seulement les étapes qui demandent une action ou une attention.
+  bool _onlyTodo = false;
+
+  Plan get plan => widget.plan;
+  bool get busy => widget.busy;
+  void Function(ChecklistItem item, bool done) get onToggle => widget.onToggle;
+  ValueChanged<String> get onChooseAlternative => widget.onChooseAlternative;
+
+  bool _done(ChecklistItem i) => widget.pending[i.id] ?? i.done;
+
+  bool _needsAttention(PlanStep s) =>
+      s.status == 'warning' || s.status == 'action_required' || plan.checklist.any((c) => c.stepId == s.id && !_done(c));
 
   @override
   Widget build(BuildContext context) {
@@ -346,8 +361,19 @@ class _PlanBody extends StatelessWidget {
           _ChecklistProgress(done: plan.checklist.where(_done).length, total: plan.checklist.length),
         ],
         const SectionHeader('Les 8 étapes'),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: [
+            const ButtonSegment(value: false, label: Text('Toutes')),
+            ButtonSegment(value: true, label: Text('À traiter (${plan.steps.where(_needsAttention).length})')),
+          ],
+          selected: {_onlyTodo},
+          onSelectionChanged: (v) => setState(() => _onlyTodo = v.first),
+        ),
+        const SizedBox(height: Space.s),
         for (var i = 0; i < plan.steps.length; i++)
-          _StepNode(
+          if (!_onlyTodo || _needsAttention(plan.steps[i]))
+            _StepNode(
             index: i + 1,
             step: plan.steps[i],
             last: i == plan.steps.length - 1,

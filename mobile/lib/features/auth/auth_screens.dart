@@ -22,10 +22,19 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return ExcludeSemantics(
-      child: ShaderMask(
-        shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
-        child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
-      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.3),
+          child: Image.asset('assets/brand/icon.png', width: size * 1.35, height: size * 1.35, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+        ),
+        SizedBox(width: size * 0.35),
+        Flexible(
+          child: ShaderMask(
+            shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
+            child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
+          ),
+        ),
+      ]),
     );
   }
 }

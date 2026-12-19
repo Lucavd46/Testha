@@ -162,12 +162,15 @@ void main() {
 
   group('Assistant et planning', () {
     testWidgets('assistant : envoi et réponse avec lieux', (tester) async {
+      final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/assistant');
       await tester.enterText(find.byType(TextField), 'Trouve-moi un concert accessible');
       await tester.tap(find.byTooltip('Envoyer'));
       await tester.pumpAndSettle();
       expect(h.repo.calls, contains('chat:Trouve-moi un concert accessible'));
-      expect(find.textContaining('Voir La Station Lumière'), findsOneWidget);
+      expect(find.textContaining('La Station Lumière'), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('Voir La Station Lumière')), findsOneWidget);
+      handle.dispose();
     });
     testWidgets('planning : conflit affiché avec proposition', (tester) async {
       final handle = tester.ensureSemantics();

@@ -283,7 +283,7 @@ export const proposeScenariosTool = tool({
           (s) =>
             `${s.index}. ${s.name} — ${LEVEL[s.accessLevel]}, ${feas[s.feasibility]}${s.departure ? `, départ ${fmtHm(new Date(s.departure), tz)}, retour ${fmtHm(new Date(s.homeArrival!), tz)}` : ''} (${s.travel})`,
         ),
-        'Dites « le scénario 2 » pour en faire un brouillon de plan.',
+        scenarios.length > 1 ? `Dites « le scénario ${Math.min(2, scenarios.length)} » pour en faire un brouillon de plan.` : 'Dites « le scénario 1 » pour en faire un brouillon de plan.',
       ].join('\n'),
       payload: { type: 'scenarios', scenarios },
       forModel: { scenarios: scenarios.map((s) => ({ ref: s.index, placeId: s.placeId, name: s.name, feasibility: s.feasibility, travel: s.travel })) },

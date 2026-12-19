@@ -83,6 +83,8 @@ class FakeRepository extends Repository {
   @override
   Future<List<ConversationInfo>> conversations() async => [];
   @override
+  Future<void> deleteAllConversations() async => calls.add('deleteAllConversations');
+  @override
   Future<List<Map<String, dynamic>>> moderationQueue(String kind) async => [];
   @override
   Future<Profile> updateProfile(Map<String, dynamic> patch) async {
@@ -116,11 +118,19 @@ class FakeRepository extends Repository {
   Future<CalendarRange> calendar(DateTime from, DateTime to) async => CalendarRange.fromJson(fixture('calendar'));
   @override
   Future<List<PlaceSummary>> favorites() async => [];
+  Map<String, dynamic>? nextReply;
+
   @override
-  Future<({String conversationId, ChatMessage reply})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
     calls.add('chat:$message');
-    final r = fixture('assistant_places');
-    return (conversationId: r['conversationId'] as String, reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>));
+    final r = nextReply ?? fixture('assistant_places');
+    nextReply = null;
+    return (
+      conversationId: r['conversationId'] as String,
+      reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>),
+      engine: r['engine'] as String? ?? 'local',
+      localOnly: ((r['privacy'] as Map?)?['localOnly'] as bool?) ?? false,
+    );
   }
 }
 

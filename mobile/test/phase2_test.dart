@@ -174,4 +174,65 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('Copilot premium', () {
+    testWidgets('question : réponses rapides envoyées d’un toucher', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await pumpApp(tester, location: '/assistant');
+      h.repo.nextReply = fixture('assistant_question');
+      await tester.enterText(find.byType(TextField), 'Organise-moi une sortie');
+      await tester.tap(find.byTooltip('Envoyer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Un concert'), findsOneWidget);
+      await expectAccessibleScreen(tester);
+      h.repo.nextReply = fixture('assistant_events');
+      await tester.tap(find.text('Un concert'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls, contains('chat:Un concert'));
+      // Les réponses rapides d'une question déjà traitée disparaissent.
+      expect(find.text('Un restaurant'), findsNothing);
+      expect(find.text('1. Nancy Jazz Dinner Club 3.0'), findsOneWidget);
+      handle.dispose();
+    });
+    testWidgets('scénarios : choisir un scénario envoie la référence', (tester) async {
+      final h = await pumpApp(tester, location: '/assistant');
+      h.repo.nextReply = fixture('assistant_scenarios');
+      await tester.enterText(find.byType(TextField), 'Plusieurs scénarios');
+      await tester.tap(find.byTooltip('Envoyer'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Scénario 1'), findsOneWidget);
+      await tester.tap(find.text('Choisir ce scénario'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls, contains('chat:Je choisis le scénario 1'));
+    });
+    testWidgets('conversation sensible : bandeau « traitée uniquement sur le serveur »', (tester) async {
+      final h = await pumpApp(tester, location: '/assistant');
+      h.repo.nextReply = fixture('assistant_sensitive');
+      await tester.enterText(find.byType(TextField), 'rendez-vous neurologue');
+      await tester.tap(find.byTooltip('Envoyer'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Conversation sensible'), findsOneWidget);
+    });
+    testWidgets('historique : tiroir et suppression complète confirmée', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await pumpApp(tester, location: '/assistant');
+      await tester.tap(find.byTooltip('Historique des conversations'));
+      await tester.pumpAndSettle();
+      expect(find.text('Historique'), findsOneWidget);
+      await expectAccessibleScreen(tester);
+      await tester.tap(find.byKey(const Key('delete-all-conversations')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Effacer'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls, contains('deleteAllConversations'));
+      handle.dispose();
+    });
+    testWidgets('micro : bouton de dictée libellé, grande zone tactile', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, location: '/assistant');
+      expect(find.byTooltip('Dicter un message (reconnaissance sur l’appareil)'), findsOneWidget);
+      await expectAccessibleScreen(tester);
+      handle.dispose();
+    });
+  });
 }

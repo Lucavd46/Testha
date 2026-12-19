@@ -75,7 +75,7 @@ const GENRE_WORDS: Array<[RegExp, string]> = [
   [/\b(conference|conferences)\b/, 'Conférence'],
 ];
 const STOP = new Set(
-  'je tu il nous vous on le la les un une des de du d l au aux a et ou en dans sur pour par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses quel quelle quels quelles qui que quoi est sont y il ya veux voudrais aimerais aller voir trouve trouver cherche chercher propose montre moi me m t s n ne pas plus ce soir demain samedi dimanche lundi mardi mercredi jeudi vendredi week end weekend semaine prochain prochaine aujourd hui apres midi matin nuit cette concert concerts spectacle spectacles theatre expo exposition festival soiree soirees agenda evenement evenements faire sortir sortie sorties quoi qu il y a nancy accessible accessibles pmr fauteuil a-t-il'.split(
+  'je tu il nous vous on le la les un une des de du d l au aux a et ou en dans sur pour par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses quel quelle quels quelles qui que quoi est sont y il ya veux voudrais aimerais aller voir trouve trouver cherche chercher propose montre moi me m t s n ne pas plus ce soir demain samedi dimanche lundi mardi mercredi jeudi vendredi week end weekend semaine prochain prochaine aujourd hui apres midi matin nuit cette concert concerts spectacle spectacles theatre expo exposition festival soiree soirees agenda evenement evenements faire sortir sortie sorties quoi qu il y a nancy accessible accessibles pmr fauteuil a-t-il prochainement bientot venir prochains prochaines alentours autour environs'.split(
     ' ',
   ),
 );

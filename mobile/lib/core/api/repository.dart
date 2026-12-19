@@ -45,9 +45,15 @@ class Repository {
   Future<Plan> replan(String id, String placeId) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/replan', {'placeId': placeId}) as Map<String, dynamic>);
 
-  Future<({String conversationId, ChatMessage reply})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
     final r = await api.post('/assistant/messages', {'message': message, 'conversationId': ?conversationId}) as Map<String, dynamic>;
-    return (conversationId: r['conversationId'] as String, reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>));
+    return (
+      conversationId: r['conversationId'] as String,
+      reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>),
+      engine: r['engine'] as String? ?? 'local',
+      // Conversation marquée sensible : plus jamais transmise à une IA externe.
+      localOnly: ((r['privacy'] as Map?)?['localOnly'] as bool?) ?? false,
+    );
   }
 
   // ── Phase 2 ──

@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { config } from '../../config';
 import { accessLevel, checkNeeds, hasEssentialUnmet, haversineKm, matchScore, serializeAttributes } from './accessibility';
 import type { Sensitive } from '../profile/service';
+import { freedomScore } from './score';
 
 type PlaceWithAttrs = Place & { attributes: AccessibilityAttribute[]; reports?: { type: ReportType }[] };
 type NeedsInput = Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'> & { essentialNeeds?: string[] | null };
@@ -45,6 +46,7 @@ export function placeSummary(p: PlaceWithAttrs, sensitive?: NeedsInput, origin?:
     needs: checks,
     compatible: !hasEssentialUnmet(checks),
     score: matchScore(p.attributes, checks, now, reports),
+    freedomScore: freedomScore(p.attributes, checks, now, reports),
     distanceKm: origin ? Math.round(haversineKm(origin.lat, origin.lng, p.latitude, p.longitude) * 10) / 10 : null,
   };
 }

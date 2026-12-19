@@ -96,7 +96,7 @@ export const NEED_LABELS: Record<string, string> = {
   rest_seating: 'Assises de repos',
 };
 
-const NEED_KEY: Record<string, AccessKey> = {
+export const NEED_KEY: Record<string, AccessKey> = {
   step_free_entrance: 'ENTRANCE_STEP_FREE',
   accessible_toilet: 'ACCESSIBLE_TOILET',
   elevator: 'ELEVATOR',

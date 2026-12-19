@@ -17,6 +17,7 @@ model User {
   passwordHash      String
   displayName       String
   privacyAcceptedAt DateTime
+  role              UserRole @default(USER)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -29,6 +30,13 @@ model User {
   plans         Plan[]
   conversations Conversation[]
   aiUsage       AiUsage[]
+  contributions Contribution[]  @relation("contributor")
+  moderated     Contribution[]  @relation("moderator")
+}
+
+enum UserRole {
+  USER
+  MODERATOR
 }
 
 /// Un jeton de rafraîchissement. Les jetons d'une même connexion partagent un familyId (= session).
@@ -110,11 +118,12 @@ model Place {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  attributes  AccessibilityAttribute[]
-  reviews     Review[]
-  reports     Report[]
-  favorites   Favorite[]
-  venueEvents VenueEvent[]
+  attributes    AccessibilityAttribute[]
+  reviews       Review[]
+  reports       Report[]
+  favorites     Favorite[]
+  venueEvents   VenueEvent[]
+  contributions Contribution[]
 
   @@unique([sourceName, externalId])
   @@index([city, category])
@@ -213,15 +222,18 @@ enum ReportStatus {
 }
 
 model Report {
-  id          String       @id @default(uuid())
-  placeId     String
-  userId      String
-  type        ReportType
-  description String?
-  status      ReportStatus @default(OPEN)
-  createdAt   DateTime     @default(now())
-  place       Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String       @id @default(uuid())
+  placeId        String
+  userId         String
+  type           ReportType
+  description    String?
+  status         ReportStatus @default(OPEN)
+  moderatorId    String?
+  moderationNote String?
+  moderatedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  place          Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([placeId, status])
 }
@@ -325,4 +337,35 @@ model AiUsage {
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
+}
+
+enum ContributionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Contribution communautaire, conservée comme historique. N'est appliquée qu'après modération.
+model Contribution {
+  id             String             @id @default(uuid())
+  placeId        String
+  userId         String
+  key            AccessKey
+  value          String
+  status         ContributionStatus @default(PENDING)
+  /// Valeur et statut affichés au moment de la contribution (traçabilité)
+  previousValue  String?
+  previousStatus InfoStatus?
+  /// La contribution contredit l'information existante (l'attribut est alors marqué contesté)
+  contradicts    Boolean            @default(false)
+  moderatorId    String?
+  moderationNote String?
+  moderatedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  place          Place              @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user           User               @relation("contributor", fields: [userId], references: [id], onDelete: Cascade)
+  moderator      User?              @relation("moderator", fields: [moderatorId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([placeId, key])
 }

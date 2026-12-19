@@ -16,6 +16,7 @@ import { plannerRouter } from './modules/planner/routes';
 import { assistantRouter } from './modules/assistant/routes';
 import { homeRouter } from './modules/home/routes';
 import { sessionRouter } from './modules/auth/sessionRoutes';
+import { moderationRouter } from './modules/moderation/routes';
 
 export function createApp() {
   const app = express();
@@ -52,6 +53,7 @@ export function createApp() {
   api.use('/calendar', calendarRouter);
   api.use('/planner', plannerRouter);
   api.use('/assistant', assistantRouter);
+  api.use('/moderation', moderationRouter);
   app.use('/api/v1', api);
 
   app.use((_req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Route inconnue' } }));

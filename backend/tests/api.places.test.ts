@@ -71,24 +71,23 @@ describe('Avis, signalements, contributions, favoris', () => {
     const d = await u.get(`/api/v1/places/${id}`);
     expect(d.body.openReports.some((x: any) => x.type === 'ELEVATOR_OUT_OF_ORDER')).toBe(true);
   });
-  it('contribution = déclarée ; une info vérifiée n’est jamais écrasée', async () => {
+  it('contribution : en attente de modération ; une info vérifiée contredite passe « à revérifier » sans être écrasée', async () => {
     const u = await newUser();
     const repaire = (await u.get('/api/v1/places?q=Repaire')).body.items[0].id;
-    const c1 = await u.post(`/api/v1/places/${repaire}/contributions`, { key: 'ENTRANCE_STEP_FREE', value: 'yes' });
-    expect(c1.status).toBe(201);
-    expect(c1.body.attribute.status).toBe('DECLARED');
+    const c1 = await u.post(`/api/v1/places/${repaire}/contributions`, { key: 'PMR_PARKING', value: 'yes' });
+    expect(c1.status).toBe(202);
+    expect(c1.body.outcome).toBe('pending');
     const margot = (await u.get('/api/v1/places?q=Margot')).body.items[0].id;
     const c2 = await u.post(`/api/v1/places/${margot}/contributions`, { key: 'ENTRANCE_STEP_FREE', value: 'no' });
     expect(c2.status).toBe(202);
-    // V2 : la donnée vérifiée n'est pas écrasée, mais une contradiction la fait passer « à revérifier ».
-    expect(c2.body.outcome).toBe('contested');
+    expect(c2.body.outcome).toBe('pending_contested');
     const stored = await prisma.accessibilityAttribute.findFirstOrThrow({ where: { placeId: margot, key: 'ENTRANCE_STEP_FREE' } });
     expect(stored).toMatchObject({ value: 'yes', status: 'VERIFIED', contested: true });
     const d = await u.get(`/api/v1/places/${margot}`);
     expect(d.body.attributes.find((a: any) => a.key === 'ENTRANCE_STEP_FREE')).toMatchObject({ status: 'UNKNOWN', contested: true });
     // Remise en état pour les autres tests (données de démo partagées)
     await prisma.accessibilityAttribute.update({ where: { id: stored.id }, data: { contested: false } });
-    await prisma.report.deleteMany({ where: { placeId: margot, userId: u.userId } });
+    await prisma.contribution.deleteMany({ where: { userId: u.userId } });
   });
   it('favoris : ajout idempotent, liste, retrait', async () => {
     const u = await newUser();

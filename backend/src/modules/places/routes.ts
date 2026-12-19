@@ -103,8 +103,9 @@ const contributionSchema = z.object({
 });
 
 /**
- * Contribution communautaire : enregistrée comme « déclarée », jamais « vérifiée ».
- * Une information vérifiée n'est pas écrasée : un signalement est créé à la place.
+ * Contribution communautaire (V2) : enregistrée « en attente », appliquée seulement après modération.
+ * Si elle contredit l'information affichée, celle-ci passe immédiatement « à revérifier »
+ * (traitée comme inconnue) : on préfère l'incertitude à une information peut-être fausse.
  */
 placesRouter.post(
   '/:id/contributions',
@@ -112,31 +113,18 @@ placesRouter.post(
     const placeId = z.string().uuid().parse(req.params.id);
     const body = contributionSchema.parse(req.body);
     const userId = uid(req);
-    const existing = await prisma.accessibilityAttribute.findUnique({ where: { placeId_key: { placeId, key: body.key } } });
     await prisma.place.findUniqueOrThrow({ where: { id: placeId } });
-    if (existing?.status === 'VERIFIED') {
-      // Une contribution divergente ne remplace pas l'info vérifiée, mais la marque « contestée »
-      // (traitée comme inconnue) jusqu'à modération.
-      const diverges = existing.value !== body.value;
-      const [report] = await prisma.$transaction([
-        prisma.report.create({ data: { placeId, userId, type: 'INACCURATE_INFO', description: `Contribution sur ${body.key} : ${body.value}` } }),
-        ...(diverges ? [prisma.accessibilityAttribute.update({ where: { id: existing.id }, data: { contested: true } })] : []),
-      ]);
-      return res.status(202).json({ outcome: diverges ? 'contested' : 'report_created', report });
-    }
-    const attr = await prisma.accessibilityAttribute.upsert({
-      where: { placeId_key: { placeId, key: body.key } },
-      create: { placeId, key: body.key, value: body.value, status: 'DECLARED', source: 'Communauté UNLIMITED', collectedAt: new Date() },
-      update: {
-        value: body.value,
-        status: 'DECLARED',
-        source: 'Communauté UNLIMITED',
-        verifiedAt: null,
-        collectedAt: new Date(),
-        // Deux déclarations divergentes : contradiction signalée.
-        contested: existing?.status === 'DECLARED' && existing.value !== body.value,
-      },
-    });
-    res.status(201).json({ outcome: 'declared', attribute: attr });
+    const recent = await prisma.contribution.count({ where: { userId, createdAt: { gte: new Date(Date.now() - 86400_000) } } });
+    if (recent >= 20) throw new HttpError(429, 'rate_limited', 'Limite de contributions atteinte pour aujourd’hui');
+    const existing = await prisma.accessibilityAttribute.findUnique({ where: { placeId_key: { placeId, key: body.key } } });
+    const known = existing && existing.status !== 'UNKNOWN' && existing.value != null;
+    const contradicts = !!known && existing!.value !== body.value;
+    const [contribution] = await prisma.$transaction([
+      prisma.contribution.create({
+        data: { placeId, userId, key: body.key, value: body.value, previousValue: existing?.value ?? null, previousStatus: existing?.status ?? null, contradicts },
+      }),
+      ...(contradicts ? [prisma.accessibilityAttribute.update({ where: { id: existing!.id }, data: { contested: true } })] : []),
+    ]);
+    res.status(202).json({ outcome: contradicts ? 'pending_contested' : 'pending', contribution });
   }),
 );

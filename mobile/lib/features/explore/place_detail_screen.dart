@@ -221,7 +221,12 @@ class _AttributeTile extends ConsumerWidget {
                   try {
                     final outcome = await ref.read(repositoryProvider).contribute(placeId, a.key, v);
                     if (context.mounted) {
-                      showMessage(context, outcome == 'declared' ? 'Merci ! Information enregistrée comme « déclarée ».' : 'Merci ! Votre remarque a été transmise.');
+                      showMessage(
+                        context,
+                        outcome == 'pending_contested'
+                            ? 'Merci ! Votre information contredit la fiche : elle passe « à revérifier » en attendant la modération.'
+                            : 'Merci ! Votre contribution sera relue par la modération avant d’être affichée.',
+                      );
                     }
                     onChanged();
                   } catch (e) {
@@ -252,7 +257,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
     return AlertDialog(
       title: Text(widget.attr.label),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Votre contribution sera affichée comme « déclarée » jusqu’à vérification.'),
+        const Text('Votre contribution est relue par la modération, puis affichée comme « déclarée » (jamais « vérifiée »).'),
         const SizedBox(height: Space.m),
         if (_numeric || _free)
           TextField(controller: _text, keyboardType: _numeric ? TextInputType.number : TextInputType.text, decoration: InputDecoration(labelText: _numeric ? 'Valeur' : 'Description'))

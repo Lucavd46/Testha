@@ -59,6 +59,40 @@ out center tags;"""
             'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'elements': els}
 
 
+def commons(osm_obj):
+    """Photos authentiques : uniquement les catégories Wikimedia Commons citées par OSM, sous licence libre."""
+    def api(params):
+        u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({**params, 'format': 'json'})
+        for attempt in range(4):
+            try:
+                return json.loads(get(u, timeout=60))
+            except Exception:
+                time.sleep(5 * (attempt + 1))
+        raise RuntimeError('commons indisponible')
+    out = {}
+    for el in osm_obj['elements']:
+        cat = el['tags'].get('wikimedia_commons', '')
+        if not cat.startswith('Category:'):
+            continue
+        m = api({'action': 'query', 'list': 'categorymembers', 'cmtitle': cat, 'cmtype': 'file', 'cmlimit': '20'})
+        files = [x['title'] for x in m['query']['categorymembers'] if x['title'].lower().endswith(('.jpg', '.jpeg'))]
+        if not files:
+            continue
+        ii = api({'action': 'query', 'titles': '|'.join(files[:20]), 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size', 'iiurlwidth': '1280'})
+        for page in sorted(ii['query']['pages'].values(), key=lambda p: p['title']):
+            i = page['imageinfo'][0]
+            md = i.get('extmetadata', {})
+            lic = md.get('LicenseShortName', {}).get('value', '')
+            if not any(k in lic for k in ('CC BY', 'CC0', 'Public domain', 'Domaine public')) or i['width'] < i['height']:
+                continue
+            out[f"{el['type']}/{el['id']}"] = {'file': page['title'], 'thumb': i.get('thumburl'), 'page': i['descriptionurl'], 'license': lic,
+                                                'artist': md.get('Artist', {}).get('value', ''), 'date': md.get('DateTimeOriginal', {}).get('value', '')}
+            break
+        time.sleep(1)
+    print('COMMONS photos', len(out), flush=True)
+    return {'source': 'wikimedia_commons', 'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'photos': out}
+
+
 def emit(name, obj):
     blob = gzip.compress(json.dumps(obj, ensure_ascii=False).encode(), 9)
     open(os.path.join(OUT, name + '.json.gz'), 'wb').write(blob)
@@ -69,9 +103,11 @@ def emit(name, obj):
 
 
 ok = True
-for name, fn in (('acceslibre', acceslibre), ('osm', osm)):
+results = {}
+for name, fn in (('acceslibre', acceslibre), ('osm', osm), ('commons', lambda: commons(results['osm']))):
     try:
-        emit(name, fn())
+        results[name] = fn()
+        emit(name, results[name])
     except Exception as ex:  # une source en panne ne bloque pas l'autre
         ok = False
         print(f'ERROR {name}: {ex!r}', flush=True)

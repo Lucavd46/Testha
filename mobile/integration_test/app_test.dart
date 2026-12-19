@@ -52,7 +52,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Les 8 étapes'), 300, scrollable: find.byType(Scrollable).first);
     step('03b-plan-etapes');
     await hold(tester, 4);
-    await tester.pageBack();
+    // Retour système Android (comme le bouton retour du téléphone).
+    await tester.binding.handlePopRoute();
     await hold(tester, 1);
 
     await tester.tap(find.text('Explorer'));

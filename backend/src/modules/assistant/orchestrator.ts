@@ -1,6 +1,6 @@
 import type { PlaceCategory } from '@prisma/client';
 import { getFullProfile } from '../profile/service';
-import { searchPlaces } from '../places/service';
+import { knownCities, searchPlaces } from '../places/service';
 import { loadSlots } from '../calendar/routes';
 import { detectConflicts } from '../calendar/conflicts';
 import { createPlan } from '../planner/routes';
@@ -78,8 +78,7 @@ export async function respond(userId: string, message: string, history: LlmMessa
 
   if (r === 'find') {
     const intent = parseIntent(message, new Date(), [], profile.timeZone);
-    const known = await prisma.place.findMany({ distinct: ['city'], select: { city: true } });
-    const cities = known.map((k) => k.city);
+    const cities = await knownCities();
     const city = cities.find((c) => norm(message).includes(norm(c))) ?? profile.city ?? undefined;
     const { items: places } = await searchPlaces(
       { categories: intent.categories.length ? (intent.categories as PlaceCategory[]) : undefined, city, excludeUnmet: true, limit: 5 },

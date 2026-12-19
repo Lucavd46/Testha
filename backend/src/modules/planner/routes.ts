@@ -89,11 +89,13 @@ plannerRouter.post(
     const { placeId } = z.object({ placeId: z.string().uuid() }).parse(req.body);
     const profile = await getFullProfile(userId);
     const content = await buildPlan(userId, plan.intent, profile, { forcePlaceId: placeId });
-    const updated = await prisma.plan.update({
-      where: { id: plan.id },
+    // Verrou optimiste : si le plan a été validé, annulé ou recalculé entre-temps, on n'écrase rien.
+    const r = await prisma.plan.updateMany({
+      where: { id: plan.id, userId, status: 'DRAFT', updatedAt: plan.updatedAt },
       data: { content: content as unknown as Prisma.InputJsonValue, title: planTitle(content), date: new Date(content.window?.start ?? content.intent.date) },
     });
-    res.json(serialize(updated));
+    if (!r.count) throw new HttpError(409, 'plan_changed', 'Le plan a été modifié entre-temps : rechargez-le', { plan: serialize(await own(userId, plan.id)) });
+    res.json(serialize(await own(userId, plan.id)));
   }),
 );
 
@@ -139,6 +141,13 @@ plannerRouter.post(
     if (new Date(shown.window.start) <= new Date()) {
       throw new HttpError(409, 'plan_expired', 'Ce plan concerne un horaire déjà passé : créez-en un nouveau');
     }
+    // Sorties déjà validées qui chevauchent ce créneau, comptées AVANT le recalcul :
+    // une sortie validée ensuite (même pendant le recalcul) sera détectée dans la transaction.
+    const overlapping = (db: Pick<typeof prisma, 'calendarEvent'>) =>
+      db.calendarEvent.count({
+        where: { userId, category: 'OUTING', planId: { not: plan.id }, startAt: { lt: new Date(shown.window!.end) }, endAt: { gt: new Date(shown.window!.start) } },
+      });
+    const seen = await overlapping(prisma);
     const profile = await getFullProfile(userId);
     const fresh = await buildPlan(userId, plan.intent, profile, {
       forcePlaceId: shown.place.placeId,
@@ -164,9 +173,21 @@ plannerRouter.post(
     const place = fresh.place!;
     const location = `${place.name}, ${place.address}`;
     const result = await prisma.$transaction(async (tx) => {
+      // Sérialise les validations d'un même compte : deux plans validés en même temps ne peuvent pas
+      // occuper le même créneau sans que l'un d'eux soit relu.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+      if ((await overlapping(tx)) > seen) {
+        throw new HttpError(409, 'plan_changed', 'Une autre sortie vient d’être validée sur ce créneau : relisez le plan', { plan: serialize(plan) });
+      }
       // Verrou optimiste : une seule requête concurrente passe de DRAFT à CONFIRMED.
-      const r = await tx.plan.updateMany({ where: { id: plan.id, userId, status: 'DRAFT' }, data: { status: 'CONFIRMED' } });
-      if (!r.count) return tx.plan.findUniqueOrThrow({ where: { id: plan.id } });
+      // Condition sur updatedAt : si le plan a été recalculé (alternative choisie) pendant la vérification,
+      // on ne valide pas une version que l'utilisateur n'a pas relue.
+      const r = await tx.plan.updateMany({ where: { id: plan.id, userId, status: 'DRAFT', updatedAt: plan.updatedAt }, data: { status: 'CONFIRMED' } });
+      if (!r.count) {
+        const cur = await tx.plan.findUniqueOrThrow({ where: { id: plan.id } });
+        if (cur.status === 'DRAFT') throw new HttpError(409, 'plan_changed', 'Le plan a changé depuis son affichage : relisez-le avant de valider', { plan: serialize(cur) });
+        return cur;
+      }
       await tx.calendarEvent.createMany({
         data: [
           { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location },

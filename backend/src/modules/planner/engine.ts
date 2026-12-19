@@ -2,7 +2,7 @@ import type { AccessibilityAttribute, Place, VenueEvent } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { ReportType } from '@prisma/client';
 import { accessLevel, checkNeeds, hasEssentialUnknown, hasEssentialUnmet, isStale, matchScore, reasonLabel, type AccessLevel, type NeedCheck } from '../places/accessibility';
-import { demoFilter, OPEN_REPORTS_INCLUDE } from '../places/service';
+import { demoFilter, knownCities, OPEN_REPORTS_INCLUDE } from '../places/service';
 import type { FullProfile } from '../profile/service';
 import { detectConflicts, isImmovable, overlaps, type Slot } from '../calendar/conflicts';
 import { loadSlots } from '../calendar/routes';
@@ -133,7 +133,7 @@ export interface BuildOptions {
 
 export async function buildPlan(userId: string, text: string, profile: FullProfile, opts: BuildOptions = {}): Promise<PlanContent> {
   const now = opts.now ?? new Date();
-  const cities = (await prisma.place.findMany({ distinct: ['city'], select: { city: true } })).map((c) => c.city);
+  const cities = await knownCities();
   const tz = profile.timeZone;
   const hhmm = (d: Date) => fmtHm(d, tz);
   const intent = opts.intent ?? parseIntent(text, now, cities, tz);

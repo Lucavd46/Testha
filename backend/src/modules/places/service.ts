@@ -87,7 +87,18 @@ export function demoFilter(includeDemo?: boolean, dataset?: 'real' | 'demo' | 'a
   // Les données fictives ne sont jamais servies si la configuration les désactive.
   if (dataset === 'demo') return config.SHOW_DEMO_DATA ? { isDemo: true } : { id: { in: [] } };
   if (dataset === 'all') return config.SHOW_DEMO_DATA ? {} : { isDemo: false };
-  return (includeDemo ?? config.SHOW_DEMO_DATA) ? {} : { isDemo: false };
+  // includeDemo ne peut jamais réactiver les données fictives désactivées par la configuration (fuite corrigée en P2).
+  return config.SHOW_DEMO_DATA && (includeDemo ?? true) ? {} : { isDemo: false };
+}
+
+/** Lieu visible selon la configuration (un lieu fictif est introuvable quand les données de démo sont désactivées). */
+export async function assertPlaceVisible(id: string) {
+  return prisma.place.findFirstOrThrow({ where: { id, ...demoFilter() }, select: { id: true, isDemo: true } });
+}
+
+/** Villes connues pour l'analyse d'intention, sans les villes des seules données fictives en production. */
+export async function knownCities() {
+  return (await prisma.place.findMany({ where: demoFilter(), distinct: ['city'], select: { city: true } })).map((c) => c.city);
 }
 
 export async function searchPlaces(params: SearchParams, sensitive?: NeedsInput) {
@@ -120,8 +131,8 @@ export async function searchPlaces(params: SearchParams, sensitive?: NeedsInput)
 }
 
 export async function placeDetail(id: string, userId: string, sensitive?: NeedsInput) {
-  const p = await prisma.place.findUniqueOrThrow({
-    where: { id },
+  const p = await prisma.place.findFirstOrThrow({
+    where: { id, ...demoFilter() },
     include: {
       attributes: true,
       reviews: { orderBy: { createdAt: 'desc' }, take: 20, include: { user: { select: { displayName: true } } } },

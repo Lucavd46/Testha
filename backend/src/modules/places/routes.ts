@@ -5,7 +5,7 @@ import { prisma } from '../../lib/prisma';
 import { ah, HttpError } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
-import { placeDetail, searchPlaces } from './service';
+import { placeDetail, searchPlaces, assertPlaceVisible } from './service';
 
 export const placesRouter = Router();
 
@@ -59,7 +59,7 @@ placesRouter.put(
     const placeId = z.string().uuid().parse(req.params.id);
     const body = reviewSchema.parse(req.body);
     const userId = uid(req);
-    await prisma.place.findUniqueOrThrow({ where: { id: placeId } });
+    await assertPlaceVisible(placeId);
     const review = await prisma.review.upsert({
       where: { placeId_userId: { placeId, userId } },
       create: { placeId, userId, ...body },
@@ -89,7 +89,7 @@ placesRouter.post(
     const placeId = z.string().uuid().parse(req.params.id);
     const body = reportSchema.parse(req.body);
     const userId = uid(req);
-    await prisma.place.findUniqueOrThrow({ where: { id: placeId } });
+    await assertPlaceVisible(placeId);
     // Anti-abus simple : 10 signalements max par utilisateur et par 24 h.
     const recent = await prisma.report.count({ where: { userId, createdAt: { gte: new Date(Date.now() - 86400_000) } } });
     if (recent >= 10) throw new HttpError(429, 'rate_limited', 'Limite de signalements atteinte pour aujourd’hui');
@@ -114,7 +114,7 @@ placesRouter.post(
     const placeId = z.string().uuid().parse(req.params.id);
     const body = contributionSchema.parse(req.body);
     const userId = uid(req);
-    await prisma.place.findUniqueOrThrow({ where: { id: placeId } });
+    await assertPlaceVisible(placeId);
     const recent = await prisma.contribution.count({ where: { userId, createdAt: { gte: new Date(Date.now() - 86400_000) } } });
     if (recent >= 20) throw new HttpError(429, 'rate_limited', 'Limite de contributions atteinte pour aujourd’hui');
     const existing = await prisma.accessibilityAttribute.findUnique({ where: { placeId_key: { placeId, key: body.key } } });

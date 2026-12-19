@@ -165,6 +165,46 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
     }
   }
 
+  /// Un plan « à confirmer » n'est validé qu'après lecture explicite des points ouverts.
+  Future<void> _confirm(Plan pl) async {
+    var ack = false;
+    if (pl.feasibility == 'needs_confirmation') {
+      ack = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Avant de valider'),
+              content: SingleChildScrollView(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  const Text('Ces points ne sont pas confirmés :'),
+                  const SizedBox(height: Space.s),
+                  for (final r in pl.feasibilityReasons) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $r')),
+                ]),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Revenir au plan')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('J’ai compris, valider')),
+              ],
+            ),
+          ) ??
+          false;
+      if (!ack) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(repositoryProvider).confirmPlan(pl.id, acknowledgeWarnings: ack);
+      ref.invalidate(plansProvider);
+      ref.invalidate(homeProvider);
+      if (mounted) showMessage(context, 'Ajouté à votre planning. Pensez aux réservations listées.');
+    } catch (e) {
+      final err = ApiException.from(e);
+      // Le serveur a recalculé le plan (nouveau conflit, info d'accessibilité modifiée…) : on affiche la nouvelle version.
+      if (mounted) showMessage(context, err.code == 'plan_changed' ? 'Le plan a changé depuis son affichage. Relisez-le avant de valider.' : err.message);
+    } finally {
+      ref.invalidate(planProvider(widget.id));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final plan = ref.watch(planProvider(widget.id));
@@ -199,7 +239,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
                       child: FilledButton(
                         onPressed: _busy || plan.value!.feasibility == 'blocked'
                             ? null
-                            : () => _act(() => repo.confirmPlan(widget.id), 'Ajouté à votre planning. Pensez aux réservations listées.'),
+                            : () => _confirm(plan.value!),
                         child: const Text('Valider et ajouter au planning'),
                       ),
                     ),

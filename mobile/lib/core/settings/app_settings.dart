@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'env_config.dart';
+
 /// URL de l'API par défaut : surchargeable à la compilation (--dart-define=API_URL=...)
 /// et à l'exécution depuis l'écran de connexion (utile pour tester un APK sur un réseau local).
 const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
@@ -72,7 +74,8 @@ class SettingsController extends Notifier<AppSettings> {
     final p = _p;
     final order = p.getStringList('homeOrder');
     return AppSettings(
-      apiUrl: p.getString('apiUrl') ?? kDefaultApiUrl,
+      // En production, l'adresse compilée fait foi : une valeur enregistrée est ignorée.
+      apiUrl: EnvPolicy.current.allowsServerOverride ? (p.getString('apiUrl') ?? kDefaultApiUrl) : kDefaultApiUrl,
       homeOrder: (order != null && order.toSet().containsAll(kHomeSections)) ? order : kHomeSections,
       hiddenSections: (p.getStringList('hiddenSections') ?? const []).toSet(),
       exploreMapFirst: p.getBool('exploreMapFirst') ?? false,

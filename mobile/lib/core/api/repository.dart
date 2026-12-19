@@ -36,7 +36,9 @@ class Repository {
   Future<List<Plan>> plans() async =>
       ((await api.get('/planner/plans') as Map)['items'] as List).map((e) => Plan.fromJson(e as Map<String, dynamic>)).toList();
   Future<Plan> plan(String id) async => Plan.fromJson(await api.get('/planner/plans/$id') as Map<String, dynamic>);
-  Future<Plan> confirmPlan(String id) async => Plan.fromJson(await api.post('/planner/plans/$id/confirm') as Map<String, dynamic>);
+  /// [acknowledgeWarnings] : l'utilisateur a lu les points à confirmer (exigé par l'API pour un plan « à confirmer »).
+  Future<Plan> confirmPlan(String id, {bool acknowledgeWarnings = false}) async =>
+      Plan.fromJson(await api.post('/planner/plans/$id/confirm', {'acknowledgeWarnings': acknowledgeWarnings}) as Map<String, dynamic>);
   Future<Plan> cancelPlan(String id) async => Plan.fromJson(await api.post('/planner/plans/$id/cancel') as Map<String, dynamic>);
   Future<Plan> replan(String id, String placeId) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/replan', {'placeId': placeId}) as Map<String, dynamic>);

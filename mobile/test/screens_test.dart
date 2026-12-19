@@ -103,9 +103,19 @@ void main() {
         expect(find.text(t), findsOneWidget);
       }
       await expectAccessibleScreen(tester);
+      // Plan « à confirmer » : la validation passe par la lecture des points ouverts.
       await tester.tap(find.text('Valider et ajouter au planning'));
       await tester.pumpAndSettle();
-      expect(h.repo.calls.any((c) => c.startsWith('confirm:')), isTrue);
+      expect(find.text('Avant de valider'), findsOneWidget);
+      await expectAccessibleScreen(tester);
+      await tester.tap(find.text('Revenir au plan'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls.any((c) => c.startsWith('confirm:')), isFalse);
+      await tester.tap(find.text('Valider et ajouter au planning'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('J’ai compris, valider'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls.where((c) => c.startsWith('confirm:') && c.endsWith(':ack')), hasLength(1));
       handle.dispose();
     });
   });

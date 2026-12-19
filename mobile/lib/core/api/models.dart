@@ -8,11 +8,17 @@ class NeedCheck {
   final String label;
   final String result; // met | unmet | unknown
   final String? status; // VERIFIED | DECLARED | null
+  /// Besoin indispensable : jamais compensé par d'autres points positifs.
+  final bool essential;
+  /// Pourquoi l'information est inconnue : missing | contested | outdated | reported_issue.
+  final String? reason;
   NeedCheck.fromJson(Map<String, dynamic> j)
       : need = j['need'] as String,
         label = j['label'] as String,
         result = j['result'] as String,
-        status = j['status'] as String?;
+        status = j['status'] as String?,
+        essential = j['essential'] as bool? ?? true,
+        reason = j['reason'] as String?;
 }
 
 class PlaceSummary {
@@ -24,6 +30,11 @@ class PlaceSummary {
   final double latitude;
   final double longitude;
   final bool isDemo;
+  /// DEMO | IMPORTED | COMMUNITY | PARTNER
+  final String origin;
+  final String? sourceName;
+  /// false si un besoin indispensable est explicitement non satisfait.
+  final bool compatible;
   final String accessLevel;
   final List<NeedCheck> needs;
   final double? distanceKm;
@@ -37,6 +48,9 @@ class PlaceSummary {
         latitude = (j['latitude'] as num).toDouble(),
         longitude = (j['longitude'] as num).toDouble(),
         isDemo = j['isDemo'] as bool? ?? false,
+        origin = j['origin'] as String? ?? ((j['isDemo'] as bool? ?? false) ? 'DEMO' : 'COMMUNITY'),
+        sourceName = j['sourceName'] as String?,
+        compatible = j['compatible'] as bool? ?? true,
         accessLevel = j['accessLevel'] as String,
         needs = (j['needs'] as List? ?? const []).map((e) => NeedCheck.fromJson(e as Map<String, dynamic>)).toList(),
         distanceKm = (j['distanceKm'] as num?)?.toDouble();
@@ -53,6 +67,9 @@ class AccessAttribute {
   final String? source;
   final DateTime? verifiedAt;
   final bool stale;
+  final bool contested;
+  /// Raison lisible d'un statut inconnu (ex. « information contredite, à revérifier »).
+  final String? unknownReason;
   AccessAttribute.fromJson(Map<String, dynamic> j)
       : key = j['key'] as String,
         label = j['label'] as String,
@@ -60,7 +77,9 @@ class AccessAttribute {
         status = j['status'] as String,
         source = j['source'] as String?,
         verifiedAt = j['verifiedAt'] == null ? null : _d(j['verifiedAt']),
-        stale = j['stale'] as bool? ?? false;
+        stale = j['stale'] as bool? ?? false,
+        contested = j['contested'] as bool? ?? false,
+        unknownReason = j['unknownReason'] as String?;
 }
 
 class Review {

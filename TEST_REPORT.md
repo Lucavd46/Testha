@@ -2,7 +2,23 @@
 
 Exécutions réelles du 19 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
-## Synthèse
+## V2 — corrections P0 (branche `claude/unlimited-v2`)
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (unitaires + intégration PostgreSQL + concurrence + confidentialité IA) | **97 / 97 réussis** (10 fichiers, 24 s) | `cd backend && npm test` |
+| Backend : types | OK | `npx tsc --noEmit` |
+| Tests de concurrence (`p0.sessions`, `p0.planner-calendar`) lancés 5 fois de suite | 16 / 16 à chaque exécution | `npx vitest run tests/p0.*` |
+| Mobile : analyse statique | 0 problème | `flutter analyze` |
+| Mobile : tests | **37 / 37 réussis** | `flutter test` |
+| `docker compose` réel (image API de test, PostgreSQL, seed, `/health`, connexion démo) | Réussi | voir « Test Docker Compose » ci-dessous |
+
+Nouveaux fichiers de test : `p0.sessions.test.ts` (5), `p0.planner-calendar.test.ts` (11), `p0.privacy.test.ts` (9), `mobile/test/env_policy_test.dart` (2). Tests existants adaptés à un changement de comportement voulu : validation de plan répétée (409 → 200 idempotent), contribution contradictoire sur une donnée vérifiée (`report_created` → `contested`), réutilisation d'un refresh token (testée après le délai de course de 10 s). Détail par correction : [AUDIT_FIXES.md](AUDIT_FIXES.md).
+
+### Test Docker Compose
+Démon Docker lancé à la main dans l'environnement de développement. L'image a été construite avec un Dockerfile de test équivalent (le dépôt Debian n'est pas joignable d'ici ; le Dockerfile du dépôt, lui, est construit par GitHub Actions). `docker compose up` : PostgreSQL sain, migrations et seed appliqués, `/health` → `{"status":"ok","db":"ok"}`, connexion du compte démo réussie, puis `docker compose down -v`.
+
+## Synthèse (MVP, 19 décembre 2026)
 
 | Suite | Résultat | Commande |
 |---|---|---|
@@ -124,6 +140,5 @@ Application compilée en web, servie localement, pilotée par Playwright via l'a
 - Installation et exécution de l'APK sur un appareil ou émulateur Android (aucun disponible ici) ; iOS non compilé (pas de macOS).
 - Rendu et interactions de la carte MapLibre (impossible en test widget ; non affichée pendant le test E2E).
 - Lecteurs d'écran, contacteurs et commandes vocales réels (voir ACCESSIBILITY.md).
-- `docker compose up` (pas de démon Docker dans l'environnement de développement). Le **build de l'image** API a réussi sur GitHub Actions.
 - Adaptateurs IA externes (Anthropic, compatible OpenAI) : aucune clé, aucun appel réel.
 - Performances : pas de test de charge. Mesure ponctuelle : suite d'intégration complète (72 tests, dont bcrypt coût 12) en 13,7 s.

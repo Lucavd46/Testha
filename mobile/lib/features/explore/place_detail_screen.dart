@@ -196,7 +196,8 @@ class _AttributeTile extends ConsumerWidget {
     final p = context.palette;
     final sub = [
       if (a.verifiedAt != null) 'Vérifié le ${a.verifiedAt!.day}/${a.verifiedAt!.month}/${a.verifiedAt!.year}',
-      if (a.stale) 'à revérifier',
+      if (a.unknownReason != null && a.unknownReason != 'information manquante') a.unknownReason!
+      else if (a.stale) 'à revérifier',
       if (a.source != null && a.verifiedAt == null) a.source!,
     ].join(' · ');
     return MergeSemantics(

@@ -43,8 +43,8 @@ class FakeRepository extends Repository {
   @override
   Future<List<Plan>> plans() async => [Plan.fromJson(fixture('plan'))];
   @override
-  Future<Plan> confirmPlan(String id) async {
-    calls.add('confirm:$id');
+  Future<Plan> confirmPlan(String id, {bool acknowledgeWarnings = false}) async {
+    calls.add('confirm:$id${acknowledgeWarnings ? ':ack' : ''}');
     return Plan.fromJson({...fixture('plan'), 'status': 'CONFIRMED'});
   }
 

@@ -132,7 +132,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const SizedBox(height: Space.s),
         OutlinedButton(onPressed: () => context.go('/register'), child: const Text('Créer un compte')),
         const SizedBox(height: Space.l),
-        const _ServerSetting(),
+        if (EnvPolicy.current.allowsServerOverride) const _ServerSetting(),
       ],
     );
   }
@@ -161,6 +161,11 @@ class _ServerSetting extends ConsumerWidget {
           ),
         );
         if (v != null && v.isNotEmpty) {
+          final refusal = EnvPolicy.current.check(v);
+          if (refusal != null) {
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(refusal)));
+            return;
+          }
           final s = ref.read(settingsProvider);
           await ref.read(settingsProvider.notifier).update(s.copyWith(apiUrl: v.replaceAll(RegExp(r'/+$'), '')));
         }

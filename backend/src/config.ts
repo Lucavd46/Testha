@@ -18,6 +18,8 @@ const schema = z.object({
   AI_DAILY_CALLS_PER_USER: z.coerce.number().int().min(0).default(30),
   /** Afficher les données de démonstration. Par défaut : oui en dev/test, non en production. */
   SHOW_DEMO_DATA: z.enum(['true', 'false']).optional(),
+  /** Les conversations inactives depuis plus longtemps sont supprimées (minimisation RGPD). */
+  CONVERSATION_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
 });
 
 const parsed = schema.safeParse(process.env);

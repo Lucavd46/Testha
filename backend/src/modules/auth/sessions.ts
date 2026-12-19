@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { prisma } from '../../lib/prisma';
+import { prisma, type Tx } from '../../lib/prisma';
 import { randomToken, sha256 } from '../../lib/crypto';
 import { HttpError } from '../../lib/errors';
 import { signAccessToken } from '../../lib/auth';
@@ -13,7 +13,7 @@ export const REFRESH_TTL_DAYS = 30;
  */
 export const RACE_GRACE_MS = 10_000;
 
-export async function createSession(userId: string, deviceLabel?: string, familyId: string = crypto.randomUUID(), tx: Prisma.TransactionClient = prisma) {
+export async function createSession(userId: string, deviceLabel?: string, familyId: string = crypto.randomUUID(), tx: Tx = prisma) {
   const refreshToken = randomToken();
   const row = await tx.refreshToken.create({
     data: {
@@ -27,11 +27,11 @@ export async function createSession(userId: string, deviceLabel?: string, family
   return { accessToken: signAccessToken(userId, familyId), refreshToken, row };
 }
 
-export async function revokeFamily(familyId: string, reason: string, tx: Prisma.TransactionClient = prisma) {
+export async function revokeFamily(familyId: string, reason: string, tx: Tx = prisma) {
   await tx.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: reason } });
 }
 
-export async function revokeAllForUser(userId: string, reason: string, tx: Prisma.TransactionClient = prisma) {
+export async function revokeAllForUser(userId: string, reason: string, tx: Tx = prisma) {
   await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: reason } });
 }
 

@@ -9,6 +9,7 @@ import { safetyCheck, SYSTEM_PROMPT } from './safety';
 import { getProvider } from './providers';
 import type { LlmMessage } from './providers/types';
 import { logger } from '../../lib/logger';
+import { prepareExternalCall } from './privacy';
 import { prisma } from '../../lib/prisma';
 
 export type AssistantPayload =
@@ -151,22 +152,35 @@ export async function respond(userId: string, message: string, history: LlmMessa
     };
   }
 
-  // Question ouverte : modèle externe si configuré (données minimales), sinon réponse locale.
+  // Question ouverte : modèle externe seulement si configuré, consenti, sans donnée de santé et dans le budget.
   const provider = getProvider();
+  let localNote = '';
   if (provider) {
-    try {
-      const context = `Contexte non sensible : prénom ${profile.displayName}${profile.city ? `, ville ${profile.city}` : ''}${profile.interests.length ? `, centres d'intérêt : ${profile.interests.join(', ')}` : ''}.`;
-      const content = await provider.generate({ system: `${SYSTEM_PROMPT}\n${context}`, messages: [...history.slice(-10), { role: 'user', content: message }] });
-      // Double contrôle : la réponse du modèle passe aussi par les garde-fous.
-      const out = safetyCheck(content);
-      if (out.kind === 'blocked' && out.category === 'medical') return { content: out.reply, payload: { type: 'safety', category: 'medical' }, engine: provider.name };
-      return { content, payload: null, engine: provider.name };
-    } catch (err) {
-      logger.warn({ provider: provider.name, err: (err as Error).message }, 'LLM indisponible, bascule locale');
+    const decision = await prepareExternalCall(userId, profile.aiExternalConsent, message, history);
+    if (!decision.allowed) {
+      localNote =
+        decision.reason === 'health_data'
+          ? 'Votre message contient des informations de santé : je ne l’envoie à aucun service externe. '
+          : decision.reason === 'budget_exceeded'
+            ? 'Le quota quotidien de l’assistant avancé est atteint. '
+            : '';
+    } else {
+      try {
+        // Contexte minimal et non identifiant : ni nom, ni besoins, ni routines.
+        const context = `Contexte non sensible${profile.city ? ` : ville ${profile.city}` : ''}${profile.interests.length ? `, centres d'intérêt : ${profile.interests.join(', ')}` : ''}.`;
+        const content = await provider.generate({ system: `${SYSTEM_PROMPT}\n${context}`, messages: [...decision.history, { role: 'user', content: decision.message }] });
+        // Double contrôle : la réponse du modèle passe aussi par les garde-fous.
+        const out = safetyCheck(content);
+        if (out.kind === 'blocked' && out.category === 'medical') return { content: out.reply, payload: { type: 'safety', category: 'medical' }, engine: provider.name };
+        return { content, payload: null, engine: provider.name };
+      } catch (err) {
+        logger.warn({ provider: provider.name, err: (err as Error).message }, 'LLM indisponible, bascule locale');
+      }
     }
   }
   return {
     content:
+      localNote +
       "Je fonctionne en mode local : je sais organiser une sortie de A à Z (Freedom Planner), trouver des lieux selon vos besoins d'accessibilité et faire le point sur votre planning. Essayez « Organise ma soirée de vendredi » ou « Trouve-moi un concert accessible ».",
     payload: null,
     engine: 'local',

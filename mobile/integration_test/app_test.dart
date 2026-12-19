@@ -291,6 +291,10 @@ void main() {
     transition();
     await tester.tap(find.text('Carte'));
     await hold(tester, 2);
+    if (find.text('Masquer').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Masquer'));
+      await hold(tester, 1);
+    }
     step('10b-carte-sombre');
     await hold(tester, 12);
     transition();

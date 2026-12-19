@@ -40,6 +40,7 @@ class _ExploreMapState extends State<ExploreMap> {
   MapLibreMapController? _c;
   bool _styleReady = false;
   final Map<String, PlaceCluster> _byCircle = {};
+  final Map<String, PlaceCluster> _bySymbol = {};
   double _zoom = 12.5;
   double _drawnZoom = -1;
   bool _drawing = false;
@@ -63,6 +64,7 @@ class _ExploreMapState extends State<ExploreMap> {
       await c.clearCircles();
       await c.clearSymbols();
       _byCircle.clear();
+      _bySymbol.clear();
       // Le lieu sélectionné est dessiné en dernier (au-dessus), plus grand, avec un anneau iris.
       bool isSel(PlaceCluster k) => k.isSingle && k.places.first.id == widget.selectedId;
       clusters.sort((a, b) => (isSel(a) ? 1 : 0) - (isSel(b) ? 1 : 0));
@@ -77,7 +79,7 @@ class _ExploreMapState extends State<ExploreMap> {
         ));
         _byCircle[circle.id] = k;
         if (!k.isSingle) {
-          await c.addSymbol(SymbolOptions(
+          final sym = await c.addSymbol(SymbolOptions(
             geometry: LatLng(k.latitude, k.longitude),
             textField: '${k.count}',
             textSize: 13,
@@ -85,6 +87,7 @@ class _ExploreMapState extends State<ExploreMap> {
             textHaloColor: '#000000',
             textHaloWidth: 0.6,
           ));
+          _bySymbol[sym.id] = k;
         }
       }
     } finally {
@@ -124,8 +127,10 @@ class _ExploreMapState extends State<ExploreMap> {
     }
   }
 
-  void _onTap(Circle circle) {
-    final k = _byCircle[circle.id];
+  void _onTap(Circle circle) => _tapCluster(_byCircle[circle.id]);
+  void _onSymbolTap(Symbol s) => _tapCluster(_bySymbol[s.id]);
+
+  void _tapCluster(PlaceCluster? k) {
     if (k == null) return;
     if (k.isSingle) {
       widget.onSelect(k.places.first);
@@ -150,6 +155,7 @@ class _ExploreMapState extends State<ExploreMap> {
   @override
   void dispose() {
     _c?.onCircleTapped.remove(_onTap);
+    _c?.onSymbolTapped.remove(_onSymbolTap);
     super.dispose();
   }
 
@@ -163,11 +169,15 @@ class _ExploreMapState extends State<ExploreMap> {
         key: ValueKey(style),
         styleString: style,
         trackCameraPosition: true,
+        // Ordre des couches, du bas vers le haut : le nombre d'un groupe s'affiche au-dessus de son cercle.
+        annotationOrder: const [AnnotationType.fill, AnnotationType.line, AnnotationType.circle, AnnotationType.symbol],
+        annotationConsumeTapEvents: const [AnnotationType.symbol, AnnotationType.circle],
         initialCameraPosition: CameraPosition(target: LatLng(first?.latitude ?? 48.6921, first?.longitude ?? 6.1844), zoom: 12.5),
         onMapCreated: (c) {
           _c = c;
           _styleReady = false;
           c.onCircleTapped.add(_onTap);
+          c.onSymbolTapped.add(_onSymbolTap);
         },
         onStyleLoadedCallback: () {
           _styleReady = true;

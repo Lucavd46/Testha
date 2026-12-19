@@ -21,17 +21,20 @@ model User {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  profile       Profile?
-  refreshTokens RefreshToken[]
-  reviews       Review[]
-  reports       Report[]
-  favorites     Favorite[]
-  events        CalendarEvent[]
-  plans         Plan[]
-  conversations Conversation[]
-  aiUsage       AiUsage[]
-  contributions Contribution[]  @relation("contributor")
-  moderated     Contribution[]  @relation("moderator")
+  profile            Profile?
+  refreshTokens      RefreshToken[]
+  reviews            Review[]
+  reports            Report[]
+  favorites          Favorite[]
+  events             CalendarEvent[]
+  plans              Plan[]
+  conversations      Conversation[]
+  aiUsage            AiUsage[]
+  contributions      Contribution[]   @relation("contributor")
+  moderated          Contribution[]   @relation("moderator")
+  eventFavorites     EventFavorite[]
+  obstacles          ObstacleReport[] @relation("obstacleAuthor")
+  obstaclesModerated ObstacleReport[] @relation("obstacleModerator")
 }
 
 enum UserRole {
@@ -131,6 +134,7 @@ model Place {
   reports          Report[]
   favorites        Favorite[]
   venueEvents      VenueEvent[]
+  cultureEvents    CultureEvent[]
   contributions    Contribution[]
   attributeChanges AttributeChange[]
 
@@ -316,13 +320,15 @@ model Plan {
 }
 
 model Conversation {
-  id        String        @id @default(uuid())
-  userId    String
-  title     String?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages  ChatMessage[]
+  id         String        @id @default(uuid())
+  userId     String
+  title      String?
+  /// Contexte de dialogue Copilot (demande en cours, informations manquantes, brouillon actif). Chiffré.
+  contextEnc String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages   ChatMessage[]
 
   @@index([userId])
 }
@@ -396,4 +402,107 @@ model AttributeChange {
   place     Place       @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
   @@index([placeId, key, changedAt])
+}
+
+/// Freedom Night : événement réel importé d'une source ouverte (DATAtourisme), jamais inventé.
+/// Les champs absents de la source restent vides (« non communiqué »).
+model CultureEvent {
+  id                  String          @id @default(uuid())
+  /// "datatourisme"
+  source              String
+  /// Identifiant dans la source (URI DATAtourisme)
+  sourceId            String
+  sourceUrl           String?
+  /// Licence de la source (ex. Licence Ouverte / Etalab)
+  license             String
+  title               String
+  description         String?
+  /// Types / genres tels que publiés (ex. "Concert", "Spectacle")
+  types               String[]
+  /// Artistes ou intervenants cités par la source, si présents
+  performers          String[]
+  startDate           DateTime
+  endDate             DateTime?
+  /// true quand seule une date (sans heure) est publiée
+  allDay              Boolean         @default(true)
+  venueName           String?
+  street              String?
+  postalCode          String?
+  city                String?
+  lat                 Float?
+  lon                 Float?
+  email               String?
+  phone               String?
+  website             String?
+  /// Lien de réservation publié par la source (jamais déduit)
+  bookingUrl          String?
+  /// Tarifs tels que publiés (texte brut), sinon null
+  priceText           String?
+  /// Informations d'accessibilité telles que publiées (texte brut / labels), sinon null
+  accessibilityText   String?
+  /// Labels publiés (ex. "Tourisme & Handicap moteur")
+  accessibilityLabels String[]
+  /// Date de mise à jour indiquée par la source
+  sourceUpdatedAt     DateTime?
+  importedAt          DateTime        @default(now())
+  /// Lieu UNLIMITED correspondant (même adresse / coordonnées proches), si trouvé
+  placeId             String?
+  isDemo              Boolean         @default(false)
+  place               Place?          @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  favorites           EventFavorite[]
+
+  @@unique([source, sourceId])
+  @@index([startDate])
+  @@index([city])
+}
+
+model EventFavorite {
+  userId    String
+  eventId   String
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event     CultureEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([userId, eventId])
+}
+
+enum ObstacleKind {
+  ELEVATOR_OUT_OF_ORDER
+  SIDEWALK_BLOCKED
+  WORKS
+  MISSING_RAMP
+  STEP_OR_CURB
+  STOP_INACCESSIBLE
+  OTHER
+}
+
+enum ObstacleStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+  RESOLVED
+}
+
+/// Freedom Move : obstacle signalé par un membre. Publié seulement après modération, puis expire.
+model ObstacleReport {
+  id             String         @id @default(uuid())
+  userId         String
+  kind           ObstacleKind
+  description    String?
+  lat            Float
+  lon            Float
+  /// Arrêt de transport concerné (identifiant GTFS), si choisi
+  stopId         String?
+  status         ObstacleStatus @default(PENDING)
+  moderatorId    String?
+  moderationNote String?
+  moderatedAt    DateTime?
+  /// Un obstacle temporaire disparaît automatiquement à cette date
+  expiresAt      DateTime
+  createdAt      DateTime       @default(now())
+  user           User           @relation("obstacleAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  moderator      User?          @relation("obstacleModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+
+  @@index([status, expiresAt])
+  @@index([lat, lon])
 }

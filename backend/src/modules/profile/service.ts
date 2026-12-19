@@ -1,3 +1,5 @@
+import { HttpError } from '../../lib/errors';
+import { stopById, transitSnapshot } from '../move/transit';
 import { isValidTimeZone } from '../../lib/tz';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -42,6 +44,14 @@ export const sensitiveSchema = z.object({
   routines: z.array(routineSchema).max(30).default([]),
   /** Temps de préparation avant une sortie, en minutes */
   prepTimeMinutes: z.number().int().min(0).max(240).nullable().default(null),
+  /** Freedom Move : arrêt de départ habituel (identifiant GTFS STAN), plutôt qu'une adresse. */
+  homeStopId: z.string().max(40).nullable().default(null),
+  /** Distance maximale acceptée à pied / en fauteuil jusqu'à un arrêt, en minutes. */
+  maxWalkMinutes: z.number().int().min(2).max(30).default(10),
+  /** Heure limite de retour au domicile (HH:MM), facultative. */
+  returnBy: time.nullable().default(null),
+  /** Marge de correspondance souhaitée (minutes). */
+  transferBufferMinutes: z.number().int().min(1).max(20).default(4),
 });
 export type Sensitive = z.infer<typeof sensitiveSchema>;
 
@@ -54,6 +64,10 @@ const sensitivePatchSchema = z.object({
   companionNotes: z.string().max(500).nullable(),
   routines: z.array(routineSchema).max(30),
   prepTimeMinutes: z.number().int().min(0).max(240).nullable(),
+  homeStopId: z.string().max(40).nullable(),
+  maxWalkMinutes: z.number().int().min(2).max(30),
+  returnBy: time.nullable(),
+  transferBufferMinutes: z.number().int().min(1).max(20),
 }).partial();
 
 export const interactionSchema = z.object({
@@ -88,6 +102,8 @@ export async function getFullProfile(userId: string) {
   return {
     displayName: user.displayName,
     email: user.email,
+    role: user.role,
+    privacyAcceptedAt: user.privacyAcceptedAt,
     city: p.city,
     timeZone: p.timeZone,
     mobilityModes: p.mobilityModes,
@@ -102,6 +118,11 @@ export async function getFullProfile(userId: string) {
 export type FullProfile = Awaited<ReturnType<typeof getFullProfile>>;
 
 export async function updateProfile(userId: string, input: z.infer<typeof profileUpdateSchema>) {
+  const stopId = input.sensitive?.homeStopId;
+  if (stopId) {
+    const snap = transitSnapshot();
+    if (!snap || !stopById(snap, stopId)) throw new HttpError(400, 'unknown_stop', 'Arrêt inconnu');
+  }
   const current = await getFullProfile(userId);
   let sensitive = input.sensitive ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive }) : undefined;
   if (sensitive?.essentialNeeds) {

@@ -17,6 +17,7 @@ import { assistantRouter } from './modules/assistant/routes';
 import { homeRouter } from './modules/home/routes';
 import { sessionRouter } from './modules/auth/sessionRoutes';
 import { moderationRouter } from './modules/moderation/routes';
+import { moveRouter } from './modules/move/routes';
 
 export function createApp() {
   const app = express();
@@ -53,6 +54,7 @@ export function createApp() {
   api.use('/calendar', calendarRouter);
   api.use('/planner', plannerRouter);
   api.use('/assistant', assistantRouter);
+  api.use('/move', moveRouter);
   api.use('/moderation', moderationRouter);
   app.use('/api/v1', api);
 

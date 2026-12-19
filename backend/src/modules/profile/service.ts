@@ -33,6 +33,8 @@ export type Routine = z.infer<typeof routineSchema>;
 
 export const sensitiveSchema = z.object({
   accessNeeds: z.array(z.enum(ACCESS_NEEDS)).default([]),
+  /** Besoins indispensables (sous-ensemble). null = tous les besoins déclarés sont indispensables. */
+  essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable().default(null),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable().default(null),
   needsCompanion: z.boolean().default(false),
   companionNotes: z.string().max(500).nullable().default(null),
@@ -45,6 +47,7 @@ export type Sensitive = z.infer<typeof sensitiveSchema>;
 /** Mise à jour partielle : aucun défaut, seuls les champs envoyés sont modifiés. */
 const sensitivePatchSchema = z.object({
   accessNeeds: z.array(z.enum(ACCESS_NEEDS)),
+  essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable(),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable(),
   needsCompanion: z.boolean(),
   companionNotes: z.string().max(500).nullable(),
@@ -72,6 +75,7 @@ export const profileUpdateSchema = z.object({
     .optional(),
   sensitive: sensitivePatchSchema.optional(),
   onboardingCompleted: z.boolean().optional(),
+  aiExternalConsent: z.boolean().optional(),
 });
 
 export const EMPTY_SENSITIVE: Sensitive = sensitiveSchema.parse({});
@@ -89,13 +93,18 @@ export async function getFullProfile(userId: string) {
     interactionPrefs: interactionSchema.parse(p.interactionPrefs ?? {}),
     sensitive: sensitiveSchema.parse(decryptJson(p.sensitiveEnc, {})),
     onboardingCompleted: p.onboardingCompleted,
+    aiExternalConsent: p.aiExternalConsent,
   };
 }
 export type FullProfile = Awaited<ReturnType<typeof getFullProfile>>;
 
 export async function updateProfile(userId: string, input: z.infer<typeof profileUpdateSchema>) {
   const current = await getFullProfile(userId);
-  const sensitive = input.sensitive ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive }) : undefined;
+  let sensitive = input.sensitive ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive }) : undefined;
+  if (sensitive?.essentialNeeds) {
+    // Un besoin indispensable doit faire partie des besoins déclarés.
+    sensitive = { ...sensitive, essentialNeeds: sensitive.essentialNeeds.filter((n) => sensitive!.accessNeeds.includes(n)) };
+  }
   const interaction = input.interactionPrefs
     ? interactionSchema.parse({ ...current.interactionPrefs, ...input.interactionPrefs })
     : undefined;
@@ -111,6 +120,7 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
         interactionPrefs: interaction,
         sensitiveEnc: sensitive ? encryptJson(sensitive) : undefined,
         onboardingCompleted: input.onboardingCompleted,
+        aiExternalConsent: input.aiExternalConsent,
       },
     }),
   ]);

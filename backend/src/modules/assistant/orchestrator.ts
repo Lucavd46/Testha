@@ -9,6 +9,7 @@ import { safetyCheck, SYSTEM_PROMPT } from './safety';
 import { getProvider } from './providers';
 import type { LlmMessage } from './providers/types';
 import { logger } from '../../lib/logger';
+import { prisma } from '../../lib/prisma';
 
 export type AssistantPayload =
   | { type: 'plan'; planId: string; feasibility: string; title: string }
@@ -77,9 +78,10 @@ export async function respond(userId: string, message: string, history: LlmMessa
 
   if (r === 'find') {
     const intent = parseIntent(message, new Date());
-    const cities = ['Paris', 'Lyon', 'Marseille', 'Bordeaux', 'Lille', 'Toulouse', 'Nantes'];
+    const known = await prisma.place.findMany({ distinct: ['city'], select: { city: true } });
+    const cities = known.map((k) => k.city);
     const city = cities.find((c) => norm(message).includes(norm(c))) ?? profile.city ?? undefined;
-    const places = await searchPlaces(
+    const { items: places } = await searchPlaces(
       { categories: intent.categories.length ? (intent.categories as PlaceCategory[]) : undefined, city, excludeUnmet: true, limit: 5 },
       profile.sensitive,
     );

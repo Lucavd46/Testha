@@ -21,6 +21,8 @@ const searchSchema = z.object({
   radiusKm: z.coerce.number().min(0.1).max(100).optional(),
   matchMyNeeds: z.enum(['true', 'false']).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
+  offset: z.coerce.number().int().min(0).max(10000).optional(),
+  includeDemo: z.enum(['true', 'false']).optional(),
 });
 
 placesRouter.get(
@@ -28,11 +30,11 @@ placesRouter.get(
   ah(async (req, res) => {
     const q = searchSchema.parse(req.query);
     const profile = await getFullProfile(uid(req));
-    const items = await searchPlaces(
-      { ...q, categories: q.category, excludeUnmet: q.matchMyNeeds === 'true' },
+    const result = await searchPlaces(
+      { ...q, categories: q.category, excludeUnmet: q.matchMyNeeds === 'true', includeDemo: q.includeDemo ? q.includeDemo === 'true' : undefined },
       profile.sensitive,
     );
-    res.json({ items });
+    res.json(result);
   }),
 );
 
@@ -113,15 +115,27 @@ placesRouter.post(
     const existing = await prisma.accessibilityAttribute.findUnique({ where: { placeId_key: { placeId, key: body.key } } });
     await prisma.place.findUniqueOrThrow({ where: { id: placeId } });
     if (existing?.status === 'VERIFIED') {
-      const report = await prisma.report.create({
-        data: { placeId, userId, type: 'INACCURATE_INFO', description: `Contribution sur ${body.key} : ${body.value}` },
-      });
-      return res.status(202).json({ outcome: 'report_created', report });
+      // Une contribution divergente ne remplace pas l'info vérifiée, mais la marque « contestée »
+      // (traitée comme inconnue) jusqu'à modération.
+      const diverges = existing.value !== body.value;
+      const [report] = await prisma.$transaction([
+        prisma.report.create({ data: { placeId, userId, type: 'INACCURATE_INFO', description: `Contribution sur ${body.key} : ${body.value}` } }),
+        ...(diverges ? [prisma.accessibilityAttribute.update({ where: { id: existing.id }, data: { contested: true } })] : []),
+      ]);
+      return res.status(202).json({ outcome: diverges ? 'contested' : 'report_created', report });
     }
     const attr = await prisma.accessibilityAttribute.upsert({
       where: { placeId_key: { placeId, key: body.key } },
-      create: { placeId, key: body.key, value: body.value, status: 'DECLARED', source: 'Communauté UNLIMITED' },
-      update: { value: body.value, status: 'DECLARED', source: 'Communauté UNLIMITED', verifiedAt: null },
+      create: { placeId, key: body.key, value: body.value, status: 'DECLARED', source: 'Communauté UNLIMITED', collectedAt: new Date() },
+      update: {
+        value: body.value,
+        status: 'DECLARED',
+        source: 'Communauté UNLIMITED',
+        verifiedAt: null,
+        collectedAt: new Date(),
+        // Deux déclarations divergentes : contradiction signalée.
+        contested: existing?.status === 'DECLARED' && existing.value !== body.value,
+      },
     });
     res.status(201).json({ outcome: 'declared', attribute: attr });
   }),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { prisma } from '../src/lib/prisma';
 import { newUser, withWheelchairProfile } from './helpers';
 
 describe('Lieux', () => {
@@ -79,9 +80,15 @@ describe('Avis, signalements, contributions, favoris', () => {
     const margot = (await u.get('/api/v1/places?q=Margot')).body.items[0].id;
     const c2 = await u.post(`/api/v1/places/${margot}/contributions`, { key: 'ENTRANCE_STEP_FREE', value: 'no' });
     expect(c2.status).toBe(202);
-    expect(c2.body.outcome).toBe('report_created');
+    // V2 : la donnée vérifiée n'est pas écrasée, mais une contradiction la fait passer « à revérifier ».
+    expect(c2.body.outcome).toBe('contested');
+    const stored = await prisma.accessibilityAttribute.findFirstOrThrow({ where: { placeId: margot, key: 'ENTRANCE_STEP_FREE' } });
+    expect(stored).toMatchObject({ value: 'yes', status: 'VERIFIED', contested: true });
     const d = await u.get(`/api/v1/places/${margot}`);
-    expect(d.body.attributes.find((a: any) => a.key === 'ENTRANCE_STEP_FREE')).toMatchObject({ value: 'yes', status: 'VERIFIED' });
+    expect(d.body.attributes.find((a: any) => a.key === 'ENTRANCE_STEP_FREE')).toMatchObject({ status: 'UNKNOWN', contested: true });
+    // Remise en état pour les autres tests (données de démo partagées)
+    await prisma.accessibilityAttribute.update({ where: { id: stored.id }, data: { contested: false } });
+    await prisma.report.deleteMany({ where: { placeId: margot, userId: u.userId } });
   });
   it('favoris : ajout idempotent, liste, retrait', async () => {
     const u = await newUser();

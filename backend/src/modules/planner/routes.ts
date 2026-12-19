@@ -76,31 +76,83 @@ plannerRouter.post(
   }),
 );
 
+/** Ce qui doit rester identique entre l'affichage du plan et sa validation. */
+export function planFingerprint(c: PlanContent) {
+  return JSON.stringify({
+    place: c.place?.placeId ?? null,
+    event: c.place?.event?.id ?? null,
+    // jsonb ne conserve pas l'ordre des clés : champs listés explicitement.
+    window: c.window ? [c.window.prepStart, c.window.departure, c.window.start, c.window.end, c.window.homeArrival] : null,
+    needs: (c.place?.needs ?? []).map((n) => `${n.need}:${n.result}:${n.essential ? 1 : 0}`).sort(),
+    feasibility: c.feasibility,
+    conflicts: c.conflictKeys ?? [],
+  });
+}
+
+const restoreIntent = (c: PlanContent) => ({ ...c.intent, date: new Date(c.intent.date) });
+
 /**
  * Validation explicite par l'utilisateur : ajoute la sortie et les trajets à son planning.
  * Aucune réservation ni contact externe n'est effectué.
+ *
+ * - idempotente : une deuxième validation renvoie le plan déjà confirmé, sans doublon ;
+ * - le plan est recalculé (besoins, signalements, conflits) : s'il a changé, rien n'est ajouté
+ *   et la nouvelle version est renvoyée (409 plan_changed) pour relecture ;
+ * - un plan bloqué (besoin indispensable incompatible, aucun lieu) ne peut pas être validé ;
+ * - un plan « à confirmer » exige que l'utilisateur ait pris connaissance des points ouverts.
  */
 plannerRouter.post(
   '/plans/:id/confirm',
   ah(async (req, res) => {
     const userId = uid(req);
+    const { acknowledgeWarnings } = z.object({ acknowledgeWarnings: z.boolean().optional() }).parse(req.body ?? {});
     const plan = await own(userId, z.string().uuid().parse(req.params.id));
-    if (plan.status !== 'DRAFT') throw new HttpError(409, 'not_draft', 'Ce plan a déjà été traité');
-    const c = plan.content as unknown as PlanContent;
-    if (!c.window || !c.place) throw new HttpError(422, 'plan_blocked', 'Ce plan ne peut pas être ajouté : aucun lieu retenu');
-    const w = c.window;
-    const location = `${c.place.name}, ${c.place.address}`;
-    const [updated] = await prisma.$transaction([
-      prisma.plan.update({ where: { id: plan.id }, data: { status: 'CONFIRMED' } }),
-      prisma.calendarEvent.createMany({
+    if (plan.status === 'CONFIRMED') return res.json(serialize(plan));
+    if (plan.status !== 'DRAFT') throw new HttpError(409, 'not_draft', 'Ce plan a été annulé');
+    const shown = plan.content as unknown as PlanContent;
+    if (!shown.window || !shown.place || shown.feasibility === 'blocked') {
+      throw new HttpError(422, 'plan_blocked', 'Ce plan ne peut pas être ajouté en l’état', { reasons: shown.feasibilityReasons });
+    }
+
+    const profile = await getFullProfile(userId);
+    const fresh = await buildPlan(userId, plan.intent, profile, {
+      forcePlaceId: shown.place.placeId,
+      forceEventId: shown.place.event?.id ?? null,
+      intent: restoreIntent(shown),
+    });
+    if (planFingerprint(fresh) !== planFingerprint(shown)) {
+      const updated = await prisma.plan.updateMany({
+        where: { id: plan.id, userId, status: 'DRAFT' },
+        data: { content: fresh as unknown as Prisma.InputJsonValue, title: planTitle(fresh), date: new Date(fresh.window?.start ?? fresh.intent.date) },
+      });
+      const current = await own(userId, plan.id);
+      if (!updated.count) return res.json(serialize(current));
+      throw new HttpError(409, 'plan_changed', 'Le plan a changé depuis son affichage : relisez-le avant de valider', { plan: serialize(current) });
+    }
+    if (fresh.feasibility === 'needs_confirmation' && !acknowledgeWarnings) {
+      throw new HttpError(409, 'confirmation_required', 'Des points restent à confirmer : prenez-en connaissance avant de valider', {
+        reasons: fresh.feasibilityReasons,
+      });
+    }
+
+    const w = fresh.window!;
+    const place = fresh.place!;
+    const location = `${place.name}, ${place.address}`;
+    const result = await prisma.$transaction(async (tx) => {
+      // Verrou optimiste : une seule requête concurrente passe de DRAFT à CONFIRMED.
+      const r = await tx.plan.updateMany({ where: { id: plan.id, userId, status: 'DRAFT' }, data: { status: 'CONFIRMED' } });
+      if (!r.count) return tx.plan.findUniqueOrThrow({ where: { id: plan.id } });
+      await tx.calendarEvent.createMany({
         data: [
-          { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${c.place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location },
+          { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location },
           { userId, planId: plan.id, category: 'OUTING', title: plan.title, startAt: new Date(w.start), endAt: new Date(w.end), location, notes: 'Créé par Freedom Planner' },
           { userId, planId: plan.id, category: 'TRANSPORT', title: 'Trajet retour', startAt: new Date(w.end), endAt: new Date(w.homeArrival) },
         ],
-      }),
-    ]);
-    res.json(serialize(updated));
+      });
+      return tx.plan.findUniqueOrThrow({ where: { id: plan.id } });
+    });
+    if (result.status !== 'CONFIRMED') throw new HttpError(409, 'not_draft', 'Ce plan a été annulé');
+    res.json(serialize(result));
   }),
 );
 

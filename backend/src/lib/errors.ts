@@ -4,7 +4,7 @@ import { Prisma } from '@prisma/client';
 import { logger } from './logger';
 
 export class HttpError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(public status: number, public code: string, message: string, public details?: Record<string, unknown>) {
     super(message);
   }
 }
@@ -13,7 +13,7 @@ export const notFound = (what = 'Ressource') => new HttpError(404, 'not_found', 
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    return res.status(err.status).json({ error: { code: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) } });
   }
   if (err instanceof ZodError) {
     return res.status(400).json({

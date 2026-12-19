@@ -15,6 +15,7 @@ import { calendarRouter } from './modules/calendar/routes';
 import { plannerRouter } from './modules/planner/routes';
 import { assistantRouter } from './modules/assistant/routes';
 import { homeRouter } from './modules/home/routes';
+import { sessionRouter } from './modules/auth/sessionRoutes';
 
 export function createApp() {
   const app = express();
@@ -43,6 +44,7 @@ export function createApp() {
   const api = express.Router();
   api.use('/auth', authRouter);
   api.use(requireAuth);
+  api.use('/me', sessionRouter);
   api.use('/me', profileRouter);
   api.use('/home', homeRouter);
   api.use('/places', placesRouter);

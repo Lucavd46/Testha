@@ -5,7 +5,10 @@ import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
-import { ALWAYS_FIXED, detectConflicts, expandRoutines, type Slot } from './conflicts';
+import { ALWAYS_FIXED, detectConflicts, expandRoutines, overlaps, type Slot } from './conflicts';
+
+/** Soins et aide humaine sont toujours non déplaçables, quoi qu'envoie le client. */
+const fixedFor = (category: EventCategory, requested?: boolean) => ALWAYS_FIXED.includes(category) || (requested ?? false);
 
 export const calendarRouter = Router();
 
@@ -54,7 +57,7 @@ calendarRouter.post(
   ah(async (req, res) => {
     const body = eventSchema.parse(req.body);
     const event = await prisma.calendarEvent.create({
-      data: { ...body, userId: uid(req), isFixed: body.isFixed ?? ALWAYS_FIXED.includes(body.category) },
+      data: { ...body, userId: uid(req), isFixed: fixedFor(body.category, body.isFixed) },
     });
     res.status(201).json(event);
   }),
@@ -67,7 +70,7 @@ calendarRouter.patch(
     const existing = await prisma.calendarEvent.findFirst({ where: { id, userId: uid(req) } });
     if (!existing) throw notFound('Événement');
     const merged = eventSchema.parse({ ...existing, ...req.body });
-    const event = await prisma.calendarEvent.update({ where: { id }, data: merged });
+    const event = await prisma.calendarEvent.update({ where: { id }, data: { ...merged, isFixed: fixedFor(merged.category, merged.isFixed) } });
     res.json(event);
   }),
 );
@@ -77,12 +80,21 @@ calendarRouter.post(
   '/:id/apply-slot',
   ah(async (req, res) => {
     const id = z.string().uuid().parse(req.params.id);
-    const { startAt, endAt } = z.object({ startAt: z.coerce.date(), endAt: z.coerce.date() }).parse(req.body);
-    const existing = await prisma.calendarEvent.findFirst({ where: { id, userId: uid(req) } });
+    const { startAt, endAt } = z
+      .object({ startAt: z.coerce.date(), endAt: z.coerce.date() })
+      .refine((r) => r.endAt > r.startAt, { message: 'La fin doit être après le début', path: ['endAt'] })
+      .refine((r) => r.endAt.getTime() - r.startAt.getTime() <= 24 * 3600_000, { message: 'Créneau limité à 24 h', path: ['endAt'] })
+      .parse(req.body);
+    const userId = uid(req);
+    const existing = await prisma.calendarEvent.findFirst({ where: { id, userId } });
     if (!existing) throw notFound('Événement');
     if (existing.isFixed || ALWAYS_FIXED.includes(existing.category)) {
       throw new HttpError(409, 'immovable', 'Cet événement est marqué comme non déplaçable');
     }
+    // Le créneau proposé peut être devenu indisponible depuis la suggestion : on revérifie.
+    const { slots } = await loadSlots(userId, startAt, endAt);
+    const clash = slots.find((s) => s.id !== id && overlaps(s, { startAt, endAt }));
+    if (clash) throw new HttpError(409, 'slot_conflict', `Ce créneau chevauche « ${clash.title} »`);
     res.json(await prisma.calendarEvent.update({ where: { id }, data: { startAt, endAt } }));
   }),
 );

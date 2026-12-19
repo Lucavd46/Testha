@@ -61,7 +61,7 @@ homeRouter.get(
         ...today.routines.map((r) => ({ id: r.id, title: r.title, category: 'ROUTINE', startAt: r.startAt, endAt: r.endAt, isFixed: r.isFixed, routine: true })),
       ].sort((a, b) => +new Date(a.startAt) - +new Date(b.startAt)),
       upcomingPlans: upcomingPlans.map((p) => ({ id: p.id, title: p.title, date: p.date, status: p.status })),
-      recommended,
+      recommended: recommended.items,
       reminders,
       favoritesCount,
       suggestions: [

@@ -28,12 +28,19 @@ export function expandRoutines(routines: Routine[], from: Date, to: Date): Slot[
   const out: Slot[] = [];
   const day = new Date(from);
   day.setHours(0, 0, 0, 0);
+  // On commence la veille : une routine de nuit commencée la veille peut déborder sur [from, to).
+  day.setDate(day.getDate() - 1);
   while (day < to) {
     routines.forEach((r, idx) => {
       if (!r.days.includes(day.getDay())) return;
       const start = atTime(day, r.startTime);
       let end = atTime(day, r.endTime);
-      if (end <= start) end = new Date(end.getTime() + 86400_000); // routine passant minuit
+      if (end <= start) {
+        // Routine passant minuit : fin le lendemain calendaire (et non +24 h, faux lors d'un changement d'heure).
+        const next = new Date(day);
+        next.setDate(next.getDate() + 1);
+        end = atTime(next, r.endTime);
+      }
       if (end > from && start < to) {
         out.push({ id: `routine-${idx}-${start.toISOString()}`, title: r.label, category: 'ROUTINE', startAt: start, endAt: end, isFixed: r.fixed, virtual: true });
       }

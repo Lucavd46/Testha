@@ -1,12 +1,15 @@
-import type { AccessKey, AccessibilityAttribute, InfoStatus } from '@prisma/client';
+import type { AccessKey, AccessibilityAttribute, InfoStatus, ReportType } from '@prisma/client';
 import type { Sensitive } from '../profile/service';
 
 export type AccessLevel = 'verified_accessible' | 'declared_accessible' | 'partial' | 'not_accessible' | 'unknown';
 
-type Attr = Pick<AccessibilityAttribute, 'key' | 'value' | 'status' | 'verifiedAt' | 'source'>;
+export type Attr = Pick<AccessibilityAttribute, 'key' | 'value' | 'status' | 'verifiedAt' | 'source'> &
+  Partial<Pick<AccessibilityAttribute, 'contested' | 'collectedAt' | 'updatedAt'>>;
 
-/** Au-delà, une information vérifiée est signalée comme « à revérifier ». */
-export const STALE_AFTER_DAYS = 548; // ~18 mois
+/** Au-delà, une information vérifiée n'est plus considérée comme vérifiée (~18 mois). */
+export const STALE_AFTER_DAYS = 548;
+/** Au-delà, une information seulement déclarée est considérée comme inconnue (3 ans). */
+export const DECLARED_OUTDATED_DAYS = 1095;
 
 export const ACCESS_KEY_LABELS: Record<AccessKey, string> = {
   ENTRANCE_STEP_FREE: 'Entrée de plain-pied',
@@ -20,35 +23,68 @@ export const ACCESS_KEY_LABELS: Record<AccessKey, string> = {
   PMR_SEATING: 'Places PMR',
 };
 
-/** « partial » n'est jamais compté comme satisfait : il reste à confirmer. */
-const isYes = (a?: Attr) => !!a && a.status !== 'UNKNOWN' && a.value === 'yes';
-const isNo = (a?: Attr) => !!a && a.status !== 'UNKNOWN' && a.value === 'no';
-const known = (a?: Attr) => !!a && a.status !== 'UNKNOWN' && a.value != null && a.value !== '';
+export type Reliability = 'verified' | 'declared' | 'unknown';
+export type UnknownReason = 'missing' | 'contested' | 'outdated' | 'reported_issue' | null;
+
+export interface Effective {
+  status: Reliability;
+  value: string | null;
+  reason: UnknownReason;
+  /** Vérifiée mais sans date, ou vérifiée il y a trop longtemps : rétrogradée en « déclarée ». */
+  downgraded: boolean;
+}
+
+const DAY = 86400_000;
+
+/**
+ * Statut réellement utilisable d'une information, en tenant compte de son âge,
+ * de l'absence de date, des contradictions et des signalements ouverts.
+ */
+export function effective(a: Attr | undefined, now = new Date(), openReports: ReportType[] = []): Effective {
+  if (!a || a.status === 'UNKNOWN' || a.value == null || a.value === '') return { status: 'unknown', value: null, reason: 'missing', downgraded: false };
+  if (a.contested) return { status: 'unknown', value: null, reason: 'contested', downgraded: false };
+  if (a.key === 'ELEVATOR' && openReports.includes('ELEVATOR_OUT_OF_ORDER')) return { status: 'unknown', value: null, reason: 'reported_issue', downgraded: false };
+  if (a.status === 'VERIFIED') {
+    if (!a.verifiedAt) return { status: 'declared', value: a.value, reason: null, downgraded: true };
+    if (now.getTime() - a.verifiedAt.getTime() > STALE_AFTER_DAYS * DAY) return { status: 'declared', value: a.value, reason: null, downgraded: true };
+    return { status: 'verified', value: a.value, reason: null, downgraded: false };
+  }
+  const dated = a.collectedAt ?? a.updatedAt ?? null;
+  if (dated && now.getTime() - dated.getTime() > DECLARED_OUTDATED_DAYS * DAY) return { status: 'unknown', value: null, reason: 'outdated', downgraded: false };
+  return { status: 'declared', value: a.value, reason: null, downgraded: false };
+}
 
 export function isStale(a: Attr, now = new Date()) {
-  return a.status === 'VERIFIED' && !!a.verifiedAt && now.getTime() - a.verifiedAt.getTime() > STALE_AFTER_DAYS * 86400_000;
+  return effective(a, now).downgraded || effective(a, now).reason === 'outdated';
 }
 
 /**
  * Niveau global. Règle d'or : on ne déclare JAMAIS un lieu accessible sans données suffisantes.
- * Sans information sur l'entrée, le niveau est « unknown ».
+ * Un signalement « information inexacte » ouvert empêche le niveau « vérifié ».
  */
-export function accessLevel(attrs: Attr[]): AccessLevel {
+export function accessLevel(attrs: Attr[], now = new Date(), openReports: ReportType[] = []): AccessLevel {
   const by = new Map(attrs.map((a) => [a.key, a]));
-  const entrance = by.get('ENTRANCE_STEP_FREE');
-  const toilet = by.get('ACCESSIBLE_TOILET');
-  if (!known(entrance)) return 'unknown';
-  if (isNo(entrance)) return 'not_accessible';
-  if (entrance!.value === 'yes' && toilet?.value === 'yes' && known(toilet)) {
-    const allVerified = entrance!.status === 'VERIFIED' && toilet.status === 'VERIFIED' && !isStale(entrance!) && !isStale(toilet);
-    return allVerified ? 'verified_accessible' : 'declared_accessible';
+  const entrance = effective(by.get('ENTRANCE_STEP_FREE'), now, openReports);
+  const toilet = effective(by.get('ACCESSIBLE_TOILET'), now, openReports);
+  if (entrance.status === 'unknown') return 'unknown';
+  if (entrance.value === 'no') return 'not_accessible';
+  if (entrance.value === 'yes' && toilet.status !== 'unknown' && toilet.value === 'yes') {
+    const verified = entrance.status === 'verified' && toilet.status === 'verified' && !openReports.includes('INACCURATE_INFO');
+    return verified ? 'verified_accessible' : 'declared_accessible';
   }
   return 'partial';
 }
 
-export type NeedCheck = { need: string; label: string; result: 'met' | 'unmet' | 'unknown'; status: InfoStatus | null };
+export type NeedCheck = {
+  need: string;
+  label: string;
+  result: 'met' | 'unmet' | 'unknown';
+  status: InfoStatus | null;
+  essential: boolean;
+  reason: UnknownReason;
+};
 
-const NEED_LABELS: Record<string, string> = {
+export const NEED_LABELS: Record<string, string> = {
   step_free_entrance: 'Entrée sans marche',
   accessible_toilet: 'Toilettes adaptées',
   elevator: 'Ascenseur',
@@ -60,72 +96,95 @@ const NEED_LABELS: Record<string, string> = {
   rest_seating: 'Assises de repos',
 };
 
-/** Confronte les besoins déclarés par l'utilisateur aux informations du lieu. */
-export function checkNeeds(attrs: Attr[], sensitive: Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'>): NeedCheck[] {
-  const by = new Map(attrs.map((a) => [a.key, a]));
-  const simple = (need: string, key: AccessKey): NeedCheck => {
-    const a = by.get(key);
-    return {
-      need,
-      label: NEED_LABELS[need] ?? need,
-      result: isYes(a) ? 'met' : isNo(a) ? 'unmet' : 'unknown',
-      status: known(a) ? a!.status : null,
-    };
-  };
-  const out: NeedCheck[] = [];
-  for (const need of sensitive.accessNeeds) {
-    switch (need) {
-      case 'step_free_entrance': out.push(simple(need, 'ENTRANCE_STEP_FREE')); break;
-      case 'accessible_toilet': out.push(simple(need, 'ACCESSIBLE_TOILET')); break;
-      case 'elevator': out.push(simple(need, 'ELEVATOR')); break;
-      case 'pmr_parking': out.push(simple(need, 'PMR_PARKING')); break;
-      case 'pmr_seating': out.push(simple(need, 'PMR_SEATING')); break;
-      case 'companion_allowed': out.push(simple(need, 'COMPANION_POLICY')); break;
-      case 'wide_door': {
-        const a = by.get('DOOR_WIDTH_CM');
-        const width = known(a) ? Number(a!.value) : NaN;
-        const min = sensitive.minDoorWidthCm ?? 80;
-        out.push({
-          need,
-          label: `${NEED_LABELS[need]} (≥ ${min} cm)`,
-          result: Number.isFinite(width) ? (width >= min ? 'met' : 'unmet') : 'unknown',
-          status: known(a) ? a!.status : null,
-        });
-        break;
-      }
-      default:
-        // Besoin non couvert par les données actuelles : toujours « inconnu », jamais supposé.
-        out.push({ need, label: NEED_LABELS[need] ?? need, result: 'unknown', status: null });
-    }
-  }
-  return out;
+const NEED_KEY: Record<string, AccessKey> = {
+  step_free_entrance: 'ENTRANCE_STEP_FREE',
+  accessible_toilet: 'ACCESSIBLE_TOILET',
+  elevator: 'ELEVATOR',
+  pmr_parking: 'PMR_PARKING',
+  pmr_seating: 'PMR_SEATING',
+  companion_allowed: 'COMPANION_POLICY',
+};
+
+const toInfo = (e: Effective): InfoStatus | null => (e.status === 'verified' ? 'VERIFIED' : e.status === 'declared' ? 'DECLARED' : null);
+
+/** Besoins indispensables : par défaut, tous les besoins déclarés le sont. */
+export function essentialSet(sensitive: Pick<Sensitive, 'accessNeeds'> & { essentialNeeds?: string[] | null }) {
+  return new Set(sensitive.essentialNeeds ?? sensitive.accessNeeds);
 }
 
+/** Confronte les besoins déclarés par l'utilisateur aux informations du lieu. */
+export function checkNeeds(
+  attrs: Attr[],
+  sensitive: Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'> & { essentialNeeds?: string[] | null },
+  now = new Date(),
+  openReports: ReportType[] = [],
+): NeedCheck[] {
+  const by = new Map(attrs.map((a) => [a.key, a]));
+  const essential = essentialSet(sensitive);
+  return sensitive.accessNeeds.map((need): NeedCheck => {
+    const base = { need, label: NEED_LABELS[need] ?? need, essential: essential.has(need) };
+    if (need === 'wide_door') {
+      const e = effective(by.get('DOOR_WIDTH_CM'), now, openReports);
+      const width = e.status !== 'unknown' ? Number(e.value) : NaN;
+      const min = sensitive.minDoorWidthCm ?? 80;
+      return {
+        ...base,
+        label: `${NEED_LABELS[need]} (≥ ${min} cm)`,
+        result: Number.isFinite(width) ? (width >= min ? 'met' : 'unmet') : 'unknown',
+        status: toInfo(e),
+        reason: Number.isFinite(width) ? null : e.reason ?? 'missing',
+      };
+    }
+    const key = NEED_KEY[need];
+    if (!key) return { ...base, result: 'unknown', status: null, reason: 'missing' }; // non couvert : jamais supposé
+    const e = effective(by.get(key), now, openReports);
+    // « partiel » n'est jamais compté comme satisfait.
+    const result = e.status === 'unknown' ? 'unknown' : e.value === 'yes' ? 'met' : e.value === 'no' ? 'unmet' : 'unknown';
+    return { ...base, result, status: toInfo(e), reason: e.reason };
+  });
+}
+
+/** Un lieu est incompatible si un besoin indispensable est explicitement non satisfait. */
+export const hasEssentialUnmet = (checks: NeedCheck[]) => checks.some((c) => c.essential && c.result === 'unmet');
+export const hasEssentialUnknown = (checks: NeedCheck[]) => checks.some((c) => c.essential && c.result === 'unknown');
+
 /** Score de correspondance utilisé pour classer les lieux (plus haut = mieux). */
-export function matchScore(attrs: Attr[], checks: NeedCheck[]) {
+export function matchScore(attrs: Attr[], checks: NeedCheck[], now = new Date(), openReports: ReportType[] = []) {
   let score = 0;
   for (const c of checks) {
     if (c.result === 'met') score += c.status === 'VERIFIED' ? 3 : 2;
-    else if (c.result === 'unmet') score -= 10;
+    else if (c.result === 'unmet') score -= c.essential ? 1000 : 10;
     else score -= 1;
   }
-  const level = accessLevel(attrs);
+  const level = accessLevel(attrs, now, openReports);
   score += { verified_accessible: 3, declared_accessible: 2, partial: 0, unknown: -1, not_accessible: -5 }[level];
   return score;
 }
 
-export function serializeAttributes(attrs: Attr[]) {
+const REASON_LABEL: Record<Exclude<UnknownReason, null>, string> = {
+  missing: 'information manquante',
+  contested: 'information contredite, à revérifier',
+  outdated: 'information trop ancienne',
+  reported_issue: 'problème signalé récemment',
+};
+export const reasonLabel = (r: UnknownReason) => (r ? REASON_LABEL[r] : null);
+
+export function serializeAttributes(attrs: Attr[], now = new Date(), openReports: ReportType[] = []) {
   const by = new Map(attrs.map((a) => [a.key, a]));
   return (Object.keys(ACCESS_KEY_LABELS) as AccessKey[]).map((key) => {
     const a = by.get(key);
+    const e = effective(a, now, openReports);
     return {
       key,
       label: ACCESS_KEY_LABELS[key],
-      value: a && a.status !== 'UNKNOWN' ? a.value : null,
-      status: (a && known(a) ? a.status : 'UNKNOWN') as InfoStatus,
+      value: e.value,
+      status: (e.status === 'verified' ? 'VERIFIED' : e.status === 'declared' ? 'DECLARED' : 'UNKNOWN') as InfoStatus,
       source: a?.source ?? null,
       verifiedAt: a?.verifiedAt ?? null,
-      stale: a ? isStale(a) : false,
+      collectedAt: a?.collectedAt ?? null,
+      stale: e.downgraded || e.reason === 'outdated',
+      contested: e.reason === 'contested' || e.reason === 'reported_issue',
+      unknownReason: reasonLabel(e.reason),
     };
   });
 }

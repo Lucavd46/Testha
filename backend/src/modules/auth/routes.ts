@@ -4,8 +4,8 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError } from '../../lib/errors';
-import { signAccessToken } from '../../lib/auth';
-import { randomToken, sha256 } from '../../lib/crypto';
+import { sha256 } from '../../lib/crypto';
+import { createSession, revokeFamily, rotate } from './sessions';
 
 export const authRouter = Router();
 
@@ -18,19 +18,11 @@ const limiter = rateLimit({
 });
 authRouter.use(limiter);
 
-const REFRESH_TTL_DAYS = 30;
-
-async function issueTokens(userId: string) {
-  const refreshToken = randomToken();
-  await prisma.refreshToken.create({
-    data: {
-      userId,
-      tokenHash: sha256(refreshToken),
-      expiresAt: new Date(Date.now() + REFRESH_TTL_DAYS * 86400_000),
-    },
-  });
-  return { accessToken: signAccessToken(userId), refreshToken };
-}
+const deviceLabel = (ua?: string) => (ua ? ua.split(/[()]/)[1]?.split(';')[0]?.trim() || ua.slice(0, 40) : undefined);
+const issueTokens = async (userId: string, ua?: string) => {
+  const { accessToken, refreshToken } = await createSession(userId, deviceLabel(ua));
+  return { accessToken, refreshToken };
+};
 
 const publicUser = (u: { id: string; email: string; displayName: string }) => ({
   id: u.id,
@@ -64,7 +56,7 @@ authRouter.post(
         profile: { create: {} },
       },
     });
-    res.status(201).json({ user: publicUser(user), ...(await issueTokens(user.id)) });
+    res.status(201).json({ user: publicUser(user), ...(await issueTokens(user.id, req.headers['user-agent'])) });
   }),
 );
 
@@ -80,7 +72,7 @@ authRouter.post(
     const user = await prisma.user.findUnique({ where: { email: body.email } });
     const ok = await bcrypt.compare(body.password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) throw new HttpError(401, 'invalid_credentials', 'E-mail ou mot de passe incorrect');
-    res.json({ user: publicUser(user), ...(await issueTokens(user.id)) });
+    res.json({ user: publicUser(user), ...(await issueTokens(user.id, req.headers['user-agent'])) });
   }),
 );
 
@@ -90,28 +82,17 @@ authRouter.post(
   '/refresh',
   ah(async (req, res) => {
     const { refreshToken } = refreshSchema.parse(req.body);
-    const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: sha256(refreshToken) } });
-    if (!stored || stored.expiresAt < new Date()) {
-      throw new HttpError(401, 'invalid_refresh', 'Session expirée, reconnectez-vous');
-    }
-    if (stored.revokedAt) {
-      // Réutilisation d'un jeton déjà tourné : on révoque toutes les sessions par précaution.
-      await prisma.refreshToken.updateMany({ where: { userId: stored.userId, revokedAt: null }, data: { revokedAt: new Date() } });
-      throw new HttpError(401, 'invalid_refresh', 'Session expirée, reconnectez-vous');
-    }
-    await prisma.refreshToken.update({ where: { id: stored.id }, data: { revokedAt: new Date() } });
-    res.json(await issueTokens(stored.userId));
+    res.json(await rotate(refreshToken));
   }),
 );
 
+/** Déconnexion : révoque toute la session (famille de jetons), pas seulement le jeton présenté. */
 authRouter.post(
   '/logout',
   ah(async (req, res) => {
     const { refreshToken } = refreshSchema.parse(req.body);
-    await prisma.refreshToken.updateMany({
-      where: { tokenHash: sha256(refreshToken), revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: sha256(refreshToken) } });
+    if (stored) await revokeFamily(stored.familyId, 'logout');
     res.status(204).end();
   }),
 );

@@ -95,13 +95,14 @@ describe('Freedom Planner', () => {
     await withWheelchairProfile(u);
     const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi à 20h' })).body;
     expect(plan.status).toBe('DRAFT');
-    const confirmed = await u.post(`/api/v1/planner/plans/${plan.id}/confirm`);
+    const confirmed = await u.post(`/api/v1/planner/plans/${plan.id}/confirm`, { acknowledgeWarnings: true });
     expect(confirmed.body.status).toBe('CONFIRMED');
     const sat = nextSaturday();
     const cal = await u.get(`/api/v1/calendar?from=${on(sat, 0)}&to=${new Date(sat.getTime() + 2 * 86400_000).toISOString()}`);
     const linked = cal.body.events.filter((e: any) => e.planId === plan.id);
     expect(linked.map((e: any) => e.category).sort()).toEqual(['OUTING', 'TRANSPORT', 'TRANSPORT']);
-    expect((await u.post(`/api/v1/planner/plans/${plan.id}/confirm`)).status).toBe(409);
+    // V2 : la validation est idempotente (aucun doublon dans le planning).
+    expect((await u.post(`/api/v1/planner/plans/${plan.id}/confirm`, { acknowledgeWarnings: true })).status).toBe(200);
     await u.post(`/api/v1/planner/plans/${plan.id}/cancel`);
     const cal2 = await u.get(`/api/v1/calendar?from=${on(sat, 0)}&to=${new Date(sat.getTime() + 2 * 86400_000).toISOString()}`);
     expect(cal2.body.events.filter((e: any) => e.planId === plan.id)).toHaveLength(0);

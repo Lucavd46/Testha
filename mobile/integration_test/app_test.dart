@@ -71,7 +71,11 @@ void main() {
 
     // Checklist persistante : on coche une case, l'API l'enregistre (le compteur se met à jour après relecture du plan).
     transition();
-    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 120, scrollable: find.byType(Scrollable).first);
+    // Défilement manuel : scrollUntilVisible exige un seul résultat, or plusieurs cases apparaissent ensemble.
+    for (var i = 0; i < 40 && find.byType(CheckboxListTile).evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     await tester.ensureVisible(find.byType(CheckboxListTile).first);
     await hold(tester, 1);
     await tester.tap(find.byType(CheckboxListTile).first);
@@ -95,10 +99,11 @@ void main() {
 
     // Annulation du plan validé : statut « Annulé », barre d'actions retirée.
     transition();
-    await tester.tap(find.bySemanticsLabel('Annuler le plan'));
+    // (Le lecteur d'écran l'annonce « Annuler le plan » ; l'arbre sémantique n'est pas actif dans ce test.)
+    await tester.tap(find.text('Annuler'));
     await waitFor(tester, find.text('Annulé'));
     await waitFor(tester, find.text('Plan annulé'));
-    expect(find.bySemanticsLabel('Annuler le plan'), findsNothing);
+    expect(find.text('Annuler'), findsNothing);
     step('03f-plan-annule');
     await hold(tester, 4);
     transition();
@@ -164,8 +169,8 @@ void main() {
 
     // Mode sombre : réglage Affichage, puis retour sur l'accueil et Explorer.
     transition();
-    await tester.scrollUntilVisible(find.textContaining('Affichage'), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.textContaining('Affichage').first);
+    await tester.scrollUntilVisible(find.text('Affichage et accessibilité'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Affichage et accessibilité'));
     await waitFor(tester, find.text('Sombre'));
     await tester.tap(find.text('Sombre'));
     await hold(tester, 2);

@@ -13,8 +13,8 @@
 "name": "openstreetmap",
 "license": "ODbL 1.0",
 "attribution": "© les contributeurs d’OpenStreetMap",
-"updatedAt": "2026-12-19T12:34:13Z",
-"fetchedAt": "2026-12-19T12:35:35Z"
+"updatedAt": "2026-12-19T12:53:32Z",
+"fetchedAt": "2026-12-19T12:55:01Z"
 },
 {
 "name": "wikimedia_commons",
@@ -12002,7 +12002,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/283140432",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12026,7 +12026,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/439855772",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2020-11-29T22:31:40Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12055,7 +12055,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/559175625",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2020-07-13T09:45:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12084,7 +12084,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/658408940",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2015-01-13T22:10:11Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12108,7 +12108,7 @@
 "phone": "+33 6 11754575",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/747786700",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-03-07T21:43:52Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12132,7 +12132,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/933114517",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12156,7 +12156,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1301939296",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2017-09-04T20:16:45Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12180,7 +12180,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1374547186",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12204,7 +12204,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1374843506",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-14T12:24:26Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12228,7 +12228,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1451604985",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-11-03T17:10:25Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12252,7 +12252,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1556273889",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-22T12:28:04Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12281,7 +12281,7 @@
 "phone": "+33 3 83 35 51 94",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992236",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-11T10:40:33Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12305,7 +12305,7 @@
 "phone": "+33 3 83 30 62 27",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992282",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-15T15:22:08Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12329,7 +12329,7 @@
 "phone": "+33 3 83 31 44 63",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992286",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-26T11:30:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12358,7 +12358,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1606992299",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-22T18:39:49Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12382,7 +12382,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1627459963",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-03-02T14:56:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12411,7 +12411,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1627459975",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T21:47:20Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12435,7 +12435,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1642933692",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-09T09:06:00Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12459,7 +12459,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1643016715",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-09T09:05:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12483,7 +12483,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1643016718",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-12-08T22:13:49Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12512,7 +12512,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1643016719",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-15T16:53:08Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12536,7 +12536,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1672428576",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-12-07T18:17:35Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12565,7 +12565,7 @@
 "phone": "+33 3 83 98 01 31",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1740120860",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-31T09:45:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12589,7 +12589,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1764542137",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-04-27T12:39:36Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12613,7 +12613,7 @@
 "phone": "+33 3 57 75 92 71",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1765528768",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-24T17:51:43Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12637,7 +12637,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1802120466",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-02-06T11:48:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12666,7 +12666,7 @@
 "phone": "+33 9 81 08 48 20",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1802120573",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-01-31T15:39:32Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12690,7 +12690,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1827913977",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-15T15:22:08Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12719,7 +12719,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1876448710",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-05-14T13:02:52Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12748,7 +12748,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1917427286",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-22T10:05:54Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12777,7 +12777,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1970494555",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-01-29T22:12:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12801,7 +12801,7 @@
 "phone": "+33 383 571 112",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1970734415",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-12T06:33:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12825,7 +12825,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/1973985027",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-13T07:47:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12849,7 +12849,7 @@
 "phone": "+33 7 81 53 69 99",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2081417256",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-26T11:32:29Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12873,7 +12873,7 @@
 "phone": "+33 9 50 98 50 32",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2096641780",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12897,7 +12897,7 @@
 "phone": "+33 9 82 53 40 60",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2111106059",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-17T08:58:00Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12921,7 +12921,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2111106091",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-09T20:16:27Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12945,7 +12945,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2115076944",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-12T17:40:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12969,7 +12969,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2196415778",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-11-27T20:39:41Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -12993,7 +12993,7 @@
 "phone": "+33 3 83 35 51 58",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2338159400",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13017,7 +13017,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2343269694",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-11-27T20:13:53Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13041,7 +13041,7 @@
 "phone": "+33 3 57 75 94 47",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2383414107",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-26T11:30:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13065,7 +13065,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2403585893",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-15T13:10:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13094,7 +13094,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2464293310",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-05-27T12:59:19Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13118,7 +13118,7 @@
 "phone": "+33 3 83 15 17 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2467816926",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13142,7 +13142,7 @@
 "phone": "+33 3 83 40 23 77",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2472820993",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-11-08T15:11:54Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13166,7 +13166,7 @@
 "phone": "+33 383 306 849",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2475403566",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-03-22T18:37:18Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13190,7 +13190,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2475403572",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13214,7 +13214,7 @@
 "phone": "+33 9 53 87 48 87",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2485126548",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-11-30T14:34:49Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13238,7 +13238,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2537766756",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-06T10:23:51Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13262,7 +13262,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2544249324",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2017-10-11T20:45:44Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13286,7 +13286,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2568833857",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-10-06T08:14:47Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13310,7 +13310,7 @@
 "phone": "+33 9 66 80 71 73",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2606244479",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-05-11T09:50:28Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13339,7 +13339,7 @@
 "phone": "+33 9 52 88 43 06",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2619503602",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-19T11:09:52Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13363,7 +13363,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2623155769",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-16T06:37:47Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13387,7 +13387,7 @@
 "phone": "+33 9 86 52 60 67",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2627758708",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-26T11:30:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13411,7 +13411,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2630581887",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13435,7 +13435,7 @@
 "phone": "+33 3 83295357",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2630581892",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-03-24T23:38:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13459,7 +13459,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2642561574",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13483,7 +13483,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2648698045",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-20T09:36:15Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13512,7 +13512,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2649481591",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-08T18:21:55Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13536,7 +13536,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2657544159",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-13T07:37:29Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13560,7 +13560,7 @@
 "phone": "+33 6 28373303",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2725502484",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13584,7 +13584,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2730067920",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13608,7 +13608,7 @@
 "phone": "+33 3 83 35 54 86",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2732079779",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13632,7 +13632,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2770859486",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2014-04-05T21:13:51Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13656,7 +13656,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2772269416",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-10-20T16:03:26Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13685,7 +13685,7 @@
 "phone": "+33 3 65 67 00 45",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671526",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-05T09:12:18Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13709,7 +13709,7 @@
 "phone": "+33 3 83 17 09 43",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671527",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-06T07:36:27Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13733,7 +13733,7 @@
 "phone": "+33 3 83 46 80 35",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671531",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-05T09:12:18Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13757,7 +13757,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2788671558",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-12-12T08:18:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13786,7 +13786,7 @@
 "phone": "+33 3 83 47 21 49",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2796854144",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-13T19:26:27Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13810,7 +13810,7 @@
 "phone": "+33 3 83 20 49 04",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2821143798",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-17T22:28:36Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13834,7 +13834,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2925155189",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-28T21:43:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13858,7 +13858,7 @@
 "phone": "+33 9 86 17 34 24",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2925155190",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-08T13:42:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13882,7 +13882,7 @@
 "phone": "+33 3 83 53 96 49",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2959250820",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-29T20:39:33Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13906,7 +13906,7 @@
 "phone": "+33 3 83 27 58 42",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/2992549358",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-25T13:22:19Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13930,7 +13930,7 @@
 "phone": "+33 953540551",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3006931403",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-17T08:58:00Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13954,7 +13954,7 @@
 "phone": "+33 3 83 41 58 49",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3042271145",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-11-01T18:05:27Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -13978,7 +13978,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3057806539",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14002,7 +14002,7 @@
 "phone": "+33 3 59 28 35 97",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3110685431",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-08T18:29:18Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14026,7 +14026,7 @@
 "phone": "+33 3 83 32 49 48",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3122142069",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-08T13:31:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14050,7 +14050,7 @@
 "phone": "+33 3 54 51 51 32",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3126113940",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14074,7 +14074,7 @@
 "phone": "+33 3 83 61 42 04",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3234870367",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-06T18:47:03Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14098,7 +14098,7 @@
 "phone": "+33 6 28607674",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3425183327",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-14T10:20:20Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14122,7 +14122,7 @@
 "phone": "+33 6 66920966",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3729513325",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-29T11:42:11Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14146,7 +14146,7 @@
 "phone": "+33 9 82 55 10 44",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3905700763",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-11T16:02:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14170,7 +14170,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/3906363739",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-13T13:44:36Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14194,7 +14194,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4100510587",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-07T18:12:05Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14218,7 +14218,7 @@
 "phone": "+33 3 83 22 85 94",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4243415200",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-02-17T09:07:29Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14242,7 +14242,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4252269965",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-16T10:50:21Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14271,7 +14271,7 @@
 "phone": "+33 356581718",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4309863418",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14295,7 +14295,7 @@
 "phone": "+33 3 83 28 22 10",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4309863419",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-24T07:20:52Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14324,7 +14324,7 @@
 "phone": "+33 3 83 39 59 82",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4319695812",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-30T22:44:28Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14353,7 +14353,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4329957591",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T10:23:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14377,7 +14377,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4378671448",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T08:11:45Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14401,7 +14401,7 @@
 "phone": "+33 3 83 30 44 77",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4394080365",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-06T18:47:03Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14425,7 +14425,7 @@
 "phone": "+33 9 77 73 79 05",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4394080369",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-11T16:02:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14449,7 +14449,7 @@
 "phone": "+33 3 83 27 19 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4394080375",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-11T16:02:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14473,7 +14473,7 @@
 "phone": "+33 3 83 35 17 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396365291",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-25T18:52:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14497,7 +14497,7 @@
 "phone": "+33 3 83321280",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396408241",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-06-29T06:10:06Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14521,7 +14521,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396408243",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-20T10:08:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14545,7 +14545,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396408245",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14569,7 +14569,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396547955",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-02-09T15:57:50Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14593,7 +14593,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4396547957",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-21T19:08:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14617,7 +14617,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4427868727",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-05-18T21:52:19Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14641,7 +14641,7 @@
 "phone": "+33 9 83 75 70 63",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4428245129",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14665,7 +14665,7 @@
 "phone": "+33 7 77805079",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4428245130",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14689,7 +14689,7 @@
 "phone": "+33 3 83321589",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4431569174",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-16T10:08:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14713,7 +14713,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4433312900",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-05-27T12:59:19Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14737,7 +14737,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4459307035",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-29T11:03:53Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14761,7 +14761,7 @@
 "phone": "+33 6 95989467",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4537971749",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14785,7 +14785,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4574086066",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-11T10:05:48Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14809,7 +14809,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4716554889",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-01T12:57:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14838,7 +14838,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4783580205",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-28T21:10:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14862,7 +14862,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4890524594",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-10-02T20:20:43Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14886,7 +14886,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4893579032",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-11T13:01:23Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14915,7 +14915,7 @@
 "phone": "+33 3 83296722",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4969139353",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-05-24T08:17:26Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14939,7 +14939,7 @@
 "phone": "+33 3 83 26 86 60",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/4997952894",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-08-09T08:13:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14963,7 +14963,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5163934126",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-14T12:39:19Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -14987,7 +14987,7 @@
 "phone": "+33 9 83863407",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5248940375",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T08:11:45Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15011,7 +15011,7 @@
 "phone": "+33 6 51 76 54 50",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5275776157",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-24T21:48:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15040,7 +15040,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5275788642",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-25T14:41:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15064,7 +15064,7 @@
 "phone": "+33 3 83 34 19 53",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5396673991",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-08-09T08:13:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15088,7 +15088,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5520628716",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2018-04-02T18:01:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15117,7 +15117,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5600866789",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-05-08T20:11:05Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15141,7 +15141,7 @@
 "phone": "+33 3 54594587",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5600866797",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-05-25T17:19:25Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15165,7 +15165,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/5629274779",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2018-05-19T19:49:36Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15194,7 +15194,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6254004666",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-02-02T16:11:07Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15223,7 +15223,7 @@
 "phone": "+33 3 83 35 95 43",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6281786238",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-26T21:54:04Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15247,7 +15247,7 @@
 "phone": "+33 3 57 75 90 94",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6370733230",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-03-15T16:25:54Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15271,7 +15271,7 @@
 "phone": "+33 3 83 41 39 12",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6397855882",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-27T11:45:03Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15300,7 +15300,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6447185153",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-05-06T13:08:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15324,7 +15324,7 @@
 "phone": "+33 3 83 46 68 67",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6454289403",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-16T10:29:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15348,7 +15348,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6537416416",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15372,7 +15372,7 @@
 "phone": "+33 3 83 54 37 37",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6537416417",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-08T18:29:35Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15396,7 +15396,7 @@
 "phone": "+33 3 83 20 76 44",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6557948485",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-24T21:48:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15425,7 +15425,7 @@
 "phone": "+33 3 83 35 41 42",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6574800296",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-29T11:42:11Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15449,7 +15449,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6614651499",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-05-01T08:32:32Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15478,7 +15478,7 @@
 "phone": "+33 7 67 47 37 31",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6694560385",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-08T13:45:32Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15502,7 +15502,7 @@
 "phone": "+33 3 83 17 00 28",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6694616151",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-05-27T12:59:19Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15526,7 +15526,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6700670028",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-13T14:44:49Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15550,7 +15550,7 @@
 "phone": "+33 9 83 38 18 48",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6707877429",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-09T16:53:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15574,7 +15574,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6736223630",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-12-17T19:39:58Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15603,7 +15603,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6763991812",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-11-24T17:39:06Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15627,7 +15627,7 @@
 "phone": "+33 9 50 34 64 05",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6763991814",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15651,7 +15651,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6771134904",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-09-04T06:57:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15675,7 +15675,7 @@
 "phone": "+33 3 83 91 88 99",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6771134913",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-21T21:52:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15699,7 +15699,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6950723680",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-08T17:47:44Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15728,7 +15728,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192012",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-14T09:44:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15757,7 +15757,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192013",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-14T09:44:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15786,7 +15786,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192014",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-14T09:44:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15815,7 +15815,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192015",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-14T09:44:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15844,7 +15844,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192017",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-14T09:44:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15873,7 +15873,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6976192019",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-14T09:44:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15902,7 +15902,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/6987487736",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-11-18T15:12:54Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15931,7 +15931,7 @@
 "phone": "+33 3 83 44 20 38",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7017799676",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-15T01:43:06Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15960,7 +15960,7 @@
 "phone": "+33 7 45 10 44 73",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7037145609",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-09T20:16:27Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -15984,7 +15984,7 @@
 "phone": "+33 3 83488135",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7037145657",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16008,7 +16008,7 @@
 "phone": "+33 6 98257826",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7037145659",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16032,7 +16032,7 @@
 "phone": "+33 9 80633675",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7040812701",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-28T19:14:56Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16056,7 +16056,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7051330334",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-02-09T15:54:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16080,7 +16080,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7051330336",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-06-30T21:24:56Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16109,7 +16109,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7157029624",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-25T18:52:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16133,7 +16133,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7247817877",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-11-02T10:18:43Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16162,7 +16162,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7248028109",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-04-01T12:01:40Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16191,7 +16191,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7252232886",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-06-30T21:24:56Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16220,7 +16220,7 @@
 "phone": "+33 3 83300256",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7406123826",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-08-13T19:19:30Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16244,7 +16244,7 @@
 "phone": "+33 3 83327060",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7589230949",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-21T21:52:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16268,7 +16268,7 @@
 "phone": "+33 3 83 32 73 97",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/7810305472",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-09T16:59:56Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16292,7 +16292,7 @@
 "phone": "+33 3 83 27 25 95",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8174053298",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16316,7 +16316,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8174060433",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-07-13T15:59:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16345,7 +16345,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8174060438",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16369,7 +16369,7 @@
 "phone": "+33 3 83358133",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8187605359",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-14T20:39:02Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16393,7 +16393,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600135",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-03-20T12:09:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16422,7 +16422,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600136",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-03-20T12:09:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16451,7 +16451,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600137",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-03-20T12:09:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16480,7 +16480,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600138",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-03-20T12:09:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16509,7 +16509,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600166",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-03-20T11:12:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16538,7 +16538,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600167",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-03-20T11:12:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16567,7 +16567,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8540600168",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-03-20T11:12:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16596,7 +16596,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8567999230",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16620,7 +16620,7 @@
 "phone": "+33 383260202",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8574630517",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-29T12:37:26Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16644,7 +16644,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8749277586",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-05-20T10:44:07Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16673,7 +16673,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8862034029",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-06-24T06:06:57Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16697,7 +16697,7 @@
 "phone": "+33 3 54959130",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/8954971048",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-15T17:49:27Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16721,7 +16721,7 @@
 "phone": "+33 6 59 39 91 17",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9060516964",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-09-03T15:03:11Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16745,7 +16745,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9208273746",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2021-10-28T18:32:57Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16774,7 +16774,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765621",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-21T21:52:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16798,7 +16798,7 @@
 "phone": "+33 3 83401320",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765634",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16822,7 +16822,7 @@
 "phone": "+33 3 83479523",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765640",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-08-28T08:30:10Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16846,7 +16846,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765663",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16870,7 +16870,7 @@
 "phone": "+33 3 83 28 78 58",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9258765682",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-02-03T07:24:07Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16894,7 +16894,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9415803752",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-24T13:12:06Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16918,7 +16918,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9492727793",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-28T20:36:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16942,7 +16942,7 @@
 "phone": "+33 9 84 28 55 36",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9492774961",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-27T11:01:14Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16966,7 +16966,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9587201454",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-24T14:17:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -16995,7 +16995,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9606456219",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-03-25T19:15:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17024,7 +17024,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9606456230",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-03-25T19:15:12Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17053,7 +17053,7 @@
 "phone": "+33 3 83353567",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9759001823",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-03-20T14:19:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17077,7 +17077,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/9905852349",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-07-24T15:25:33Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17106,7 +17106,7 @@
 "phone": "+33 3 83328571",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975299",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17130,7 +17130,7 @@
 "phone": "+33 3 83942865",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975303",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17154,7 +17154,7 @@
 "phone": "+33 9 50361111",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975306",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17178,7 +17178,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10130975313",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17202,7 +17202,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140736",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17231,7 +17231,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140737",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17260,7 +17260,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140738",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17289,7 +17289,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140740",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17318,7 +17318,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140741",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17347,7 +17347,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140743",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17376,7 +17376,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140744",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17405,7 +17405,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10159140745",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-05T10:47:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17434,7 +17434,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10219834581",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-26T14:37:05Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17463,7 +17463,7 @@
 "phone": "+33 3 83 96 84 84",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10577804841",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-08-09T08:13:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17487,7 +17487,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10589104373",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-01-28T15:19:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17516,7 +17516,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10589104374",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-01-28T15:19:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17545,7 +17545,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10718641329",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17569,7 +17569,7 @@
 "phone": "+33 3 83 57 37 30",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880732",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-29T17:13:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17593,7 +17593,7 @@
 "phone": "+33 3 83563227",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880733",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-11-30T14:34:49Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17617,7 +17617,7 @@
 "phone": "+33 3 83 54 48 71",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880741",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17641,7 +17641,7 @@
 "phone": "+33 3 83 51 09 67",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10753880761",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-03-28T13:24:40Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17665,7 +17665,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069517",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17694,7 +17694,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069518",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17723,7 +17723,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069519",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17752,7 +17752,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069531",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17781,7 +17781,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069532",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17810,7 +17810,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069560",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17839,7 +17839,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069561",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17868,7 +17868,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069568",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17897,7 +17897,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069569",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17926,7 +17926,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069570",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17955,7 +17955,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069571",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -17984,7 +17984,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069572",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18013,7 +18013,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069573",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18042,7 +18042,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069574",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18071,7 +18071,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069575",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18100,7 +18100,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069576",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18129,7 +18129,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069577",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18158,7 +18158,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069599",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18187,7 +18187,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/10832069600",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T15:25:31Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18216,7 +18216,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192590",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18245,7 +18245,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192591",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18274,7 +18274,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192592",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18303,7 +18303,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192593",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18332,7 +18332,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192594",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18361,7 +18361,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003192604",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18390,7 +18390,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003254005",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18419,7 +18419,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11003254006",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-06-24T14:58:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18448,7 +18448,7 @@
 "phone": "+33 3 83239803",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11223041867",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-09-29T16:19:00Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18472,7 +18472,7 @@
 "phone": "+33 6 68 91 30 81",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11223041868",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-09-28T07:11:44Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18496,7 +18496,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358011",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-29T09:32:00Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18520,7 +18520,7 @@
 "phone": "+33 3 57 75 92 04",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358016",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-10T11:03:11Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18544,7 +18544,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358029",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18573,7 +18573,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358032",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-03T13:09:13Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18597,7 +18597,7 @@
 "phone": "+33 3 83 40 01 16",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11255358035",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-06-18T13:09:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18621,7 +18621,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11718394717",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-03-11T22:22:26Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18650,7 +18650,7 @@
 "phone": "+33 3 83287542",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11762314797",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-22T19:57:38Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18674,7 +18674,7 @@
 "phone": "+33 3 83 27 79 59",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11762314801",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-09-18T08:29:00Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18698,7 +18698,7 @@
 "phone": "+33 3 83 20 42 22",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11775608746",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-25T16:48:24Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18722,7 +18722,7 @@
 "phone": "+33 3 83 32 57 83",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11775655769",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-24T14:52:36Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18746,7 +18746,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/11807280332",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-11-08T20:59:39Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18770,7 +18770,7 @@
 "phone": "+33 3 83 37 15 87",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12057378246",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-02-17T09:07:29Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18794,7 +18794,7 @@
 "phone": "+33 7 68 67 72 38",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12068734757",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-22T12:30:28Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18823,7 +18823,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12299747718",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-10-30T16:08:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18852,7 +18852,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12299747721",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-10-30T16:08:01Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18881,7 +18881,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12802985802",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-05-01T20:19:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18910,7 +18910,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12803998490",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-05-02T12:33:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18939,7 +18939,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12803998495",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-05-02T12:33:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18968,7 +18968,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/12987942370",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-07-08T15:33:44Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -18997,7 +18997,7 @@
 "phone": "+33 3 83 37 05 03",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/13238571086",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-10-17T08:11:03Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19021,7 +19021,7 @@
 "phone": "+33 7 65 29 44 46",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/13471131431",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-02-23T11:27:37Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19045,7 +19045,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/14111329699",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-21T21:52:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19069,7 +19069,7 @@
 "phone": "+33 3 83 44 74 14",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/14120576964",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-08T13:28:51Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19093,7 +19093,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/node/14120576965",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-10-30T06:25:02Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19117,7 +19117,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/45553189",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-05-09T15:44:54Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19141,7 +19141,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/45851400",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-04-20T07:48:42Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19165,7 +19165,7 @@
 "phone": "+33 3 83 44 61 00",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89057553",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-21T21:52:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19189,7 +19189,7 @@
 "phone": "+33 3 83 54 24 24",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89074475",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T21:44:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19213,7 +19213,7 @@
 "phone": "+33 3 83533350",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89074969",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-21T21:52:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19237,7 +19237,7 @@
 "phone": "+33 3 83 56 95 95",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89096609",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-10T15:39:23Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19261,7 +19261,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89128682",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-07-15T16:56:41Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19290,7 +19290,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/89128999",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-08-20T08:31:20Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19319,7 +19319,7 @@
 "phone": "+33 3 83 29 50 50",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/120189182",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T21:44:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19343,7 +19343,7 @@
 "phone": "+33 3 83 96 53 71",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/137353575",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T21:44:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19367,7 +19367,7 @@
 "phone": "+33 3 83 96 67 63",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/137353872",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-09-09T09:18:30Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19391,7 +19391,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/312610833",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-07-24T15:25:33Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19420,7 +19420,7 @@
 "phone": "+33 3 83 54 73 07",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/432065237",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T21:44:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19444,7 +19444,7 @@
 "phone": "+33 3 83 53 33 50",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/498692760",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-21T21:52:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19468,7 +19468,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/510834313",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-06-30T18:19:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19497,7 +19497,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/623572553",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2019-12-12T08:18:59Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19526,7 +19526,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/832913309",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-03T20:31:14Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19555,7 +19555,7 @@
 "phone": "+33 3 83853001",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/854047053",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-04-12T18:08:51Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19579,7 +19579,7 @@
 "phone": "+33 617 755 692",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1089893722",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-12-30T17:50:15Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19603,7 +19603,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1102391614",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-06-20T08:47:44Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19627,7 +19627,7 @@
 "phone": "+33 767 857 712",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1102981336",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-05-21T19:37:25Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19651,7 +19651,7 @@
 "phone": "+33 383 546 458",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1104670392",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-10-17T12:43:47Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19675,7 +19675,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1109076027",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-12-30T17:50:15Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19699,7 +19699,7 @@
 "phone": "+33 383 512 833",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1109076029",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-12-30T17:50:15Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19723,7 +19723,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1117450233",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2022-11-26T20:42:35Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19747,7 +19747,7 @@
 "phone": "+33 620 615 923",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1157036559",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-12-30T17:50:15Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19771,7 +19771,7 @@
 "phone": "+33 383 562 286",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1157036560",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-03-24T18:40:46Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19795,7 +19795,7 @@
 "phone": "+33 9 82816980",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1160165676",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-12-14T09:45:00Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19819,7 +19819,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1164716177",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2023-04-22T19:09:36Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19843,7 +19843,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1165363805",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2025-02-24T20:56:57Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19872,7 +19872,7 @@
 "phone": null,
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1344578218",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2024-12-21T17:50:22Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19896,7 +19896,7 @@
 "phone": "+33 3 83 47 01 19",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1362611113",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-17T21:44:17Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19920,7 +19920,7 @@
 "phone": "+33 3 56587407",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1449410560",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-11-10T11:37:18Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",
@@ -19944,7 +19944,7 @@
 "phone": "+33 9 79 01 45 19",
 "license": "ODbL 1.0 — © les contributeurs d’OpenStreetMap",
 "sourceUrl": "https://www.openstreetmap.org/way/1449410569",
-"sourceUpdatedAt": "2026-12-19T12:34:13Z",
+"sourceUpdatedAt": "2026-08-16T09:11:54Z",
 "attributes": [
 {
 "key": "ENTRANCE_STEP_FREE",

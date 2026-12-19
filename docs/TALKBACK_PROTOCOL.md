@@ -1,0 +1,56 @@
+# Protocole de test TalkBack — Samsung Galaxy A56 (appareil réel)
+
+> **État : non exécuté.** Aucun Galaxy A56 n'était disponible pendant le développement. Les vérifications automatiques (guidelines Flutter d'étiquetage et de zones tactiles, texte à 200 %, contrastes) ne remplacent pas ce test. Les résultats sont à reporter dans la grille ci-dessous.
+
+## Préparation (15 min)
+
+1. Galaxy A56, One UI à jour. Noter la version d'Android, de One UI et de TalkBack (Réglages → À propos du téléphone).
+2. Installer `unlimited-v2-p1-arm64-v8a.apk`, en autorisant les sources inconnues pour le gestionnaire de fichiers.
+3. Démarrer l'API sur un ordinateur du même réseau (`docker compose up`, puis `npm run import:pilot` pour les données réelles de Nancy). Sur l'écran de connexion, saisir `http://<IP-de-l-ordinateur>:3000` dans « Serveur ».
+4. Compte de démonstration : `demo@unlimited.app` / `DemoUnlimited2026`.
+5. Activer TalkBack (Réglages → Accessibilité → TalkBack), vitesse de parole par défaut. Prévoir un second passage avec :
+   - **Taille de police** au maximum et **Zoom de l'écran** au maximum ;
+   - **Contraste élevé** des polices ;
+   - **Supprimer les animations** ;
+   - **Mode sombre** du système.
+6. Navigation par gestes TalkBack : balayer à droite ou à gauche pour l'élément suivant ou précédent, double-toucher pour activer, balayer à deux doigts pour faire défiler.
+
+## Grille de test
+
+Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, ordre, blocage).
+
+| # | Parcours | Attendu |
+|---|---|---|
+| 1 | Connexion : champs e-mail et mot de passe, bouton « Se connecter », champ « Serveur » | Chaque champ annonce son libellé. Les erreurs sont lues automatiquement. |
+| 2 | Barre de navigation | Cinq onglets lus avec leur nom et l'état « sélectionné ». |
+| 3 | Accueil : sections, boutons Monter et Descendre (Personnaliser) | Ordre logique. Les boutons annoncent l'action, par exemple « Descendre Freedom Planner ». |
+| 4 | Freedom Planner : saisir une envie, « Créer le plan » | Le chargement est annoncé (« Construction du plan en cours »), puis l'écran « Votre plan ». |
+| 5 | Plan : bloc de faisabilité, Déroulé | Le statut est lu (« Quelques points à confirmer »), chaque heure avec son étape. |
+| 6 | Plan : Préparatifs | « Préparatifs : n sur N cochés » est lu. |
+| 7 | Plan : étapes de la timeline | Titre, statut (« À faire », « Attention »), résumé. L'étape se déplie au double-toucher. Le numéro décoratif n'est pas lu. |
+| 8 | Plan : case de la checklist | Lue comme case à cocher avec son libellé et son état. Le double-toucher coche, et l'état reste coché après avoir quitté puis rouvert le plan. |
+| 9 | Valider : dialogue « Avant de valider » | Le focus va dans le dialogue. Les points ouverts sont lus, puis les deux boutons. |
+| 10 | Annuler le plan | Le bouton est lu « Annuler le plan ». Après l'action, le statut « Annulé » apparaît. |
+| 11 | Explorer : « Réels » et « Démo », « Liste » et « Carte », filtres | Les segments annoncent leur état. Le nombre de lieux est lu à chaque changement (zone dynamique). |
+| 12 | Explorer : carte de lieu dans la liste | Une seule annonce par carte : nom, catégorie, accessibilité, besoins, distance, « lieu réel, source … » ou « donnée de démonstration ». |
+| 13 | Explorer : vue Carte | La carte annonce « Carte de N lieux. La vue liste offre les mêmes informations. ». Les boutons Légende et Masquer sont atteignables. **Connu :** les points de la carte ne sont pas atteignables avec TalkBack. La liste est l'alternative. |
+| 14 | Aperçu d'un lieu sur la carte, après un toucher d'exploration sur un point | « Lieu sélectionné » est annoncé. Les boutons Fermer l'aperçu et Voir la fiche sont atteignables. |
+| 15 | Fiche réelle (Théâtre de la Manufacture) | La photo est lue avec son crédit, puis la pastille « Lieu réel, données Acceslibre » et le Freedom Score en une seule annonce. |
+| 16 | Fiche : « D'où viennent ces informations ? » | Chaque ligne est lue d'un bloc, libellé et valeur. Le bouton « Ouvrir Acceslibre » ouvre le navigateur. |
+| 17 | Fiche : attributs d'accessibilité | Le statut Vérifié, Déclaré ou Inconnu est lu en texte, jamais par la couleur seule. |
+| 18 | Contribuer ou signaler | La feuille s'ouvre avec le focus dedans. Le message de confirmation (« Votre contribution sera relue par la modération… ») est lu. |
+| 19 | Planning | Les conflits et le bouton « Appliquer » sont annoncés. |
+| 20 | Profil → Affichage : thème Sombre | Le changement est immédiat et le focus est conservé. |
+| 21 | Second passage : police et zoom au maximum | Aucun texte coupé, aucun bouton inaccessible, y compris la barre Annuler / Valider et l'aperçu de carte. |
+| 22 | Second passage : contraste élevé | Contours nets visibles sur les cartes et les pastilles. |
+
+## Mesures à relever
+
+- Temps pour créer puis valider un plan avec TalkBack, au chronomètre.
+- Éléments lus deux fois, ou pas lus du tout.
+- Pièges de focus (impossible de sortir d'une zone).
+- Captures d'écran de chaque KO (bouton latéral + volume bas).
+
+## Restitution
+
+Remplir la grille dans ce fichier (colonne Résultat), puis ouvrir une issue par KO. Ne pas marquer « testé sur Galaxy A56 » tant que ce protocole n'a pas été exécuté sur l'appareil.

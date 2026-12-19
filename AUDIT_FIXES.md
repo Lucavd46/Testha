@@ -5,7 +5,7 @@ _Branche `claude/unlimited-v2`, dérivée du commit audité `bfaafa8`. Dernière
 Toutes les corrections ci-dessous ont un test de non-régression. Les résultats sont ceux d'exécutions réelles dans l'environnement de développement (Node 22, PostgreSQL 16, Flutter 3.38.5).
 
 **Point de départ (avant corrections) :** backend 72/72, Flutter 35/35.
-**Après corrections :** backend **97/97** (10 fichiers, 24 s), `tsc --noEmit` OK, Flutter **37/37**, `flutter analyze` 0 problème. Les tests de concurrence (`p0.sessions`, `p0.planner-calendar`) ont été lancés 5 fois de suite : 16/16 à chaque fois.
+**Après corrections :** backend **104/104** (11 fichiers), `tsc --noEmit` OK, Flutter **37/37**, `flutter analyze` 0 problème. Les tests de concurrence (`p0.sessions`, `p0.planner-calendar`) ont été lancés 5 fois de suite : 16/16 à chaque fois.
 
 ## Sessions et authentification
 
@@ -45,7 +45,7 @@ Toutes les corrections ci-dessous ont un test de non-régression. Les résultats
 
 | # | Problème | Correction | Fichiers | Tests |
 |---|---|---|---|---|
-| 15 | Serveur : rien n'empêchait un déploiement de production avec des réglages de dev | Démarrage refusé en production si : secrets par défaut ou de test, secrets JWT identiques, clé de chiffrement triviale, CORS `*` ou en HTTP | `config.ts` | Vérifié au démarrage (le serveur refuse de démarrer) |
+| 15 | Serveur : rien n'empêchait un déploiement de production avec des réglages de dev | Démarrage refusé en production si : secrets par défaut ou de test, secrets JWT identiques, clé de chiffrement triviale, CORS `*` ou en HTTP | `config.ts` | `p0.config` (7 tests) |
 | 16 | App : HTTP et serveur arbitraire possibles dans un build de production | `--dart-define=APP_ENV=prod` : HTTPS obligatoire, hôte dans `APPROVED_HOSTS`, réglage « Serveur » masqué, URL enregistrée ignorée, requêtes vers un autre hôte refusées. Android release : trafic en clair interdit (sauf APK de test explicite) | `mobile/lib/core/settings/env_config.dart`, `api_client.dart`, `app_settings.dart`, `auth_screens.dart` | `env_policy_test.dart` (2 tests) |
 
 ## Vie privée et IA

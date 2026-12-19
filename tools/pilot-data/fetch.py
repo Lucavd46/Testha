@@ -8,7 +8,7 @@ Sources (licences vérifiées le 19/12/2026, voir DATA_SOURCES.md) :
 Lancé en CI (les hôtes ne sont pas joignables depuis l'environnement de développement).
 Sortie : fichiers gzip dans out/ + copie base64 dans le journal (lignes PILOT_DATA).
 """
-import base64, csv, gzip, io, json, os, sys, time, unicodedata, urllib.parse, urllib.request
+import base64, csv, gzip, io, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request
 
 OUT = os.path.join(os.path.dirname(__file__), 'out')
 os.makedirs(OUT, exist_ok=True)
@@ -44,6 +44,10 @@ def acceslibre():
             'url': r['url'], 'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'rows': keep}
 
 
+OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter']
+
+
 def osm():
     s, w, n, e = BBOX
     q = f"""[out:json][timeout:120];
@@ -52,7 +56,20 @@ def osm():
   nwr["tourism"="museum"]["wheelchair"]({s},{w},{n},{e});
 );
 out center tags;"""
-    data = json.loads(get('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': q}).encode()))
+    body = urllib.parse.urlencode({'data': q}).encode()
+    data, last = None, None
+    for attempt in range(6):  # Overpass est parfois injoignable : réessais + instances publiques alternatives
+        url = OVERPASS[attempt % len(OVERPASS)]
+        try:
+            data = json.loads(get(url, data=body))
+            print('OSM endpoint', url, flush=True)
+            break
+        except Exception as ex:
+            last = ex
+            print(f'OSM retry {attempt + 1} {url}: {ex!r}', flush=True)
+            time.sleep(10 * (attempt + 1))
+    if data is None:
+        raise last
     els = data.get('elements', [])
     print('OSM elements', len(els), 'osm_base', data.get('osm3s', {}).get('timestamp_osm_base'), flush=True)
     return {'source': 'openstreetmap', 'license': 'ODbL 1.0', 'osm_base': data.get('osm3s', {}).get('timestamp_osm_base'),
@@ -69,13 +86,26 @@ def commons(osm_obj):
             except Exception:
                 time.sleep(5 * (attempt + 1))
         raise RuntimeError('commons indisponible')
+    def p18(qid):
+        u = 'https://www.wikidata.org/w/api.php?' + urllib.parse.urlencode({'action': 'wbgetclaims', 'entity': qid, 'property': 'P18', 'format': 'json'})
+        try:
+            claims = json.loads(get(u, timeout=60)).get('claims', {}).get('P18', [])
+            return ['File:' + c['mainsnak']['datavalue']['value'] for c in claims if 'datavalue' in c['mainsnak']]
+        except Exception:
+            return []
     out = {}
     for el in osm_obj['elements']:
-        cat = el['tags'].get('wikimedia_commons', '')
-        if not cat.startswith('Category:'):
-            continue
-        m = api({'action': 'query', 'list': 'categorymembers', 'cmtitle': cat, 'cmtype': 'file', 'cmlimit': '20'})
-        files = [x['title'] for x in m['query']['categorymembers'] if x['title'].lower().endswith(('.jpg', '.jpeg'))]
+        tags = el['tags']
+        cat = tags.get('wikimedia_commons', '')
+        files = []
+        if cat.startswith('File:'):
+            files = [cat]
+        elif cat.startswith('Category:'):
+            m = api({'action': 'query', 'list': 'categorymembers', 'cmtitle': cat, 'cmtype': 'file', 'cmlimit': '20'})
+            files = [x['title'] for x in m['query']['categorymembers']]
+        if not files and re.fullmatch(r'Q\d+', tags.get('wikidata', '')):
+            files = p18(tags['wikidata'])
+        files = [f for f in files if f.lower().endswith(('.jpg', '.jpeg'))]
         if not files:
             continue
         ii = api({'action': 'query', 'titles': '|'.join(files[:20]), 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size', 'iiurlwidth': '1280'})
@@ -89,6 +119,7 @@ def commons(osm_obj):
                                                 'artist': md.get('Artist', {}).get('value', ''), 'date': md.get('DateTimeOriginal', {}).get('value', '')}
             break
         time.sleep(1)
+    print('COMMONS candidates', sum(1 for e in osm_obj['elements'] if e['tags'].get('wikimedia_commons') or e['tags'].get('wikidata')), flush=True)
     print('COMMONS photos', len(out), flush=True)
     return {'source': 'wikimedia_commons', 'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'photos': out}
 

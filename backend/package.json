@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "set-role": "tsx src/scripts/setRole.ts"
+    "set-role": "tsx src/scripts/setRole.ts",
+    "import:pilot": "tsx src/importers/pilot.ts"
   },
   "keywords": [],
   "author": "",

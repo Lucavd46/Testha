@@ -97,35 +97,42 @@ enum PlaceCategory {
 }
 
 model Place {
-  id          String        @id @default(uuid())
-  name        String
-  category    PlaceCategory
-  description String?
-  address     String
-  city        String
-  latitude    Float
-  longitude   Float
-  phone       String?
-  website     String?
+  id              String        @id @default(uuid())
+  name            String
+  category        PlaceCategory
+  description     String?
+  address         String
+  city            String
+  latitude        Float
+  longitude       Float
+  phone           String?
+  website         String?
   /// Donnée de démonstration (fictive) : toujours affichée comme telle.
-  isDemo      Boolean       @default(false)
-  origin      DataOrigin    @default(COMMUNITY)
-  source      String?
+  isDemo          Boolean       @default(false)
+  origin          DataOrigin    @default(COMMUNITY)
+  source          String?
   /// Source d'import (ex. "acceslibre", "openstreetmap") et identifiant chez cette source
-  sourceName  String?
-  externalId  String?
-  license     String?
-  collectedAt DateTime?
-  photoUrls   String[]
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  sourceName      String?
+  externalId      String?
+  license         String?
+  collectedAt     DateTime?
+  /// Date de mise à jour du jeu de données source, date d'import, page de la source
+  sourceUpdatedAt DateTime?
+  importedAt      DateTime?
+  sourceUrl       String?
+  photoUrls       String[]
+  /// Crédit de la photo principale : { url, pageUrl, license, author, source } (photos sous licence libre uniquement)
+  photoCredit     Json?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  attributes    AccessibilityAttribute[]
-  reviews       Review[]
-  reports       Report[]
-  favorites     Favorite[]
-  venueEvents   VenueEvent[]
-  contributions Contribution[]
+  attributes       AccessibilityAttribute[]
+  reviews          Review[]
+  reports          Report[]
+  favorites        Favorite[]
+  venueEvents      VenueEvent[]
+  contributions    Contribution[]
+  attributeChanges AttributeChange[]
 
   @@unique([sourceName, externalId])
   @@index([city, category])
@@ -372,4 +379,21 @@ model Contribution {
 
   @@index([status, createdAt])
   @@index([placeId, key])
+}
+
+/// Historique des changements d'une information d'accessibilité (import, modération).
+model AttributeChange {
+  id        String      @id @default(uuid())
+  placeId   String
+  key       AccessKey
+  oldValue  String?
+  newValue  String?
+  oldStatus InfoStatus?
+  newStatus InfoStatus?
+  /// Origine du changement : "import:acceslibre", "import:openstreetmap", "moderation"
+  cause     String
+  changedAt DateTime    @default(now())
+  place     Place       @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([placeId, key, changedAt])
 }

@@ -19,6 +19,8 @@ export interface SearchParams {
   excludeUnmet?: boolean;
   /** Inclure les données de démonstration (défaut : selon la configuration). */
   includeDemo?: boolean;
+  /** Jeu de données : réel uniquement, démo uniquement ou les deux (prioritaire sur includeDemo). */
+  dataset?: 'real' | 'demo' | 'all';
   limit?: number;
   offset?: number;
 }
@@ -41,6 +43,7 @@ export function placeSummary(p: PlaceWithAttrs, sensitive?: NeedsInput, origin?:
     isDemo: p.isDemo,
     origin: p.origin,
     sourceName: p.sourceName,
+    provenance: provenance(p),
     photoUrl: p.photoUrls[0] ?? null,
     accessLevel: accessLevel(p.attributes, now, reports),
     needs: checks,
@@ -52,12 +55,40 @@ export function placeSummary(p: PlaceWithAttrs, sensitive?: NeedsInput, origin?:
 }
 export type PlaceSummary = ReturnType<typeof placeSummary>;
 
-export function demoFilter(includeDemo?: boolean): Prisma.PlaceWhereInput {
+const ATTRIBUTION: Record<string, string> = {
+  acceslibre: 'Ministère de la Transition écologique – Téléchargées sur acceslibre.beta.gouv.fr',
+  openstreetmap: '© les contributeurs d’OpenStreetMap (ODbL)',
+};
+
+/** Provenance affichable : réel ou fictif, source, licence, dates (jamais inventées). */
+export function provenance(p: Place & { attributes: AccessibilityAttribute[] }) {
+  const verified = p.attributes.map((a) => a.verifiedAt).filter((d): d is Date => !!d);
+  const lastVerifiedAt = verified.length ? new Date(Math.max(...verified.map((d) => d.getTime()))) : null;
+  const kind = p.isDemo ? ('demo' as const) : ('real' as const);
+  return {
+    kind,
+    label: p.isDemo ? 'Lieu fictif (démonstration)' : `Données réelles · ${p.source ?? 'source inconnue'}`,
+    source: p.source,
+    license: p.license,
+    attribution: p.sourceName ? (ATTRIBUTION[p.sourceName] ?? null) : null,
+    sourceUrl: p.sourceUrl,
+    sourceUpdatedAt: p.sourceUpdatedAt,
+    importedAt: p.importedAt,
+    /** Dernière vérification sur place d'une information (null = jamais vérifiée sur place). */
+    lastVerifiedAt,
+  };
+}
+
+export function demoFilter(includeDemo?: boolean, dataset?: 'real' | 'demo' | 'all'): Prisma.PlaceWhereInput {
+  if (dataset === 'real') return { isDemo: false };
+  // Les données fictives ne sont jamais servies si la configuration les désactive.
+  if (dataset === 'demo') return config.SHOW_DEMO_DATA ? { isDemo: true } : { id: { in: [] } };
+  if (dataset === 'all') return config.SHOW_DEMO_DATA ? {} : { isDemo: false };
   return (includeDemo ?? config.SHOW_DEMO_DATA) ? {} : { isDemo: false };
 }
 
 export async function searchPlaces(params: SearchParams, sensitive?: NeedsInput) {
-  const where: Prisma.PlaceWhereInput = { ...demoFilter(params.includeDemo) };
+  const where: Prisma.PlaceWhereInput = { ...demoFilter(params.includeDemo, params.dataset) };
   if (params.city) where.city = { equals: params.city, mode: 'insensitive' };
   if (params.categories?.length) where.category = { in: params.categories };
   if (params.q) {
@@ -94,6 +125,7 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
       reports: { where: { status: 'OPEN' }, orderBy: { createdAt: 'desc' }, take: 20 },
       venueEvents: { where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: 'asc' }, take: 10 },
       favorites: { where: { userId } },
+      attributeChanges: { orderBy: { changedAt: 'desc' }, take: 10 },
     },
   });
   const ratings = p.reviews.map((r) => r.rating);
@@ -107,6 +139,8 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
     license: p.license,
     collectedAt: p.collectedAt,
     photoUrls: p.photoUrls,
+    photoCredit: p.photoCredit,
+    history: p.attributeChanges.map((c) => ({ key: c.key, oldValue: c.oldValue, newValue: c.newValue, cause: c.cause, changedAt: c.changedAt })),
     attributes: serializeAttributes(p.attributes, new Date(), reportTypes),
     isFavorite: p.favorites.length > 0,
     rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,

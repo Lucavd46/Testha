@@ -23,6 +23,7 @@ const searchSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional(),
   offset: z.coerce.number().int().min(0).max(10000).optional(),
   includeDemo: z.enum(['true', 'false']).optional(),
+  dataset: z.enum(['real', 'demo', 'all']).optional(),
 });
 
 placesRouter.get(

@@ -53,7 +53,17 @@ const norm = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .split(' ')
-    .filter((w) => w.length > 2 && !['les', 'des', 'salle', 'the', 'rue'].includes(w));
+    .filter((w) => w.length > 2 && !GENERIC.has(w));
+const GENERIC = new Set(['les', 'des', 'the', 'rue', 'salle', 'nancy', 'musee', 'place', 'restaurant', 'theatre', 'espace', 'centre']);
+/** Ressemblance des noms : part des mots distinctifs communs (Jaccard). */
+function nameSimilarity(a: string, b: string) {
+  const x = new Set(norm(a));
+  const y = new Set(norm(b));
+  if (!x.size || !y.size) return 0;
+  let inter = 0;
+  for (const w of x) if (y.has(w)) inter++;
+  return inter / (x.size + y.size - inter);
+}
 
 function distM(a: number, b: number, c: number, d: number) {
   const r = 6371000;
@@ -68,9 +78,9 @@ export async function importEvents(snap: EventsSnapshot, opts: { retire?: boolea
   const places = await prisma.place.findMany({ where: { isDemo: false }, select: { id: true, name: true, latitude: true, longitude: true } });
   for (const e of snap.events) {
     let placeId: string | null = null;
-    if (e.lat != null && e.lon != null && e.venueName) {
-      const words = new Set(norm(e.venueName));
-      const match = places.find((p) => distM(e.lat!, e.lon!, p.latitude, p.longitude) <= 40 && norm(p.name).some((w) => words.has(w)));
+    // Une place publique (« Place Vaudémont ») n'est pas un établissement : jamais liée.
+    if (e.lat != null && e.lon != null && e.venueName && !/^place\s/i.test(e.venueName)) {
+      const match = places.find((p) => distM(e.lat!, e.lon!, p.latitude, p.longitude) <= 40 && nameSimilarity(e.venueName!, p.name) >= 0.34);
       if (match) {
         placeId = match.id;
         stats.linked++;

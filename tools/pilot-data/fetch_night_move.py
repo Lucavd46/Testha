@@ -9,7 +9,7 @@
 
 Lancé en CI. Sortie : out/*.gz + lignes PILOT_DATA (base64) dans le journal.
 """
-import base64, csv, gzip, io, json, os, sys, time, urllib.request, zipfile
+import base64, csv, gzip, io, json, os, sys, time, urllib.parse, urllib.request, zipfile
 
 OUT = os.path.join(os.path.dirname(__file__), 'out')
 os.makedirs(OUT, exist_ok=True)
@@ -51,7 +51,7 @@ def in_zone(lat, lon):
 def events_csv():
     raw, final = get(CSV_URL)
     text = raw.decode('utf-8-sig', 'replace')
-    rows = list(csv.DictReader(io.StringIO(text)))
+    rows = list(csv.DictReader(io.StringIO(text, newline='')))
     print('EVENTS csv url', final, 'rows', len(rows), 'columns', list(rows[0].keys()) if rows else [], flush=True)
     keep = [r for r in rows if in_zone(r.get('latitude'), r.get('longitude')) and (r.get('enddate') or r.get('startdate') or '')[:10] >= TODAY]
     print('EVENTS csv kept', len(keep), flush=True)
@@ -116,7 +116,40 @@ def gtfs():
     return report
 
 
+def osm_stops():
+    """Arrêts de bus/tram avec tag wheelchair dans OSM (le GTFS STAN ne renseigne pas wheelchair_boarding)."""
+    s, w, n, e = BBOX
+    q = f"""[out:json][timeout:120];
+(
+  node["highway"="bus_stop"]({s},{w},{n},{e});
+  node["public_transport"="platform"]({s},{w},{n},{e});
+);
+out meta;"""
+    body = urllib.parse.urlencode({'data': q}).encode()
+    for attempt in range(6):
+        url = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'][attempt % 2]
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=UA), timeout=300) as r:
+                data = json.loads(r.read())
+            els = data.get('elements', [])
+            wb = {}
+            for el in els:
+                k = el.get('tags', {}).get('wheelchair', 'absent')
+                wb[k] = wb.get(k, 0) + 1
+            print('OSMSTOPS', len(els), json.dumps(wb), flush=True)
+            return {'source': 'openstreetmap', 'license': 'ODbL 1.0', 'osm_base': data.get('osm3s', {}).get('timestamp_osm_base'), 'elements': els}
+        except Exception as ex:
+            print(f'OSMSTOPS retry {attempt + 1}: {ex!r}', flush=True)
+            time.sleep(15 * (attempt + 1))
+    raise RuntimeError('overpass indisponible')
+
+
 ok = True
+try:
+    emit('osm-stops.json', json.dumps(osm_stops(), ensure_ascii=False).encode())
+except Exception as ex:
+    ok = False
+    print(f'ERROR osm stops: {ex!r}', flush=True)
 try:
     ev = events_csv()
     emit('events-csv.json', json.dumps(ev, ensure_ascii=False).encode())

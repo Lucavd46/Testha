@@ -114,6 +114,10 @@ plannerRouter.post(
       throw new HttpError(422, 'plan_blocked', 'Ce plan ne peut pas être ajouté en l’état', { reasons: shown.feasibilityReasons });
     }
 
+    // Une sortie déjà commencée ne peut plus être ajoutée telle quelle au planning.
+    if (new Date(shown.window.start) <= new Date()) {
+      throw new HttpError(409, 'plan_expired', 'Ce plan concerne un horaire déjà passé : créez-en un nouveau');
+    }
     const profile = await getFullProfile(userId);
     const fresh = await buildPlan(userId, plan.intent, profile, {
       forcePlaceId: shown.place.placeId,

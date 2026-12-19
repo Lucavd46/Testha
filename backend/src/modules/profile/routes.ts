@@ -30,7 +30,7 @@ profileRouter.get(
   '/export',
   ah(async (req, res) => {
     const userId = uid(req);
-    const [user, profile, reviews, reports, favorites, events, plans, conversations] = await Promise.all([
+    const [user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, displayName: true, createdAt: true, privacyAcceptedAt: true } }),
       getFullProfile(userId),
       prisma.review.findMany({ where: { userId } }),
@@ -39,9 +39,13 @@ profileRouter.get(
       prisma.calendarEvent.findMany({ where: { userId } }),
       prisma.plan.findMany({ where: { userId } }),
       prisma.conversation.findMany({ where: { userId }, include: { messages: true } }),
+      prisma.contribution.findMany({ where: { userId }, select: { id: true, placeId: true, key: true, value: true, status: true, moderationNote: true, createdAt: true, moderatedAt: true } }),
+      // Sessions : métadonnées seulement, jamais les jetons (même hachés).
+      prisma.refreshToken.findMany({ where: { userId }, select: { familyId: true, deviceLabel: true, createdAt: true, lastUsedAt: true, revokedAt: true, revokeReason: true } }),
+      prisma.aiUsage.findMany({ where: { userId }, select: { day: true, calls: true } }),
     ]);
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage });
   }),
 );
 

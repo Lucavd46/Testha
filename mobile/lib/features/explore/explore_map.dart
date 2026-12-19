@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../core/api/models.dart';
@@ -45,6 +46,31 @@ class _ExploreMapState extends State<ExploreMap> {
   double _drawnZoom = -1;
   bool _drawing = false;
   bool _redraw = false;
+  final Set<String> _images = {};
+
+  /// Pastille de groupe dessinée par Flutter (cercle + nombre) : le texte ne dépend pas
+  /// des polices de la carte, qui ne se chargeaient pas sur l'émulateur.
+  Future<String> _clusterImage(int count, Color fill, double dpr) async {
+    final label = count > 99 ? '99+' : '$count';
+    final name = 'cluster-$label-${fill.toARGB32()}';
+    if (_images.contains(name)) return name;
+    final d = (34 + math.min(14, math.log(count) * 4)) * dpr;
+    final rec = ui.PictureRecorder();
+    final cv = Canvas(rec);
+    final r = d / 2;
+    cv.drawCircle(Offset(r, r), r, Paint()..color = Colors.white);
+    cv.drawCircle(Offset(r, r), r - 3 * dpr, Paint()..color = fill);
+    final tp = TextPainter(
+      text: TextSpan(text: label, style: TextStyle(color: Colors.white, fontSize: 14 * dpr, fontWeight: FontWeight.w800)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(cv, Offset(r - tp.width / 2, r - tp.height / 2));
+    final img = await rec.endRecording().toImage(d.ceil(), d.ceil());
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    await _c!.addImage(name, bytes!.buffer.asUint8List());
+    _images.add(name);
+    return name;
+  }
 
   String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
@@ -58,6 +84,7 @@ class _ExploreMapState extends State<ExploreMap> {
     _drawing = true;
     try {
       final p = context.palette;
+      final dpr = MediaQuery.devicePixelRatioOf(context);
       if (fit && widget.places.isNotEmpty) await _fit();
       final clusters = clusterPlaces(widget.places, _zoom);
       _drawnZoom = _zoom;
@@ -70,22 +97,21 @@ class _ExploreMapState extends State<ExploreMap> {
       clusters.sort((a, b) => (isSel(a) ? 1 : 0) - (isSel(b) ? 1 : 0));
       for (final k in clusters) {
         final selected = isSel(k);
-        final circle = await c.addCircle(CircleOptions(
-          geometry: LatLng(k.latitude, k.longitude),
-          circleRadius: k.isSingle ? (selected ? 14 : 9) : (14 + math.min(10, math.log(k.count) * 3)).toDouble(),
-          circleColor: _hex(mapLevel(p, k.level).$1),
-          circleStrokeColor: selected ? _hex(p.primary) : '#FFFFFF',
-          circleStrokeWidth: selected ? 5 : (k.isSingle ? 2.5 : 3),
-        ));
-        _byCircle[circle.id] = k;
-        if (!k.isSingle) {
+        if (k.isSingle) {
+          final circle = await c.addCircle(CircleOptions(
+            geometry: LatLng(k.latitude, k.longitude),
+            circleRadius: selected ? 14 : 9,
+            circleColor: _hex(mapLevel(p, k.level).$1),
+            circleStrokeColor: selected ? _hex(p.primary) : '#FFFFFF',
+            circleStrokeWidth: selected ? 5 : 2.5,
+          ));
+          _byCircle[circle.id] = k;
+        } else {
+          final icon = await _clusterImage(k.count, mapLevel(p, k.level).$1, dpr);
           final sym = await c.addSymbol(SymbolOptions(
             geometry: LatLng(k.latitude, k.longitude),
-            textField: '${k.count}',
-            textSize: 13,
-            textColor: '#FFFFFF',
-            textHaloColor: '#000000',
-            textHaloWidth: 0.6,
+            iconImage: icon,
+            iconSize: 1.0,
           ));
           _bySymbol[sym.id] = k;
         }
@@ -181,6 +207,10 @@ class _ExploreMapState extends State<ExploreMap> {
         },
         onStyleLoadedCallback: () {
           _styleReady = true;
+          _images.clear(); // les images appartiennent au style
+          // Aucun groupe ne doit être masqué par la détection de collisions des symboles.
+          _c?.symbolManager?.setIconAllowOverlap(true);
+          _c?.symbolManager?.setIconIgnorePlacement(true);
           _draw(fit: true);
         },
         onCameraIdle: _onIdle,

@@ -1,0 +1,77 @@
+// Parcours réel sur émulateur Android, contre l'API locale (données de démo).
+// Lancé par la CI : flutter test integration_test --dart-define=API_URL=http://10.0.2.2:3000
+// Les captures sont prises côté hôte (adb screencap), y compris la carte MapLibre (vue native).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unlimited/main.dart' as app;
+
+/// Repère lu par le script CI pour nommer les captures.
+void step(String name) => debugPrint('E2E_STEP $name');
+
+Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isNotEmpty) return;
+  }
+  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
+}
+
+Future<void> hold(WidgetTester tester, int seconds) async {
+  for (var i = 0; i < seconds * 4; i++) {
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('parcours : connexion → accueil → plan → Explorer (liste, carte) → planning → profil', (tester) async {
+    (await SharedPreferences.getInstance()).clear();
+    await app.main();
+    await waitFor(tester, find.text('Se connecter'));
+    step('01-connexion');
+    await hold(tester, 4);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Adresse e-mail'), 'demo@unlimited.app');
+    await tester.enterText(find.widgetWithText(TextField, 'Mot de passe'), 'DemoUnlimited2026');
+    await tester.tap(find.text('Se connecter'));
+    await waitFor(tester, find.text('Accueil'));
+    step('02-accueil');
+    await hold(tester, 4);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Je veux aller à un concert samedi soir avec mes amis');
+    await tester.tap(find.byTooltip('Créer le plan'));
+    await waitFor(tester, find.text('Les 8 étapes'));
+    step('03-plan');
+    await hold(tester, 4);
+    expect(find.textContaining('Station Lumière'), findsWidgets);
+    await tester.pageBack();
+    await hold(tester, 1);
+
+    await tester.tap(find.text('Explorer'));
+    await waitFor(tester, find.text('Liste'));
+    await hold(tester, 3);
+    step('04-explorer-liste');
+    await hold(tester, 4);
+
+    await tester.tap(find.text('Carte'));
+    await hold(tester, 2);
+    step('05-explorer-carte');
+    // Laisse le temps aux tuiles OpenFreeMap de se charger avant les captures.
+    await hold(tester, 12);
+
+    await tester.tap(find.text('Planning'));
+    await hold(tester, 3);
+    step('06-planning');
+    await hold(tester, 4);
+
+    await tester.tap(find.text('Profil'));
+    await hold(tester, 3);
+    step('07-profil');
+    await hold(tester, 4);
+    step('fin');
+  });
+}

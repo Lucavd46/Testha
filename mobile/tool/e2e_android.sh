@@ -38,4 +38,8 @@ for step in $(ls "$OUT/frames" | sed -E 's/-[0-9]+\.png$//' | sort -u); do
   cp "$last" "$OUT/steps/$step.png"
 done
 ls -la "$OUT/steps"
+# Copie des captures dans le journal (base64) : lisibles même là où les artefacts ne sont pas téléchargeables.
+for f in "$OUT/steps/"*.png; do
+  [ -f "$f" ] && echo "E2E_IMG $(basename "$f") $(base64 -w0 "$f")"
+done
 exit "$status"

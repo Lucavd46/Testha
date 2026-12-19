@@ -55,6 +55,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       } else {
         _loading = true;
         _error = null;
+        // En liste, on n'affiche pas d'anciens résultats pendant une nouvelle recherche (ils induiraient en erreur).
+        if (!_map) _items = [];
       }
     });
     try {

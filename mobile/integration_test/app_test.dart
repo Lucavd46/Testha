@@ -7,10 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unlimited/design/widgets/common.dart';
 import 'package:unlimited/features/night/night_screens.dart';
 import 'package:unlimited/main.dart' as app;
 
 typedef EventCardForTest = EventCard;
+typedef PlaceCardForTest = PlaceCard;
 
 /// Repère lu par le script CI (adb run-as) pour nommer les captures.
 /// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
@@ -155,9 +157,14 @@ void main() {
     await hold(tester, 1);
     await tester.enterText(find.widgetWithText(TextField, 'Rechercher un lieu'), 'Manufacture');
     await tester.testTextInput.receiveAction(TextInputAction.search);
-    await waitFor(tester, find.textContaining('Manufacture'));
+    await waitFor(tester, find.descendant(of: find.byType(PlaceCardForTest), matching: find.textContaining('Manufacture')));
+    // Ferme le clavier (il masquait la carte du lieu) puis touche la carte réellement visible.
+    FocusManager.instance.primaryFocus?.unfocus();
     await hold(tester, 1);
-    await tester.tap(find.textContaining('Manufacture').last);
+    final card = find.ancestor(of: find.textContaining('Manufacture'), matching: find.byType(PlaceCardForTest)).first;
+    await tester.ensureVisible(card);
+    await hold(tester, 1);
+    await tester.tap(card);
     await waitFor(tester, find.text('Freedom Score'));
     await hold(tester, 6); // chargement de la photo
     step('05c-fiche-reelle');

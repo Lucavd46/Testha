@@ -44,10 +44,14 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Je veux aller à un concert samedi soir avec mes amis');
     await tester.tap(find.byTooltip('Créer le plan'));
-    await waitFor(tester, find.text('Les 8 étapes'));
+    // « Les 8 étapes » est plus bas dans une liste paresseuse : on attend le titre puis le lieu retenu.
+    await waitFor(tester, find.text('Votre plan'));
+    await waitFor(tester, find.textContaining('Station Lumière'));
     step('03-plan');
     await hold(tester, 4);
-    expect(find.textContaining('Station Lumière'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Les 8 étapes'), 300, scrollable: find.byType(Scrollable).first);
+    step('03b-plan-etapes');
+    await hold(tester, 4);
     await tester.pageBack();
     await hold(tester, 1);
 

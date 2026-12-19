@@ -29,6 +29,15 @@ Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Du
   throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
 }
 
+Future<void> waitGone(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isEmpty) return;
+  }
+  throw TestFailure('Toujours présent après ${timeout.inSeconds} s : $f');
+}
+
 /// Marque la fin d'un écran : les captures prises ensuite (pendant l'action suivante) sont ignorées.
 void transition() => step('transition');
 
@@ -92,8 +101,13 @@ void main() {
     await hold(tester, 4);
     transition();
     await tester.tap(find.text('J’ai compris, valider'));
+    // Plan validé : le bouton « Valider » disparaît ; le statut « Validé » est en haut de la liste (paresseuse).
+    await waitGone(tester, find.text('Valider et ajouter au planning'));
+    for (var i = 0; i < 30 && find.text('Validé').evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 400));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     await waitFor(tester, find.text('Validé'));
-    expect(find.text('Valider et ajouter au planning'), findsNothing);
     step('03e-plan-valide');
     await hold(tester, 4);
 

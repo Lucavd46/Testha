@@ -10,11 +10,12 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 adb logcat -c
+adb shell run-as app.unlimited.unlimited rm -f cache/e2e_step 2>/dev/null || true
 
 # Captures côté hôte toutes les 2 s, nommées d'après la dernière étape annoncée par le test.
 (
   while true; do
-    s=$(adb logcat -d -s flutter:I 2>/dev/null | grep -o 'E2E_STEP [^ ]*' | tail -1 | cut -d' ' -f2 || true)
+    s=$(adb shell run-as app.unlimited.unlimited cat cache/e2e_step 2>/dev/null | tr -cd 'a-z0-9-' || true)
     [ "$s" = "fin" ] && break
     if [ -n "$s" ]; then
       f="$OUT/frames/${s}-$(date +%s).png"

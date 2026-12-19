@@ -1,14 +1,24 @@
 // Parcours réel sur émulateur Android, contre l'API locale (données de démo).
 // Lancé par la CI : flutter test integration_test --dart-define=API_URL=http://10.0.2.2:3000
 // Les captures sont prises côté hôte (adb screencap), y compris la carte MapLibre (vue native).
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unlimited/main.dart' as app;
 
-/// Repère lu par le script CI pour nommer les captures.
-void step(String name) => debugPrint('E2E_STEP $name');
+/// Repère lu par le script CI (adb run-as) pour nommer les captures.
+/// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
+/// on écrit donc l'étape dans le dossier privé de l'app.
+void step(String name) {
+  debugPrint('E2E_STEP $name');
+  try {
+    Directory('/data/user/0/app.unlimited.unlimited/cache').createSync(recursive: true);
+    File('/data/user/0/app.unlimited.unlimited/cache/e2e_step').writeAsStringSync(name, flush: true);
+  } catch (_) {}
+}
 
 Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
   final end = DateTime.now().add(timeout);

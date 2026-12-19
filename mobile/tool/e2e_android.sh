@@ -34,7 +34,7 @@ kill "$SHOTS" 2>/dev/null || true
 adb logcat -d > "$OUT/logcat.txt" || true
 
 # Dernière capture de chaque étape (l'écran le plus « chargé »).
-for step in $(ls "$OUT/frames" | sed -E 's/-[0-9]+\.png$//' | sort -u); do
+for step in $(ls "$OUT/frames" | sed -E 's/-[0-9]+\.png$//' | sort -u | grep -v '^transition$'); do
   last=$(ls "$OUT/frames/$step-"*.png | sort | tail -1)
   cp "$last" "$OUT/steps/$step.png"
 done

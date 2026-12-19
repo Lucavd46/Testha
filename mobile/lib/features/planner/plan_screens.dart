@@ -229,7 +229,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _busy ? null : () => _act(() => repo.cancelPlan(widget.id), 'Plan annulé'),
-                      child: const Text('Annuler le plan'),
+                      // Libellé court : « Annuler le plan » se coupait en plein mot sur écran étroit (vu sur émulateur).
+                      child: const Text('Annuler', semanticsLabel: 'Annuler le plan'),
                     ),
                   ),
                   if (plan.value!.status == 'DRAFT') ...[

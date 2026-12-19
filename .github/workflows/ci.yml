@@ -152,6 +152,8 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          # Écran proche du Samsung Galaxy A56 (1080 × 2340) : profil Pixel 7 (1080 × 2400, 420 dpi).
+          profile: pixel_7
           ram-size: 4096M
           disk-size: 6000M
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim

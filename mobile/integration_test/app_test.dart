@@ -29,6 +29,9 @@ Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Du
   throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
 }
 
+/// Marque la fin d'un écran : les captures prises ensuite (pendant l'action suivante) sont ignorées.
+void transition() => step('transition');
+
 Future<void> hold(WidgetTester tester, int seconds) async {
   for (var i = 0; i < seconds * 4; i++) {
     await tester.pump(const Duration(milliseconds: 250));
@@ -45,6 +48,7 @@ void main() {
     step('01-connexion');
     await hold(tester, 4);
 
+    transition();
     await tester.enterText(find.widgetWithText(TextField, 'Adresse e-mail'), 'demo@unlimited.app');
     await tester.enterText(find.widgetWithText(TextField, 'Mot de passe'), 'DemoUnlimited2026');
     await tester.tap(find.text('Se connecter'));
@@ -52,6 +56,7 @@ void main() {
     step('02-accueil');
     await hold(tester, 4);
 
+    transition();
     await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Je veux aller à un concert samedi soir avec mes amis');
     await tester.tap(find.byTooltip('Créer le plan'));
     // « Les 8 étapes » est plus bas dans une liste paresseuse : on attend le titre puis le lieu retenu.
@@ -59,9 +64,11 @@ void main() {
     await waitFor(tester, find.textContaining('Station Lumière'));
     step('03-plan');
     await hold(tester, 4);
+    transition();
     await tester.scrollUntilVisible(find.text('Les 8 étapes'), 300, scrollable: find.byType(Scrollable).first);
     step('03b-plan-etapes');
     await hold(tester, 4);
+    transition();
     // Retour système Android (comme le bouton retour du téléphone).
     await tester.binding.handlePopRoute();
     await hold(tester, 1);
@@ -72,21 +79,25 @@ void main() {
     step('04-explorer-liste');
     await hold(tester, 4);
 
+    transition();
     await tester.tap(find.text('Carte'));
     await hold(tester, 2);
     step('05-explorer-carte');
     // Laisse le temps aux tuiles OpenFreeMap de se charger avant les captures.
     await hold(tester, 12);
 
+    transition();
     await tester.tap(find.text('Planning'));
     await hold(tester, 3);
     step('06-planning');
     await hold(tester, 4);
 
+    transition();
     await tester.tap(find.text('Profil'));
     await hold(tester, 3);
     step('07-profil');
     await hold(tester, 4);
+    transition();
     step('fin');
   });
 }

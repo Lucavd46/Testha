@@ -141,6 +141,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
+  /// L'API renvoie au plus 100 lieux (les plus pertinents) : on ne laisse pas croire qu'il n'y en a que 100.
+  String _countLabel(int n) {
+    final kind = _dataset == 'real' ? 'réels' : 'fictifs (démo)';
+    return n >= 100 ? '$n lieux $kind les plus pertinents (affinez la recherche)' : '$n lieu(x) $kind';
+  }
+
   Widget _list(List<PlaceSummary> items) {
     final p = context.palette;
     return ListView.separated(
@@ -152,7 +158,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           return Semantics(
             liveRegion: true,
             child: Text(
-              '${items.length} lieu(x) ${_dataset == 'real' ? 'réels' : 'fictifs (démo)'}${_matchNeeds ? ', compatibles avec vos besoins connus' : ''}',
+              '${_countLabel(items.length)}${_matchNeeds ? ', compatibles avec vos besoins connus' : ''}',
               style: TextStyle(color: p.muted),
             ),
           );
@@ -180,7 +186,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Semantics(
                   liveRegion: true,
-                  child: Text('${items.length} lieu(x) ${_dataset == 'real' ? 'réels' : 'fictifs'}', style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w700)),
+                  child: Text(_countLabel(items.length), style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w700)),
                 ),
               ),
             ),

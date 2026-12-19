@@ -55,6 +55,16 @@ flutter run --dart-define=API_URL=http://10.0.2.2:3000   # émulateur Android �
 
 Sur un téléphone réel, l'adresse du serveur se règle aussi depuis l'écran de connexion (« Serveur : … »), par exemple `http://192.168.1.20:3000`.
 
+### Données réelles (Nancy / Vandœuvre-lès-Nancy)
+
+```bash
+cd backend
+npm run import:pilot        # importe backend/data/pilot/nancy.json (Acceslibre + OpenStreetMap)
+npm run set-role -- email@exemple.fr MODERATOR   # donne le rôle modérateur
+```
+
+Sources, licences et limites : [DATA_SOURCES.md](DATA_SOURCES.md). Dans l'app, Explorer sépare **Réels** et **Démo**.
+
 ### 3. APK de test
 
 ```bash

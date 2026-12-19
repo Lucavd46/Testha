@@ -2,6 +2,61 @@
 
 Exécutions réelles du 19 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## V2 — lot P1 et refonte « Horizon » (19 décembre 2026)
+
+Résultats réels, commit c3fa76e et suivants :
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (vitest + PostgreSQL 16) | **140/140** (17 fichiers) | `cd backend && npx vitest run` |
+| Typage backend | OK | `npx tsc --noEmit` |
+| Flutter (widgets, design, accessibilité) | **79/79** | `cd mobile && flutter test` |
+| Analyse Flutter | 0 problème | `flutter analyze` |
+| CI GitHub Actions | **5/5 jobs verts** : backend, mobile, apk, android-e2e, docker | `.github/workflows/ci.yml` |
+| E2E Android (émulateur Pixel 7, API 34) | **1/1**, 18 captures | `mobile/tool/e2e_android.sh` |
+| APK ARM64 release | Compilé, 32,0 Mo (`app-arm64-v8a-release.apk`, clé de debug) | `flutter build apk --release --split-per-abi --target-platform android-arm64` |
+
+Nouveaux tests backend :
+- `p1.score.test.ts` (6) ;
+- `p1.moderation.test.ts` (6, dont une concurrence stricte : 1 succès et 3 refus 409) ;
+- `p1.timezone.test.ts` (13) ;
+- `p1.export-plan.test.ts` (2) ;
+- `p1.checklist.test.ts` (2) ;
+- `p1.import.test.ts` (6 : idempotence, historique, info communautaire ou vérifiée jamais écrasée, séparation réel/démo, provenance, retrait) ;
+- `unit.intent.test.ts` (+1 : « samedi soir » dit un samedi tard).
+
+Nouveaux tests Flutter :
+- écran étroit **320 × 640 dp** à 100 % et 200 % sur 12 écrans ;
+- **mode sombre** à 200 % sur 12 écrans ;
+- fiche d'un lieu réel (photo créditée, source, licence, dates) ;
+- bascule Réels / Démo ;
+- checklist (appel API au cochage) ;
+- contrastes des pastilles teintées, du crédit photo et du dégradé.
+
+Les fixtures sont des réponses réelles de l'API locale (données réelles de Nancy et démo).
+
+Parcours E2E Android, dans l'ordre :
+1. Connexion, accueil.
+2. Plan : déroulé, étapes, **case de checklist cochée**, **dialogue « Avant de valider »**, **plan validé**, puis **plan annulé**.
+3. Explorer sur les données réelles, carte, légende.
+4. **Fiche réelle avec photo**, provenance et historique.
+5. Planning, profil.
+6. **Mode sombre** (réglages, accueil, Explorer).
+
+Défauts trouvés et corrigés pendant ce lot :
+1. Tests Flutter : la timeline (étapes dépliées, plus hautes) faisait sauter des titres avec un défilement de 300 px. Pas réduit à 120 px.
+2. Freedom Score : débordement horizontal sur la fiche → texte enrichi qui passe à la ligne.
+3. Contraste : le lagon clair `#0B7468` sur sa teinte tombait à 4,12:1. Il est passé à `#09665B` (≥ 4,5:1).
+4. E2E : une boîte système « Pixel Launcher isn't responding » (émulateur lent) recouvrait le dialogue de validation (capture 03d). Ces dialogues sont maintenant masqués par `settings`.
+5. E2E : le statut « Validé » est en haut d'une liste paresseuse. Le test attend la disparition du bouton Valider, puis remonte la liste.
+6. Produit : « samedi soir » demandé un samedi après l'heure donnait un plan dans le passé. Il vise désormais le samedi suivant.
+7. Données : doublons Acceslibre / OSM non fusionnés (« Le LEM » / « Le L.E.M. », écarts de casse et d'abréviations). Le dédoublonnage par jetons en a écarté 76.
+
+Non testé (aucun résultat inventé) :
+- **Galaxy A56 réel** et TalkBack : protocole prêt dans [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md).
+- Toucher d'un point de la carte (vue native MapLibre, non pilotable depuis le test Flutter) et aperçu du lieu en E2E. L'aperçu est couvert par l'analyse et le code, pas par un test automatisé.
+- iOS.
+
 ## V2 — corrections P0 (branche `claude/unlimited-v2`)
 
 | Suite | Résultat | Commande |

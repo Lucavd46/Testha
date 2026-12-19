@@ -128,7 +128,7 @@ void main() {
     await tester.tap(find.text('Explorer'));
     await waitFor(tester, find.text('Liste'));
     // Données réelles par défaut (Nancy / Vandœuvre importées en CI depuis l'instantané Acceslibre + OSM).
-    await waitFor(tester, find.textContaining('lieu(x) réels'));
+    await waitFor(tester, find.textContaining('réels'));
     await hold(tester, 3);
     step('04-explorer-liste');
     await hold(tester, 4);

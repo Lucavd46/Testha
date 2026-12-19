@@ -1,3 +1,4 @@
+import { addLocalDays, localHour, startOfLocalDay } from '../../lib/tz';
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { ah } from '../../lib/errors';
@@ -31,9 +32,9 @@ homeRouter.get(
     const userId = uid(req);
     const profile = await getFullProfile(userId);
     const now = new Date();
-    const dayStart = new Date(now);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart.getTime() + 86400_000);
+    const tz = profile.timeZone;
+    const dayStart = startOfLocalDay(now, tz);
+    const dayEnd = addLocalDays(dayStart, 1, tz);
 
     const categories = [...new Set(profile.interests.flatMap((i) => INTEREST_TO_CATEGORY[i.toLowerCase()] ?? []))];
     const [today, upcomingPlans, recommended, favoritesCount, nextWeek] = await Promise.all([
@@ -44,7 +45,7 @@ homeRouter.get(
       loadSlots(userId, now, new Date(now.getTime() + 7 * 86400_000)),
     ]);
 
-    const conflicts = detectConflicts(nextWeek.slots);
+    const conflicts = detectConflicts(nextWeek.slots, tz, now);
     const reminders: Array<{ kind: string; text: string }> = [];
     for (const p of upcomingPlans.filter((p) => p.status === 'DRAFT')) {
       reminders.push({ kind: 'plan_draft', text: `Plan à valider : ${p.title}` });
@@ -52,10 +53,11 @@ homeRouter.get(
     if (conflicts.length) reminders.push({ kind: 'conflict', text: `${conflicts.length} conflit(s) dans votre planning cette semaine` });
     if (!profile.onboardingCompleted) reminders.push({ kind: 'profile', text: 'Complétez votre profil pour des suggestions plus justes' });
 
-    const greetingHour = now.getHours();
+    const greetingHour = localHour(now, tz);
     res.json({
       greeting: `${greetingHour < 5 || greetingHour >= 18 ? 'Bonsoir' : 'Bonjour'} ${profile.displayName}`,
       date: now.toISOString(),
+      timeZone: tz,
       today: [
         ...today.events.map((e) => ({ id: e.id, title: e.title, category: e.category, startAt: e.startAt, endAt: e.endAt, isFixed: e.isFixed, routine: false })),
         ...today.routines.map((r) => ({ id: r.id, title: r.title, category: 'ROUTINE', startAt: r.startAt, endAt: r.endAt, isFixed: r.isFixed, routine: true })),

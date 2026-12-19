@@ -64,6 +64,8 @@ model Profile {
   userId              String   @id
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   city                String?
+  /// Fuseau horaire IANA de l'utilisateur (routines, planning, plans). Défaut : Europe/Paris.
+  timeZone            String   @default("Europe/Paris")
   /// Moyens de déplacement (ex. "manual_wheelchair", "electric_wheelchair", "walking_aid", "walking")
   mobilityModes       String[]
   /// Préférences de transport (ex. "public_transport", "adapted_transport", "taxi", "car", "walking")

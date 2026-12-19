@@ -5,6 +5,7 @@ import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
+import { addLocalDays, startOfLocalDay } from '../../lib/tz';
 import { ALWAYS_FIXED, detectConflicts, expandRoutines, overlaps, type Slot } from './conflicts';
 
 /** Soins et aide humaine sont toujours non déplaçables, quoi qu'envoie le client. */
@@ -23,20 +24,25 @@ export async function loadSlots(userId: string, from: Date, to: Date) {
     }),
     getFullProfile(userId),
   ]);
-  const routines = expandRoutines(profile.sensitive.routines, from, to);
+  const tz = profile.timeZone;
+  const routines = expandRoutines(profile.sensitive.routines, from, to, tz);
   const slots: Slot[] = [
     ...events.map((e) => ({ id: e.id, title: e.title, category: e.category, startAt: e.startAt, endAt: e.endAt, isFixed: e.isFixed })),
     ...routines,
   ];
-  return { events, routines, slots };
+  return { events, routines, slots, tz };
 }
 
 calendarRouter.get(
   '/',
   ah(async (req, res) => {
     const { from, to } = rangeSchema.parse(req.query);
-    const { events, routines, slots } = await loadSlots(uid(req), from, to);
-    res.json({ events, routines, conflicts: detectConflicts(slots) });
+    const userId = uid(req);
+    const { events, routines, tz } = await loadSlots(userId, from, to);
+    // Les créneaux proposés doivent tenir compte de toute la journée, même hors de l'intervalle demandé.
+    const wide = await loadSlots(userId, startOfLocalDay(from, tz), addLocalDays(startOfLocalDay(to, tz), 1, tz));
+    const conflicts = detectConflicts(wide.slots, tz, new Date()).filter((c) => overlaps({ startAt: from, endAt: to }, c.a) || overlaps({ startAt: from, endAt: to }, c.b));
+    res.json({ events, routines, conflicts, timeZone: tz });
   }),
 );
 

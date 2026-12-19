@@ -11,6 +11,7 @@ import type { LlmMessage } from './providers/types';
 import { logger } from '../../lib/logger';
 import { prepareExternalCall } from './privacy';
 import { prisma } from '../../lib/prisma';
+import { addLocalDays, fmtDayFr, fmtHm, startOfLocalDay } from '../../lib/tz';
 
 export type AssistantPayload =
   | { type: 'plan'; planId: string; feasibility: string; title: string }
@@ -49,8 +50,6 @@ export function route(message: string): Route {
   return 'general';
 }
 
-const fmtDay = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-const fmtTime = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 export async function respond(userId: string, message: string, history: LlmMessage[]): Promise<AssistantReply> {
   const safety = safetyCheck(message);
@@ -71,14 +70,14 @@ export async function respond(userId: string, message: string, history: LlmMessa
     const lines = [
       `${head} ${c.place ? `Lieu proposé : ${c.place.name} (${LEVEL[c.place.accessLevel]}${c.place.isDemo ? ', démo' : ''}).` : ''}`.trim(),
       ...c.feasibilityReasons.map((x) => `• ${x}`),
-      c.window ? `Départ conseillé vers ${fmtTime(new Date(c.window.departure))}, retour estimé à ${fmtTime(new Date(c.window.homeArrival))}.` : '',
+      c.window ? `Départ conseillé vers ${fmtHm(new Date(c.window.departure), profile.timeZone)}, retour estimé à ${fmtHm(new Date(c.window.homeArrival), profile.timeZone)}.` : '',
       'Ouvrez le plan pour voir les 8 étapes et le valider. Rien n’est réservé sans vous.',
     ].filter(Boolean);
     return { content: lines.join('\n'), payload: { type: 'plan', planId: plan.id, feasibility: c.feasibility, title: plan.title }, engine: 'local' };
   }
 
   if (r === 'find') {
-    const intent = parseIntent(message, new Date());
+    const intent = parseIntent(message, new Date(), [], profile.timeZone);
     const known = await prisma.place.findMany({ distinct: ['city'], select: { city: true } });
     const cities = known.map((k) => k.city);
     const city = cities.find((c) => norm(message).includes(norm(c))) ?? profile.city ?? undefined;
@@ -105,15 +104,15 @@ export async function respond(userId: string, message: string, history: LlmMessa
   }
 
   if (r === 'schedule') {
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    const to = new Date(from.getTime() + 7 * 86400_000);
+    const tz = profile.timeZone;
+    const from = startOfLocalDay(new Date(), tz);
+    const to = addLocalDays(from, 7, tz);
     const { events, routines, slots } = await loadSlots(userId, from, to);
-    const conflicts = detectConflicts(slots);
+    const conflicts = detectConflicts(slots, tz, new Date());
     const byDay = new Map<string, string[]>();
     for (const e of events) {
-      const k = fmtDay(e.startAt);
-      byDay.set(k, [...(byDay.get(k) ?? []), `${fmtTime(e.startAt)} ${e.title}${e.isFixed ? ' (fixe)' : ''}`]);
+      const k = fmtDayFr(e.startAt, tz);
+      byDay.set(k, [...(byDay.get(k) ?? []), `${fmtHm(e.startAt, tz)} ${e.title}${e.isFixed ? ' (fixe)' : ''}`]);
     }
     const lines = [
       events.length ? `Vos 7 prochains jours : ${events.length} engagement(s), plus ${routines.length} créneau(x) de routine.` : 'Rien de prévu dans votre planning pour les 7 prochains jours.',

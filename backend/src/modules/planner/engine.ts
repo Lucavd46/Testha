@@ -7,6 +7,7 @@ import type { FullProfile } from '../profile/service';
 import { detectConflicts, isImmovable, overlaps, type Slot } from '../calendar/conflicts';
 import { loadSlots } from '../calendar/routes';
 import { parseIntent, type ParsedIntent } from './intent';
+import { addLocalDays, atLocalTime, fmtHm, localHour } from '../../lib/tz';
 
 /**
  * FREEDOM PLANNER — transforme une envie en projet réalisable.
@@ -60,6 +61,8 @@ export interface PlanContent {
   generatedAt: string;
   /** Engagements et routines qui chevauchent la sortie (clé stable), pour détecter un changement avant validation. */
   conflictKeys?: string[];
+  /** Fuseau utilisé pour les heures du plan. */
+  timeZone?: string;
 }
 
 /** Hypothèses par défaut, toujours présentées comme des estimations. */
@@ -68,7 +71,6 @@ export const ARRIVAL_MARGIN_MIN = 30;
 
 type Candidate = { place: Place & { attributes: AccessibilityAttribute[]; reports: { type: ReportType }[] }; event: VenueEvent | null };
 
-const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const addMin = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
 const LEVEL_LABEL: Record<AccessLevel, string> = {
   verified_accessible: 'Accessibilité vérifiée',
@@ -96,12 +98,10 @@ function toOption(c: Candidate, profile: FullProfile, now: Date): PlaceOption {
   };
 }
 
-async function findCandidates(intent: ParsedIntent, city: string | null): Promise<Candidate[]> {
+async function findCandidates(intent: ParsedIntent, city: string | null, tz: string): Promise<Candidate[]> {
   if (!intent.categories.length) return [];
   // Jusqu'à 6 h le lendemain, calculé sur le calendrier local (robuste aux changements d'heure).
-  const dayEnd = new Date(intent.date);
-  dayEnd.setDate(dayEnd.getDate() + 1);
-  dayEnd.setHours(6, 0, 0, 0);
+  const dayEnd = atLocalTime(addLocalDays(intent.date, 1, tz), '06:00', tz);
   const places = await prisma.place.findMany({
     where: {
       ...demoFilter(),
@@ -134,7 +134,9 @@ export interface BuildOptions {
 export async function buildPlan(userId: string, text: string, profile: FullProfile, opts: BuildOptions = {}): Promise<PlanContent> {
   const now = opts.now ?? new Date();
   const cities = (await prisma.place.findMany({ distinct: ['city'], select: { city: true } })).map((c) => c.city);
-  const intent = opts.intent ?? parseIntent(text, now, cities);
+  const tz = profile.timeZone;
+  const hhmm = (d: Date) => fmtHm(d, tz);
+  const intent = opts.intent ?? parseIntent(text, now, cities, tz);
   const city = intent.city ?? profile.city ?? null;
   const disclaimers: string[] = [
     'Les durées de trajet sont des estimations par défaut : aucun calcul d’itinéraire en temps réel n’est connecté.',
@@ -143,10 +145,10 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
 
   // 1. Candidats, classés selon les besoins déclarés ; les événements du jour sont prioritaires pour concerts/festivals.
   // Pas de repli silencieux vers une autre ville : la ville cherchée est toujours celle annoncée.
-  const candidates = await findCandidates(intent, city);
+  const candidates = await findCandidates(intent, city, tz);
   const otherCities =
     !candidates.length && city && intent.categories.length
-      ? [...new Set((await findCandidates(intent, null)).map((c) => c.place.city))].filter((c) => c.toLowerCase() !== city.toLowerCase())
+      ? [...new Set((await findCandidates(intent, null, tz)).map((c) => c.place.city))].filter((c) => c.toLowerCase() !== city.toLowerCase())
       : [];
   const wantsEvent = intent.categories.some((c) => c === 'CONCERT_VENUE' || c === 'FESTIVAL');
   const options = candidates
@@ -171,9 +173,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     start = new Date(chosen.event.startsAt);
     timeSource = `Horaire de l'événement « ${chosen.event.title} »`;
   } else {
-    const [h, m] = intent.startTime.split(':').map(Number);
-    start = new Date(intent.date);
-    start.setHours(h, m, 0, 0);
+    start = atLocalTime(intent.date, intent.startTime, tz);
     timeSource = intent.timeExplicit ? 'Horaire indiqué dans votre demande' : `Horaire par défaut pour ${intent.activityLabel}`;
   }
   const end = chosenCandidate?.event?.endsAt && wantsEvent ? chosenCandidate.event.endsAt : addMin(start, intent.durationMinutes);
@@ -288,7 +288,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
   }
   if (prefs.includes('public_transport')) {
     transportDetails.push("Transports en commun : vérifiez l'état des ascenseurs des stations sur l'application de votre réseau le jour même.");
-    if (returnDeparture.getHours() >= 23 || returnDeparture.getHours() < 5) {
+    if (localHour(returnDeparture, tz) >= 23 || localHour(returnDeparture, tz) < 5) {
       transportDetails.push('Retour tardif : les transports en commun peuvent ne plus circuler. Prévoyez un taxi accessible.');
     }
   }
@@ -317,7 +317,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
   const clashing = slots.filter((s) => overlaps(s, windowSlot));
   const clashEvents = clashing.filter((s) => !s.virtual);
   const clashRoutines = clashing.filter((s) => s.virtual);
-  const conflicts = detectConflicts([...clashEvents, outing]).filter((c) => c.a.id === 'planned-outing' || c.b.id === 'planned-outing');
+  const conflicts = detectConflicts([...clashEvents, outing], tz).filter((c) => c.a.id === 'planned-outing' || c.b.id === 'planned-outing');
 
   const timingDetails = clashEvents.map((s) => `${hhmm(s.startAt)}–${hhmm(s.endAt)} « ${s.title} »${isImmovable(s) ? ' — non déplaçable' : ''}`);
   const immovableClash = clashEvents.filter(isImmovable);
@@ -431,6 +431,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
       : { prepStart: prepStart.toISOString(), departure: departure.toISOString(), start: start.toISOString(), end: end.toISOString(), homeArrival: homeArrival.toISOString() },
     disclaimers,
     generatedAt: now.toISOString(),
+    timeZone: tz,
     conflictKeys: clashing.map((s) => `${s.virtual ? 'routine' : 'event'}:${s.id}:${s.startAt.toISOString()}:${s.endAt.toISOString()}`).sort(),
   };
 }

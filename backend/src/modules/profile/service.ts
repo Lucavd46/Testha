@@ -1,3 +1,4 @@
+import { isValidTimeZone } from '../../lib/tz';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { decryptJson, encryptJson } from '../../lib/crypto';
@@ -66,6 +67,7 @@ export const interactionSchema = z.object({
 export const profileUpdateSchema = z.object({
   displayName: z.string().trim().min(1).max(60).optional(),
   city: z.string().trim().max(80).nullable().optional(),
+  timeZone: z.string().trim().max(64).refine(isValidTimeZone, 'Fuseau horaire inconnu').optional(),
   mobilityModes: z.array(z.enum(MOBILITY_MODES)).optional(),
   transportPrefs: z.array(z.enum(TRANSPORT_PREFS)).optional(),
   interests: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
@@ -87,6 +89,7 @@ export async function getFullProfile(userId: string) {
     displayName: user.displayName,
     email: user.email,
     city: p.city,
+    timeZone: p.timeZone,
     mobilityModes: p.mobilityModes,
     transportPrefs: p.transportPrefs,
     interests: p.interests,
@@ -114,6 +117,7 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
       where: { userId },
       data: {
         city: input.city,
+        timeZone: input.timeZone,
         mobilityModes: input.mobilityModes,
         transportPrefs: input.transportPrefs,
         interests: input.interests,

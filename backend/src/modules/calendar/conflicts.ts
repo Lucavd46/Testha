@@ -1,5 +1,6 @@
 import type { EventCategory } from '@prisma/client';
 import type { Routine } from '../profile/service';
+import { addLocalDays, atLocalTime, DEFAULT_TZ, fmtHm, localWeekday, startOfLocalDay } from '../../lib/tz';
 
 export interface Slot {
   id: string;
@@ -16,36 +17,29 @@ export interface Slot {
 export const ALWAYS_FIXED: ReadonlyArray<string> = ['CARE', 'HUMAN_AID'];
 export const isImmovable = (s: Slot) => s.isFixed || ALWAYS_FIXED.includes(s.category);
 
-const atTime = (day: Date, hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  const d = new Date(day);
-  d.setHours(h, m, 0, 0);
-  return d;
-};
-
-/** Déplie les routines du profil en créneaux concrets sur [from, to). */
-export function expandRoutines(routines: Routine[], from: Date, to: Date): Slot[] {
+/**
+ * Déplie les routines du profil en créneaux concrets sur [from, to), dans le fuseau de l'utilisateur.
+ * Les jours de la semaine et les heures sont ceux de son fuseau, pas de celui du serveur.
+ */
+export function expandRoutines(routines: Routine[], from: Date, to: Date, tz: string = DEFAULT_TZ): Slot[] {
   const out: Slot[] = [];
-  const day = new Date(from);
-  day.setHours(0, 0, 0, 0);
   // On commence la veille : une routine de nuit commencée la veille peut déborder sur [from, to).
-  day.setDate(day.getDate() - 1);
+  let day = addLocalDays(startOfLocalDay(from, tz), -1, tz);
   while (day < to) {
+    const wd = localWeekday(day, tz);
     routines.forEach((r, idx) => {
-      if (!r.days.includes(day.getDay())) return;
-      const start = atTime(day, r.startTime);
-      let end = atTime(day, r.endTime);
+      if (!r.days.includes(wd)) return;
+      const start = atLocalTime(day, r.startTime, tz);
+      let end = atLocalTime(day, r.endTime, tz);
       if (end <= start) {
         // Routine passant minuit : fin le lendemain calendaire (et non +24 h, faux lors d'un changement d'heure).
-        const next = new Date(day);
-        next.setDate(next.getDate() + 1);
-        end = atTime(next, r.endTime);
+        end = atLocalTime(addLocalDays(day, 1, tz), r.endTime, tz);
       }
       if (end > from && start < to) {
         out.push({ id: `routine-${idx}-${start.toISOString()}`, title: r.label, category: 'ROUTINE', startAt: start, endAt: end, isFixed: r.fixed, virtual: true });
       }
     });
-    day.setDate(day.getDate() + 1);
+    day = addLocalDays(day, 1, tz);
   }
   return out;
 }
@@ -62,17 +56,17 @@ export interface Conflict {
 }
 
 /** Cherche le premier créneau libre de même durée le même jour (entre 8 h et 23 h). */
-export function findFreeSlot(target: Slot, all: Slot[], dayStartHour = 8, dayEndHour = 23) {
+export function findFreeSlot(target: Slot, all: Slot[], dayStartHour = 8, dayEndHour = 23, tz: string = DEFAULT_TZ, notBefore?: Date) {
   const duration = target.endAt.getTime() - target.startAt.getTime();
-  const dayStart = new Date(target.startAt);
-  dayStart.setHours(dayStartHour, 0, 0, 0);
-  const dayEnd = new Date(target.startAt);
-  dayEnd.setHours(dayEndHour, 0, 0, 0);
+  const dayStart = atLocalTime(target.startAt, `${dayStartHour}:00`, tz);
+  const dayEnd = atLocalTime(target.startAt, `${dayEndHour}:00`, tz);
   const others = all.filter((s) => s.id !== target.id).sort((x, y) => x.startAt.getTime() - y.startAt.getTime());
   // Essais par pas de 15 min, en partant de l'heure d'origine puis en élargissant.
   const step = 15 * 60_000;
   const candidates: number[] = [];
-  for (let t = dayStart.getTime(); t + duration <= dayEnd.getTime(); t += step) candidates.push(t);
+  // Jamais de créneau déjà commencé : une proposition dans le passé n'est pas « disponible ».
+  const earliest = Math.max(dayStart.getTime(), notBefore ? Math.ceil(notBefore.getTime() / step) * step : -Infinity);
+  for (let t = earliest; t + duration <= dayEnd.getTime(); t += step) candidates.push(t);
   candidates.sort((x, y) => Math.abs(x - target.startAt.getTime()) - Math.abs(y - target.startAt.getTime()));
   for (const t of candidates) {
     const slot = { startAt: new Date(t), endAt: new Date(t + duration) };
@@ -81,13 +75,14 @@ export function findFreeSlot(target: Slot, all: Slot[], dayStartHour = 8, dayEnd
   return null;
 }
 
-const fmt = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
 
 /**
  * Détecte les chevauchements et propose une réorganisation qui ne touche
  * jamais aux éléments non déplaçables (soins, aide humaine, routines fixes).
  */
-export function detectConflicts(slots: Slot[]): Conflict[] {
+export function detectConflicts(slots: Slot[], tz: string = DEFAULT_TZ, now?: Date): Conflict[] {
+  const fmt = (d: Date) => fmtHm(d, tz);
   const sorted = [...slots].sort((x, y) => x.startAt.getTime() - y.startAt.getTime());
   const conflicts: Conflict[] = [];
   for (let i = 0; i < sorted.length; i++) {
@@ -105,7 +100,7 @@ export function detectConflicts(slots: Slot[]): Conflict[] {
         continue;
       }
       const movable = !bFixed && !b.virtual ? b : !aFixed && !a.virtual ? a : null;
-      const free = movable ? findFreeSlot(movable, sorted) : null;
+      const free = movable ? findFreeSlot(movable, sorted, 8, 23, tz, now) : null;
       conflicts.push({
         a, b,
         suggestion: movable && free

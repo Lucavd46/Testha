@@ -7,7 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unlimited/features/night/night_screens.dart';
 import 'package:unlimited/main.dart' as app;
+
+typedef EventCardForTest = EventCard;
 
 /// Repère lu par le script CI (adb run-as) pour nommer les captures.
 /// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
@@ -169,6 +172,81 @@ void main() {
     await tester.binding.handlePopRoute();
     await hold(tester, 1);
 
+    // Freedom Night : sorties réelles (instantané DATAtourisme importé en CI), fiche, « Organiser ma sortie ».
+    transition();
+    await tester.tap(find.byKey(const Key('tab-sorties')));
+    await waitFor(tester, find.byType(EventCardForTest));
+    await hold(tester, 2);
+    step('05e-sorties');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.byType(EventCardForTest).first);
+    await waitFor(tester, find.byKey(const Key('organise-outing')));
+    await hold(tester, 2);
+    step('05f-fiche-sortie');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.byKey(const Key('organise-outing')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('organise-outing')));
+    await waitFor(tester, find.text('Votre plan'));
+    await hold(tester, 2);
+    step('05g-plan-sortie');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('Trajet'), 200, scrollable: find.byType(Scrollable).first);
+    await hold(tester, 1);
+    step('05h-plan-sortie-trajet');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+    await tester.tap(find.text('Lieux'));
+    await hold(tester, 1);
+    // Retire la recherche « Manufacture » : la carte sombre montrera tous les lieux (regroupés).
+    await tester.enterText(find.widgetWithText(TextField, 'Rechercher un lieu'), '');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await hold(tester, 2);
+
+    // Copilot : recherche de sorties réelles puis question de clarification avec réponses rapides.
+    transition();
+    await tester.tap(find.text('Copilot'));
+    await waitFor(tester, find.text('Quels concerts à Nancy prochainement ?'));
+    step('05i-copilot');
+    await hold(tester, 3);
+    transition();
+    await tester.tap(find.text('Quels concerts à Nancy prochainement ?'));
+    await waitFor(tester, find.textContaining('événement(s) trouvé(s)'), timeout: const Duration(seconds: 45));
+    await hold(tester, 2);
+    step('05j-copilot-sorties');
+    await hold(tester, 4);
+    transition();
+    await tester.enterText(find.widgetWithText(TextField, 'Écrire un message'), 'Organise-moi une sortie');
+    await tester.tap(find.byTooltip('Envoyer'));
+    await waitFor(tester, find.text('Un concert'));
+    await hold(tester, 2);
+    step('05k-copilot-question');
+    await hold(tester, 4);
+
+    // Freedom Move : préférences de déplacement (horaires STAN réels).
+    transition();
+    await tester.tap(find.text('Profil'));
+    await hold(tester, 2);
+    await tester.tap(find.text('Déplacements'));
+    await waitFor(tester, find.byKey(const Key('home-stop')));
+    await hold(tester, 2);
+    step('05l-deplacements');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('Source des horaires'), 200, scrollable: find.byType(Scrollable).first);
+    await hold(tester, 2);
+    step('05m-deplacements-source');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+
     transition();
     await tester.tap(find.text('Planning'));
     await hold(tester, 3);
@@ -202,6 +280,12 @@ void main() {
     await hold(tester, 3);
     step('10-explorer-sombre');
     await hold(tester, 4);
+    // Carte sombre (style OpenFreeMap « dark ») et marqueurs regroupés.
+    transition();
+    await tester.tap(find.text('Carte'));
+    await hold(tester, 2);
+    step('10b-carte-sombre');
+    await hold(tester, 12);
     transition();
     step('fin');
   });

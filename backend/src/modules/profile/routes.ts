@@ -1,0 +1,60 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
+import { prisma } from '../../lib/prisma';
+import { ah, HttpError } from '../../lib/errors';
+import { uid } from '../../lib/auth';
+import { EMPTY_SENSITIVE, getFullProfile, profileUpdateSchema, updateProfile } from './service';
+import { encryptJson } from '../../lib/crypto';
+
+export const profileRouter = Router();
+
+profileRouter.get('/profile', ah(async (req, res) => res.json(await getFullProfile(uid(req)))));
+
+profileRouter.patch(
+  '/profile',
+  ah(async (req, res) => res.json(await updateProfile(uid(req), profileUpdateSchema.parse(req.body)))),
+);
+
+/** Efface toutes les informations sensibles d'un coup (droit à l'effacement ciblé). */
+profileRouter.delete(
+  '/profile/sensitive',
+  ah(async (req, res) => {
+    await prisma.profile.update({ where: { userId: uid(req) }, data: { sensitiveEnc: encryptJson(EMPTY_SENSITIVE) } });
+    res.json(await getFullProfile(uid(req)));
+  }),
+);
+
+/** Export RGPD (article 20) : toutes les données personnelles en JSON lisible. */
+profileRouter.get(
+  '/export',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const [user, profile, reviews, reports, favorites, events, plans, conversations] = await Promise.all([
+      prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, displayName: true, createdAt: true, privacyAcceptedAt: true } }),
+      getFullProfile(userId),
+      prisma.review.findMany({ where: { userId } }),
+      prisma.report.findMany({ where: { userId } }),
+      prisma.favorite.findMany({ where: { userId }, include: { place: { select: { name: true } } } }),
+      prisma.calendarEvent.findMany({ where: { userId } }),
+      prisma.plan.findMany({ where: { userId } }),
+      prisma.conversation.findMany({ where: { userId }, include: { messages: true } }),
+    ]);
+    res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations });
+  }),
+);
+
+/** Suppression définitive du compte et de toutes les données associées (cascade). */
+profileRouter.delete(
+  '/',
+  ah(async (req, res) => {
+    const { password } = z.object({ password: z.string().min(1) }).parse(req.body);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: uid(req) } });
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      throw new HttpError(403, 'invalid_password', 'Mot de passe incorrect');
+    }
+    await prisma.user.delete({ where: { id: user.id } });
+    res.status(204).end();
+  }),
+);

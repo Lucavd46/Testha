@@ -1,0 +1,118 @@
+import { z } from 'zod';
+import { prisma } from '../../lib/prisma';
+import { decryptJson, encryptJson } from '../../lib/crypto';
+
+/** Besoins d'accessibilité fonctionnels (jamais de diagnostic). */
+export const ACCESS_NEEDS = [
+  'step_free_entrance',
+  'accessible_toilet',
+  'elevator',
+  'wide_door',
+  'pmr_parking',
+  'pmr_seating',
+  'quiet_space',
+  'rest_seating',
+  'companion_allowed',
+] as const;
+
+export const MOBILITY_MODES = ['manual_wheelchair', 'electric_wheelchair', 'scooter', 'walking_aid', 'walking', 'other'] as const;
+export const TRANSPORT_PREFS = ['public_transport', 'adapted_transport', 'taxi', 'car', 'walking', 'driven_by_relative'] as const;
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure au format HH:MM');
+
+export const routineSchema = z.object({
+  label: z.string().trim().min(1).max(80),
+  startTime: time,
+  endTime: time,
+  /** 0 = dimanche … 6 = samedi */
+  days: z.array(z.number().int().min(0).max(6)).min(1),
+  /** Non déplaçable par l'application (soins, aide humaine…) */
+  fixed: z.boolean().default(true),
+});
+export type Routine = z.infer<typeof routineSchema>;
+
+export const sensitiveSchema = z.object({
+  accessNeeds: z.array(z.enum(ACCESS_NEEDS)).default([]),
+  minDoorWidthCm: z.number().int().min(50).max(150).nullable().default(null),
+  needsCompanion: z.boolean().default(false),
+  companionNotes: z.string().max(500).nullable().default(null),
+  routines: z.array(routineSchema).max(30).default([]),
+  /** Temps de préparation avant une sortie, en minutes */
+  prepTimeMinutes: z.number().int().min(0).max(240).nullable().default(null),
+});
+export type Sensitive = z.infer<typeof sensitiveSchema>;
+
+/** Mise à jour partielle : aucun défaut, seuls les champs envoyés sont modifiés. */
+const sensitivePatchSchema = z.object({
+  accessNeeds: z.array(z.enum(ACCESS_NEEDS)),
+  minDoorWidthCm: z.number().int().min(50).max(150).nullable(),
+  needsCompanion: z.boolean(),
+  companionNotes: z.string().max(500).nullable(),
+  routines: z.array(routineSchema).max(30),
+  prepTimeMinutes: z.number().int().min(0).max(240).nullable(),
+}).partial();
+
+export const interactionSchema = z.object({
+  reduceMotion: z.boolean().default(false),
+  largeText: z.boolean().default(false),
+  highContrast: z.boolean().default(false),
+  voiceFirst: z.boolean().default(false),
+  theme: z.enum(['system', 'light', 'dark']).default('system'),
+});
+
+export const profileUpdateSchema = z.object({
+  displayName: z.string().trim().min(1).max(60).optional(),
+  city: z.string().trim().max(80).nullable().optional(),
+  mobilityModes: z.array(z.enum(MOBILITY_MODES)).optional(),
+  transportPrefs: z.array(z.enum(TRANSPORT_PREFS)).optional(),
+  interests: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
+  interactionPrefs: z
+    .object({ reduceMotion: z.boolean(), largeText: z.boolean(), highContrast: z.boolean(), voiceFirst: z.boolean(), theme: z.enum(['system', 'light', 'dark']) })
+    .partial()
+    .optional(),
+  sensitive: sensitivePatchSchema.optional(),
+  onboardingCompleted: z.boolean().optional(),
+});
+
+export const EMPTY_SENSITIVE: Sensitive = sensitiveSchema.parse({});
+
+export async function getFullProfile(userId: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { profile: true } });
+  const p = user.profile ?? (await prisma.profile.create({ data: { userId } }));
+  return {
+    displayName: user.displayName,
+    email: user.email,
+    city: p.city,
+    mobilityModes: p.mobilityModes,
+    transportPrefs: p.transportPrefs,
+    interests: p.interests,
+    interactionPrefs: interactionSchema.parse(p.interactionPrefs ?? {}),
+    sensitive: sensitiveSchema.parse(decryptJson(p.sensitiveEnc, {})),
+    onboardingCompleted: p.onboardingCompleted,
+  };
+}
+export type FullProfile = Awaited<ReturnType<typeof getFullProfile>>;
+
+export async function updateProfile(userId: string, input: z.infer<typeof profileUpdateSchema>) {
+  const current = await getFullProfile(userId);
+  const sensitive = input.sensitive ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive }) : undefined;
+  const interaction = input.interactionPrefs
+    ? interactionSchema.parse({ ...current.interactionPrefs, ...input.interactionPrefs })
+    : undefined;
+  await prisma.$transaction([
+    ...(input.displayName ? [prisma.user.update({ where: { id: userId }, data: { displayName: input.displayName } })] : []),
+    prisma.profile.update({
+      where: { userId },
+      data: {
+        city: input.city,
+        mobilityModes: input.mobilityModes,
+        transportPrefs: input.transportPrefs,
+        interests: input.interests,
+        interactionPrefs: interaction,
+        sensitiveEnc: sensitive ? encryptJson(sensitive) : undefined,
+        onboardingCompleted: input.onboardingCompleted,
+      },
+    }),
+  ]);
+  return getFullProfile(userId);
+}

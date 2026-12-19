@@ -1,0 +1,287 @@
+// UNLIMITED — schéma de données (Phase 1 MVP)
+// Principes : collecte minimale, aucune donnée de diagnostic médical,
+// champs sensibles chiffrés côté application (voir src/lib/crypto.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String
+  displayName       String
+  privacyAcceptedAt DateTime
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  profile       Profile?
+  refreshTokens RefreshToken[]
+  reviews       Review[]
+  reports       Report[]
+  favorites     Favorite[]
+  events        CalendarEvent[]
+  plans         Plan[]
+  conversations Conversation[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Profil fonctionnel : décrit des besoins et préférences, jamais un diagnostic.
+model Profile {
+  userId              String   @id
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city                String?
+  /// Moyens de déplacement (ex. "manual_wheelchair", "electric_wheelchair", "walking_aid", "walking")
+  mobilityModes       String[]
+  /// Préférences de transport (ex. "public_transport", "adapted_transport", "taxi", "car", "walking")
+  transportPrefs      String[]
+  interests           String[]
+  /// Préférences d'interaction : { reduceMotion, largeText, highContrast, voiceFirst, theme }
+  interactionPrefs    Json     @default("{}")
+  /// Besoins d'accessibilité, d'accompagnement et routines, chiffrés (AES-256-GCM).
+  sensitiveEnc        String?
+  onboardingCompleted Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+enum PlaceCategory {
+  BAR
+  NIGHTCLUB
+  RESTAURANT
+  CONCERT_VENUE
+  FESTIVAL
+  CINEMA
+  SHOP
+  HOTEL
+  SPORT
+  TOILET
+  MUSEUM
+  OTHER
+}
+
+model Place {
+  id          String        @id @default(uuid())
+  name        String
+  category    PlaceCategory
+  description String?
+  address     String
+  city        String
+  latitude    Float
+  longitude   Float
+  phone       String?
+  website     String?
+  /// Donnée de démonstration (fictive) : toujours affichée comme telle.
+  isDemo      Boolean       @default(false)
+  source      String?
+  photoUrls   String[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  attributes AccessibilityAttribute[]
+  reviews    Review[]
+  reports    Report[]
+  favorites  Favorite[]
+  venueEvents VenueEvent[]
+
+  @@index([city, category])
+  @@index([latitude, longitude])
+}
+
+enum AccessKey {
+  ENTRANCE_STEP_FREE
+  STEPS_COUNT
+  DOOR_WIDTH_CM
+  ELEVATOR
+  ACCESSIBLE_TOILET
+  INTERIOR_CIRCULATION
+  PMR_PARKING
+  COMPANION_POLICY
+  PMR_SEATING
+}
+
+enum InfoStatus {
+  VERIFIED
+  DECLARED
+  UNKNOWN
+}
+
+/// Une information d'accessibilité, toujours qualifiée par son statut et sa date.
+model AccessibilityAttribute {
+  id         String     @id @default(uuid())
+  placeId    String
+  key        AccessKey
+  /// Valeur textuelle normalisée : "yes" | "no" | "partial" | nombre | texte libre
+  value      String?
+  status     InfoStatus @default(UNKNOWN)
+  source     String?
+  verifiedAt DateTime?
+  updatedAt  DateTime   @updatedAt
+  place      Place      @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@unique([placeId, key])
+}
+
+/// Événement programmé dans un lieu (concert, séance…). Données de démo identifiées.
+model VenueEvent {
+  id               String   @id @default(uuid())
+  placeId          String
+  title            String
+  startsAt         DateTime
+  endsAt           DateTime?
+  organizerContact String?
+  pmrInfo          String?
+  isDemo           Boolean  @default(false)
+  place            Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([startsAt])
+}
+
+model Review {
+  id                  String   @id @default(uuid())
+  placeId             String
+  userId              String
+  rating              Int
+  accessibilityRating Int?
+  comment             String?
+  createdAt           DateTime @default(now())
+  place               Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([placeId, userId])
+}
+
+enum ReportType {
+  INACCURATE_INFO
+  OBSTACLE
+  ELEVATOR_OUT_OF_ORDER
+  WORKS
+  CLOSED
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  REJECTED
+}
+
+model Report {
+  id          String       @id @default(uuid())
+  placeId     String
+  userId      String
+  type        ReportType
+  description String?
+  status      ReportStatus @default(OPEN)
+  createdAt   DateTime     @default(now())
+  place       Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([placeId, status])
+}
+
+model Favorite {
+  userId    String
+  placeId   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, placeId])
+}
+
+enum EventCategory {
+  APPOINTMENT
+  STUDY
+  WORK
+  HUMAN_AID
+  CARE
+  PERSONAL
+  OUTING
+  TRANSPORT
+  ROUTINE
+}
+
+model CalendarEvent {
+  id        String        @id @default(uuid())
+  userId    String
+  title     String
+  category  EventCategory
+  startAt   DateTime
+  endAt     DateTime
+  location  String?
+  notes     String?
+  /// Événement non déplaçable par l'application (soins, aide humaine…)
+  isFixed   Boolean       @default(false)
+  planId    String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startAt])
+}
+
+enum PlanStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+/// Freedom Planner : une envie transformée en plan réalisable.
+model Plan {
+  id        String     @id @default(uuid())
+  userId    String
+  intent    String
+  status    PlanStatus @default(DRAFT)
+  title     String
+  date      DateTime
+  /// Résultat structuré du moteur (étapes, alertes, alternatives, planning).
+  content   Json
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events    CalendarEvent[]
+
+  @@index([userId, date])
+}
+
+model Conversation {
+  id        String        @id @default(uuid())
+  userId    String
+  title     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@index([userId])
+}
+
+model ChatMessage {
+  id             String       @id @default(uuid())
+  conversationId String
+  role           String
+  content        String
+  /// Données structurées associées (ex. identifiant de plan, lieux proposés)
+  payload        Json?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}

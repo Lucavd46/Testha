@@ -1,0 +1,58 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import pinoHttp from 'pino-http';
+import { config } from './config';
+import { logger } from './lib/logger';
+import { errorHandler } from './lib/errors';
+import { requireAuth } from './lib/auth';
+import { prisma } from './lib/prisma';
+import { authRouter } from './modules/auth/routes';
+import { profileRouter } from './modules/profile/routes';
+import { placesRouter } from './modules/places/routes';
+import { favoritesRouter } from './modules/favorites/routes';
+import { calendarRouter } from './modules/calendar/routes';
+import { plannerRouter } from './modules/planner/routes';
+import { assistantRouter } from './modules/assistant/routes';
+import { homeRouter } from './modules/home/routes';
+
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(helmet());
+  app.use(cors({ origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(
+    pinoHttp({
+      logger,
+      // Pas de corps de requête ni de paramètres de recherche dans les journaux.
+      serializers: { req: (req) => ({ method: req.method, url: req.url?.split('?')[0] }), res: (res) => ({ statusCode: res.statusCode }) },
+    }),
+  );
+
+  app.get('/health', async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ status: 'ok', db: 'ok' });
+    } catch {
+      res.status(503).json({ status: 'degraded', db: 'unreachable' });
+    }
+  });
+
+  const api = express.Router();
+  api.use('/auth', authRouter);
+  api.use(requireAuth);
+  api.use('/me', profileRouter);
+  api.use('/home', homeRouter);
+  api.use('/places', placesRouter);
+  api.use('/favorites', favoritesRouter);
+  api.use('/calendar', calendarRouter);
+  api.use('/planner', plannerRouter);
+  api.use('/assistant', assistantRouter);
+  app.use('/api/v1', api);
+
+  app.use((_req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Route inconnue' } }));
+  app.use(errorHandler);
+  return app;
+}

@@ -8,6 +8,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../night/night_screens.dart';
 
 const _sectionNames = {
   'planner': 'Freedom Planner',
@@ -15,6 +16,9 @@ const _sectionNames = {
   'plans': 'Prochaines sorties',
   'reminders': 'Rappels',
   'recommended': 'Pour vous',
+  'setup': 'Compléter mon profil',
+  'events': 'Sorties à venir',
+  'mobility': 'Mes déplacements',
 };
 
 class HomeScreen extends ConsumerWidget {
@@ -58,6 +62,63 @@ class HomeScreen extends ConsumerWidget {
   Widget _section(BuildContext context, String id, HomeData data) {
     final p = context.palette;
     switch (id) {
+      case 'setup':
+        final todo = data.setup.where((x) => !x.done).toList();
+        if (todo.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: Space.m),
+          child: GlassCard(
+            tint: p.primary.withValues(alpha: 0.08),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.checklist_rounded, color: p.primary),
+                const SizedBox(width: Space.s),
+                Expanded(child: Semantics(header: true, child: Text('Pour des plans plus justes', style: Theme.of(context).textTheme.titleMedium))),
+                Text('${data.setup.length - todo.length}/${data.setup.length}', style: TextStyle(color: p.muted, fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: Space.xs),
+              for (final x in todo)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.radio_button_unchecked_rounded, color: p.primary),
+                  title: Text(x.label),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(x.route),
+                ),
+            ]),
+          ),
+        );
+      case 'events':
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SectionHeader('Sorties à venir', trailing: TextButton(onPressed: () => context.push('/events'), child: const Text('Tout voir'))),
+          if (data.upcomingEvents.isEmpty)
+            GlassCard(
+              child: Text('Aucune sortie publiée correspondant à vos centres d’intérêt dans les 8 prochains jours. Parcourez toutes les sorties de Nancy et alentours.',
+                  style: TextStyle(color: p.muted)),
+            )
+          else
+            for (final e in data.upcomingEvents.take(3))
+              Padding(padding: const EdgeInsets.only(bottom: Space.s), child: EventCard(event: e, onTap: () => context.push('/events/${e.id}'))),
+        ]);
+      case 'mobility':
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SectionHeader('Mes déplacements'),
+          GlassCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 6),
+              leading: Icon(Icons.directions_bus_rounded, color: p.primary),
+              title: Text(data.homeStopName == null ? 'Choisir mon arrêt de départ' : 'Départ : ${data.homeStopName}'),
+              subtitle: Text(data.homeStopName == null
+                  ? 'Pour des trajets calculés sur les horaires STAN au lieu d’estimations'
+                  : data.returnBy == null
+                      ? 'Trajets calculés sur les horaires STAN publiés'
+                      : 'Retour avant ${data.returnBy} · horaires STAN publiés'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push('/profile/mobility'),
+            ),
+          ),
+        ]);
       case 'planner':
         return Padding(padding: const EdgeInsets.only(top: Space.m), child: PlannerHero(suggestions: data.suggestions));
       case 'today':
@@ -236,8 +297,8 @@ class _PlannerHeroState extends State<PlannerHero> {
         ),
         const SizedBox(height: Space.s),
         Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-          for (final s in widget.suggestions.take(2))
-            ActionChip(label: Text(s), onPressed: () => s.startsWith('Je veux') ? _go(s) : context.go('/assistant?q=${Uri.encodeQueryComponent(s)}')),
+          for (final s in widget.suggestions.take(4))
+            SuggestionChip(label: s, onTap: () => s.startsWith('Je veux') ? _go(s) : context.go('/assistant?q=${Uri.encodeQueryComponent(s)}')),
         ]),
       ]),
     );

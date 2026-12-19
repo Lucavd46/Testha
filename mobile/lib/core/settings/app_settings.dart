@@ -8,7 +8,7 @@ import 'env_config.dart';
 const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
 
 /// Sections du tableau de bord, réordonnables et masquables (sans glisser-déposer).
-const kHomeSections = ['planner', 'today', 'plans', 'reminders', 'recommended'];
+const kHomeSections = ['planner', 'today', 'setup', 'events', 'plans', 'mobility', 'reminders', 'recommended'];
 
 class AppSettings {
   final String apiUrl;
@@ -76,7 +76,8 @@ class SettingsController extends Notifier<AppSettings> {
     return AppSettings(
       // En production, l'adresse compilée fait foi : une valeur enregistrée est ignorée.
       apiUrl: EnvPolicy.current.allowsServerOverride ? (p.getString('apiUrl') ?? kDefaultApiUrl) : kDefaultApiUrl,
-      homeOrder: (order != null && order.toSet().containsAll(kHomeSections)) ? order : kHomeSections,
+      // Ordre personnalisé conservé ; les nouvelles sections (mises à jour) sont ajoutées à leur place par défaut.
+      homeOrder: order == null ? kHomeSections : _mergeOrder(order),
       hiddenSections: (p.getStringList('hiddenSections') ?? const []).toSet(),
       exploreMapFirst: p.getBool('exploreMapFirst') ?? false,
       reduceMotion: p.getBool('reduceMotion') ?? false,
@@ -117,3 +118,15 @@ class SettingsController extends Notifier<AppSettings> {
 }
 
 final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
+
+List<String> _mergeOrder(List<String> saved) {
+  final out = saved.where(kHomeSections.contains).toList();
+  for (var i = 0; i < kHomeSections.length; i++) {
+    final id = kHomeSections[i];
+    if (out.contains(id)) continue;
+    // Insère après la section qui la précède par défaut.
+    final prev = i == 0 ? -1 : out.indexOf(kHomeSections[i - 1]);
+    out.insert(prev + 1, id);
+  }
+  return out;
+}

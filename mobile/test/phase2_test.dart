@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/features/explore/map_cluster.dart';
@@ -137,6 +138,40 @@ void main() {
       await pumpApp(tester, location: '/profile');
       expect(find.text('Modération'), findsNothing);
       expect(find.text('Déplacements'), findsOneWidget);
+    });
+  });
+
+  group('Accueil tableau de bord', () {
+    testWidgets('profil à compléter, sorties, déplacements et suggestions non tronquées', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, size: const Size(360, 1600));
+      expect(find.text('Pour des plans plus justes'), findsOneWidget);
+      expect(find.text('Besoins indispensables'), findsOneWidget);
+      expect(find.text('Sorties à venir'), findsOneWidget);
+      // Chaque suggestion est affichée en entier (le texte passe à la ligne).
+      for (final s in (fixture('home')['suggestions'] as List).take(4).cast<String>()) {
+        final f = find.text(s);
+        expect(f, findsWidgets);
+        final para = tester.renderObject<RenderParagraph>(f.first);
+        expect(para.didExceedMaxLines, isFalse);
+      }
+      await expectAccessibleScreen(tester);
+      await tester.scrollUntilVisible(find.text('Choisir mon arrêt de départ'), 200, scrollable: find.byType(Scrollable).first);
+      handle.dispose();
+    });
+  });
+
+  group('Plan : trajet', () {
+    testWidgets('trajet calculé : horaires, accessibilité non confirmée, alternatives', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await pumpApp(tester, location: '/plans/travel');
+      expect(h.repo.calls, isNot(contains('error')));
+      await tester.scrollUntilVisible(find.text('Trajet calculé (horaires STAN)'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.textContaining('Ligne T3'), 120, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Accessibilité du trajet non confirmée'), findsWidgets);
+      await tester.scrollUntilVisible(find.textContaining('Handistan'), 120, scrollable: find.byType(Scrollable).first);
+      await expectAccessibleScreen(tester);
+      handle.dispose();
     });
   });
 }

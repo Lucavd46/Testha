@@ -93,7 +93,7 @@ class FakeRepository extends Repository {
   @override
   Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture(id == 'real' ? 'place_detail_real' : 'place_detail'));
   @override
-  Future<Plan> plan(String id) async => Plan.fromJson(fixture('plan'));
+  Future<Plan> plan(String id) async => Plan.fromJson(fixture(id == 'travel' ? 'plan_travel' : 'plan'));
   @override
   Future<List<Plan>> plans() async => [Plan.fromJson(fixture('plan'))];
   @override

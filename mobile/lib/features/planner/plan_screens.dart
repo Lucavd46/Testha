@@ -8,6 +8,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import 'travel_card.dart';
 
 const _examples = [
   'Je veux aller à un concert samedi soir avec mes amis',
@@ -320,12 +321,21 @@ class _PlanBody extends StatelessWidget {
               Text(plan.place!.address, style: TextStyle(color: p.muted)),
               const SizedBox(height: Space.s),
               AccessBadge(level: plan.place!.accessLevel),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(onPressed: () => context.push('/places/${plan.place!.placeId}'), child: const Text('Voir la fiche du lieu')),
-              ),
+              if (!plan.place!.virtualVenue)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(onPressed: () => context.push('/places/${plan.place!.placeId}'), child: const Text('Voir la fiche du lieu')),
+                ),
             ]),
           ),
+        ],
+        if (plan.cultureEvent != null) ...[
+          const SizedBox(height: Space.m),
+          CultureEventCard(event: plan.cultureEvent!),
+        ],
+        if (plan.travel != null) ...[
+          const SectionHeader('Trajet'),
+          TravelCard(travel: plan.travel!, returnDeadline: plan.returnDeadline),
         ],
         if (plan.timeline.isNotEmpty) ...[
           const SectionHeader('Déroulé'),

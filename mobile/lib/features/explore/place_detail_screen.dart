@@ -9,6 +9,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../profile/account_screens.dart';
 import '../../design/widgets/place_visuals.dart';
 
 class PlaceDetailScreen extends ConsumerWidget {
@@ -89,6 +90,27 @@ class _Body extends ConsumerWidget {
           label: const Text('Planifier une sortie ici'),
           onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[s.category] ?? 'sortie'} samedi soir')}&placeId=${s.id}'),
         ),
+        const SizedBox(height: Space.s),
+        // Actions rapides : grandes zones tactiles, libellées (jamais une icône seule).
+        Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+          if (d.phone != null)
+            _QuickAction(icon: Icons.call_rounded, label: 'Appeler', onTap: () => launchUrl(Uri(scheme: 'tel', path: d.phone!.replaceAll(' ', '')))),
+          _QuickAction(
+            icon: Icons.directions_rounded,
+            label: 'Itinéraire',
+            onTap: () => launchUrl(Uri.parse('geo:${s.latitude},${s.longitude}?q=${s.latitude},${s.longitude}(${Uri.encodeComponent(s.name)})'), mode: LaunchMode.externalApplication),
+          ),
+          _QuickAction(
+            icon: Icons.chat_bubble_rounded,
+            label: 'Demander au Copilot',
+            onTap: () => context.go('/assistant?q=${Uri.encodeQueryComponent('Explique le score de ${s.name}')}'),
+          ),
+          _QuickAction(
+            icon: Icons.report_gmailerrorred_rounded,
+            label: 'Obstacle aux abords',
+            onTap: () => showObstacleSheet(context, lat: s.latitude, lon: s.longitude, placeName: s.name),
+          ),
+        ]),
         if (d.openReports.isNotEmpty) ...[
           const SectionHeader('Signalements récents'),
           for (final r in d.openReports)
@@ -460,4 +482,18 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
       ),
     );
   }
+}
+
+class _QuickAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _QuickAction({required this.icon, required this.label, required this.onTap});
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
+        icon: Icon(icon),
+        label: Text(label),
+        onPressed: onTap,
+      );
 }

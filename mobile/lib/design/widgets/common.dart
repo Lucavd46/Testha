@@ -279,3 +279,36 @@ class _Pill extends StatelessWidget {
         ]),
       );
 }
+
+/// Suggestion tactile dont le texte passe à la ligne au lieu d'être tronqué (contrairement à ActionChip).
+class SuggestionChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+  const SuggestionChip({super.key, required this.label, required this.onTap, this.icon});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: p.surfaceHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip), side: BorderSide(color: p.outline)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.chip),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icon != null) ...[Icon(icon, size: 18, color: p.primary), const SizedBox(width: 6)],
+                Flexible(child: Text(label, softWrap: true, style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
@@ -9,15 +10,35 @@ import { buildPlan, planTitle, type PlanContent } from './engine';
 
 export const plannerRouter = Router();
 
-const serialize = (p: { id: string; intent: string; status: string; title: string; date: Date; content: unknown; createdAt: Date }) => ({
-  id: p.id,
-  intent: p.intent,
-  status: p.status,
-  title: p.title,
-  date: p.date,
-  createdAt: p.createdAt,
-  content: p.content as PlanContent,
-});
+/** Lignes de checklist dérivées du plan : actions à faire et affaires à préparer. Identifiant stable = hash du texte. */
+export function checklistItems(c: PlanContent, done: Record<string, boolean> = {}) {
+  const items: Array<{ id: string; stepId: string; label: string; kind: 'action' | 'prepare'; done: boolean }> = [];
+  for (const step of c.steps ?? []) {
+    const lines: Array<[string, 'action' | 'prepare']> = [
+      ...step.userActions.map((l) => [l, 'action'] as [string, 'action']),
+      ...(step.id === 'preparation' ? step.details.map((l) => [l, 'prepare'] as [string, 'prepare']) : []),
+    ];
+    for (const [label, kind] of lines) {
+      const id = createHash('sha256').update(`${step.id}|${label}`).digest('hex').slice(0, 12);
+      if (!items.some((i) => i.id === id)) items.push({ id, stepId: step.id, label, kind, done: done[id] === true });
+    }
+  }
+  return items;
+}
+
+const serialize = (p: { id: string; intent: string; status: string; title: string; date: Date; content: unknown; createdAt: Date; checklist?: unknown }) => {
+  const content = p.content as PlanContent;
+  return {
+    id: p.id,
+    intent: p.intent,
+    status: p.status,
+    title: p.title,
+    date: p.date,
+    createdAt: p.createdAt,
+    content,
+    checklist: checklistItems(content, (p.checklist ?? {}) as Record<string, boolean>),
+  };
+};
 
 export async function createPlan(userId: string, intent: string, forcePlaceId?: string) {
   const profile = await getFullProfile(userId);
@@ -157,6 +178,22 @@ plannerRouter.post(
     });
     if (result.status !== 'CONFIRMED') throw new HttpError(409, 'not_draft', 'Ce plan a été annulé');
     res.json(serialize(result));
+  }),
+);
+
+/** Coche / décoche une ligne de checklist. Persistant, y compris après un recalcul (même texte = même ligne). */
+plannerRouter.put(
+  '/plans/:id/checklist/:itemId',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const plan = await own(userId, z.string().uuid().parse(req.params.id));
+    const itemId = z.string().regex(/^[0-9a-f]{12}$/).parse(req.params.itemId);
+    const { done } = z.object({ done: z.boolean() }).parse(req.body);
+    if (plan.status === 'CANCELLED') throw new HttpError(409, 'cancelled', 'Ce plan a été annulé');
+    if (!checklistItems(plan.content as unknown as PlanContent).some((i) => i.id === itemId)) throw notFound('Ligne de checklist');
+    // Mise à jour atomique de la clé JSON (pas de perte si deux cases sont cochées en même temps).
+    await prisma.$executeRaw`UPDATE "Plan" SET checklist = jsonb_set(checklist, ARRAY[${itemId}]::text[], to_jsonb(${done}::boolean), true), "updatedAt" = now() WHERE id = ${plan.id} AND "userId" = ${userId}`;
+    res.json(serialize(await own(userId, plan.id)));
   }),
 );
 

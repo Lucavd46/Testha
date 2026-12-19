@@ -1,0 +1,116 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// URL de l'API par défaut : surchargeable à la compilation (--dart-define=API_URL=...)
+/// et à l'exécution depuis l'écran de connexion (utile pour tester un APK sur un réseau local).
+const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
+
+/// Sections du tableau de bord, réordonnables et masquables (sans glisser-déposer).
+const kHomeSections = ['planner', 'today', 'plans', 'reminders', 'recommended'];
+
+class AppSettings {
+  final String apiUrl;
+  final List<String> homeOrder;
+  final Set<String> hiddenSections;
+  final bool exploreMapFirst;
+  final bool reduceMotion;
+  final bool largeText;
+  final bool highContrast;
+  final String theme; // system | light | dark
+
+  const AppSettings({
+    required this.apiUrl,
+    required this.homeOrder,
+    required this.hiddenSections,
+    required this.exploreMapFirst,
+    required this.reduceMotion,
+    required this.largeText,
+    required this.highContrast,
+    required this.theme,
+  });
+
+  static const defaults = AppSettings(
+    apiUrl: kDefaultApiUrl,
+    homeOrder: kHomeSections,
+    hiddenSections: {},
+    exploreMapFirst: false,
+    reduceMotion: false,
+    largeText: false,
+    highContrast: false,
+    theme: 'system',
+  );
+
+  AppSettings copyWith({
+    String? apiUrl,
+    List<String>? homeOrder,
+    Set<String>? hiddenSections,
+    bool? exploreMapFirst,
+    bool? reduceMotion,
+    bool? largeText,
+    bool? highContrast,
+    String? theme,
+  }) =>
+      AppSettings(
+        apiUrl: apiUrl ?? this.apiUrl,
+        homeOrder: homeOrder ?? this.homeOrder,
+        hiddenSections: hiddenSections ?? this.hiddenSections,
+        exploreMapFirst: exploreMapFirst ?? this.exploreMapFirst,
+        reduceMotion: reduceMotion ?? this.reduceMotion,
+        largeText: largeText ?? this.largeText,
+        highContrast: highContrast ?? this.highContrast,
+        theme: theme ?? this.theme,
+      );
+}
+
+final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('override in main'));
+
+class SettingsController extends Notifier<AppSettings> {
+  SharedPreferences get _p => ref.read(sharedPrefsProvider);
+
+  @override
+  AppSettings build() {
+    final p = _p;
+    final order = p.getStringList('homeOrder');
+    return AppSettings(
+      apiUrl: p.getString('apiUrl') ?? kDefaultApiUrl,
+      homeOrder: (order != null && order.toSet().containsAll(kHomeSections)) ? order : kHomeSections,
+      hiddenSections: (p.getStringList('hiddenSections') ?? const []).toSet(),
+      exploreMapFirst: p.getBool('exploreMapFirst') ?? false,
+      reduceMotion: p.getBool('reduceMotion') ?? false,
+      largeText: p.getBool('largeText') ?? false,
+      highContrast: p.getBool('highContrast') ?? false,
+      theme: p.getString('theme') ?? 'system',
+    );
+  }
+
+  Future<void> update(AppSettings s) async {
+    state = s;
+    await _p.setString('apiUrl', s.apiUrl);
+    await _p.setStringList('homeOrder', s.homeOrder);
+    await _p.setStringList('hiddenSections', s.hiddenSections.toList());
+    await _p.setBool('exploreMapFirst', s.exploreMapFirst);
+    await _p.setBool('reduceMotion', s.reduceMotion);
+    await _p.setBool('largeText', s.largeText);
+    await _p.setBool('highContrast', s.highContrast);
+    await _p.setString('theme', s.theme);
+  }
+
+  /// Déplace une section d'un cran (alternative accessible au glisser-déposer).
+  Future<void> moveSection(String id, int delta) async {
+    final list = [...state.homeOrder];
+    final i = list.indexOf(id);
+    final j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    list.removeAt(i);
+    list.insert(j, id);
+    await update(state.copyWith(homeOrder: list));
+  }
+
+  Future<void> toggleSection(String id) async {
+    final hidden = {...state.hiddenSections};
+    hidden.contains(id) ? hidden.remove(id) : hidden.add(id);
+    await update(state.copyWith(hiddenSections: hidden));
+  }
+}
+
+final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);

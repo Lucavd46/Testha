@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'core/auth/auth_controller.dart';
+import 'features/assistant/assistant_screen.dart';
+import 'features/auth/auth_screens.dart';
+import 'features/calendar/calendar_screen.dart';
+import 'features/explore/explore_screen.dart';
+import 'features/explore/place_detail_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/planner/plan_screens.dart';
+import 'features/profile/profile_screens.dart';
+import 'shell.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier(0);
+  ref.listen(authProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+  return GoRouter(
+    initialLocation: '/home',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authProvider);
+      final status = auth.status;
+      final loc = state.matchedLocation;
+      final inAuth = loc == '/login' || loc == '/register' || loc == '/splash';
+      if (status == AuthStatus.unknown) return loc == '/splash' ? null : '/splash';
+      if (status == AuthStatus.signedOut) return (loc == '/login' || loc == '/register') ? null : '/login';
+      if (inAuth) return auth.needsOnboarding ? '/onboarding' : '/home';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(initialMessage: s.uri.queryParameters['q'])),
+          ]),
+          StatefulShellBranch(routes: [GoRoute(path: '/calendar', builder: (_, _) => const CalendarScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
+        ],
+      ),
+      GoRoute(path: '/places/:id', builder: (_, s) => PlaceDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/planner', builder: (_, s) => PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
+      GoRoute(path: '/plans/:id', builder: (_, s) => PlanDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
+      GoRoute(path: '/profile/needs', builder: (_, _) => const NeedsEditorScreen()),
+      GoRoute(path: '/profile/display', builder: (_, _) => const DisplaySettingsScreen()),
+      GoRoute(path: '/profile/privacy', builder: (_, _) => const PrivacyScreen()),
+    ],
+  );
+});

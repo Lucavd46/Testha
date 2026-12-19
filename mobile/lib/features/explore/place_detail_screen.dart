@@ -1,0 +1,388 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/models.dart';
+import '../../core/api/repository.dart';
+import '../../design/labels.dart';
+import '../../design/theme.dart';
+import '../../design/tokens.dart';
+import '../../design/widgets/common.dart';
+
+class PlaceDetailScreen extends ConsumerWidget {
+  final String id;
+  const PlaceDetailScreen({super.key, required this.id});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(placeDetailProvider(id));
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Fiche du lieu'),
+        actions: [
+          if (detail.hasValue)
+            IconButton(
+              tooltip: detail.value!.isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
+              icon: Icon(detail.value!.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: context.palette.accent),
+              onPressed: () async {
+                try {
+                  await ref.read(repositoryProvider).setFavorite(id, !detail.value!.isFavorite);
+                  ref.invalidate(placeDetailProvider(id));
+                  ref.invalidate(favoritesProvider);
+                  if (context.mounted) showMessage(context, detail.value!.isFavorite ? 'Retiré des favoris' : 'Ajouté aux favoris');
+                } catch (e) {
+                  if (context.mounted) showMessage(context, ApiException.from(e).message);
+                }
+              },
+            ),
+        ],
+      ),
+      body: AsyncView<PlaceDetail>(
+        value: detail,
+        onRetry: () => ref.invalidate(placeDetailProvider(id)),
+        builder: (d) => _Body(d: d, refresh: () => ref.invalidate(placeDetailProvider(id))),
+      ),
+    );
+  }
+}
+
+class _Body extends ConsumerWidget {
+  final PlaceDetail d;
+  final VoidCallback refresh;
+  const _Body({required this.d, required this.refresh});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final t = Theme.of(context).textTheme;
+    final s = d.summary;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
+      children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Semantics(header: true, child: Text(s.name, style: t.headlineMedium))),
+          if (s.isDemo) const Padding(padding: EdgeInsets.only(top: 8), child: DemoBadge()),
+        ]),
+        Text('${categoryLabels[s.category] ?? s.category} · ${s.address}', style: TextStyle(color: p.muted)),
+        const SizedBox(height: Space.m),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          AccessBadge(level: s.accessLevel),
+          if (d.rating != null) Chip(avatar: const Icon(Icons.star_rounded, size: 18), label: Text('${d.rating} · ${d.reviewCount} avis')),
+        ]),
+        if (s.isDemo) ...[
+          const SizedBox(height: Space.s),
+          Text('Lieu fictif de démonstration : ces informations ne décrivent aucun lieu réel.', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
+        ],
+        if (d.description != null) ...[const SizedBox(height: Space.m), Text(d.description!, style: t.bodyLarge)],
+        const SizedBox(height: Space.m),
+        FilledButton.icon(
+          icon: const Icon(Icons.auto_awesome_rounded),
+          label: const Text('Planifier une sortie ici'),
+          onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[s.category] ?? 'sortie'} samedi soir')}&placeId=${s.id}'),
+        ),
+        if (d.openReports.isNotEmpty) ...[
+          const SectionHeader('Signalements récents'),
+          for (final r in d.openReports)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: GlassCard(
+                tint: p.declared.withValues(alpha: 0.10),
+                child: Row(children: [
+                  Icon(Icons.report_rounded, color: p.declared),
+                  const SizedBox(width: Space.s),
+                  Expanded(child: Text('${reportTypeLabels[r['type']] ?? r['type']}${r['description'] != null ? ' — ${r['description']}' : ''}')),
+                ]),
+              ),
+            ),
+        ],
+        if (s.needs.isNotEmpty) ...[
+          const SectionHeader('Pour vous'),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: Space.s),
+            child: Column(children: [
+              for (final n in s.needs)
+                ListTile(
+                  leading: Icon(
+                    switch (n.result) { 'met' => Icons.check_circle_rounded, 'unmet' => Icons.cancel_rounded, _ => Icons.help_rounded },
+                    color: switch (n.result) { 'met' => p.verified, 'unmet' => p.danger, _ => p.unknown },
+                  ),
+                  title: Text(n.label),
+                  subtitle: Text(switch (n.result) { 'met' => 'Satisfait', 'unmet' => 'Non satisfait', _ => 'Inconnu : à confirmer' } +
+                      (n.status != null ? ' · ${n.status == 'VERIFIED' ? 'vérifié' : 'déclaré'}' : '')),
+                ),
+            ]),
+          ),
+        ],
+        SectionHeader('Accessibilité en détail', trailing: TextButton(onPressed: () => _report(context, ref), child: const Text('Signaler'))),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(vertical: Space.s),
+          child: Column(children: [
+            for (final a in d.attributes) _AttributeTile(a: a, placeId: s.id, onChanged: refresh),
+          ]),
+        ),
+        if (d.source != null) Padding(padding: const EdgeInsets.only(top: Space.s), child: Text('Source : ${d.source}', style: t.bodySmall)),
+        if (d.upcomingEvents.isNotEmpty) ...[
+          const SectionHeader('Événements à venir'),
+          for (final e in d.upcomingEvents)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: GlassCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(e['title'] as String, style: t.titleMedium),
+                  Text('${dayLabel(DateTime.parse(e['startsAt'] as String).toLocal())} · ${hm(DateTime.parse(e['startsAt'] as String).toLocal())}', style: TextStyle(color: p.muted)),
+                  if (e['pmrInfo'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('PMR : ${e['pmrInfo']}')),
+                  if (e['organizerContact'] != null) Text('Contact : ${e['organizerContact']}', style: TextStyle(color: p.muted)),
+                ]),
+              ),
+            ),
+        ],
+        if (d.phone != null || d.website != null) ...[
+          const SectionHeader('Contact'),
+          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+            if (d.phone != null)
+              OutlinedButton.icon(icon: const Icon(Icons.call_rounded), label: Text(d.phone!), onPressed: () => launchUrl(Uri(scheme: 'tel', path: d.phone!.replaceAll(' ', '')))),
+            if (d.website != null)
+              OutlinedButton.icon(icon: const Icon(Icons.open_in_new_rounded), label: const Text('Site web'), onPressed: () => launchUrl(Uri.parse(d.website!))),
+          ]),
+        ],
+        SectionHeader('Avis (${d.reviewCount})', trailing: TextButton(onPressed: () => _review(context, ref), child: const Text('Donner mon avis'))),
+        if (d.reviews.isEmpty)
+          const GlassCard(child: Text('Pas encore d’avis. Soyez la première personne à partager votre expérience.'))
+        else
+          for (final r in d.reviews)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: GlassCard(
+                semanticLabel: 'Avis de ${r.author}, ${r.rating} sur 5${r.accessibilityRating != null ? ', accessibilité ${r.accessibilityRating} sur 5' : ''}. ${r.comment ?? ''}',
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(r.mine ? '${r.author} (vous)' : r.author, style: t.titleSmall)),
+                    Text('${r.rating}/5', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ]),
+                  if (r.accessibilityRating != null) Text('Accessibilité : ${r.accessibilityRating}/5', style: TextStyle(color: p.muted)),
+                  if (r.comment != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(r.comment!)),
+                ]),
+              ),
+            ),
+      ],
+    );
+  }
+
+  Future<void> _review(BuildContext context, WidgetRef ref) async {
+    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _ReviewSheet(placeId: d.summary.id));
+    if (ok == true) refresh();
+  }
+
+  Future<void> _report(BuildContext context, WidgetRef ref) async {
+    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
+    if (ok == true) refresh();
+  }
+}
+
+class _AttributeTile extends ConsumerWidget {
+  final AccessAttribute a;
+  final String placeId;
+  final VoidCallback onChanged;
+  const _AttributeTile({required this.a, required this.placeId, required this.onChanged});
+
+  String _value() {
+    if (a.value == null) return 'Information inconnue';
+    return switch (a.value) { 'yes' => 'Oui', 'no' => 'Non', 'partial' => 'Partiel', _ => a.value! };
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final sub = [
+      if (a.verifiedAt != null) 'Vérifié le ${a.verifiedAt!.day}/${a.verifiedAt!.month}/${a.verifiedAt!.year}',
+      if (a.stale) 'à revérifier',
+      if (a.source != null && a.verifiedAt == null) a.source!,
+    ].join(' · ');
+    return MergeSemantics(
+      child: ListTile(
+        title: Text(a.label),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_value(), style: TextStyle(color: a.value == null ? p.muted : p.onSurface, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          InfoStatusChip(status: a.status),
+          if (sub.isNotEmpty) Text(sub, style: TextStyle(color: p.muted, fontSize: 12)),
+        ]),
+        isThreeLine: true,
+        trailing: a.status == 'VERIFIED'
+            ? null
+            : IconButton(
+                tooltip: 'Compléter : ${a.label}',
+                icon: const Icon(Icons.edit_note_rounded),
+                onPressed: () async {
+                  final v = await showDialog<String>(context: context, builder: (_) => _ContributionDialog(attr: a));
+                  if (v == null) return;
+                  try {
+                    final outcome = await ref.read(repositoryProvider).contribute(placeId, a.key, v);
+                    if (context.mounted) {
+                      showMessage(context, outcome == 'declared' ? 'Merci ! Information enregistrée comme « déclarée ».' : 'Merci ! Votre remarque a été transmise.');
+                    }
+                    onChanged();
+                  } catch (e) {
+                    if (context.mounted) showMessage(context, ApiException.from(e).message);
+                  }
+                },
+              ),
+      ),
+    );
+  }
+}
+
+class _ContributionDialog extends StatefulWidget {
+  final AccessAttribute attr;
+  const _ContributionDialog({required this.attr});
+  @override
+  State<_ContributionDialog> createState() => _ContributionDialogState();
+}
+
+class _ContributionDialogState extends State<_ContributionDialog> {
+  String? _choice;
+  final _text = TextEditingController();
+  bool get _numeric => widget.attr.key == 'DOOR_WIDTH_CM' || widget.attr.key == 'STEPS_COUNT';
+  bool get _free => widget.attr.key == 'COMPANION_POLICY';
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.attr.label),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Votre contribution sera affichée comme « déclarée » jusqu’à vérification.'),
+        const SizedBox(height: Space.m),
+        if (_numeric || _free)
+          TextField(controller: _text, keyboardType: _numeric ? TextInputType.number : TextInputType.text, decoration: InputDecoration(labelText: _numeric ? 'Valeur' : 'Description'))
+        else
+          RadioGroup<String>(
+            groupValue: _choice,
+            onChanged: (v) => setState(() => _choice = v),
+            child: const Column(children: [
+              RadioListTile(value: 'yes', title: Text('Oui')),
+              RadioListTile(value: 'partial', title: Text('Partiellement')),
+              RadioListTile(value: 'no', title: Text('Non')),
+            ]),
+          ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: () {
+            final v = (_numeric || _free) ? _text.text.trim() : _choice;
+            if (v == null || v.isEmpty) return;
+            Navigator.pop(context, v);
+          },
+          child: const Text('Envoyer'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReviewSheet extends ConsumerStatefulWidget {
+  final String placeId;
+  const _ReviewSheet({required this.placeId});
+  @override
+  ConsumerState<_ReviewSheet> createState() => _ReviewSheetState();
+}
+
+class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
+  int _rating = 0;
+  int? _access;
+  final _comment = TextEditingController();
+  bool _busy = false;
+
+  Widget _scale(String label, int? value, ValueChanged<int> onPick) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: Space.s),
+        Wrap(spacing: 6, children: [
+          for (var i = 1; i <= 5; i++)
+            ChoiceChip(label: Text('$i'), tooltip: '$i sur 5', selected: value == i, onSelected: (_) => onPick(i)),
+        ]),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text('Votre avis', style: Theme.of(context).textTheme.titleLarge)),
+          const SizedBox(height: Space.m),
+          _scale('Note globale', _rating == 0 ? null : _rating, (v) => setState(() => _rating = v)),
+          const SizedBox(height: Space.m),
+          _scale('Accessibilité vécue (facultatif)', _access, (v) => setState(() => _access = v)),
+          const SizedBox(height: Space.m),
+          TextField(controller: _comment, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Commentaire (facultatif)')),
+          FilledButton(
+            onPressed: _busy || _rating == 0
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    try {
+                      await ref.read(repositoryProvider).review(widget.placeId,
+                          rating: _rating, accessibilityRating: _access, comment: _comment.text.trim().isEmpty ? null : _comment.text.trim());
+                      if (context.mounted) Navigator.pop(context, true);
+                    } catch (e) {
+                      if (context.mounted) showMessage(context, ApiException.from(e).message);
+                      setState(() => _busy = false);
+                    }
+                  },
+            child: const Text('Publier'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _ReportSheet extends ConsumerStatefulWidget {
+  final String placeId;
+  const _ReportSheet({required this.placeId});
+  @override
+  ConsumerState<_ReportSheet> createState() => _ReportSheetState();
+}
+
+class _ReportSheetState extends ConsumerState<_ReportSheet> {
+  String? _type;
+  final _desc = TextEditingController();
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text('Signaler un problème', style: Theme.of(context).textTheme.titleLarge)),
+          RadioGroup<String>(
+            groupValue: _type,
+            onChanged: (v) => setState(() => _type = v),
+            child: Column(children: [for (final e in reportTypeLabels.entries) RadioListTile<String>(value: e.key, title: Text(e.value))]),
+          ),
+          TextField(controller: _desc, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
+          FilledButton(
+            onPressed: _busy || _type == null
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    try {
+                      await ref.read(repositoryProvider).report(widget.placeId, _type!, _desc.text.trim().isEmpty ? null : _desc.text.trim());
+                      if (context.mounted) {
+                        showMessage(context, 'Merci, votre signalement aide toute la communauté.');
+                        Navigator.pop(context, true);
+                      }
+                    } catch (e) {
+                      if (context.mounted) showMessage(context, ApiException.from(e).message);
+                      setState(() => _busy = false);
+                    }
+                  },
+            child: const Text('Envoyer le signalement'),
+          ),
+        ]),
+      ),
+    );
+  }
+}

@@ -1,0 +1,26 @@
+# Avancement
+
+_Dernière mise à jour : 19 décembre 2026_
+
+## Fait (MVP Phase 1)
+- [x] Analyse du besoin, différenciateur retenu : **Freedom Planner**
+- [x] Architecture (API modulaire + app Flutter), design system, backlog Phase 1
+- [x] Backend : auth, profil fonctionnel chiffré, lieux, avis, signalements, contributions, favoris, planning, conflits, Freedom Planner, assistant, tableau de bord, export et suppression RGPD
+- [x] Base PostgreSQL, migration initiale, données de démonstration fictives identifiées
+- [x] App Flutter : connexion, inscription, onboarding, accueil personnalisable, Explorer (liste + carte), fiche lieu, avis/signalements, Freedom Planner, assistant, planning, profil, affichage, confidentialité, favoris
+- [x] Tests : 72 backend, 35 Flutter, bout en bout web ↔ API
+- [x] APK Android de test compilé
+- [x] Dockerfile, docker-compose, CI GitHub Actions
+- [x] Documentation
+
+## À faire ensuite (priorité)
+1. Installer l'APK sur un appareil, tester avec TalkBack et un contacteur.
+2. Tests utilisateurs avec des personnes concernées.
+3. Données réelles de lieux (OpenStreetMap / partenaires), avec sources.
+4. Analyse juridique des données potentiellement de santé (AIPD, HDS).
+5. Modération, notifications, itinéraires réels (Phase 2).
+
+## Décisions en attente de validation
+- Hébergement (France / UE, HDS ou non) et budget associé.
+- Choix d'un fournisseur IA externe éventuel (et accord de traitement des données).
+- Source de données de lieux et licences.

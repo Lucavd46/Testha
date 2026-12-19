@@ -134,7 +134,7 @@ export async function respond(userId: string, message: string, history: LlmMessa
         type: 'info',
         sources: [
           { label: 'Mon parcours handicap (site public)', url: 'https://www.monparcourshandicap.gouv.fr' },
-          { label: 'Service-Public.fr — Handicap', url: 'https://www.service-public.fr/particuliers/vosdroits/N12230' },
+          { label: 'Service-Public.fr', url: 'https://www.service-public.fr' },
         ],
       },
       engine: 'local',

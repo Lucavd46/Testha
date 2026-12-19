@@ -1,0 +1,375 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/models.dart';
+import '../../core/api/repository.dart';
+import '../../core/auth/auth_controller.dart';
+import '../../core/settings/app_settings.dart';
+import '../../design/labels.dart';
+import '../../design/theme.dart';
+import '../../design/tokens.dart';
+import '../../design/widgets/common.dart';
+import 'profile_widgets.dart';
+
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    final p = context.palette;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profil')),
+      body: AsyncView<Profile>(
+        value: profile,
+        onRetry: () => ref.invalidate(profileProvider),
+        builder: (pr) => ListView(
+          padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
+          children: [
+            GlassCard(
+              child: Row(children: [
+                CircleAvatar(
+                  radius: 30,
+                  backgroundColor: p.primary,
+                  foregroundColor: p.onPrimary,
+                  child: Text(pr.displayName.isNotEmpty ? pr.displayName[0].toUpperCase() : '?', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: Space.m),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(pr.displayName, style: Theme.of(context).textTheme.titleLarge),
+                    Text([if (pr.city != null) pr.city!, ...pr.interests.map((i) => interestLabels[i] ?? i)].join(' · '), style: TextStyle(color: p.muted)),
+                  ]),
+                ),
+              ]),
+            ),
+            const SizedBox(height: Space.s),
+            Text('Vos besoins et routines sont privés et chiffrés. Ils ne s’affichent jamais publiquement.', style: TextStyle(color: p.muted)),
+            const SectionHeader('Mon profil'),
+            _NavTile(icon: Icons.accessibility_new_rounded, title: 'Besoins, déplacements et routines', subtitle: '${pr.accessNeeds.length} besoin(s), ${pr.routines.length} routine(s)', to: '/profile/needs'),
+            _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', to: '/favorites'),
+            const SectionHeader('Application'),
+            const _NavTile(icon: Icons.text_fields_rounded, title: 'Affichage et accessibilité', subtitle: 'Thème, taille du texte, animations, contraste', to: '/profile/display'),
+            const _NavTile(icon: Icons.shield_rounded, title: 'Confidentialité et données', subtitle: 'Exporter, effacer, supprimer le compte', to: '/profile/privacy'),
+            const SizedBox(height: Space.l),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.logout_rounded),
+              label: const Text('Se déconnecter'),
+              onPressed: () => ref.read(authProvider.notifier).logout(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String to;
+  const _NavTile({required this.icon, required this.title, this.subtitle, required this.to});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: Space.s),
+        child: GlassCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 6),
+            leading: Icon(icon, color: context.palette.primary),
+            title: Text(title),
+            subtitle: subtitle == null ? null : Text(subtitle!),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => context.push(to),
+          ),
+        ),
+      );
+}
+
+class NeedsEditorScreen extends ConsumerStatefulWidget {
+  const NeedsEditorScreen({super.key});
+  @override
+  ConsumerState<NeedsEditorScreen> createState() => _NeedsEditorScreenState();
+}
+
+class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
+  Profile? _loaded;
+  final _city = TextEditingController();
+  final _door = TextEditingController();
+  final _prep = TextEditingController();
+  final _companionNotes = TextEditingController();
+  Set<String> _mobility = {}, _transport = {}, _needs = {}, _interests = {};
+  bool _companion = false;
+  List<Routine> _routines = [];
+  bool _saving = false;
+
+  void _init(Profile p) {
+    if (_loaded != null) return;
+    _loaded = p;
+    _city.text = p.city ?? '';
+    _door.text = p.minDoorWidthCm?.toString() ?? '';
+    _prep.text = p.prepTimeMinutes?.toString() ?? '';
+    _companionNotes.text = p.companionNotes ?? '';
+    _mobility = p.mobilityModes.toSet();
+    _transport = p.transportPrefs.toSet();
+    _needs = p.accessNeeds.toSet();
+    _interests = p.interests.toSet();
+    _companion = p.needsCompanion;
+    _routines = [...p.routines];
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(repositoryProvider).updateProfile({
+        'city': _city.text.trim().isEmpty ? null : _city.text.trim(),
+        'mobilityModes': _mobility.toList(),
+        'transportPrefs': _transport.toList(),
+        'interests': _interests.toList(),
+        'onboardingCompleted': true,
+        'sensitive': {
+          'accessNeeds': _needs.toList(),
+          'minDoorWidthCm': int.tryParse(_door.text.trim()),
+          'prepTimeMinutes': int.tryParse(_prep.text.trim()),
+          'needsCompanion': _companion,
+          'companionNotes': _companionNotes.text.trim().isEmpty ? null : _companionNotes.text.trim(),
+          'routines': _routines.map((r) => r.toJson()).toList(),
+        },
+      });
+      ref.invalidate(profileProvider);
+      ref.invalidate(homeProvider);
+      if (mounted) {
+        showMessage(context, 'Profil enregistré');
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) showMessage(context, ApiException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider);
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Besoins et routines')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(padding: const EdgeInsets.all(Space.m), child: FilledButton(onPressed: _saving || _loaded == null ? null : _save, child: const Text('Enregistrer'))),
+      ),
+      body: AsyncView<Profile>(
+        value: profile,
+        onRetry: () => ref.invalidate(profileProvider),
+        builder: (p) {
+          _init(p);
+          return ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
+            Text('Chaque information est facultative, modifiable et supprimable. Aucun diagnostic n’est demandé.', style: TextStyle(color: context.palette.muted)),
+            const SizedBox(height: Space.m),
+            TextField(controller: _city, decoration: const InputDecoration(labelText: 'Ville')),
+            const SectionHeader('Déplacements'),
+            ChipSelector(options: mobilityLabels, selected: _mobility, onChanged: (v) => setState(() => _mobility = v)),
+            const SizedBox(height: Space.m),
+            Text('Transports préférés', style: t.titleMedium),
+            const SizedBox(height: Space.s),
+            ChipSelector(options: transportLabels, selected: _transport, onChanged: (v) => setState(() => _transport = v)),
+            const SectionHeader('Besoins d’accessibilité'),
+            ChipSelector(options: accessNeedLabels, selected: _needs, onChanged: (v) => setState(() => _needs = v)),
+            const SizedBox(height: Space.m),
+            TextField(controller: _door, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largeur de porte minimale (cm, facultatif)')),
+            const SizedBox(height: Space.m),
+            TextField(controller: _prep, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Temps de préparation avant une sortie (min)')),
+            const SectionHeader('Accompagnement'),
+            SwitchListTile(contentPadding: EdgeInsets.zero, value: _companion, onChanged: (v) => setState(() => _companion = v), title: const Text('Je sors souvent avec un·e accompagnant·e')),
+            TextField(controller: _companionNotes, maxLines: 2, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
+            const SectionHeader('Routines'),
+            RoutinesEditor(routines: _routines, onChanged: (v) => setState(() => _routines = v)),
+            const SectionHeader('Centres d’intérêt'),
+            ChipSelector(options: interestLabels, selected: _interests, onChanged: (v) => setState(() => _interests = v)),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class DisplaySettingsScreen extends ConsumerWidget {
+  const DisplaySettingsScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final c = ref.read(settingsProvider.notifier);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Affichage et accessibilité')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
+        const SectionHeader('Thème'),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'system', label: Text('Système')),
+            ButtonSegment(value: 'light', label: Text('Clair')),
+            ButtonSegment(value: 'dark', label: Text('Sombre')),
+          ],
+          selected: {s.theme},
+          onSelectionChanged: (v) => c.update(s.copyWith(theme: v.first)),
+        ),
+        const SectionHeader('Lisibilité'),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Texte plus grand'), subtitle: const Text('S’ajoute au réglage de taille du système'), value: s.largeText, onChanged: (v) => c.update(s.copyWith(largeText: v))),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Contraste élevé'), subtitle: const Text('Fonds unis, sans effet de transparence'), value: s.highContrast, onChanged: (v) => c.update(s.copyWith(highContrast: v))),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Réduire les animations'), value: s.reduceMotion, onChanged: (v) => c.update(s.copyWith(reduceMotion: v))),
+        const SectionHeader('Explorer'),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Ouvrir Explorer sur la carte'), subtitle: const Text('Sinon, la liste s’affiche en premier'), value: s.exploreMapFirst, onChanged: (v) => c.update(s.copyWith(exploreMapFirst: v))),
+        const SizedBox(height: Space.m),
+        Text('L’ordre des sections de l’accueil se règle depuis l’accueil (bouton Personnaliser). '
+            'UNLIMITED fonctionne avec TalkBack, VoiceOver, Voice Access, Contrôle vocal, les contacteurs et un clavier.',
+            style: TextStyle(color: context.palette.muted)),
+      ]),
+    );
+  }
+}
+
+class PrivacyScreen extends ConsumerStatefulWidget {
+  const PrivacyScreen({super.key});
+  @override
+  ConsumerState<PrivacyScreen> createState() => _PrivacyScreenState();
+}
+
+class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
+  bool _busy = false;
+
+  Future<bool> _confirm(String title, String body, String action) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+          ],
+        ),
+      ) ??
+      false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final repo = ref.read(repositoryProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Confidentialité et données')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
+        GlassCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Nos engagements', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: Space.s),
+            const Text('• Collecte minimale, aucune donnée de diagnostic.\n'
+                '• Besoins et routines chiffrés sur nos serveurs.\n'
+                '• Jamais de publicité ciblée à partir de vos informations.\n'
+                '• Rien n’est partagé sans votre accord.'),
+          ]),
+        ),
+        const SectionHeader('Vos droits'),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.download_rounded),
+          label: const Text('Exporter mes données (JSON)'),
+          onPressed: _busy
+              ? null
+              : () async {
+                  setState(() => _busy = true);
+                  try {
+                    final data = await repo.exportData();
+                    final json = const JsonEncoder.withIndent('  ').convert(data);
+                    await Clipboard.setData(ClipboardData(text: json));
+                    if (context.mounted) showMessage(context, 'Export copié dans le presse-papiers (${(json.length / 1024).toStringAsFixed(1)} Ko).');
+                  } catch (e) {
+                    if (context.mounted) showMessage(context, ApiException.from(e).message);
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                },
+        ),
+        const SizedBox(height: Space.s),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.cleaning_services_rounded),
+          label: const Text('Effacer mes besoins et routines'),
+          onPressed: _busy
+              ? null
+              : () async {
+                  if (!await _confirm('Effacer vos besoins et routines ?', 'Votre compte est conservé. Les suggestions seront moins personnalisées.', 'Effacer')) return;
+                  try {
+                    await repo.clearSensitive();
+                    ref.invalidate(profileProvider);
+                    if (context.mounted) showMessage(context, 'Informations effacées');
+                  } catch (e) {
+                    if (context.mounted) showMessage(context, ApiException.from(e).message);
+                  }
+                },
+        ),
+        const SectionHeader('Zone sensible'),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(side: BorderSide(color: p.danger)),
+          icon: Icon(Icons.delete_forever_rounded, color: p.danger),
+          label: Text('Supprimer mon compte', style: TextStyle(color: p.danger)),
+          onPressed: _busy
+              ? null
+              : () async {
+                  final c = TextEditingController();
+                  final pwd = await showDialog<String>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Supprimer définitivement le compte ?'),
+                      content: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Text('Toutes vos données seront supprimées. Cette action est irréversible.'),
+                        const SizedBox(height: Space.m),
+                        TextField(controller: c, obscureText: true, decoration: const InputDecoration(labelText: 'Mot de passe')),
+                      ]),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+                        FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Supprimer')),
+                      ],
+                    ),
+                  );
+                  if (pwd == null || pwd.isEmpty) return;
+                  try {
+                    await repo.deleteAccount(pwd);
+                    await ref.read(authProvider.notifier).forget();
+                  } catch (e) {
+                    if (context.mounted) showMessage(context, ApiException.from(e).message);
+                  }
+                },
+        ),
+      ]),
+    );
+  }
+}
+
+class FavoritesScreen extends ConsumerWidget {
+  const FavoritesScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final favs = ref.watch(favoritesProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mes favoris')),
+      body: AsyncView<List<PlaceSummary>>(
+        value: favs,
+        onRetry: () => ref.invalidate(favoritesProvider),
+        builder: (items) => items.isEmpty
+            ? EmptyState(
+                icon: Icons.favorite_border_rounded,
+                title: 'Pas encore de favoris',
+                body: 'Ajoutez des lieux depuis leur fiche pour les retrouver ici.',
+                action: FilledButton(onPressed: () => context.go('/explore'), child: const Text('Explorer')),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(Space.m),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: Space.s),
+                itemBuilder: (_, i) => PlaceCard(place: items[i], onTap: () => context.push('/places/${items[i].id}')),
+              ),
+      ),
+    );
+  }
+}

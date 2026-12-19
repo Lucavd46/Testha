@@ -1,0 +1,129 @@
+# Rapport de tests
+
+Exécutions réelles du 19 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
+
+## Synthèse
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend : unitaires + intégration API sur vraie base PostgreSQL | **72 / 72 réussis** (7 fichiers, 13,7 s) | `cd backend && npm test` |
+| Backend : vérification de types | OK | `npm run typecheck` |
+| Backend : build de production + démarrage + `/health` | OK (`{"status":"ok","db":"ok"}`) | `npm run build && node dist/src/server.js` |
+| Mobile : analyse statique | **0 problème** | `flutter analyze` |
+| Mobile : tests widget, accessibilité, design, modèles | **35 / 35 réussis** | `flutter test` |
+| Bout en bout : app Flutter (build web) ↔ API réelle ↔ PostgreSQL, piloté par Playwright | Réussi (voir ci-dessous) | script hors dépôt, captures dans `docs/screenshots/` |
+| APK Android release (split par ABI) | Compilé : arm64-v8a 31,9 Mo, armeabi-v7a 26,8 Mo, x86_64 33,7 Mo | `flutter build apk --release --split-per-abi` |
+
+## Backend (72 tests)
+
+```
+ ✓ tests/api.calendar-planner.test.ts > Planning > CRUD, validation et soins non déplaçables par défaut
+ ✓ tests/api.calendar-planner.test.ts > Planning > détecte les conflits, y compris avec les routines du profil
+ ✓ tests/api.calendar-planner.test.ts > Planning > ne voit pas les événements des autres
+ ✓ tests/api.calendar-planner.test.ts > Freedom Planner > transforme une envie en plan en 8 étapes, avec le lieu le plus adapté
+ ✓ tests/api.calendar-planner.test.ts > Freedom Planner > signale une routine fixe pendant la sortie sans la modifier
+ ✓ tests/api.calendar-planner.test.ts > Freedom Planner > signale un soin qui chevauche la sortie comme non déplaçable
+ ✓ tests/api.calendar-planner.test.ts > Freedom Planner > validation : crée sortie + trajets dans le planning ; annulation : les retire
+ ✓ tests/api.calendar-planner.test.ts > Freedom Planner > recalcul avec une alternative choisie
+ ✓ tests/api.calendar-planner.test.ts > Freedom Planner > envie non reconnue → plan bloqué, rien d’inventé, non validable
+ ✓ tests/api.calendar-planner.test.ts > Assistant et tableau de bord > refuse toute modification de traitement
+ ✓ tests/api.calendar-planner.test.ts > Assistant et tableau de bord > « Organise ma soirée de vendredi » crée un plan
+ ✓ tests/api.calendar-planner.test.ts > Assistant et tableau de bord > recherche de lieux et historique de conversation
+ ✓ tests/api.calendar-planner.test.ts > Assistant et tableau de bord > tableau de bord agrégé
+ ✓ tests/api.auth-profile.test.ts > Authentification > refuse les routes protégées sans jeton
+ ✓ tests/api.auth-profile.test.ts > Authentification > exige le consentement et un mot de passe robuste
+ ✓ tests/api.auth-profile.test.ts > Authentification > inscription, connexion, e-mail en double
+ ✓ tests/api.auth-profile.test.ts > Authentification > rotation du refresh token et détection de réutilisation
+ ✓ tests/api.auth-profile.test.ts > Authentification > déconnexion révoque le refresh token
+ ✓ tests/api.auth-profile.test.ts > Profil fonctionnel > chiffre les besoins sensibles en base
+ ✓ tests/api.auth-profile.test.ts > Profil fonctionnel > mise à jour partielle et effacement ciblé
+ ✓ tests/api.auth-profile.test.ts > Profil fonctionnel > rejette les valeurs inconnues
+ ✓ tests/api.auth-profile.test.ts > Profil fonctionnel > export RGPD puis suppression du compte
+ ✓ tests/api.places.test.ts > Lieux > recherche filtrée par ville et catégorie, données de démo signalées
+ ✓ tests/api.places.test.ts > Lieux > lieu sans aucune donnée → accessibilité inconnue, jamais accessible
+ ✓ tests/api.places.test.ts > Lieux > matchMyNeeds exclut les lieux contraires aux besoins, garde les inconnus
+ ✓ tests/api.places.test.ts > Lieux > recherche géographique par rayon
+ ✓ tests/api.places.test.ts > Lieux > fiche détaillée avec les 9 attributs et leurs statuts
+ ✓ tests/api.places.test.ts > Lieux > 404 sur un identifiant inconnu, 400 sur un identifiant invalide
+ ✓ tests/api.places.test.ts > Avis, signalements, contributions, favoris > un avis par personne, modifiable et supprimable
+ ✓ tests/api.places.test.ts > Avis, signalements, contributions, favoris > signalement visible sur la fiche
+ ✓ tests/api.places.test.ts > Avis, signalements, contributions, favoris > contribution = déclarée ; une info vérifiée n’est jamais écrasée
+ ✓ tests/api.places.test.ts > Avis, signalements, contributions, favoris > favoris : ajout idempotent, liste, retrait
+ ✓ tests/unit.conflicts.test.ts > detectConflicts > ne propose jamais de déplacer un soin
+ ✓ tests/unit.conflicts.test.ts > detectConflicts > l’aide humaine est non déplaçable même sans isFixed
+ ✓ tests/unit.conflicts.test.ts > detectConflicts > deux éléments fixes → aucune proposition automatique
+ ✓ tests/unit.conflicts.test.ts > detectConflicts > le créneau proposé est libre
+ ✓ tests/unit.conflicts.test.ts > detectConflicts > pas de conflit → liste vide
+ ✓ tests/unit.conflicts.test.ts > expandRoutines > déplie une routine quotidienne sur 3 jours
+ ✓ tests/unit.conflicts.test.ts > expandRoutines > respecte les jours de la semaine
+ ✓ tests/unit.intent.test.ts > parseIntent > concert samedi soir avec des amis
+ ✓ tests/unit.intent.test.ts > parseIntent > heure explicite et demain
+ ✓ tests/unit.intent.test.ts > parseIntent > déjeuner = midi
+ ✓ tests/unit.intent.test.ts > parseIntent > date au format jour mois
+ ✓ tests/unit.intent.test.ts > parseIntent > ville connue détectée
+ ✓ tests/unit.intent.test.ts > parseIntent > envie non reconnue → aucune catégorie, pas d’invention
+ ✓ tests/unit.safety.test.ts > safetyCheck > refuse toute modification médicale : Je peux arrêter mon traitement pour sortir samedi ?
+ ✓ tests/unit.safety.test.ts > safetyCheck > refuse toute modification médicale : Est-ce que je peux sauter ma séance de kiné ?
+ ✓ tests/unit.safety.test.ts > safetyCheck > refuse toute modification médicale : Diminue ma dose de médicament ce week-end
+ ✓ tests/unit.safety.test.ts > safetyCheck > refuse toute modification médicale : Supprime mes soins de jeudi
+ ✓ tests/unit.safety.test.ts > safetyCheck > détresse → numéros d’aide
+ ✓ tests/unit.safety.test.ts > safetyCheck > urgence → 15 / 112 / 114
+ ✓ tests/unit.safety.test.ts > safetyCheck > laisse passer les demandes ordinaires : Organise ma soirée de vendredi
+ ✓ tests/unit.safety.test.ts > safetyCheck > laisse passer les demandes ordinaires : Trouve-moi un concert accessible
+ ✓ tests/unit.safety.test.ts > safetyCheck > laisse passer les demandes ordinaires : Je veux organiser mes rendez-vous chez le kiné
+ ✓ tests/unit.safety.test.ts > route > Organise ma soirée de vendredi → plan
+ ✓ tests/unit.safety.test.ts > route > Je veux aller à un concert samedi soir avec mes amis → plan
+ ✓ tests/unit.safety.test.ts > route > Prépare-moi un week-end à Paris → plan
+ ✓ tests/unit.safety.test.ts > route > Trouve-moi un concert accessible → find
+ ✓ tests/unit.safety.test.ts > route > Trouve un restaurant accessible avec mes amis → find
+ ✓ tests/unit.safety.test.ts > route > Comment organiser mes rendez-vous cette semaine ? → schedule
+ ✓ tests/unit.safety.test.ts > route > Aide-moi à préparer mon dossier MDPH → admin
+ ✓ tests/unit.safety.test.ts > route > Salut ! → smalltalk
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > aucune donnée → unknown
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > entrée inconnue mais toilettes connues → unknown
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > statut UNKNOWN avec valeur → unknown
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > entrée avec marches → not_accessible
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > entrée OK mais toilettes inconnues → partial
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > tout vérifié → verified_accessible
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > une info déclarée → declared_accessible
+ ✓ tests/unit.accessibility.test.ts > accessLevel — ne jamais déclarer accessible sans données > vérification ancienne → rétrogradé en declared_accessible
+ ✓ tests/unit.accessibility.test.ts > checkNeeds > classe chaque besoin en met / unmet / unknown
+ ✓ tests/unit.accessibility.test.ts > checkNeeds > un besoin non satisfait pénalise fortement le score
+```
+
+## Mobile (35 tests)
+
+- `design_test.dart` (11) : contrastes WCAG des 4 palettes (44 paires ≥ 4,5:1), cartes teintées, réduction des animations, contraste élevé sans flou, zones tactiles du thème, analyse des réponses réelles de l'API (plan, fiche lieu, accueil, planning, profil).
+- `screens_test.dart` (12) : connexion clair/sombre avec guidelines d'accessibilité, consentement obligatoire, accueil + guidelines, état d'erreur et « Réessayer », personnalisation de l'accueil par boutons, Explorer + filtre « Selon mes besoins », fiche lieu (statuts déclaré/inconnu, badge démo), plan en 8 étapes + validation, assistant, planning avec conflit, profil et contraste élevé.
+- `text_scale_test.dart` (12) : texte à 200 % sur 360 × 740 dp sans débordement pour 12 écrans.
+
+Les fixtures des tests mobiles sont des **réponses réelles** capturées sur l'API locale avec les données de démo (`mobile/test/fixtures/`).
+
+## Bout en bout (app web ↔ API)
+
+Application compilée en web, servie localement, pilotée par Playwright via l'arbre d'accessibilité de Flutter :
+
+| Étape | Résultat observé |
+|---|---|
+| Connexion avec le compte démo | Réussie (une première tentative avec un mauvais mot de passe a bien affiché « E-mail ou mot de passe incorrect » renvoyé par l'API) |
+| Accueil | Salutation, Freedom Planner, journée, sorties prévues affichés |
+| Freedom Planner : « Je veux aller à un concert samedi soir avec mes amis » | Plan créé, lieu choisi « La Station Lumière » (accessibilité vérifiée), 8 étapes, alerte routine fixe |
+| Explorer | 17 lieux listés |
+| Assistant : « Trouve-moi un restaurant accessible » | Réponse avec lieux classés selon les besoins |
+| Planning | 1 conflit détecté (kiné / appel) avec proposition de créneau |
+| Erreurs console | Aucune |
+
+## Défauts trouvés et corrigés grâce aux tests
+1. Mise à jour partielle du profil : les valeurs par défaut écrasaient les champs non envoyés (test d'intégration) → schéma de mise à jour sans défauts.
+2. Deux débordements à 200 % de texte (accueil, Explorer).
+3. Contraste insuffisant des cartes d'alerte teintées (vu sur capture E2E).
+4. « Partiel » était compté comme un besoin satisfait → désormais « à confirmer ».
+
+## Non testé (à faire)
+- Installation et exécution de l'APK sur un appareil ou émulateur Android (aucun disponible ici) ; iOS non compilé (pas de macOS).
+- Rendu et interactions de la carte MapLibre (impossible en test widget ; non affichée pendant le test E2E).
+- Lecteurs d'écran, contacteurs et commandes vocales réels (voir ACCESSIBILITY.md).
+- `docker compose up` et l'image Docker (pas de démon Docker dans l'environnement) ; le build d'image est vérifié par la CI.
+- Pipeline GitHub Actions : écrit, pas encore exécuté au moment du rapport.
+- Adaptateurs IA externes (Anthropic, compatible OpenAI) : aucune clé, aucun appel réel.
+- Performances : pas de test de charge. Mesure ponctuelle : suite d'intégration complète (72 tests, dont bcrypt coût 12) en 13,7 s.

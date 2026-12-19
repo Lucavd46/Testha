@@ -1,0 +1,44 @@
+# Environnement local complet : PostgreSQL + API.
+# Usage : cp .env.example .env (à la racine) puis `docker compose up --build`
+# Données de démo : docker compose exec api npx tsx prisma/seed.ts
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: unlimited
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unlimited-dev}
+      POSTGRES_DB: unlimited
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unlimited"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://unlimited:${POSTGRES_PASSWORD:-unlimited-dev}@db:5432/unlimited
+      PORT: 3000
+      TZ: Europe/Paris
+      # NODE_ENV=development ici : en production, fournir de vrais secrets (le serveur refuse les valeurs par défaut).
+      NODE_ENV: ${NODE_ENV:-development}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?définir JWT_ACCESS_SECRET dans .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?définir JWT_REFRESH_SECRET dans .env}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?définir FIELD_ENCRYPTION_KEY dans .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      AI_PROVIDER: ${AI_PROVIDER:-local}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

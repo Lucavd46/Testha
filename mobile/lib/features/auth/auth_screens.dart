@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/api/api_client.dart';
+import '../../core/auth/auth_controller.dart';
+import '../../core/settings/app_settings.dart';
+import '../../design/theme.dart';
+import '../../design/tokens.dart';
+
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(child: Semantics(label: 'UNLIMITED, chargement', child: const _Logo(size: 40))),
+      );
+}
+
+class _Logo extends StatelessWidget {
+  final double size;
+  const _Logo({this.size = 34});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return ExcludeSemantics(
+      child: ShaderMask(
+        shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
+        child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
+      ),
+    );
+  }
+}
+
+class _AuthScaffold extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+  const _AuthScaffold({required this.title, required this.subtitle, required this.children});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListView(
+              padding: const EdgeInsets.all(Space.l),
+              children: [
+                const SizedBox(height: Space.l),
+                const _Logo(),
+                const SizedBox(height: Space.s),
+                Text('Vis ta vie, pas tes contraintes.', style: t.titleMedium?.copyWith(color: context.palette.muted)),
+                const SizedBox(height: Space.xl),
+                Semantics(header: true, child: Text(title, style: t.headlineMedium)),
+                const SizedBox(height: Space.xs),
+                Text(subtitle, style: t.bodyLarge?.copyWith(color: context.palette.muted)),
+                const SizedBox(height: Space.l),
+                ...children,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  bool _obscure = true;
+  String? _error;
+
+  Future<void> _submit() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authProvider.notifier).login(_email.text.trim(), _password.text);
+    } catch (e) {
+      setState(() => _error = ApiException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _AuthScaffold(
+      title: 'Connexion',
+      subtitle: 'Ravi de vous revoir.',
+      children: [
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(labelText: 'Adresse e-mail'),
+        ),
+        const SizedBox(height: Space.m),
+        TextField(
+          controller: _password,
+          obscureText: _obscure,
+          autofillHints: const [AutofillHints.password],
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            labelText: 'Mot de passe',
+            suffixIcon: IconButton(
+              tooltip: _obscure ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
+              icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+              onPressed: () => setState(() => _obscure = !_obscure),
+            ),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: Space.m),
+          Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: context.palette.danger, fontWeight: FontWeight.w600))),
+        ],
+        const SizedBox(height: Space.l),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : const Text('Se connecter'),
+        ),
+        const SizedBox(height: Space.s),
+        OutlinedButton(onPressed: () => context.go('/register'), child: const Text('Créer un compte')),
+        const SizedBox(height: Space.l),
+        const _ServerSetting(),
+      ],
+    );
+  }
+}
+
+/// Réglage de l'adresse du serveur, utile pour tester l'APK sur un réseau local.
+class _ServerSetting extends ConsumerWidget {
+  const _ServerSetting();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final url = ref.watch(settingsProvider.select((s) => s.apiUrl));
+    return TextButton.icon(
+      icon: const Icon(Icons.dns_rounded),
+      label: Text('Serveur : $url'),
+      onPressed: () async {
+        final c = TextEditingController(text: url);
+        final v = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Adresse du serveur'),
+            content: TextField(controller: c, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'URL, ex. http://192.168.1.20:3000')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Enregistrer')),
+            ],
+          ),
+        );
+        if (v != null && v.isNotEmpty) {
+          final s = ref.read(settingsProvider);
+          await ref.read(settingsProvider.notifier).update(s.copyWith(apiUrl: v.replaceAll(RegExp(r'/+$'), '')));
+        }
+      },
+    );
+  }
+}
+
+class RegisterScreen extends ConsumerStatefulWidget {
+  const RegisterScreen({super.key});
+  @override
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _accept = false;
+  bool _busy = false;
+  String? _error;
+  Map<String, String> _fields = {};
+
+  Future<void> _submit() async {
+    if (!_accept) {
+      setState(() => _error = 'Merci d’accepter la politique de confidentialité pour continuer.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _fields = {};
+    });
+    try {
+      // La redirection vers l'onboarding est gérée par le routeur.
+      await ref.read(authProvider.notifier).register(email: _email.text.trim(), password: _password.text, displayName: _name.text.trim());
+    } catch (e) {
+      final ex = ApiException.from(e);
+      setState(() {
+        _error = ex.message;
+        _fields = ex.fields;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return _AuthScaffold(
+      title: 'Créer un compte',
+      subtitle: 'Aucune information médicale ne vous sera demandée.',
+      children: [
+        TextField(controller: _name, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: 'Prénom ou pseudo', errorText: _fields['displayName'])),
+        const SizedBox(height: Space.m),
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(labelText: 'Adresse e-mail', errorText: _fields['email']),
+        ),
+        const SizedBox(height: Space.m),
+        TextField(
+          controller: _password,
+          obscureText: true,
+          decoration: InputDecoration(labelText: 'Mot de passe', helperText: '10 caractères minimum, avec au moins une lettre et un chiffre', errorText: _fields['password']),
+        ),
+        const SizedBox(height: Space.m),
+        CheckboxListTile(
+          value: _accept,
+          onChanged: (v) => setState(() => _accept = v ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('J’accepte la politique de confidentialité : mes données ne sont jamais vendues ni utilisées pour de la publicité ciblée.'),
+        ),
+        if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: p.danger, fontWeight: FontWeight.w600))),
+        const SizedBox(height: Space.l),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : const Text('Créer mon compte'),
+        ),
+        const SizedBox(height: Space.s),
+        TextButton(onPressed: () => context.go('/login'), child: const Text('J’ai déjà un compte')),
+      ],
+    );
+  }
+}

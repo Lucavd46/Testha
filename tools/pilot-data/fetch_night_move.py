@@ -50,6 +50,8 @@ def in_zone(lat, lon):
 
 def events_csv():
     raw, final = get(CSV_URL)
+    if raw[:2] == b'\x1f\x8b':  # servi compressé (miroir data.cquest.org)
+        raw = gzip.decompress(raw)
     text = raw.decode('utf-8-sig', 'replace')
     rows = list(csv.DictReader(io.StringIO(text, newline='')))
     print('EVENTS csv url', final, 'rows', len(rows), 'columns', list(rows[0].keys()) if rows else [], flush=True)
@@ -71,13 +73,41 @@ def events_jsonld(ids):
             stream = gzip.GzipFile(fileobj=r)
         items = ijson.items(stream, '@graph.item')
         n = 0
+        samples = []
         for it in items:
             n += 1
             ident = str(it.get('@id', ''))
-            if any(ident.endswith(i) or i in ident for i in ids):
+            lat, lon = find_geo(it)
+            if (ids and any(ident.endswith(i) or i in ident for i in ids)) or in_zone(lat, lon):
                 out.append(json.loads(json.dumps(it, default=str)))
+            elif len(samples) < 2:
+                samples.append(json.loads(json.dumps(it, default=str)))
     print('EVENTS jsonld scanned', n, 'kept', len(out), flush=True)
+    if not out:
+        print('EVENTS jsonld sample', json.dumps(samples, ensure_ascii=False)[:6000], flush=True)
     return out
+
+
+def find_geo(o, depth=0):
+    """Cherche récursivement une paire latitude/longitude (clés « …latitude » / « …longitude »)."""
+    if depth > 8:
+        return None, None
+    if isinstance(o, dict):
+        lat = next((v for k, v in o.items() if str(k).lower().endswith('latitude')), None)
+        lon = next((v for k, v in o.items() if str(k).lower().endswith('longitude')), None)
+        if lat is not None and lon is not None:
+            unwrap = lambda v: (v.get('@value') if isinstance(v, dict) else v[0] if isinstance(v, list) and v else v)
+            return unwrap(lat), unwrap(lon)
+        for v in o.values():
+            r = find_geo(v, depth + 1)
+            if r[0] is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = find_geo(v, depth + 1)
+            if r[0] is not None:
+                return r
+    return None, None
 
 
 def gtfs():
@@ -145,12 +175,15 @@ out meta;"""
 
 
 ok = True
+PARTS = set(os.environ.get('PHASE2_PARTS', 'osm,events,gtfs').split(','))
 try:
-    emit('osm-stops.json', json.dumps(osm_stops(), ensure_ascii=False).encode())
+    if 'osm' in PARTS:
+        emit('osm-stops.json', json.dumps(osm_stops(), ensure_ascii=False).encode())
 except Exception as ex:
     ok = False
     print(f'ERROR osm stops: {ex!r}', flush=True)
 try:
+  if 'events' in PARTS:
     ev = events_csv()
     emit('events-csv.json', json.dumps(ev, ensure_ascii=False).encode())
     try:
@@ -164,7 +197,8 @@ except Exception as ex:
     ok = False
     print(f'ERROR events: {ex!r}', flush=True)
 try:
-    gtfs()
+    if 'gtfs' in PARTS:
+        gtfs()
 except Exception as ex:
     ok = False
     print(f'ERROR gtfs: {ex!r}', flush=True)

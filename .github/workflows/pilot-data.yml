@@ -3,6 +3,11 @@ name: Données pilote (Nancy)
 # Récupération des données ouvertes de la zone pilote. Lecture seule : rien n'est publié ni écrit ailleurs.
 on:
   workflow_dispatch:
+    inputs:
+      parts:
+        description: "Parties Phase 2 seulement (ex. events) ; vide = tout"
+        required: false
+        default: ''
   push:
     paths:
       - 'tools/pilot-data/**'
@@ -17,9 +22,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/pilot-data/fetch.py
+      - if: ${{ !inputs.parts }}
+        run: python3 tools/pilot-data/fetch.py
       - if: always()
         name: Phase 2 — événements (DATAtourisme) et GTFS STAN
+        env:
+          PHASE2_PARTS: ${{ inputs.parts || 'osm,events,gtfs' }}
         run: |
           pip install --quiet ijson
           python3 tools/pilot-data/fetch_night_move.py

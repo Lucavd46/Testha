@@ -62,3 +62,31 @@ Dates :
 - **Dédoublonnage approximatif.** Il repose sur des noms proches et une distance de 80 m (150 m si les noms sont identiques). Il reste des cas non fusionnés, par exemple « Salle Raugraff » à plus de 150 m, et des doublons internes à Acceslibre (« Muséum-Aquarium de Nancy » présent deux fois).
 - **Peu de photos.** Seulement 8 lieux sur 661 ont une photo : seuls les objets OSM qui citent Commons ou Wikidata en fournissent. Les autres lieux affichent un en-tête graphique, jamais une photo d'illustration.
 - **Fiabilité des données.** Les informations OSM et Acceslibre sont déclaratives. Elles peuvent être anciennes ou fausses, et l'app les présente comme « déclarées ».
+
+## Freedom Night : événements (Phase 2)
+
+| Source | Licence | Usage |
+|---|---|---|
+| DATAtourisme, flux national JSON-LD, filtré sur le Grand Nancy par coordonnées | Licence Ouverte / Etalab 2.0 | Événements, horaires, lieux, contacts et tarifs publiés |
+| OpenAgenda | Clé de compte requise | **Non branché** : la décision revient à Luca |
+
+- Chaîne : `pilot-data.yml` (paramètre `parts=events`), puis `tools/pilot-data/build_events.py` pour produire `backend/data/pilot/nancy-events.json`, puis `npm run import:events`.
+- L'import est idempotent par (source, identifiant). Les événements disparus de la source sont retirés avec l'option `retire`.
+- Instantané actuel : 71 fiches, 128 occurrences. 22 ont un tarif, 102 un téléphone, 113 un site.
+- Un jour isolé donne une occurrence par date (12 au maximum par fiche). Une période de plusieurs jours donne une seule ligne, dont la description reprend les horaires publiés.
+- Rattachement à un lieu connu : à moins de 40 m et avec des noms proches (Jaccard ≥ 0,34 sur les mots distinctifs). Les « Place … » ne sont jamais rattachées, pour éviter de confondre une place publique avec un commerce. 9 rattachements, tous vérifiés à la main.
+- **Absent de la source pour Nancy** : informations PMR et liens de billetterie. L'app affiche « non communiqué » et n'invente rien.
+
+## Freedom Move : itinéraires (Phase 2)
+
+| Fournisseur étudié | Verdict |
+|---|---|
+| **GTFS STAN** (transport.data.gouv.fr / data.gouv.fr, ressource `6fa33c41-dc16-4328-a010-8ce2fcac10f0`), Licence Ouverte 2.0 | **Retenu**. Horaires théoriques valables du 28/10/2026 au 24/02/2027, calculés hors ligne (Connection Scan). Accessibilité quasi absente : 1 arrêt, 0 course. |
+| OpenStreetMap (arrêts, tags `wheelchair`), ODbL | **Retenu en complément** : 50 arrêts STAN sur 962 reçoivent une information (appariement à moins de 30 m). Concerné par la décision ODbL en attente. |
+| OSRM public (FOSSGIS) | Non retenu : aucun profil fauteuil et une politique d'usage limitée. |
+| Navitia, Google, HERE | Non évalués en détail : clé de compte et coût éventuel, à décider par Luca. |
+| Handistan (transport adapté STAN) | Contact uniquement (03 83 51 05 43). Aucune donnée ouverte de réservation. Source : guide « Se déplacer à Nancy et dans le Grand Nancy 2025-2026 » (Destination Nancy). |
+
+- Chaîne : `pilot-data.yml` (`parts=gtfs,osm`), puis `tools/transit/build_transit.py`, pour produire `backend/data/pilot/stan-transit.json.gz` (environ 160 Ko, empreinte sha256 conservée).
+- Un trajet est « confirmé accessible » seulement si tous ses arrêts et véhicules sont déclarés accessibles par une source. Avec les données actuelles, cela n'arrive pas.
+- Marche ou fauteuil : distance à vol d'oiseau × 1,3, à une vitesse qui dépend du mode de déplacement. C'est une estimation, et l'app la présente comme telle.

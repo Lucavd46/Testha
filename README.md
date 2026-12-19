@@ -4,7 +4,11 @@ Application mobile pour les personnes en situation de handicap, en particulier l
 
 **Fonctionnalité phare : Freedom Planner.** Vous écrivez une envie (« Je veux aller à un concert samedi soir avec mes amis ») ; l'app construit un plan en 8 étapes : accessibilité du lieu, billets et places PMR, transport, contraintes horaires, routines, préparation, plan B, planning complet. Vous validez, rien n'est réservé sans vous.
 
-> **État : MVP Phase 1, fonctionnel.** Toutes les données de lieux et d'événements sont **fictives** (marquées « DÉMO »). Voir [PROGRESS.md](PROGRESS.md) et [TEST_REPORT.md](TEST_REPORT.md).
+> **État : V2 + Phase 2 « Freedom Intelligence » sur la branche `claude/unlimited-v2` (PR #1, non fusionnée).**
+> - Données **réelles** pour Nancy et Vandœuvre-lès-Nancy : lieux (Acceslibre, OSM), sorties (DATAtourisme), horaires STAN.
+> - Données **fictives** séparées, marquées « DÉMO ».
+>
+> Voir [P2_CHANGES.md](P2_CHANGES.md), [PROGRESS.md](PROGRESS.md) et [TEST_REPORT.md](TEST_REPORT.md).
 
 ![Captures](docs/screenshots/02-home.png)
 
@@ -60,6 +64,8 @@ Sur un téléphone réel, l'adresse du serveur se règle aussi depuis l'écran d
 ```bash
 cd backend
 npm run import:pilot        # importe backend/data/pilot/nancy.json (Acceslibre + OpenStreetMap)
+npm run import:events       # importe backend/data/pilot/nancy-events.json (sorties DATAtourisme)
+# Les horaires STAN (backend/data/pilot/stan-transit.json.gz) sont lus directement par l'API.
 npm run set-role -- email@exemple.fr MODERATOR   # donne le rôle modérateur
 ```
 
@@ -79,13 +85,14 @@ ORG_GRADLE_PROJECT_allowCleartext=true flutter build apk --release --split-per-a
 
 ```bash
 cd backend && npm test          # nécessite une base PostgreSQL « unlimited_test »
+# Spécification OpenAPI 3.1 : GET http://localhost:3000/api/v1/openapi.json
 cd mobile && flutter analyze && flutter test
 ```
 
 ## Assistant IA
 
-Par défaut, l'assistant fonctionne **en local, sans service externe** (`AI_PROVIDER=local`) : routage d'intentions, Freedom Planner, recherche de lieux, planning, garde-fous médicaux. Des adaptateurs `anthropic` et `openai-compatible` existent pour les questions ouvertes ; ils n'ont **pas** été testés contre un service réel (aucune clé fournie). Les données sensibles du profil ne leur sont jamais envoyées.
+Par défaut, le Freedom Copilot fonctionne **en local, sans service externe** (`AI_PROVIDER=local`). Il s'appuie sur des outils typés : lieux, sorties réelles, Freedom Score, brouillons de plans, scénarios, trajets STAN. Il garde le contexte entre les messages, pose des questions quand il manque une information, et applique les garde-fous médicaux. Des adaptateurs `anthropic` et `openai-compatible` existent pour les questions ouvertes ; ils n'ont **pas** été testés contre un service réel (aucune clé fournie). Les données sensibles du profil ne leur sont jamais envoyées.
 
 ## Documentation
 
-[ARCHITECTURE](ARCHITECTURE.md) · [ROADMAP](ROADMAP.md) · [AGENTS](AGENTS.md) · [ACCESSIBILITY](ACCESSIBILITY.md) · [SECURITY](SECURITY.md) · [TEST_REPORT](TEST_REPORT.md) · [PROGRESS](PROGRESS.md)
+[P2_CHANGES](P2_CHANGES.md) · [DATA_SOURCES](DATA_SOURCES.md) · [ARCHITECTURE](ARCHITECTURE.md) · [ROADMAP](ROADMAP.md) · [AGENTS](AGENTS.md) · [ACCESSIBILITY](ACCESSIBILITY.md) · [SECURITY](SECURITY.md) · [TEST_REPORT](TEST_REPORT.md) · [PROGRESS](PROGRESS.md)

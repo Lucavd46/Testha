@@ -45,6 +45,14 @@ Les 44 paires testées (11 par palette) sont ≥ 4,5:1 ; le plus faible est 6,24
 2. Explorer : la bascule Liste/Carte débordait de la barre d'en-tête à 200 % → déplacée sous la recherche.
 3. Cartes d'alerte teintées : la teinte devenait quasi opaque, texte ambre sur fond ambre illisible (repéré sur capture du test de bout en bout, **non détecté** par `textContrastGuideline` à cause du flou) → teinte mélangée à la surface, test de contraste ajouté.
 
+## Phase 2
+- Les nouveaux écrans (fiche événement, Déplacements, sessions, consentements, fuseau, modération) passent les tests automatiques : zones tactiles Android et iOS, libellés, contraste, texte à 200 % sur 360 dp, écran de 320 dp, mode sombre.
+- Suggestions et réponses rapides : composant `SuggestionChip`, dont le texte passe à la ligne (fini les libellés tronqués des `ActionChip`). Hauteur minimale de 48 dp.
+- Carte : groupes chiffrés, et un groupe mixte n'est jamais présenté comme « vérifié ». La liste reste l'accès principal ; la légende décrit aussi les groupes.
+- Copilot : chaque réponse est annoncée au lecteur d'écran. Le micro est un bouton libellé (« Dicter un message ») et la dictée ne remplace jamais le clavier.
+- Plan : la vue « À traiter » réduit les 8 étapes à celles qui demandent une action.
+- Trajets : « Accessibilité du trajet non confirmée » est écrit en toutes lettres, jamais porté par la seule couleur.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
 - Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).

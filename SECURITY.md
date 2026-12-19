@@ -18,7 +18,7 @@ Privacy by design, collecte minimale, aucune donnée de diagnostic, jamais de ci
 | Journaux | pino avec masquage (authorization, mots de passe, jetons, contenus) ; ni corps ni paramètres de recherche journalisés |
 | Configuration | Démarrage refusé si variables invalides ; secrets par défaut interdits en production ; aucune valeur de secret affichée |
 | RGPD | Consentement explicite à l'inscription (horodaté) ; export JSON (`GET /me/export`) ; effacement des données sensibles ; suppression définitive du compte en cascade (mot de passe requis) |
-| IA | Mode local par défaut. IA externe uniquement avec consentement explicite, jamais pour un message contenant des termes de santé, identifiants masqués, historique filtré et borné, budget quotidien ; garde-fous médicaux avant et après le modèle |
+| IA | Mode local par défaut. IA externe uniquement avec consentement explicite. **Phase 2** : un classifieur de sensibilité (catégories RGPD art. 9 et motifs de contexte) marque la conversation, qui reste ensuite **entièrement locale** ; le contexte de dialogue est chiffré (`contextEnc`) ; les modèles externes ne reçoivent que des sorties d'outils minimisées, jamais les outils `explain_score` ni `plan_journey` (données personnelles). Identifiants masqués, historique borné, budget quotidien, garde-fous médicaux avant et après le modèle. Aucune réservation, aucune modification de soin prescrit. |
 | Transport | HTTPS requis en production (serveur : CORS HTTPS ; app : `APP_ENV=prod` impose HTTPS et une liste de serveurs approuvés) ; HTTP autorisé uniquement en debug ou APK de test explicite |
 | Conservation | Conversations inactives supprimées après 90 jours (`CONVERSATION_RETENTION_DAYS`) |
 | Modération (V2 P1) | Contributions en attente de relecture, jamais publiées directement (20 par 24 h). Rôle `MODERATOR` attribué uniquement en ligne de commande (`npm run set-role`). Un modérateur ne peut pas valider sa propre contribution. Décision atomique (une seule décision par contribution, les suivantes reçoivent 409). L'identité de l'auteur est masquée dans la file de modération. |
@@ -51,3 +51,11 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - Politique de confidentialité et CGU rédigées par un juriste.
 - Modération : outil web pour les modérateurs (l'API existe, pas d'interface) ; modération des avis texte.
 - Clé de signature Android dédiée (l'APK de test utilise la clé de debug).
+
+## Phase 2
+- **Concurrence** : validation de plan sous verrou consultatif PostgreSQL par utilisateur, avec verrou optimiste (`updatedAt`) pour le recalcul et la modification. Testé : deux validations simultanées sur le même créneau donnent un seul succès.
+- **Isolation des comptes** : un autre compte ne peut ni lire, ni valider, ni cocher, ni annuler un plan (test `p2.concurrency`). Favoris d'événements, obstacles et conversations sont filtrés par `userId`.
+- **Obstacles** : 20 signalements en attente au maximum par compte. Publication seulement après modération, sans auto-modération. L'auteur n'est jamais exposé.
+- **Préférences de déplacement** (arrêt de domicile, heure de retour) : dans le profil sensible chiffré.
+- **Saisie vocale** : permission `RECORD_AUDIO` demandée au premier usage. Reconnaissance forcée sur l'appareil (`onDevice`), sans repli en ligne.
+- **OpenAPI** public (`/api/v1/openapi.json`) : il décrit les routes, jamais de données.

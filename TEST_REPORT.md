@@ -12,7 +12,7 @@ Exécutions réelles du 19 décembre 2026 dans l'environnement de développement
 | Mobile : analyse statique | **0 problème** | `flutter analyze` |
 | Mobile : tests widget, accessibilité, design, modèles | **35 / 35 réussis** | `flutter test` |
 | Bout en bout : app Flutter (build web) ↔ API réelle ↔ PostgreSQL, piloté par Playwright | Réussi (voir ci-dessous) | script hors dépôt, captures dans `docs/screenshots/` |
-| GitHub Actions (premier run) | Jobs backend, mobile et image Docker **réussis** ; job APK en échec (Java 17 incompatible avec maplibre_gl) → passé à Java 21, comme en local | `.github/workflows/ci.yml` |
+| GitHub Actions | **4 jobs sur 4 réussis** (backend, mobile, APK, image Docker) au 2e run ; le 1er run avait échoué sur l'APK (Java 17 incompatible avec maplibre_gl), corrigé en passant à Java 21 | `.github/workflows/ci.yml` |
 | APK Android release (split par ABI) | Compilé : arm64-v8a 31,9 Mo, armeabi-v7a 26,8 Mo, x86_64 33,7 Mo | `flutter build apk --release --split-per-abi` |
 
 ## Backend (72 tests)

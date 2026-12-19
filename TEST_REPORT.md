@@ -15,6 +15,13 @@ Exécutions réelles du 19 décembre 2026 dans l'environnement de développement
 
 Nouveaux fichiers de test : `p0.sessions.test.ts` (5), `p0.planner-calendar.test.ts` (11), `p0.privacy.test.ts` (9), `p0.config.test.ts` (7), `mobile/test/env_policy_test.dart` (2). Tests existants adaptés à un changement de comportement voulu : validation de plan répétée (409 → 200 idempotent), contribution contradictoire sur une donnée vérifiée (`report_created` → `contested`), réutilisation d'un refresh token (testée après le délai de course de 10 s). Détail par correction : [AUDIT_FIXES.md](AUDIT_FIXES.md).
 
+### Parcours sur émulateur Android (GitHub Actions)
+Job `android-e2e` : émulateur Android 14 x86_64 (profil Pixel 7, 1080 × 2400, proche du Galaxy A56), API locale avec PostgreSQL et données de démo, test d'intégration Flutter (`mobile/integration_test/app_test.dart`). **Réussi** sur le commit `ab72ea9` : connexion du compte démo, accueil, création d'un plan « concert samedi soir » (La Station Lumière, 8 étapes), Explorer en liste (17 lieux) puis **en carte (tuiles OpenFreeMap et marqueurs affichés)**, planning (conflit détecté), profil. Captures réelles prises par `adb screencap` : `docs/screenshots/android/`.
+
+Défauts trouvés grâce à ce test : le bouton « Annuler le plan » se coupait en plein mot sur écran étroit (corrigé : « Annuler », libellé vocal complet conservé).
+
+Limites : émulateur, pas un vrai Galaxy A56 ; pas de TalkBack ni de contacteur ; APK de debug (le build release est vérifié séparément par le job `apk`).
+
 ### Test Docker Compose
 Démon Docker lancé à la main dans l'environnement de développement. L'image a été construite avec un Dockerfile de test équivalent (le dépôt Debian n'est pas joignable d'ici ; le Dockerfile du dépôt, lui, est construit par GitHub Actions). `docker compose up` : PostgreSQL sain, migrations et seed appliqués, `/health` → `{"status":"ok","db":"ok"}`, connexion du compte démo réussie, puis `docker compose down -v`.
 
@@ -137,8 +144,8 @@ Application compilée en web, servie localement, pilotée par Playwright via l'a
 4. « Partiel » était compté comme un besoin satisfait → désormais « à confirmer ».
 
 ## Non testé (à faire)
-- Installation et exécution de l'APK sur un appareil ou émulateur Android (aucun disponible ici) ; iOS non compilé (pas de macOS).
-- Rendu et interactions de la carte MapLibre (impossible en test widget ; non affichée pendant le test E2E).
+- Exécution sur un vrai téléphone (le parcours tourne sur émulateur en CI) ; iOS non compilé (pas de macOS).
+- Interactions sur la carte (zoom, appui sur un marqueur) : seul l'affichage est vérifié.
 - Lecteurs d'écran, contacteurs et commandes vocales réels (voir ACCESSIBILITY.md).
 - Adaptateurs IA externes (Anthropic, compatible OpenAI) : aucune clé, aucun appel réel.
 - Performances : pas de test de charge. Mesure ponctuelle : suite d'intégration complète (72 tests, dont bcrypt coût 12) en 13,7 s.

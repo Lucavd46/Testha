@@ -205,12 +205,15 @@ class _ExploreMapState extends State<ExploreMap> {
           c.onCircleTapped.add(_onTap);
           c.onSymbolTapped.add(_onSymbolTap);
         },
-        onStyleLoadedCallback: () {
-          _styleReady = true;
+        onStyleLoadedCallback: () async {
           _images.clear(); // les images appartiennent au style
           // Aucun groupe ne doit être masqué par la détection de collisions des symboles.
-          _c?.symbolManager?.setIconAllowOverlap(true);
-          _c?.symbolManager?.setIconIgnorePlacement(true);
+          // Appels successifs (chacun reconstruit la couche : en parallèle, la couche était créée deux fois).
+          try {
+            await _c?.symbolManager?.setIconAllowOverlap(true);
+            await _c?.symbolManager?.setIconIgnorePlacement(true);
+          } catch (_) {}
+          _styleReady = true;
           _draw(fit: true);
         },
         onCameraIdle: _onIdle,

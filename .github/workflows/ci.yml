@@ -124,6 +124,7 @@ jobs:
           npm run db:seed
           npm run build
           node dist/src/importers/pilot.js
+          node dist/src/importers/events.js
           nohup node dist/src/server.js > ../api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/health && break; sleep 1; done
       - uses: actions/setup-java@v4

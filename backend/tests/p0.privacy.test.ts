@@ -24,7 +24,7 @@ describe('P0 — chiffrement au repos', () => {
     const e = await u.post('/api/v1/calendar', { title: 'Kiné Dr Martin', category: 'CARE', startAt: '2027-02-01T09:00:00Z', endAt: '2027-02-01T10:00:00Z', notes: 'Séance genou', location: '12 rue des Lilas' });
     expect(e.body.title).toBe('Kiné Dr Martin');
     const m = await u.post('/api/v1/assistant/messages', { message: 'Bonjour, je suis Camille' });
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi à 20h' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi prochain à 20h' })).body;
     expect(plan.content.steps).toHaveLength(8);
 
     const [ev] = await prisma.$queryRaw<any[]>`SELECT title, notes, location FROM "CalendarEvent" WHERE id = ${e.body.id}`;
@@ -87,15 +87,29 @@ describe('P0 — IA externe', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('l’historique transmis est filtré (santé retirée) et borné', async () => {
+  it('P2 : une conversation contenant une donnée de santé reste entièrement locale', async () => {
     const calls = captureProvider();
     const u = await newUser();
     await u.patch('/api/v1/me/profile', { aiExternalConsent: true });
     const first = await u.post('/api/v1/assistant/messages', { message: 'Mon diabète est difficile en ce moment, une idée de lecture ?' });
     const cid = first.body.conversationId;
+    for (let i = 0; i < 3; i++) {
+      const r = await u.post('/api/v1/assistant/messages', { conversationId: cid, message: `${GENERAL} (${i})` });
+      expect(r.body.engine).toBe('local');
+      expect(r.body.privacy.localOnly).toBe(true);
+    }
+    // Contamination : même les messages anodins qui suivent ne partent pas (ils peuvent faire référence au premier).
+    expect(calls).toHaveLength(0);
+  });
+
+  it('l’historique transmis est borné et commence par l’utilisateur', async () => {
+    const calls = captureProvider();
+    const u = await newUser();
+    await u.patch('/api/v1/me/profile', { aiExternalConsent: true });
+    const first = await u.post('/api/v1/assistant/messages', { message: GENERAL });
+    const cid = first.body.conversationId;
     for (let i = 0; i < 5; i++) await u.post('/api/v1/assistant/messages', { conversationId: cid, message: `${GENERAL} (${i})` });
     const last = calls[calls.length - 1];
-    expect(JSON.stringify(last)).not.toMatch(/diab[eè]te/i);
     expect(last.messages.length).toBeLessThanOrEqual(7);
     expect(last.messages[0].role).toBe('user');
   });

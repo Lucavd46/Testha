@@ -7,7 +7,7 @@ import { newUser, withWheelchairProfile } from './helpers';
 const nextSaturday = () => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+  d.setDate(d.getDate() + (((6 - d.getDay() + 7) % 7) || 7));
   return d;
 };
 const on = (base: Date, h: number, m = 0) => {
@@ -21,7 +21,7 @@ describe('P0 — validation des plans', () => {
   it('validations concurrentes : un seul jeu d’événements, toutes les réponses cohérentes', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi à 20h' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi prochain à 20h' })).body;
     const rs = await Promise.all(Array.from({ length: 6 }, () => u.post(`/api/v1/planner/plans/${plan.id}/confirm`, { acknowledgeWarnings: true })));
     expect(rs.map((r) => r.status)).toEqual([200, 200, 200, 200, 200, 200]);
     expect(rs.every((r) => r.body.status === 'CONFIRMED')).toBe(true);
@@ -31,7 +31,7 @@ describe('P0 — validation des plans', () => {
   it('plan « à confirmer » : refusé tant que l’utilisateur n’a pas pris connaissance des points ouverts', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi à 20h' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi prochain à 20h' })).body;
     expect(plan.content.feasibility).toBe('needs_confirmation');
     const r = await u.post(`/api/v1/planner/plans/${plan.id}/confirm`);
     expect(r.status).toBe(409);
@@ -43,7 +43,7 @@ describe('P0 — validation des plans', () => {
   it('recalcul avant validation : un soin ajouté entre-temps → 409 plan_changed, rien n’est ajouté', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi à 20h' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi prochain à 20h' })).body;
     const sat = new Date(plan.content.intent.date);
     await u.post('/api/v1/calendar', { title: 'Soins du soir', category: 'CARE', startAt: on(sat, 19), endAt: on(sat, 19, 30) });
     const r = await u.post(`/api/v1/planner/plans/${plan.id}/confirm`, { acknowledgeWarnings: true });
@@ -62,7 +62,7 @@ describe('P0 — validation des plans', () => {
   it('un lieu qui contredit un besoin indispensable rend le plan bloqué et non validable', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'concert samedi soir' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'concert samedi prochain soir' })).body;
     const caveau = (await u.get('/api/v1/places?q=Caveau')).body.items[0];
     const r = await u.post(`/api/v1/planner/plans/${plan.id}/replan`, { placeId: caveau.id });
     expect(r.body.content.place.placeId).toBe(caveau.id);
@@ -79,7 +79,7 @@ describe('P0 — validation des plans', () => {
     const u = await newUser();
     await withWheelchairProfile(u);
     await u.patch('/api/v1/me/profile', { city: 'Nancy' });
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'restaurant samedi à 20h' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'restaurant samedi prochain à 20h' })).body;
     expect(plan.content.place).toBeNull();
     expect(plan.content.feasibility).toBe('blocked');
     const reasons = plan.content.feasibilityReasons.join(' ');

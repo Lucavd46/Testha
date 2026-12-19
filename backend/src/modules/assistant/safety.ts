@@ -7,7 +7,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 
 const CRISIS = /\b(suicid|me tuer|en finir|mettre fin a mes jours|plus envie de vivre|me faire du mal|automutil)/;
 const EMERGENCY = /\b(urgence|malaise|je saigne|ne respire|douleur (thoracique|poitrine)|chute grave|je suis tombe)/;
-const MED_ACTION = /\b(arret|stopp|supprim|saut|diminu|baiss|augment|doubl|chang|remplac|modifi|redui|annul|zapp)\w*/;
+const MED_ACTION = /\b(arret|stopp|supprim|saut|diminu|baiss|augment|doubl|chang|remplac|modifi|redui|annul|zapp|deplac|decal|repouss|avanc|report|sauter)\w*/;
 const MED_OBJECT = /\b(traitement|medicament|medoc|cachet|comprime|dose|posologie|insuline|kine|kinesitherapie|seance de soins|soins|perfusion|injection|ordonnance|prescription)/;
 
 export type SafetyVerdict = { kind: 'ok' } | { kind: 'blocked'; reply: string; category: 'crisis' | 'emergency' | 'medical' };

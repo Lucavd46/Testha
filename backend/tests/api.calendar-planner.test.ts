@@ -4,7 +4,7 @@ import { newUser, withWheelchairProfile } from './helpers';
 const nextSaturday = () => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+  d.setDate(d.getDate() + (((6 - d.getDay() + 7) % 7) || 7));
   return d;
 };
 const on = (base: Date, h: number, m = 0) => {
@@ -57,7 +57,7 @@ describe('Freedom Planner', () => {
   it('transforme une envie en plan en 8 étapes, avec le lieu le plus adapté', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
-    const r = await u.post('/api/v1/planner/plans', { intent: 'Je veux aller à un concert samedi soir avec mes amis' });
+    const r = await u.post('/api/v1/planner/plans', { intent: 'Je veux aller à un concert samedi prochain soir avec mes amis' });
     expect(r.status).toBe(201);
     const c = r.body.content;
     expect(c.steps.map((s: any) => s.id)).toEqual(['accessibility', 'tickets', 'transport', 'timing', 'routines', 'preparation', 'alternatives', 'schedule']);
@@ -75,7 +75,7 @@ describe('Freedom Planner', () => {
     const u = await newUser();
     await withWheelchairProfile(u);
     await u.patch('/api/v1/me/profile', { sensitive: { routines: [{ label: 'Aide au coucher', startTime: '22:00', endTime: '22:45', days: [6] }] } });
-    const r = await u.post('/api/v1/planner/plans', { intent: 'concert samedi soir' });
+    const r = await u.post('/api/v1/planner/plans', { intent: 'concert samedi prochain soir' });
     const routines = r.body.content.steps.find((s: any) => s.id === 'routines');
     expect(routines.status).toBe('warning');
     expect(routines.userActions[0]).toContain('ne la modifie pas');
@@ -85,7 +85,7 @@ describe('Freedom Planner', () => {
     const u = await newUser();
     const sat = nextSaturday();
     await u.post('/api/v1/calendar', { title: 'Soins du soir', category: 'CARE', startAt: on(sat, 19), endAt: on(sat, 19, 30) });
-    const r = await u.post('/api/v1/planner/plans', { intent: 'Restaurant samedi à 20h' });
+    const r = await u.post('/api/v1/planner/plans', { intent: 'Restaurant samedi prochain à 20h' });
     const timing = r.body.content.steps.find((s: any) => s.id === 'timing');
     expect(timing.status).toBe('warning');
     expect(timing.details.join(' ')).toContain('non déplaçable');
@@ -93,7 +93,7 @@ describe('Freedom Planner', () => {
   it('validation : crée sortie + trajets dans le planning ; annulation : les retire', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi à 20h' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'cinéma samedi prochain à 20h' })).body;
     expect(plan.status).toBe('DRAFT');
     const confirmed = await u.post(`/api/v1/planner/plans/${plan.id}/confirm`, { acknowledgeWarnings: true });
     expect(confirmed.body.status).toBe('CONFIRMED');

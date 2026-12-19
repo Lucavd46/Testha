@@ -37,7 +37,7 @@ describe('Exclusion des données fictives (configuration de production)', () => 
     await withWheelchairProfile(u);
     const home = (await u.get('/api/v1/home')).body;
     expect(home.recommended.every((p: any) => p.isDemo === false)).toBe(true);
-    const plan = (await u.post('/api/v1/planner/plans', { intent: 'un concert samedi soir à Paris' })).body;
+    const plan = (await u.post('/api/v1/planner/plans', { intent: 'un concert samedi prochain soir à Paris' })).body;
     expect(plan.content.place?.isDemo ?? false).toBe(false);
     expect((plan.content.alternatives ?? []).every((a: any) => a.isDemo === false)).toBe(true);
     const chat = (await u.post('/api/v1/assistant/messages', { message: 'Trouve-moi un restaurant accessible' })).body;

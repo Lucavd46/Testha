@@ -55,6 +55,13 @@ Future<void> hold(WidgetTester tester, int seconds) async {
   }
 }
 
+/// Fait défiler jusqu'à l'élément puis le centre à l'écran (scrollUntilVisible le laisse au bord, sous la barre système).
+Future<void> reveal(WidgetTester tester, Finder f, {double delta = 200}) async {
+  await tester.scrollUntilVisible(f, delta, scrollable: find.byType(Scrollable).first);
+  await Scrollable.ensureVisible(tester.element(f), alignment: 0.5);
+  await hold(tester, 1);
+}
+
 /// Requête HTTP directe depuis l'appareil (lien public du Freedom Pass).
 Future<({int status, String body})> httpGet(String url) async {
   final client = HttpClient();
@@ -329,7 +336,7 @@ void main() {
 
     // Freedom Pass : création, aperçu exact, QR temporaire, lien public vérifié puis révoqué.
     transition();
-    await tester.scrollUntilVisible(find.text('Freedom Pass'), 200, scrollable: find.byType(Scrollable).first);
+    await reveal(tester, find.text('Freedom Pass'));
     await tester.tap(find.text('Freedom Pass'));
     await waitFor(tester, find.text('Créer ma carte'));
     await tester.tap(find.text('Créer ma carte'));
@@ -337,13 +344,13 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Prénom affiché (facultatif)'), 'Camille');
     FocusManager.instance.primaryFocus?.unfocus();
     await hold(tester, 2);
-    await tester.scrollUntilVisible(find.text('Une entrée sans marche'), 200, scrollable: find.byType(Scrollable).first);
+    await reveal(tester, find.text('Une entrée sans marche'));
     await tester.tap(find.text('Une entrée sans marche'));
     await hold(tester, 1);
     step('07b-pass-edition');
     await hold(tester, 4);
     transition();
-    await tester.scrollUntilVisible(find.text('Enregistrer ma carte'), 300, scrollable: find.byType(Scrollable).first);
+    await reveal(tester, find.text('Enregistrer ma carte'));
     await tester.tap(find.text('Enregistrer ma carte'));
     await waitFor(tester, find.text('Partager par QR code'));
     await hold(tester, 2);
@@ -360,7 +367,7 @@ void main() {
     step('07d-pass-apercu');
     await hold(tester, 4);
     transition();
-    await tester.scrollUntilVisible(find.text('Créer le QR code'), 200, scrollable: find.byType(Scrollable).first);
+    await reveal(tester, find.text('Créer le QR code'));
     await tester.tap(find.text('Créer le QR code'));
     await waitFor(tester, find.text('Révoquer maintenant'));
     await hold(tester, 2);
@@ -391,7 +398,7 @@ void main() {
 
     // Mode sombre : réglage Affichage, puis retour sur l'accueil et Explorer.
     transition();
-    await tester.scrollUntilVisible(find.text('Affichage et accessibilité'), 200, scrollable: find.byType(Scrollable).first);
+    await reveal(tester, find.text('Affichage et accessibilité'));
     await tester.tap(find.text('Affichage et accessibilité'));
     await waitFor(tester, find.text('Sombre'));
     await tester.tap(find.text('Sombre'));

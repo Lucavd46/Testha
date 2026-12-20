@@ -34,6 +34,28 @@ export const routineSchema = z.object({
 });
 export type Routine = z.infer<typeof routineSchema>;
 
+/**
+ * Freedom Life : contraintes horaires personnelles et préférences de rappel.
+ * Toutes les heures sont locales (fuseau du profil).
+ */
+export const lifeSettingsSchema = z.object({
+  /** Pas d'activité proposée avant / après ces heures */
+  dayStart: time.default('08:00'),
+  dayEnd: time.default('22:00'),
+  /** Pause minimale souhaitée entre deux activités (minutes) */
+  minBreakMinutes: z.number().int().min(0).max(240).default(0),
+  /** Nombre maximal d'activités par jour (soins et aides non comptés), null = pas de limite */
+  maxActivitiesPerDay: z.number().int().min(1).max(20).nullable().default(null),
+  /** Rappels par défaut pour un nouvel élément (minutes avant) */
+  defaultReminderMinutes: z.array(z.number().int().min(0).max(10080)).max(5).default([60]),
+  /** Heures calmes : rappels non urgents en silencieux */
+  quietStart: time.nullable().default('22:00'),
+  quietEnd: time.nullable().default('07:30'),
+  /** Afficher le titre des rappels sur l'écran verrouillé (désactivé par défaut) */
+  lockScreenDetails: z.boolean().default(false),
+});
+export type LifeSettings = z.infer<typeof lifeSettingsSchema>;
+
 export const sensitiveSchema = z.object({
   accessNeeds: z.array(z.enum(ACCESS_NEEDS)).default([]),
   /** Besoins indispensables (sous-ensemble). null = tous les besoins déclarés sont indispensables. */
@@ -52,6 +74,8 @@ export const sensitiveSchema = z.object({
   returnBy: time.nullable().default(null),
   /** Marge de correspondance souhaitée (minutes). */
   transferBufferMinutes: z.number().int().min(1).max(20).default(4),
+  /** Phase 3 : contraintes horaires et rappels Freedom Life */
+  life: lifeSettingsSchema.default(lifeSettingsSchema.parse({})),
 });
 export type Sensitive = z.infer<typeof sensitiveSchema>;
 
@@ -68,6 +92,7 @@ const sensitivePatchSchema = z.object({
   maxWalkMinutes: z.number().int().min(2).max(30),
   returnBy: time.nullable(),
   transferBufferMinutes: z.number().int().min(1).max(20),
+  life: lifeSettingsSchema.partial(),
 }).partial();
 
 export const interactionSchema = z.object({
@@ -124,7 +149,9 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
     if (!snap || !stopById(snap, stopId)) throw new HttpError(400, 'unknown_stop', 'Arrêt inconnu');
   }
   const current = await getFullProfile(userId);
-  let sensitive = input.sensitive ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive }) : undefined;
+  let sensitive = input.sensitive
+    ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive, life: { ...current.sensitive.life, ...(input.sensitive.life ?? {}) } })
+    : undefined;
   if (sensitive?.essentialNeeds) {
     // Un besoin indispensable doit faire partie des besoins déclarés.
     sensitive = { ...sensitive, essentialNeeds: sensitive.essentialNeeds.filter((n) => sensitive!.accessNeeds.includes(n)) };

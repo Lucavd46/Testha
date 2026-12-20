@@ -106,3 +106,24 @@ export function fmtHm(d: Date, tz = DEFAULT_TZ) {
 }
 
 export const fmtDayFr = (d: Date, tz = DEFAULT_TZ) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz });
+
+/** Date locale AAAA-MM-JJ de l'instant dans le fuseau. */
+export function localDateStr(d: Date, tz = DEFAULT_TZ) {
+  const p = localParts(d, tz);
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+
+/** Minuit local d'une date AAAA-MM-JJ. */
+export function fromLocalDateStr(s: string, tz = DEFAULT_TZ) {
+  const [y, m, d] = s.split('-').map(Number);
+  return zoned(y, m, d, 0, 0, tz);
+}
+
+/** Nombre de jours calendaires entre deux dates AAAA-MM-JJ (b - a). */
+export function daysBetween(a: string, b: string) {
+  const [ya, ma, da] = a.split('-').map(Number);
+  const [yb, mb, db] = b.split('-').map(Number);
+  return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400_000);
+}
+
+export const LOCAL_DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

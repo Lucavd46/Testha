@@ -1,0 +1,28 @@
+# Confidentialité : vérifications avant la bêta privée
+
+Ce document n'est pas un avis juridique. Il liste ce qui a été vérifié et ce qui reste à faire avant d'inviter des testeurs.
+
+## Constats
+
+1. **Les besoins d'accessibilité sont des données de santé.** Selon la CNIL, une donnée de santé « comprend toute information concernant une maladie, un handicap, ou un risque de maladie » ([CNIL, parasport](https://www.cnil.fr/fr/parasport-collecte-de-donnees-situation-de-handicap)). UNLIMITED stocke des besoins d'accessibilité, un mode de déplacement (ex. fauteuil électrique), un accompagnement et des routines : catégorie particulière (RGPD art. 9).
+2. **Base légale : consentement explicite.** Pour une application hors parcours de soins, « l'accord exprès de la personne doit être recueilli », et pas via une case d'acceptation des CGU ([CNIL, applications mobiles en santé](https://cnil.fr/fr/applications-mobiles-en-sante-et-protection-des-donnees-personnelles-les-questions-se-poser)). Aujourd'hui l'app recueille un consentement horodaté à la politique de confidentialité à l'inscription ; **il faut un consentement distinct et explicite au traitement des besoins d'accessibilité**, au moment où ils sont saisis (onboarding), retirable.
+3. **Hébergement HDS : a priori non requis** pour la bêta. Il est obligatoire si les données sont recueillies « à l'occasion d'activités de prévention, de diagnostic, de soins ou de suivi social et médico-social » et confiées à un tiers (même page CNIL). UNLIMITED est une application d'autonomie grand public, sans professionnel de santé ni établissement médico-social. À faire confirmer par un juriste, surtout si un partenariat avec un établissement ou une MDPH est envisagé (Scaleway propose des offres certifiées HDS si besoin).
+4. **AIPD recommandée** : données de santé de personnes potentiellement vulnérables. Une analyse d'impact courte (outil PIA de la CNIL) avant d'ouvrir la bêta est la pratique attendue.
+
+## Mesures déjà en place (vérifiées par tests)
+
+- Chiffrement applicatif AES-256-GCM des données sensibles (profil, planning, plans, conversations) : l'hébergeur ne voit pas le texte clair en base.
+- Connexion base chiffrée obligatoire en production (`sslmode=require`), HTTPS uniquement (HTTP refusé par l'hébergeur et par l'app).
+- IA en mode local uniquement sur la bêta (`AI_PROVIDER=local`) : aucune donnée envoyée à un fournisseur d'IA.
+- Inscription sur code d'invitation : pas d'ouverture au public.
+- Export RGPD, effacement des données sensibles, suppression du compte en cascade.
+- Données hébergées en France (Scaleway Paris), société européenne : pas de transfert hors UE.
+
+## À faire avant d'inviter des testeurs (décisions de luca)
+
+- [ ] Consentement explicite et distinct pour les besoins d'accessibilité (modification de l'onboarding).
+- [ ] Politique de confidentialité de la bêta : responsable de traitement, finalités, durée (fin de bêta + suppression), droits, contact.
+- [ ] Accepter l'avenant de traitement des données (DPA) de Scaleway.
+- [ ] AIPD courte (outil PIA CNIL).
+- [ ] Liste des testeurs invités et information préalable (bêta, données réelles, possibilité de supprimer le compte).
+- [ ] Sauvegarde hors ligne de `FIELD_ENCRYPTION_KEY`.

@@ -21,7 +21,9 @@ COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
 # Instantané des données réelles de la zone pilote (import : node dist/src/importers/pilot.js)
 COPY data ./data
+COPY --chmod=755 docker-entrypoint.sh ./
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/server.js"]
+HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://localhost:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+# PORT est fourni par l'hébergeur (Scaleway, Render…) ; 3000 par défaut.
+CMD ["./docker-entrypoint.sh"]

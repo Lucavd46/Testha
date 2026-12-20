@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -32,6 +34,22 @@ android {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
     }
 
+    // Clé de signature de la bêta : android/key.properties (hors git). Sans ce fichier : clé de debug.
+    val keyProps = Properties().apply {
+        val f = rootProject.file("key.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        if (keyProps.getProperty("storeFile") != null) {
+            create("beta") {
+                storeFile = file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
@@ -39,9 +57,7 @@ android {
         release {
             manifestPlaceholders["usesCleartextTraffic"] =
                 (project.findProperty("allowCleartext")?.toString() ?: "false")
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("beta") ?: signingConfigs.getByName("debug")
         }
     }
 }

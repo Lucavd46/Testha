@@ -1,0 +1,150 @@
+# Déploiement de l'API UNLIMITED pour la bêta privée sur Scaleway (Paris, fr-par).
+# Lancement manuel uniquement (onglet Actions > « Déployer la bêta »). Rien n'est déployé automatiquement.
+# Prérequis et secrets : voir docs/DEPLOYMENT.md.
+name: Déployer la bêta
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_scale:
+        description: "Instances minimales (0 = veille quand inutilisé, quasi gratuit ; 1 = toujours prêt, ~5 €/mois)"
+        default: '0'
+        required: true
+
+concurrency:
+  group: deploy-beta
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
+  SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+  SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
+  SCW_DEFAULT_ORGANIZATION_ID: ${{ secrets.SCW_DEFAULT_ORGANIZATION_ID }}
+  SCW_DEFAULT_REGION: fr-par
+  REGISTRY_NAMESPACE: unlimited-beta
+  CONTAINER_NAMESPACE: unlimited-beta
+  CONTAINER_NAME: api
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: beta
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les secrets (noms seulement, jamais les valeurs)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          BETA_INVITE_CODE: ${{ secrets.BETA_INVITE_CODE }}
+        run: |
+          missing=""
+          for v in SCW_ACCESS_KEY SCW_SECRET_KEY SCW_DEFAULT_PROJECT_ID SCW_DEFAULT_ORGANIZATION_ID DATABASE_URL JWT_ACCESS_SECRET JWT_REFRESH_SECRET FIELD_ENCRYPTION_KEY BETA_INVITE_CODE; do
+            [ -n "$(printenv $v)" ] || missing="$missing $v"
+          done
+          [ -z "$missing" ] || { echo "::error::Secrets manquants :$missing"; exit 1; }
+          case "$DATABASE_URL" in *sslmode=require*|*sslmode=verify-full*) ;; *) echo "::error::DATABASE_URL doit contenir sslmode=require"; exit 1;; esac
+
+      - name: Installer la CLI Scaleway
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/scaleway/scaleway-cli/master/scripts/get.sh | sh
+          scw version
+
+      - name: Registre privé d'images
+        id: registry
+        run: |
+          ns=$(scw registry namespace list name=$REGISTRY_NAMESPACE -o json | jq -r '.[0].endpoint // empty')
+          if [ -z "$ns" ]; then
+            ns=$(scw registry namespace create name=$REGISTRY_NAMESPACE is-public=false -o json | jq -r '.endpoint')
+          fi
+          echo "endpoint=$ns" >> "$GITHUB_OUTPUT"
+
+      - name: Construire et pousser l'image
+        id: image
+        env:
+          ENDPOINT: ${{ steps.registry.outputs.endpoint }}
+        run: |
+          echo "$SCW_SECRET_KEY" | docker login rg.fr-par.scw.cloud -u nologin --password-stdin
+          tag="$ENDPOINT/api:${GITHUB_SHA::12}"
+          docker build -t "$tag" backend
+          docker push "$tag"
+          echo "ref=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Espace de conteneurs
+        id: ns
+        run: |
+          id=$(scw container namespace list name=$CONTAINER_NAMESPACE -o json | jq -r '.[0].id // empty')
+          if [ -z "$id" ]; then
+            id=$(scw container namespace create name=$CONTAINER_NAMESPACE -o json | jq -r '.id')
+          fi
+          for i in $(seq 1 30); do
+            st=$(scw container namespace get $id -o json | jq -r '.status')
+            [ "$st" = "ready" ] && break
+            sleep 5
+          done
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Créer ou mettre à jour le conteneur
+        id: container
+        env:
+          NS_ID: ${{ steps.ns.outputs.id }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+          MIN_SCALE: ${{ inputs.min_scale }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          BETA_INVITE_CODE: ${{ secrets.BETA_INVITE_CODE }}
+        run: |
+          set -f # pas d'expansion de motifs (« ? » dans DATABASE_URL)
+          id=$(scw container container list namespace-id=$NS_ID name=$CONTAINER_NAME -o json | jq -r '.[0].id // empty')
+          # 1 Go / 0,56 vCPU : bcrypt (coût 12) reste sous la seconde. Une seule instance : limites de débit en mémoire.
+          common="image=$IMAGE min-scale=$MIN_SCALE max-scale=1 memory-limit-bytes=1073741824 mvcpu-limit=560 port=3000 \
+            privacy=public protocol=http1 https-connections-only=true \
+            environment-variables.NODE_ENV=production environment-variables.TZ=Europe/Paris \
+            environment-variables.AI_PROVIDER=local environment-variables.SHOW_DEMO_DATA=false \
+            environment-variables.PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 \
+            secret-environment-variables.DATABASE_URL=$DATABASE_URL \
+            secret-environment-variables.JWT_ACCESS_SECRET=$JWT_ACCESS_SECRET \
+            secret-environment-variables.JWT_REFRESH_SECRET=$JWT_REFRESH_SECRET \
+            secret-environment-variables.FIELD_ENCRYPTION_KEY=$FIELD_ENCRYPTION_KEY \
+            secret-environment-variables.BETA_INVITE_CODE=$BETA_INVITE_CODE"
+          if [ -z "$id" ]; then
+            id=$(scw container container create namespace-id=$NS_ID name=$CONTAINER_NAME $common environment-variables.CORS_ORIGINS=https://pending.invalid -o json | jq -r '.id')
+          fi
+          # L'adresse publique n'est connue qu'après création : CORS limité à cette adresse HTTPS.
+          host=$(scw container container get $id -o json | jq -r '(.public_endpoint // .domain_name) | sub("^https?://"; "")')
+          scw container container update $id $common environment-variables.CORS_ORIGINS=https://$host -o json > /dev/null
+          scw container container redeploy $id -o json > /dev/null || true
+          for i in $(seq 1 60); do
+            st=$(scw container container get $id -o json | jq -r '.status')
+            echo "statut : $st"
+            [ "$st" = "ready" ] && break
+            [ "$st" = "error" ] && { scw container container get $id -o json | jq -r '.error_message'; exit 1; }
+            sleep 10
+          done
+          echo "host=$host" >> "$GITHUB_OUTPUT"
+
+      - name: Tests de fumée (HTTPS, inscription, connexion, session, suppression)
+        env:
+          HOST: ${{ steps.container.outputs.host }}
+          BETA_INVITE_CODE: ${{ secrets.BETA_INVITE_CODE }}
+        run: |
+          node deploy/smoke-test.mjs "https://$HOST" "$BETA_INVITE_CODE"
+          # HTTP doit être refusé ou redirigé vers HTTPS.
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://$HOST/health" || true)
+          echo "HTTP simple : $code"
+          case "$code" in 200) echo "::error::HTTP en clair accepté"; exit 1;; esac
+
+      - name: Résumé
+        env:
+          HOST: ${{ steps.container.outputs.host }}
+        run: |
+          echo "API_URL=https://$HOST" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "APPROVED_HOSTS=$HOST" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -59,3 +59,10 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - **Préférences de déplacement** (arrêt de domicile, heure de retour) : dans le profil sensible chiffré.
 - **Saisie vocale** : permission `RECORD_AUDIO` demandée au premier usage. Reconnaissance forcée sur l'appareil (`onDevice`), sans repli en ligne.
 - **OpenAPI** public (`/api/v1/openapi.json`) : il décrit les routes, jamais de données.
+
+## Déploiement bêta (2026-12-20)
+- Hébergement recommandé : Scaleway Paris (API serverless + PostgreSQL serverless), voir [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- Démarrage refusé en production si la base distante n'est pas en TLS (`sslmode=require`).
+- Inscription sur **code d'invitation** (`BETA_INVITE_CODE`, comparaison en temps constant) ; `GET /auth/config` n'expose qu'un booléen.
+- APK bêta : `APP_ENV=prod`, HTTPS et hôte unique imposés, signé avec une clé de bêta stable (hors git).
+- Vérifications de confidentialité et actions restantes (consentement explicite aux données d'accessibilité, AIPD, DPA) : [docs/PRIVACY_BETA.md](docs/PRIVACY_BETA.md).

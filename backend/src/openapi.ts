@@ -38,7 +38,8 @@ const err = { $ref: '#/components/responses/Error' };
 export const OPERATIONS: Record<string, Op> = {
   'GET /health': { tag: 'Système', summary: 'État du service et de la base', public: true },
   'GET /api/v1/openapi.json': { tag: 'Système', summary: 'Cette spécification', public: true },
-  'POST /api/v1/auth/register': { tag: 'Authentification', summary: 'Créer un compte (acceptation de la politique de confidentialité requise)', body: registerSchema, public: true, status: 201 },
+  'GET /api/v1/auth/config': { tag: 'Authentification', summary: 'Réglages publics de l’inscription (code d’invitation exigé pendant la bêta privée)', public: true },
+  'POST /api/v1/auth/register': { tag: 'Authentification', summary: 'Créer un compte (acceptation de la politique de confidentialité requise ; code d’invitation si BETA_INVITE_CODE est défini)', body: registerSchema, public: true, status: 201 },
   'POST /api/v1/auth/login': { tag: 'Authentification', summary: 'Se connecter', body: loginSchema, public: true },
   'POST /api/v1/auth/refresh': { tag: 'Authentification', summary: 'Renouveler les jetons (rotation, détection de réutilisation)', body: refreshSchema, public: true },
   'POST /api/v1/auth/logout': { tag: 'Authentification', summary: 'Se déconnecter (révoque la session)', body: refreshSchema, public: true },

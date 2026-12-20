@@ -150,6 +150,8 @@ Future<Harness> pumpApp(
   Brightness platformBrightness = Brightness.light,
   double textScale = 1.0,
   Size size = const Size(412, 915),
+  bool serverUp = true,
+  bool inviteRequired = false,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -162,6 +164,8 @@ Future<Harness> pumpApp(
       sharedPrefsProvider.overrideWithValue(sp),
       tokenStorageProvider.overrideWithValue(storage),
       repositoryProvider.overrideWithValue(repo),
+      serverWarmupProvider.overrideWith((ref) async => serverUp),
+      authConfigProvider.overrideWith((ref) async => inviteRequired),
     ],
   );
   addTearDown(container.dispose);

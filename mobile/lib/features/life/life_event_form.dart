@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/repository.dart';
+import '../../design/labels.dart';
+import '../../design/theme.dart';
+import '../../design/tokens.dart';
+import 'life_providers.dart';
+import 'life_screen.dart' show confirmPrescribed;
+import 'life_widgets.dart';
+
+/// Ajout / modification d'un élément du planning : aide humaine, préparation, rappels, soin prescrit.
+class LifeEventForm extends ConsumerStatefulWidget {
+  final DateTime day;
+  final AgendaItem? existing;
+  const LifeEventForm({super.key, required this.day, this.existing});
+  @override
+  ConsumerState<LifeEventForm> createState() => _LifeEventFormState();
+}
+
+class _LifeEventFormState extends ConsumerState<LifeEventForm> {
+  late final _title = TextEditingController(text: widget.existing?.title ?? '');
+  late final _location = TextEditingController(text: widget.existing?.location ?? '');
+  late String _category = widget.existing?.category ?? 'PERSONAL';
+  late DateTime _date = widget.existing?.startAt ?? widget.day;
+  late TimeOfDay _start = widget.existing != null ? TimeOfDay.fromDateTime(widget.existing!.startAt) : const TimeOfDay(hour: 10, minute: 0);
+  late TimeOfDay _end = widget.existing != null ? TimeOfDay.fromDateTime(widget.existing!.endAt) : const TimeOfDay(hour: 11, minute: 0);
+  late bool _fixed = widget.existing?.isFixed ?? false;
+  late bool _prescribed = widget.existing?.prescribed ?? false;
+  late String? _helperId = widget.existing?.helperId;
+  late int _prep = widget.existing?.prepMinutes ?? 0;
+  /// null = réglage par défaut du serveur (nouvel élément)
+  late List<int>? _reminders = widget.existing?.reminderMinutes;
+  bool _busy = false;
+  String? _error;
+
+  DateTime _at(TimeOfDay t) => DateTime(_date.year, _date.month, _date.day, t.hour, t.minute);
+  bool get _autoFixed => _category == 'CARE' || _category == 'HUMAN_AID' || _prescribed;
+
+  Future<void> _save({bool confirm = false}) async {
+    if (_title.text.trim().isEmpty) return setState(() => _error = 'Donnez un titre.');
+    var end = _at(_end);
+    final start = _at(_start);
+    if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final body = {
+      'title': _title.text.trim(),
+      'category': _category,
+      'startAt': start.toUtc().toIso8601String(),
+      'endAt': end.toUtc().toIso8601String(),
+      'location': _location.text.trim().isEmpty ? null : _location.text.trim(),
+      'isFixed': _fixed || _autoFixed,
+      'prescribed': _category == 'CARE' && _prescribed,
+      'helperId': _helperId,
+      'prepMinutes': _prep,
+      'reminderMinutes': ?_reminders,
+    };
+    try {
+      final repo = ref.read(repositoryProvider);
+      widget.existing == null ? await repo.createEvent(body) : await repo.updateEvent(widget.existing!.id, body, confirmPrescribed: confirm);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      final err = ApiException.from(e);
+      setState(() => _busy = false);
+      if (err.code == 'prescribed_confirmation_required' && mounted && await confirmPrescribed(context, err.message)) return _save(confirm: true);
+      setState(() => _error = err.message);
+    }
+  }
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Supprimer cet élément ?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Supprimer')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final repo = ref.read(repositoryProvider);
+    try {
+      await repo.deleteEvent(widget.existing!.id);
+    } catch (e) {
+      final err = ApiException.from(e);
+      if (err.code == 'prescribed_confirmation_required' && mounted && await confirmPrescribed(context, err.message)) {
+        await repo.deleteEvent(widget.existing!.id, confirmPrescribed: true);
+      } else {
+        setState(() => _error = err.message);
+        return;
+      }
+    }
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final helpers = ref.watch(helpersProvider).value ?? const <HelperPerson>[];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text(widget.existing == null ? 'Nouvel élément' : 'Modifier', style: Theme.of(context).textTheme.titleLarge)),
+          const SizedBox(height: Space.m),
+          TextField(controller: _title, decoration: const InputDecoration(labelText: 'Titre')),
+          const SizedBox(height: Space.m),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: _category,
+            decoration: const InputDecoration(labelText: 'Catégorie'),
+            items: [for (final e in eventCategoryLabels.entries) if (e.key != 'ROUTINE') DropdownMenuItem(value: e.key, child: Text(e.value))],
+            onChanged: (v) => setState(() => _category = v ?? _category),
+          ),
+          if (_category == 'CARE')
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _prescribed,
+              onChanged: (v) => setState(() => _prescribed = v),
+              title: const Text('Soin prescrit'),
+              subtitle: const Text('Jamais déplacé par l’application ni par le Copilot. Le changer vous demandera confirmation.'),
+            ),
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.calendar_today_rounded),
+            label: Text('Date : ${dayLabel(_date)}'),
+            onPressed: () async {
+              final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime(2100), initialEntryMode: DatePickerEntryMode.calendarOnly);
+              if (d != null) setState(() => _date = d);
+            },
+          ),
+          const SizedBox(height: Space.s),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () async {
+                  final t = await showTimePicker(context: context, initialTime: _start, initialEntryMode: TimePickerEntryMode.input);
+                  if (t != null) setState(() => _start = t);
+                },
+                child: Text('Début ${two(_start.hour)}:${two(_start.minute)}'),
+              ),
+            ),
+            const SizedBox(width: Space.s),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () async {
+                  final t = await showTimePicker(context: context, initialTime: _end, initialEntryMode: TimePickerEntryMode.input);
+                  if (t != null) setState(() => _end = t);
+                },
+                child: Text('Fin ${two(_end.hour)}:${two(_end.minute)}'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: Space.m),
+          TextField(controller: _location, decoration: const InputDecoration(labelText: 'Lieu (facultatif)')),
+          const SizedBox(height: Space.m),
+          DropdownButtonFormField<String?>(
+            isExpanded: true,
+            initialValue: helpers.any((h) => h.id == _helperId) ? _helperId : null,
+            decoration: const InputDecoration(labelText: 'Aide humaine ou accompagnateur (facultatif)'),
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('Personne')),
+              for (final h in helpers) DropdownMenuItem<String?>(value: h.id, child: Text('${h.name} · ${helperRoleLabels[h.role] ?? h.role}')),
+            ],
+            onChanged: (v) => setState(() => _helperId = v),
+          ),
+          const SizedBox(height: Space.m),
+          DropdownButtonFormField<int>(
+            isExpanded: true,
+            initialValue: prepChoices.containsKey(_prep) ? _prep : 0,
+            decoration: const InputDecoration(labelText: 'Temps de préparation avant'),
+            items: [for (final e in prepChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+            onChanged: (v) => setState(() => _prep = v ?? 0),
+          ),
+          const SizedBox(height: Space.m),
+          if (_reminders == null)
+            OutlinedButton.icon(icon: const Icon(Icons.notifications_rounded), label: const Text('Rappels : réglage par défaut (modifier)'), onPressed: () => setState(() => _reminders = [60]))
+          else
+            ReminderPicker(value: _reminders!, onChanged: (v) => setState(() => _reminders = v)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _autoFixed || _fixed,
+            onChanged: _autoFixed ? null : (v) => setState(() => _fixed = v),
+            title: const Text('Non déplaçable'),
+            subtitle: Text(_autoFixed ? 'Les soins et l’aide humaine ne sont jamais déplacés par l’application.' : 'L’application ne proposera jamais de le décaler.'),
+          ),
+          if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: context.palette.danger))),
+          const SizedBox(height: Space.s),
+          FilledButton(onPressed: _busy ? null : () => _save(), child: const Text('Enregistrer')),
+          if (widget.existing != null) ...[
+            const SizedBox(height: Space.s),
+            OutlinedButton.icon(
+              icon: Icon(Icons.delete_outline_rounded, color: context.palette.danger),
+              label: Text('Supprimer', style: TextStyle(color: context.palette.danger)),
+              onPressed: _busy ? null : _delete,
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}

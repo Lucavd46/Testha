@@ -8,10 +8,13 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../life/life_screen.dart' show DaySummaryCard;
 import '../night/night_screens.dart';
 
 const _sectionNames = {
   'planner': 'Freedom Planner',
+  'day': 'Résumé de ma journée',
+  'pass': 'Freedom Pass',
   'today': 'Aujourd’hui',
   'plans': 'Prochaines sorties',
   'reminders': 'Rappels',
@@ -119,6 +122,26 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ]);
+      case 'day':
+        return Padding(
+          padding: const EdgeInsets.only(top: Space.m),
+          child: InkWell(onTap: () => context.go('/calendar'), borderRadius: BorderRadius.circular(Radii.card), child: const DaySummaryCard(compact: true)),
+        );
+      case 'pass':
+        return Padding(
+          padding: const EdgeInsets.only(top: Space.m),
+          child: GlassCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 6),
+              leading: Icon(Icons.badge_rounded, color: p.primary),
+              title: const Text('Freedom Pass'),
+              subtitle: const Text('Montrer ou partager mes besoins, par QR code temporaire'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push('/pass'),
+            ),
+          ),
+        );
       case 'planner':
         return Padding(padding: const EdgeInsets.only(top: Space.m), child: PlannerHero(suggestions: data.suggestions));
       case 'today':

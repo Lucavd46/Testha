@@ -1,0 +1,90 @@
+{
+  "timeZone": "Europe/Paris",
+  "lockScreenDetails": false,
+  "reminders": [
+    {
+      "id": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-04:60",
+      "itemId": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-04",
+      "at": "2027-01-04T07:00:00.000Z",
+      "startAt": "2027-01-04T08:00:00.000Z",
+      "title": "Dans 1 h : Kiné",
+      "publicText": "Rappel UNLIMITED à 09:00",
+      "minutesBefore": 60,
+      "kind": "start",
+      "quiet": false,
+      "important": true
+    },
+    {
+      "id": "31218d15-d123-45dc-8966-299f442d0dda:30",
+      "itemId": "31218d15-d123-45dc-8966-299f442d0dda",
+      "at": "2027-01-04T08:00:00.000Z",
+      "startAt": "2027-01-04T08:30:00.000Z",
+      "title": "Dans 30 min : Café avec Sam",
+      "publicText": "Rappel UNLIMITED à 09:30",
+      "minutesBefore": 30,
+      "kind": "start",
+      "quiet": false,
+      "important": false
+    },
+    {
+      "id": "d40464e0-a0ac-4ce9-afb7-819c2475a9a2:60",
+      "itemId": "d40464e0-a0ac-4ce9-afb7-819c2475a9a2",
+      "at": "2027-01-04T12:00:00.000Z",
+      "startAt": "2027-01-04T13:00:00.000Z",
+      "title": "Dans 1 h : Aide repas",
+      "publicText": "Rappel UNLIMITED à 14:00",
+      "minutesBefore": 60,
+      "kind": "start",
+      "quiet": false,
+      "important": true
+    },
+    {
+      "id": "24fb74ae-3a6e-4cca-a846-5cf5da53f509:120",
+      "itemId": "24fb74ae-3a6e-4cca-a846-5cf5da53f509",
+      "at": "2027-01-06T15:00:00.000Z",
+      "startAt": "2027-01-06T17:00:00.000Z",
+      "title": "Dans 2 h : Cinéma",
+      "publicText": "Rappel UNLIMITED à 18:00",
+      "minutesBefore": 120,
+      "kind": "start",
+      "quiet": false,
+      "important": false
+    },
+    {
+      "id": "24fb74ae-3a6e-4cca-a846-5cf5da53f509:30",
+      "itemId": "24fb74ae-3a6e-4cca-a846-5cf5da53f509",
+      "at": "2027-01-06T16:30:00.000Z",
+      "startAt": "2027-01-06T17:00:00.000Z",
+      "title": "Dans 30 min : Cinéma",
+      "publicText": "Rappel UNLIMITED à 18:00",
+      "minutesBefore": 30,
+      "kind": "start",
+      "quiet": false,
+      "important": false
+    },
+    {
+      "id": "24fb74ae-3a6e-4cca-a846-5cf5da53f509:prep",
+      "itemId": "24fb74ae-3a6e-4cca-a846-5cf5da53f509",
+      "at": "2027-01-06T16:30:00.000Z",
+      "startAt": "2027-01-06T17:00:00.000Z",
+      "title": "Commencer à vous préparer : Cinéma",
+      "publicText": "Rappel UNLIMITED à 17:30",
+      "minutesBefore": 30,
+      "kind": "prep",
+      "quiet": false,
+      "important": false
+    },
+    {
+      "id": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-07:60",
+      "itemId": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-07",
+      "at": "2027-01-07T07:00:00.000Z",
+      "startAt": "2027-01-07T08:00:00.000Z",
+      "title": "Dans 1 h : Kiné",
+      "publicText": "Rappel UNLIMITED à 09:00",
+      "minutesBefore": 60,
+      "kind": "start",
+      "quiet": false,
+      "important": true
+    }
+  ]
+}

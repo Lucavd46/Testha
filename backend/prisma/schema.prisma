@@ -35,6 +35,10 @@ model User {
   eventFavorites     EventFavorite[]
   obstacles          ObstacleReport[] @relation("obstacleAuthor")
   obstaclesModerated ObstacleReport[] @relation("obstacleModerator")
+  lifeRoutines       LifeRoutine[]
+  helpers            Helper[]
+  shareLinks         ShareLink[]
+  freedomPass        FreedomPass?
 }
 
 enum UserRole {
@@ -287,10 +291,25 @@ model CalendarEvent {
   planId    String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+  // ── Phase 3 Freedom Life ──
+  /// Soin prescrit : jamais déplacé, modifié ou supprimé par l'application ni par le Copilot.
+  prescribed      Boolean @default(false)
+  /// Aide humaine / accompagnateur prévu pour cet élément
+  helperId        String?
+  /// Temps personnel de préparation avant l'élément (minutes)
+  prepMinutes     Int     @default(0)
+  /// Rappels locaux : minutes avant le début (ex. [60, 15])
+  reminderMinutes Int[]   @default([])
+  /// Origine : null (saisi) | "ics_import"
+  source          String?
+  /// UID iCalendar d'origine (import), pour ne pas importer deux fois
+  externalUid     String?
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan      Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
+  helper    Helper?       @relation(fields: [helperId], references: [id], onDelete: SetNull)
 
   @@index([userId, startAt])
+  @@index([userId, externalUid])
 }
 
 enum PlanStatus {
@@ -505,4 +524,162 @@ model ObstacleReport {
 
   @@index([status, expiresAt])
   @@index([lat, lon])
+}
+
+// ─────────────────────────── Phase 3 : Freedom Life ───────────────────────────
+
+enum RecurrenceFreq {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+/// Routine récurrente (soin, aide humaine, routine personnelle…), dépliée en occurrences dans le
+/// fuseau de l'utilisateur. Titre, lieu et notes chiffrés (extension Prisma).
+model LifeRoutine {
+  id              String             @id @default(uuid())
+  userId          String
+  title           String
+  category        EventCategory
+  /// Soin prescrit : jamais déplacé ni supprimé par l'application ou le Copilot
+  prescribed      Boolean            @default(false)
+  isFixed         Boolean            @default(true)
+  freq            RecurrenceFreq
+  /// Toutes les N unités (jours, semaines, mois)
+  interval        Int                @default(1)
+  /// WEEKLY : jours de la semaine (0 = dimanche … 6 = samedi)
+  byWeekday       Int[]              @default([])
+  /// MONTHLY : jour du mois (ramené au dernier jour pour les mois plus courts)
+  byMonthDay      Int?
+  /// Heure locale de début HH:MM
+  startTime       String
+  durationMinutes Int
+  /// Première et dernière date locale (AAAA-MM-JJ)
+  startsOn        String
+  endsOn          String?
+  helperId        String?
+  prepMinutes     Int                @default(0)
+  reminderMinutes Int[]              @default([])
+  location        String?
+  notes           String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  helper          Helper?            @relation(fields: [helperId], references: [id], onDelete: SetNull)
+  exceptions      RoutineException[]
+
+  @@index([userId])
+}
+
+enum RoutineExceptionKind {
+  SKIP
+  MOVE
+}
+
+/// Exception à une routine pour une date donnée : occurrence annulée ou déplacée.
+model RoutineException {
+  id         String               @id @default(uuid())
+  routineId  String
+  /// Date locale de l'occurrence concernée (AAAA-MM-JJ)
+  date       String
+  kind       RoutineExceptionKind
+  newStartAt DateTime?
+  newEndAt   DateTime?
+  createdAt  DateTime             @default(now())
+  routine    LifeRoutine          @relation(fields: [routineId], references: [id], onDelete: Cascade)
+
+  @@unique([routineId, date])
+}
+
+enum HelperRole {
+  HOME_AIDE
+  CAREGIVER
+  NURSE
+  RELATIVE
+  COMPANION
+  TRANSPORT
+  OTHER
+}
+
+/// Aide humaine ou accompagnateur, saisi par l'utilisateur. Nom, téléphone et notes chiffrés.
+/// Les disponibilités sont celles déclarées par l'utilisateur : jamais devinées.
+model Helper {
+  id             String               @id @default(uuid())
+  userId         String
+  name           String
+  role           HelperRole
+  phone          String?
+  notes          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availabilities HelperAvailability[]
+  absences       HelperAbsence[]
+  events         CalendarEvent[]
+  routines       LifeRoutine[]
+
+  @@index([userId])
+}
+
+/// Créneau hebdomadaire de disponibilité déclaré (heure locale de l'utilisateur).
+model HelperAvailability {
+  id        String @id @default(uuid())
+  helperId  String
+  weekday   Int
+  startTime String
+  endTime   String
+  helper    Helper @relation(fields: [helperId], references: [id], onDelete: Cascade)
+
+  @@index([helperId])
+}
+
+/// Absence ponctuelle d'une aide (congés, indisponibilité).
+model HelperAbsence {
+  id       String   @id @default(uuid())
+  helperId String
+  startAt  DateTime
+  endAt    DateTime
+  note     String?
+  helper   Helper   @relation(fields: [helperId], references: [id], onDelete: Cascade)
+
+  @@index([helperId, startAt])
+}
+
+enum ShareKind {
+  SCHEDULE
+  ICS_FEED
+  PASS
+}
+
+/// Lien de partage révocable (planning sélectif, abonnement iCalendar, Freedom Pass).
+/// Seule l'empreinte SHA-256 du jeton est stockée ; le jeton n'est montré qu'une fois.
+model ShareLink {
+  id           String    @id @default(uuid())
+  userId       String
+  kind         ShareKind
+  tokenHash    String    @unique
+  label        String?
+  /// Portée choisie par l'utilisateur (catégories, niveau de détail, sections…)
+  scope        Json      @default("{}")
+  /// Freedom Pass : contenu figé au moment du partage (tel que prévisualisé), chiffré. Effacé à la révocation.
+  snapshotEnc  String?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  lastAccessAt DateTime?
+  accessCount  Int       @default(0)
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+}
+
+// ─────────────────────────── Phase 3 : Freedom Pass ───────────────────────────
+
+/// Carte de communication des besoins, rédigée par l'utilisateur (chiffrée). Aucune information
+/// n'y est copiée automatiquement depuis le profil, et rien n'est partagé sans choix explicite.
+model FreedomPass {
+  userId     String   @id
+  contentEnc String
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

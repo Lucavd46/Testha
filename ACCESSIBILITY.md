@@ -53,6 +53,13 @@ Les 44 paires testées (11 par palette) sont ≥ 4,5:1 ; le plus faible est 6,24
 - Plan : la vue « À traiter » réduit les 8 étapes à celles qui demandent une action.
 - Trajets : « Accessibilité du trajet non confirmée » est écrit en toutes lettres, jamais porté par la seule couleur.
 
+## Phase 3
+- Les 7 nouveaux écrans (routines, aides, horaires et rappels, partage du planning, carte, éditeur, partage de la carte) sont ajoutés aux tests texte 200 % (360 dp), écran de 320 dp (100 % et 200 %) et mode sombre. Les écrans Planning, carte et partage passent aussi les tests de zones tactiles, libellés et contraste.
+- Planning : en-tête et contenu défilent ensemble, pour rester utilisable à 200 % sur un petit écran (défaut trouvé par le test).
+- Puces sélectionnées : le texte passe en couleur claire sur le fond iris. Le contraste était de 2,42:1 auparavant (défaut trouvé par le test, corrigé dans toute l'app).
+- Choix sans glisser-déposer : jours de la semaine, rappels et rubriques se règlent par des puces et des cases à cocher. Les dates et heures passent par des boutons libellés.
+- Carte plein écran à gros caractères, lisible sans réseau, pour la tendre à quelqu'un. QR code annoncé au lecteur d'écran, compte à rebours en région active.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
 - Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).

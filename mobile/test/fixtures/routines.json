@@ -1,0 +1,61 @@
+{
+  "items": [
+    {
+      "id": "4e41fa1f-e269-4149-8d4e-4bc523ecf4c1",
+      "userId": "a4535bb4-4541-4aec-b774-938b5d402ed8",
+      "title": "Kiné",
+      "category": "CARE",
+      "prescribed": true,
+      "isFixed": true,
+      "freq": "WEEKLY",
+      "interval": 1,
+      "byWeekday": [
+        1,
+        4
+      ],
+      "byMonthDay": null,
+      "startTime": "09:00",
+      "durationMinutes": 60,
+      "startsOn": "2027-01-01",
+      "endsOn": null,
+      "helperId": null,
+      "prepMinutes": 0,
+      "reminderMinutes": [
+        60
+      ],
+      "location": null,
+      "notes": null,
+      "createdAt": "2026-12-20T10:18:26.335Z",
+      "updatedAt": "2026-12-20T10:18:26.335Z",
+      "exceptions": [],
+      "helperName": null,
+      "recurrenceLabel": "chaque lundi et jeudi"
+    },
+    {
+      "id": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "userId": "a4535bb4-4541-4aec-b774-938b5d402ed8",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "prescribed": false,
+      "isFixed": true,
+      "freq": "DAILY",
+      "interval": 1,
+      "byWeekday": [],
+      "byMonthDay": null,
+      "startTime": "07:30",
+      "durationMinutes": 45,
+      "startsOn": "2027-01-01",
+      "endsOn": null,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "createdAt": "2026-12-20T10:18:26.342Z",
+      "updatedAt": "2026-12-20T10:18:26.342Z",
+      "exceptions": [],
+      "helperName": "Nadia",
+      "recurrenceLabel": "tous les jours"
+    }
+  ]
+}

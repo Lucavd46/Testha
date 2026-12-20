@@ -1,0 +1,118 @@
+import type { EventCategory } from '@prisma/client';
+import type { AgendaItem } from './agenda';
+
+/**
+ * iCalendar (RFC 5545) : export d'un agenda et lecture simple d'un fichier importé.
+ * L'import ne lit que les événements ponctuels (VEVENT sans RRULE) ; les événements récurrents
+ * sont comptés et signalés comme non importés plutôt que dépliés approximativement.
+ */
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+function fold(line: string) {
+  const out: string[] = [];
+  let rest = line;
+  while (Buffer.byteLength(rest, 'utf8') > 75) {
+    let cut = 74;
+    while (Buffer.byteLength(rest.slice(0, cut), 'utf8') > 74) cut--;
+    out.push(rest.slice(0, cut));
+    rest = ` ${rest.slice(cut)}`;
+  }
+  out.push(rest);
+  return out.join('\r\n');
+}
+
+export interface IcsOptions {
+  name: string;
+  /** busy : « Occupé » sans titre ; titles : titres visibles */
+  detail: 'busy' | 'titles';
+  includeLocation?: boolean;
+}
+
+export function buildIcs(items: AgendaItem[], opts: IcsOptions, now = new Date()) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNLIMITED//Freedom Life//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(opts.name)}`];
+  for (const i of items) {
+    if (i.kind === 'prep') continue;
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${i.id.replace(/[^\w:.-]/g, '')}@unlimited`,
+      `DTSTAMP:${utc(now)}`,
+      `DTSTART:${utc(i.startAt)}`,
+      `DTEND:${utc(i.endAt)}`,
+      `SUMMARY:${esc(opts.detail === 'titles' ? i.title : 'Occupé')}`,
+      ...(opts.detail === 'titles' && opts.includeLocation && i.location ? [`LOCATION:${esc(i.location)}`] : []),
+      'TRANSP:OPAQUE',
+      'CLASS:PRIVATE',
+      'END:VEVENT',
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+
+export interface ParsedIcsEvent {
+  uid: string | null;
+  title: string;
+  startAt: Date;
+  endAt: Date;
+  location: string | null;
+  allDay: boolean;
+}
+
+const unesc = (s: string) => s.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
+
+function parseDate(value: string, params: string): { date: Date; allDay: boolean } | null {
+  const v = value.trim();
+  if (/VALUE=DATE(?!-)/i.test(params) || /^\d{8}$/.test(v)) {
+    const m = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
+    if (!m) return null;
+    return { date: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), allDay: true };
+  }
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/.exec(v);
+  if (!m) return null;
+  const [y, mo, d, h, mi, s] = [+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]];
+  if (m[7] === 'Z') return { date: new Date(Date.UTC(y, mo, d, h, mi, s)), allDay: false };
+  // Heure locale (TZID ou flottante) : interprétée dans le fuseau du profil par l'appelant.
+  return { date: new Date(Date.UTC(y, mo, d, h, mi, s)), allDay: false };
+}
+
+const tzid = (params: string) => /TZID=("?)([^;:"]+)\1/i.exec(params)?.[2];
+
+/** `toInstant` convertit une heure locale « naïve » (lue comme UTC) en instant, dans le TZID indiqué ou le fuseau du profil. */
+export function parseIcs(text: string, toInstant: (naiveUtc: Date, tzid?: string) => Date) {
+  const raw = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
+  const events: ParsedIcsEvent[] = [];
+  let recurring = 0;
+  let invalid = 0;
+  let cur: Record<string, { value: string; params: string }> | null = null;
+  for (const line of raw) {
+    if (line === 'BEGIN:VEVENT') { cur = {}; continue; }
+    if (line === 'END:VEVENT') {
+      if (cur) {
+        if (cur.RRULE || cur.RDATE) recurring++;
+        else {
+          const s = cur.DTSTART ? parseDate(cur.DTSTART.value, cur.DTSTART.params) : null;
+          const e = cur.DTEND ? parseDate(cur.DTEND.value, cur.DTEND.params) : null;
+          if (!s) invalid++;
+          else {
+            const startAt = s.allDay || !/Z$/.test(cur.DTSTART.value.trim()) ? toInstant(s.date, tzid(cur.DTSTART.params)) : s.date;
+            let endAt = e ? (e.allDay || !/Z$/.test(cur.DTEND!.value.trim()) ? toInstant(e.date, tzid(cur.DTEND!.params)) : e.date) : new Date(startAt.getTime() + (s.allDay ? 86400_000 : 3600_000));
+            if (endAt <= startAt) endAt = new Date(startAt.getTime() + 3600_000);
+            const title = unesc(cur.SUMMARY?.value ?? '').trim().slice(0, 120) || 'Événement importé';
+            events.push({ uid: cur.UID?.value.trim().slice(0, 200) ?? null, title, startAt, endAt, location: cur.LOCATION ? unesc(cur.LOCATION.value).trim().slice(0, 200) || null : null, allDay: s.allDay });
+          }
+        }
+      }
+      cur = null;
+      continue;
+    }
+    if (!cur) continue;
+    const idx = line.indexOf(':');
+    if (idx < 0) continue;
+    const [name, ...params] = line.slice(0, idx).split(';');
+    cur[name.toUpperCase()] = { value: line.slice(idx + 1), params: params.join(';') };
+  }
+  return { events, recurring, invalid };
+}
+
+export const IMPORT_CATEGORY: EventCategory = 'PERSONAL';

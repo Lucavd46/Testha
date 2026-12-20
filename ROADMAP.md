@@ -40,8 +40,16 @@ Détail : [P2_CHANGES.md](P2_CHANGES.md).
 - Notifications FCM sobres · Communauté (profils, groupes, blocage) · Messagerie.
 - OpenAgenda (clé à décider), temps réel STAN (SIRI) si publié, profil piéton ou fauteuil routier auto-hébergé.
 
-## Phase 3
-Assistant administratif (MDPH, coffre-fort chiffré) · Études et emploi · Mode inclusive · Partenariats · International.
+## Phase 3 « Freedom Life & Community » (20/12/2026, branche `claude/project-thread-w0u6i1`, non fusionnée)
+| Module | État |
+|---|---|
+| Freedom Life : agenda jour/semaine/mois, routines et exceptions, aides et disponibilités déclarées, conflits et résolution, rappels locaux, ICS, partage sélectif, hors ligne, résumé du jour, Copilot | ✅ lot 1 |
+| Freedom Pass : carte de besoins, aperçu, QR temporaire, expiration, révocation | ✅ lot 1 |
+| Freedom Together (communauté) | ⏸ après validation des parcours Life/Pass |
+| Freedom Admin (démarches, coffre-fort — sans documents médicaux réels avant validation juridique) | ⏸ idem |
+| Horizon 3.0 · extension Lyon | ⏸ idem |
+
+Ensuite : études et emploi · mode inclusif · partenariats · international.
 
 ## Modèle économique (à valider)
 Freemium responsable : tout ce qui touche à l'accessibilité reste gratuit. Premium facultatif (personnalisation avancée), offres pour établissements et organisateurs, partenariats associatifs. Jamais de publicité ciblée sur le handicap.

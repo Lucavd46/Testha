@@ -283,6 +283,9 @@ void main() {
     await tester.tap(find.text('Ajouter'));
     await waitFor(tester, find.text('Nouvel élément'));
     await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Atelier E2E');
+    // Le clavier recouvre le bas de la feuille : on le ferme avant d'enregistrer.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await hold(tester, 2);
     await tester.ensureVisible(find.text('Enregistrer'));
     await hold(tester, 1);
     await tester.tap(find.text('Enregistrer'));
@@ -332,6 +335,8 @@ void main() {
     await tester.tap(find.text('Créer ma carte'));
     await waitFor(tester, find.text('Modifier ma carte'));
     await tester.enterText(find.widgetWithText(TextField, 'Prénom affiché (facultatif)'), 'Camille');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await hold(tester, 2);
     await tester.scrollUntilVisible(find.text('Une entrée sans marche'), 200, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Une entrée sans marche'));
     await hold(tester, 1);

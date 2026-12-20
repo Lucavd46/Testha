@@ -12,7 +12,7 @@ Résultats réels, branche `claude/project-thread-w0u6i1` (PR #3, non fusionnée
 | Typage et build backend | OK | `npx tsc --noEmit`, `npm run build` |
 | Flutter (widgets, design, accessibilité) | **163/163** | `cd mobile && flutter test` |
 | Analyse Flutter | 0 problème | `flutter analyze` |
-| CI GitHub Actions | E2E_CI_RESULT | `.github/workflows/ci.yml` |
+| CI GitHub Actions | **5/5 jobs verts** sur 47e77ef : backend, mobile, apk, android-e2e, docker | `.github/workflows/ci.yml` |
 | APK ARM64 release | Compilé, 33,8 Mo, signé avec la clé bêta | `flutter build apk --release --split-per-abi --target-platform android-arm64` puis `apksigner` |
 
 Nouveaux tests backend (31) :
@@ -26,7 +26,11 @@ Nouveaux tests Flutter (41) :
 - `phase3_test.dart` (13) : conflit et proposition appliquée à l'activité libre, vues Jour/Semaine/Mois, bandeau hors ligne avec le planning enregistré, « Pas cette fois », rappels programmés avec titre générique, 4 écrans Life accessibles ; carte accessible, partage (rien coché, aperçu, QR, révocation), texte sensible bloquant sans confirmation, carte consultable hors ligne ;
 - 7 nouveaux écrans dans les tests texte 200 %, 320 dp (100 % et 200 %) et mode sombre (28).
 
-Parcours E2E Android ajouté : élément ajouté demain à 10:00, puis lecture des rappels réellement programmés sur l'appareil (titre générique, jamais le nom de l'activité) ; vues Mois et Semaine ; Freedom Pass créé, aperçu, QR, lien public appelé depuis l'appareil (200 avec les rubriques choisies), révoqué, puis rappelé (410). E2E_DETAIL
+Parcours E2E Android ajouté : élément ajouté demain à 10:00, puis lecture des rappels réellement programmés sur l'appareil (titre générique, jamais le nom de l'activité) ; vues Mois et Semaine ; Freedom Pass créé, aperçu, QR, lien public appelé depuis l'appareil (200 avec les rubriques choisies), révoqué, puis rappelé (410).
+
+Résultat sur l'émulateur (Pixel 7, API 34) : **1/1**, 36 captures. Journal : `E2E_REMINDERS 1` (le rappel de l'élément ajouté, titre générique) et `E2E_PASS_HTTP 200 -> 410`. Captures clés : [docs/screenshots/p3-parcours-emulateur.png](docs/screenshots/p3-parcours-emulateur.png) (semaine, jour avec résumé et conflit, mois, carte, aperçu, QR, révocation).
+
+Les premières exécutions E2E ont échoué : l'une pour le défaut 8 ci-dessous (vrai défaut de l'app), les autres pour des gestes du test (clavier ouvert, bouton au bord de l'écran, toucher avant rendu). Une exécution du job `apk` a aussi échoué sur un refus de Maven Central (HTTP 429), sans lien avec le code.
 
 Défauts trouvés et corrigés pendant ce lot :
 1. Planning : à 200 % sur petit écran, l'en-tête fixe ne laissait plus de place au contenu (débordement de 342 px). L'écran défile maintenant d'un seul bloc.

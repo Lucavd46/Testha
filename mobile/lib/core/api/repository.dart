@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
+import 'life_models.dart';
+export 'life_models.dart';
 
 /// Accès typé à l'API. Chaque écran passe par ces fournisseurs (Riverpod).
 class Repository {
@@ -27,8 +29,9 @@ class Repository {
   Future<CalendarRange> calendar(DateTime from, DateTime to) async => CalendarRange.fromJson(
       await api.get('/calendar', query: {'from': from.toUtc().toIso8601String(), 'to': to.toUtc().toIso8601String()}) as Map<String, dynamic>);
   Future<void> createEvent(Map<String, dynamic> body) => api.post('/calendar', body);
-  Future<void> updateEvent(String id, Map<String, dynamic> body) => api.patch('/calendar/$id', body);
-  Future<void> deleteEvent(String id) => api.delete('/calendar/$id');
+  Future<void> updateEvent(String id, Map<String, dynamic> body, {bool confirmPrescribed = false}) =>
+      api.patch('/calendar/$id${confirmPrescribed ? '?confirm=prescribed' : ''}', body);
+  Future<void> deleteEvent(String id, {bool confirmPrescribed = false}) => api.delete('/calendar/$id${confirmPrescribed ? '?confirm=prescribed' : ''}');
   Future<void> applySlot(String id, DateTime s, DateTime e) =>
       api.post('/calendar/$id/apply-slot', {'startAt': s.toUtc().toIso8601String(), 'endAt': e.toUtc().toIso8601String()});
 
@@ -112,6 +115,55 @@ class Repository {
       ((await api.get('/moderation/$kind') as Map)['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
   Future<void> moderate(String kind, String id, bool approve, {String? note}) =>
       api.post('/moderation/$kind/$id/decision', {'decision': approve ? (kind == 'reports' ? 'resolve' : 'approve') : 'reject', if (note != null && note.isNotEmpty) 'note': note});
+
+  // ── Phase 3 : Freedom Life ──
+  Future<Map<String, dynamic>> agendaJson(DateTime from, DateTime to) async =>
+      (await api.get('/life/agenda', query: {'from': from.toUtc().toIso8601String(), 'to': to.toUtc().toIso8601String()}) as Map).cast<String, dynamic>();
+  Future<Map<String, dynamic>> dayJson({String? date}) async => (await api.get('/life/day', query: {'date': ?date}) as Map).cast<String, dynamic>();
+  Future<({String timeZone, bool lockScreenDetails, List<ReminderInfo> items})> reminders(DateTime from, DateTime to) async {
+    final r = (await api.get('/life/reminders', query: {'from': from.toUtc().toIso8601String(), 'to': to.toUtc().toIso8601String()}) as Map).cast<String, dynamic>();
+    return (
+      timeZone: r['timeZone'] as String? ?? 'Europe/Paris',
+      lockScreenDetails: r['lockScreenDetails'] as bool? ?? false,
+      items: (r['reminders'] as List).map((e) => ReminderInfo.fromJson((e as Map).cast<String, dynamic>())).toList(),
+    );
+  }
+  Future<void> resolveConflict(LifeResolution r) => api.post('/life/resolve', {'target': r.target, 'startAt': r.startAt.toUtc().toIso8601String(), 'endAt': r.endAt.toUtc().toIso8601String()});
+  Future<List<LifeRoutine>> routines() async =>
+      ((await api.get('/life/routines') as Map)['items'] as List).map((e) => LifeRoutine.fromJson((e as Map).cast<String, dynamic>())).toList();
+  Future<void> saveRoutine(Map<String, dynamic> body, {String? id, bool confirmPrescribed = false}) => id == null
+      ? api.post('/life/routines', body)
+      : api.patch('/life/routines/$id${confirmPrescribed ? '?confirm=prescribed' : ''}', body);
+  Future<void> deleteRoutine(String id, {bool confirmPrescribed = false}) => api.delete('/life/routines/$id${confirmPrescribed ? '?confirm=prescribed' : ''}');
+  Future<void> skipOccurrence(String routineId, String date, {bool confirmPrescribed = false}) =>
+      api.put('/life/routines/$routineId/exceptions/$date${confirmPrescribed ? '?confirm=prescribed' : ''}', {'kind': 'SKIP'});
+  Future<void> restoreOccurrence(String routineId, String date) => api.delete('/life/routines/$routineId/exceptions/$date');
+  Future<List<HelperPerson>> helpers() async =>
+      ((await api.get('/life/helpers') as Map)['items'] as List).map((e) => HelperPerson.fromJson((e as Map).cast<String, dynamic>())).toList();
+  Future<void> saveHelper(Map<String, dynamic> body, {String? id}) => id == null ? api.post('/life/helpers', body) : api.patch('/life/helpers/$id', body);
+  Future<void> deleteHelper(String id) => api.delete('/life/helpers/$id');
+  Future<void> addAbsence(String helperId, DateTime startAt, DateTime endAt, String? note) =>
+      api.post('/life/helpers/$helperId/absences', {'startAt': startAt.toUtc().toIso8601String(), 'endAt': endAt.toUtc().toIso8601String(), 'note': note});
+  Future<void> deleteAbsence(String helperId, String absenceId) => api.delete('/life/helpers/$helperId/absences/$absenceId');
+  Future<List<ShareInfo>> lifeShares() async =>
+      ((await api.get('/life/shares') as Map)['items'] as List).map((e) => ShareInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
+  Future<CreatedShare> createLifeShare(Map<String, dynamic> body) async => CreatedShare.fromJson((await api.post('/life/shares', body) as Map).cast<String, dynamic>());
+  Future<void> revokeLifeShare(String id) => api.delete('/life/shares/$id');
+  Future<Map<String, dynamic>> importIcs(String ics, {required bool dryRun}) async =>
+      (await api.post('/life/import/ics', {'ics': ics, 'dryRun': dryRun}) as Map).cast<String, dynamic>();
+  Future<String> exportIcs({int days = 31, String detail = 'titles'}) async => (await api.get('/life/export.ics', query: {'days': '$days', 'detail': detail})).toString();
+
+  // ── Phase 3 : Freedom Pass ──
+  Future<PassData> pass() async => PassData.fromJson((await api.get('/pass') as Map).cast<String, dynamic>());
+  Future<PassData> savePass(PassContent c) async => PassData.fromJson((await api.put('/pass', c.toJson()) as Map).cast<String, dynamic>());
+  Future<void> deletePass() => api.delete('/pass');
+  Future<Map<String, dynamic>> passSuggestions() async => (await api.get('/pass/suggestions') as Map).cast<String, dynamic>();
+  Future<PassPreview> passPreview(List<String> sections) async => PassPreview.fromJson((await api.post('/pass/preview', {'sections': sections}) as Map).cast<String, dynamic>());
+  Future<CreatedShare> createPassShare(List<String> sections, {required int minutes, String? label, bool acknowledgeSensitive = false}) async => CreatedShare.fromJson(
+      (await api.post('/pass/shares', {'sections': sections, 'expiresInMinutes': minutes, 'label': label, 'acknowledgeSensitive': acknowledgeSensitive}) as Map).cast<String, dynamic>());
+  Future<List<ShareInfo>> passShares() async =>
+      ((await api.get('/pass/shares') as Map)['items'] as List).map((e) => ShareInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
+  Future<void> revokePassShare(String id) => api.delete('/pass/shares/$id');
 
   Future<Profile> profile() async => Profile.fromJson(await api.get('/me/profile') as Map<String, dynamic>);
   Future<Profile> updateProfile(Map<String, dynamic> patch) async => Profile.fromJson(await api.patch('/me/profile', patch) as Map<String, dynamic>);

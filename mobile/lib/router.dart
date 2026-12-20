@@ -4,10 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'core/auth/auth_controller.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/auth/auth_screens.dart';
-import 'features/calendar/calendar_screen.dart';
 import 'features/explore/explore_screen.dart';
 import 'features/explore/place_detail_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/life/helpers_screen.dart';
+import 'features/life/life_screen.dart';
+import 'features/life/life_settings_screen.dart';
+import 'features/life/routines_screen.dart';
+import 'features/life/share_schedule_screen.dart';
+import 'features/pass/pass_screens.dart';
 import 'features/moderation/moderation_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -46,7 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(initialMessage: s.uri.queryParameters['q'])),
           ]),
-          StatefulShellBranch(routes: [GoRoute(path: '/calendar', builder: (_, _) => const CalendarScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/calendar', builder: (_, _) => const LifeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
         ],
       ),
@@ -64,6 +69,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationScreen()),
       GoRoute(path: '/events', builder: (_, _) => Scaffold(appBar: AppBar(title: const Text('Concerts et sorties')), body: const EventsBrowser())),
       GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
+      // Phase 3 : Freedom Life (fonctions secondaires du Planning) et Freedom Pass.
+      GoRoute(path: '/life/routines', builder: (_, _) => const RoutinesScreen()),
+      GoRoute(path: '/life/helpers', builder: (_, _) => const HelpersScreen()),
+      GoRoute(path: '/life/settings', builder: (_, _) => const LifeSettingsScreen()),
+      GoRoute(path: '/life/share', builder: (_, _) => const ShareScheduleScreen()),
+      GoRoute(path: '/pass', builder: (_, _) => const PassScreen()),
+      GoRoute(path: '/pass/edit', builder: (_, _) => const PassEditorScreen()),
+      GoRoute(path: '/pass/share', builder: (_, _) => const PassShareScreen()),
     ],
   );
 });

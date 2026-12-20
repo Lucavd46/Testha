@@ -1,0 +1,195 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/repository.dart';
+import '../../design/labels.dart';
+import '../../design/theme.dart';
+import '../../design/tokens.dart';
+import '../../design/widgets/common.dart';
+import 'life_providers.dart';
+import 'life_widgets.dart';
+
+/// Aides humaines et accompagnateurs, avec leurs disponibilités DÉCLARÉES et leurs absences.
+class HelpersScreen extends ConsumerWidget {
+  const HelpersScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(helpersProvider);
+    final p = context.palette;
+    Future<void> edit([HelperPerson? h]) async {
+      final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => HelperForm(existing: h));
+      if (ok == true) ref.invalidate(helpersProvider);
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Aides et accompagnateurs')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: edit, icon: const Icon(Icons.person_add_rounded), label: const Text('Ajouter')),
+      body: AsyncView<List<HelperPerson>>(
+        value: data,
+        onRetry: () => ref.invalidate(helpersProvider),
+        builder: (items) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 96), children: [
+          Text('Les disponibilités sont celles que vous indiquez : l’application ne les devine jamais et ne contacte personne. Ces informations restent privées et chiffrées.', style: TextStyle(color: p.muted)),
+          if (items.isEmpty) const EmptyState(icon: Icons.handshake_rounded, title: 'Personne pour l’instant', body: 'Ajoutez une aide à domicile, une auxiliaire de vie, un proche qui vous accompagne…'),
+          for (final h in items)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s),
+              child: GlassCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: Icon(Icons.person_rounded, color: p.primary),
+                  title: Text(h.name),
+                  subtitle: Text([
+                    helperRoleLabels[h.role] ?? h.role,
+                    h.availabilities.isEmpty ? 'disponibilités non renseignées' : h.availabilities.map((a) => '${weekdayShort[a.weekday]} ${a.startTime}–${a.endTime}').join(', '),
+                    if (h.absences.isNotEmpty) '${h.absences.length} absence(s)',
+                  ].join(' · ')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => edit(h),
+                ),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class HelperForm extends ConsumerStatefulWidget {
+  final HelperPerson? existing;
+  const HelperForm({super.key, this.existing});
+  @override
+  ConsumerState<HelperForm> createState() => _HelperFormState();
+}
+
+class _HelperFormState extends ConsumerState<HelperForm> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _phone = TextEditingController(text: widget.existing?.phone ?? '');
+  late final _notes = TextEditingController(text: widget.existing?.notes ?? '');
+  late String _role = widget.existing?.role ?? 'HOME_AIDE';
+  late final List<({int weekday, String startTime, String endTime})> _slots = [...?widget.existing?.availabilities];
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) return setState(() => _error = 'Indiquez un nom ou un prénom.');
+    if (_slots.any((s) => s.startTime.compareTo(s.endTime) >= 0)) return setState(() => _error = 'Chaque disponibilité doit finir après son début.');
+    setState(() => _busy = true);
+    try {
+      await ref.read(repositoryProvider).saveHelper({
+        'name': _name.text.trim(),
+        'role': _role,
+        'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+        'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+        'availabilities': [for (final s in _slots) {'weekday': s.weekday, 'startTime': s.startTime, 'endTime': s.endTime}],
+      }, id: widget.existing?.id);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      setState(() {
+        _busy = false;
+        _error = ApiException.from(e).message;
+      });
+    }
+  }
+
+  Future<void> _addAbsence() async {
+    final range = await showDateRangePicker(context: context, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 365)));
+    if (range == null) return;
+    try {
+      await ref.read(repositoryProvider).addAbsence(widget.existing!.id, range.start, range.end.add(const Duration(days: 1)), null);
+      ref.invalidate(helpersProvider);
+      if (mounted) {
+        showMessage(context, 'Absence ajoutée');
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      setState(() => _error = ApiException.from(e).message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text(widget.existing == null ? 'Nouvelle personne' : widget.existing!.name, style: Theme.of(context).textTheme.titleLarge)),
+          const SizedBox(height: Space.m),
+          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nom ou prénom')),
+          const SizedBox(height: Space.m),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: _role,
+            decoration: const InputDecoration(labelText: 'Rôle'),
+            items: [for (final e in helperRoleLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+            onChanged: (v) => setState(() => _role = v ?? _role),
+          ),
+          const SizedBox(height: Space.m),
+          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Téléphone (facultatif)')),
+          const SizedBox(height: Space.m),
+          TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (facultatif)')),
+          SectionHeader('Disponibilités', trailing: TextButton.icon(
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Ajouter'),
+            onPressed: () => setState(() => _slots.add((weekday: 1, startTime: '09:00', endTime: '12:00'))),
+          )),
+          if (_slots.isEmpty) Text('Non renseignées : l’application ne supposera rien.', style: TextStyle(color: context.palette.muted)),
+          for (var i = 0; i < _slots.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: Row(children: [
+                Expanded(
+                  flex: 3,
+                  child: DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    initialValue: _slots[i].weekday,
+                    decoration: const InputDecoration(labelText: 'Jour'),
+                    items: [for (final d in order) DropdownMenuItem(value: d, child: Text(weekdayLong[d]))],
+                    onChanged: (v) => setState(() => _slots[i] = (weekday: v ?? 1, startTime: _slots[i].startTime, endTime: _slots[i].endTime)),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].startTime, onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: v, endTime: _slots[i].endTime)))),
+                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].endTime, onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: _slots[i].startTime, endTime: v)))),
+                IconButton(tooltip: 'Retirer cette disponibilité', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _slots.removeAt(i))),
+              ]),
+            ),
+          if (widget.existing != null) ...[
+            SectionHeader('Absences', trailing: TextButton.icon(icon: const Icon(Icons.add_rounded), label: const Text('Déclarer'), onPressed: _addAbsence)),
+            if (widget.existing!.absences.isEmpty) Text('Aucune absence déclarée.', style: TextStyle(color: context.palette.muted)),
+            for (final a in widget.existing!.absences)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.beach_access_rounded),
+                title: Text('Du ${dayLabel(a.startAt)} au ${dayLabel(a.endAt.subtract(const Duration(minutes: 1)))}'),
+                subtitle: a.note == null ? null : Text(a.note!),
+                trailing: IconButton(
+                  tooltip: 'Retirer cette absence',
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  onPressed: () async {
+                    await ref.read(repositoryProvider).deleteAbsence(widget.existing!.id, a.id);
+                    ref.invalidate(helpersProvider);
+                    if (context.mounted) Navigator.pop(context, true);
+                  },
+                ),
+              ),
+          ],
+          if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: context.palette.danger))),
+          const SizedBox(height: Space.s),
+          FilledButton(onPressed: _busy ? null : _save, child: const Text('Enregistrer')),
+          if (widget.existing != null) ...[
+            const SizedBox(height: Space.s),
+            OutlinedButton.icon(
+              icon: Icon(Icons.delete_outline_rounded, color: context.palette.danger),
+              label: Text('Supprimer', style: TextStyle(color: context.palette.danger)),
+              onPressed: () async {
+                await ref.read(repositoryProvider).deleteHelper(widget.existing!.id);
+                if (context.mounted) Navigator.pop(context, true);
+              },
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}

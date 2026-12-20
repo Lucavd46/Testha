@@ -1,0 +1,54 @@
+{
+  "content": {
+    "identity": {
+      "firstName": "Camille"
+    },
+    "mobility": {
+      "modes": [
+        "electric_wheelchair"
+      ],
+      "details": "Mon fauteuil fait 70 cm de large"
+    },
+    "access": {
+      "needs": [
+        "step_free_entrance",
+        "accessible_toilet"
+      ],
+      "details": null
+    },
+    "support": {
+      "needs": [
+        "companion_present"
+      ],
+      "details": null
+    },
+    "communication": {
+      "prefs": [
+        "speak_to_me_directly",
+        "give_me_time"
+      ],
+      "languages": [
+        "Français"
+      ],
+      "details": null
+    },
+    "practical": {
+      "items": [
+        {
+          "label": "Contact",
+          "value": "Léa, mon accompagnatrice"
+        }
+      ]
+    }
+  },
+  "updatedAt": "2026-12-20T10:18:26.413Z",
+  "warnings": [],
+  "sections": [
+    "identity",
+    "mobility",
+    "access",
+    "support",
+    "communication",
+    "practical"
+  ]
+}

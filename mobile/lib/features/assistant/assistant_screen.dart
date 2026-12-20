@@ -426,6 +426,29 @@ class _Bubble extends StatelessWidget {
             if (type == 'action' && payload != null)
               TextButton(onPressed: () => context.push('${payload['route']}'), child: Text('${payload['label']}')),
             if (type == 'schedule') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning')),
+            // Freedom Life : créneaux proposés autour d'une envie (rien n'est ajouté sans validation).
+            if (type == 'organization')
+              for (final o in (payload!['proposals'] as List).cast<Map>())
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.s),
+                  child: GlassCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Créneau ${o['index']} · ${_hm(o['startAt'] as String)}–${_hm(o['endAt'] as String)}', style: Theme.of(context).textTheme.titleSmall),
+                      Text(_when(o['startAt'] as String, allDay: true), style: TextStyle(color: p.muted)),
+                      if (o['prepStartAt'] != o['startAt']) Text('Préparation dès ${_hm(o['prepStartAt'] as String)}'),
+                      if (o['companion'] == 'available') Text('Accompagnement : ${o['companionName']} (disponibilité déclarée)'),
+                      if (o['companion'] == 'unknown') const Text('Disponibilité de l’accompagnateur non renseignée'),
+                      if (o['companion'] == 'none_available') const Text('Aucun accompagnateur disponible déclaré'),
+                      if (onReply != null)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(onPressed: () => onReply!('le créneau ${o['index']}'), child: const Text('Préparer ce créneau')),
+                        ),
+                    ]),
+                  ),
+                ),
+            if (type == 'day') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning du jour')),
             if (type == 'info')
               for (final s in (payload!['sources'] as List))
                 TextButton.icon(

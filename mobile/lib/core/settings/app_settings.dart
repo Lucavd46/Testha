@@ -8,7 +8,7 @@ import 'env_config.dart';
 const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
 
 /// Sections du tableau de bord, réordonnables et masquables (sans glisser-déposer).
-const kHomeSections = ['planner', 'today', 'setup', 'events', 'plans', 'mobility', 'reminders', 'recommended'];
+const kHomeSections = ['planner', 'today', 'setup', 'events', 'day', 'pass', 'plans', 'mobility', 'reminders', 'recommended'];
 
 class AppSettings {
   final String apiUrl;

@@ -1,0 +1,86 @@
+{
+  "items": [
+    {
+      "id": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "userId": "a4535bb4-4541-4aec-b774-938b5d402ed8",
+      "name": "Nadia",
+      "role": "HOME_AIDE",
+      "phone": "0600000000",
+      "notes": null,
+      "createdAt": "2026-12-20T10:18:26.315Z",
+      "updatedAt": "2026-12-20T10:18:26.315Z",
+      "availabilities": [
+        {
+          "id": "b1c5056b-e0d0-4985-b8f1-607463ec1563",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "weekday": 0,
+          "startTime": "07:00",
+          "endTime": "12:00"
+        },
+        {
+          "id": "212bb0d0-079f-4719-829d-20c3d94ef154",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "weekday": 1,
+          "startTime": "07:00",
+          "endTime": "12:00"
+        },
+        {
+          "id": "ec8fb65c-7980-4f08-b3f3-6ef17ac46d71",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "weekday": 2,
+          "startTime": "07:00",
+          "endTime": "12:00"
+        },
+        {
+          "id": "75455596-3c83-4435-bafb-8752cc889142",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "weekday": 3,
+          "startTime": "07:00",
+          "endTime": "12:00"
+        },
+        {
+          "id": "3ea776f9-4edc-449d-903c-1272f95dab51",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "weekday": 4,
+          "startTime": "07:00",
+          "endTime": "12:00"
+        },
+        {
+          "id": "e5636345-0753-441a-99af-55feced62716",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "weekday": 5,
+          "startTime": "07:00",
+          "endTime": "12:00"
+        },
+        {
+          "id": "036a2c39-53e2-4f5c-b40a-dbb6439245c5",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "weekday": 6,
+          "startTime": "07:00",
+          "endTime": "12:00"
+        }
+      ],
+      "absences": [
+        {
+          "id": "9f99cec5-42cb-4221-8665-18b9dac05162",
+          "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+          "startAt": "2027-01-19T23:00:00.000Z",
+          "endAt": "2027-01-22T23:00:00.000Z",
+          "note": "Congés"
+        }
+      ]
+    },
+    {
+      "id": "fc9588bf-4d1b-43f6-95af-cf30089ca081",
+      "userId": "a4535bb4-4541-4aec-b774-938b5d402ed8",
+      "name": "Léa",
+      "role": "COMPANION",
+      "phone": null,
+      "notes": null,
+      "createdAt": "2026-12-20T10:18:26.329Z",
+      "updatedAt": "2026-12-20T10:18:26.329Z",
+      "availabilities": [],
+      "absences": []
+    }
+  ]
+}

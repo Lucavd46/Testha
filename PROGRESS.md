@@ -41,6 +41,13 @@ _Dernière mise à jour : 19 décembre 2026_
 - [x] Agent 6 : tests backend, Flutter et E2E étendus, APK ARM64
 - Détail et limites : [P2_CHANGES.md](P2_CHANGES.md)
 
+## Phase 3 — lot 1 livré sur la branche (non fusionné)
+- [x] Freedom Life (backend, app, rappels locaux, hors ligne, Copilot)
+- [x] Freedom Pass (carte, QR temporaire, révocation, pages publiques)
+- [x] Tests backend, Flutter et E2E Android étendus, APK ARM64
+- [ ] Freedom Together, Freedom Admin, Horizon 3.0, Lyon : en attente de validation des parcours Life/Pass
+- Détail : [P3_CHANGES.md](P3_CHANGES.md)
+
 ## À faire ensuite (priorité)
 1. Installer l'APK sur un appareil, tester avec TalkBack et un contacteur.
 2. Tests utilisateurs avec des personnes concernées.

@@ -39,6 +39,10 @@ Privacy by design, collecte minimale, aucune donnée de diagnostic, jamais de ci
 | Avis, signalements, contributions | `Review`, `Report`, `Contribution`, `AccessibilityAttribute` | Clair (contenu public ou de modération) ; inclus dans l'export | Non |
 | Checklist des plans (cases cochées) | `Plan.checklist` | Clair (identifiants de lignes et booléens, sans texte) | Non |
 | Sessions (appareil, dernière utilisation) | `RefreshToken` | Jeton haché | Non |
+| Routines, aides (nom, téléphone, notes), absences | `LifeRoutine`, `Helper`, `HelperAbsence` | AES-256-GCM (horaires et récurrence en clair pour les conflits) | Non |
+| Freedom Pass | `FreedomPass.contentEnc` | AES-256-GCM | Seulement les rubriques choisies, à la personne qui scanne le QR, jusqu'à expiration ou révocation |
+| Partages (planning, ICS, carte) | `ShareLink` | Empreinte SHA-256 du jeton ; libellé et contenu figé chiffrés ; contenu effacé à l'expiration ou à la révocation | Lecture par le détenteur du lien uniquement |
+| Cache hors ligne et rappels (téléphone) | `flutter_secure_storage`, alarmes Android | Chiffré par le système ; titre générique sur l'écran verrouillé par défaut | Non ; effacés à la déconnexion |
 | Compteur d'appels IA | `AiUsage` | Nombre par jour, sans contenu | Non |
 
 Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ces tables.
@@ -59,3 +63,12 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - **Préférences de déplacement** (arrêt de domicile, heure de retour) : dans le profil sensible chiffré.
 - **Saisie vocale** : permission `RECORD_AUDIO` demandée au premier usage. Reconnaissance forcée sur l'appareil (`onDevice`), sans repli en ligne.
 - **OpenAPI** public (`/api/v1/openapi.json`) : il décrit les routes, jamais de données.
+
+## Phase 3 (Freedom Life et Freedom Pass)
+- **Partages publics** (`/p/:token`, `/s/:token`, `/api/v1/public/*`) : jeton aléatoire de 48 octets, seule son empreinte est stockée. Expiration obligatoire (carte : 5 min à 7 jours, 30 min par défaut). Révocation immédiate. Un lien expiré ou révoqué répond 410 et son contenu figé est effacé. Réponses `no-store`, `noindex`, `Referrer-Policy: no-referrer`, HTML échappé, 60 requêtes/min par adresse.
+- **Pas de partage médical automatique** : rien n'est coché par défaut, aperçu exact obligatoire côté app. Un texte qui ressemble à une donnée de santé ou sensible bloque le partage (409) sans confirmation explicite.
+- **Planning partagé** : catégories choisies, niveau de détail occupé/libre par défaut, jamais les notes, lieux seulement sur demande.
+- **Soins prescrits** : les déplacer ou les supprimer exige une confirmation explicite (`?confirm=prescribed`). Ni la résolution de conflits ni le Copilot ne les déplacent.
+- **Isolation des comptes** testée (`p3.isolation`) : un autre compte voit des listes vides, reçoit 404 pour modifier, supprimer ou révoquer, et 400 pour associer une aide qui ne lui appartient pas. Supprimer le compte invalide ses liens publics.
+- **Rappels** : programmés localement sur l'appareil, aucun service de notification tiers (pas de FCM). Le texte de l'écran verrouillé reste générique tant que la personne ne l'a pas changé.
+- **Coffre-fort documentaire** : non activé (aucun document médical réel stocké avant validation juridique et sécurité).

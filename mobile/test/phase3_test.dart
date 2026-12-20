@@ -69,6 +69,8 @@ void main() {
 
     testWidgets('rappels : programmés localement, détails masqués sur l’écran verrouillé par défaut', (tester) async {
       final h = await pumpApp(tester, location: '/calendar');
+      // Programmés automatiquement à l'ouverture du planning (défaut trouvé par l'E2E : rien n'était programmé).
+      expect(h.reminders.scheduled, isNotEmpty);
       final n = await syncReminders(h.repo, h.reminders);
       expect(n, greaterThan(0));
       expect(h.reminders.scheduled, isNotEmpty);

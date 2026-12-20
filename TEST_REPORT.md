@@ -1,6 +1,49 @@
 # Rapport de tests
 
-Exécutions réelles du 19 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
+Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
+
+## Phase 3 « Freedom Life & Pass » (20 décembre 2026)
+
+Résultats réels, branche `claude/project-thread-w0u6i1` (PR #3, non fusionnée). Détail des changements : [P3_CHANGES.md](P3_CHANGES.md).
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (vitest + PostgreSQL 16) | **206/206** (29 fichiers) | `cd backend && npm test` |
+| Typage et build backend | OK | `npx tsc --noEmit`, `npm run build` |
+| Flutter (widgets, design, accessibilité) | **163/163** | `cd mobile && flutter test` |
+| Analyse Flutter | 0 problème | `flutter analyze` |
+| CI GitHub Actions | E2E_CI_RESULT | `.github/workflows/ci.yml` |
+| APK ARM64 release | Compilé, 33,8 Mo, signé avec la clé bêta | `flutter build apk --release --split-per-abi --target-platform android-arm64` puis `apksigner` |
+
+Nouveaux tests backend (31) :
+- `unit.recurrence` (7) : hebdomadaire une semaine sur deux (comptée depuis le lundi), mensuelle le 31 ramenée au dernier jour, quotidienne bornée, même heure locale au changement d'heure, exceptions annulée et déplacée, rien avant la date de début ;
+- `p3.life` (11) : routines et exceptions, aides et disponibilités, conflits avec résolution qui ne déplace jamais un soin prescrit, alertes (aide indisponible, hors horaires), confirmation obligatoire pour un soin prescrit, rappels et heures calmes, résumé du jour, export et import ICS, partage sélectif (catégories, détail, expiration, révocation) ;
+- `p3.pass` (6) : carte vide par défaut et suggestions jamais appliquées seules, chiffrement et aperçu limité aux rubriques choisies, texte de santé bloquant sans confirmation, QR (contenu figé, page échappée, 30 min par défaut, révocation), expiration (410, contenu effacé), effacement avec les données sensibles ;
+- `p3.isolation` (3) : un autre compte ne voit, ne modifie ni ne révoque rien ; 401 sans jeton ; suppression du compte qui invalide les liens publics ;
+- `p3.copilot-life` (4) : créneaux autour d'une envie sans toucher aux soins prescrits puis brouillon, accompagnement selon les disponibilités déclarées (jamais supposées), résumé du jour, outils Life jamais exposés à un modèle externe.
+
+Nouveaux tests Flutter (41) :
+- `phase3_test.dart` (13) : conflit et proposition appliquée à l'activité libre, vues Jour/Semaine/Mois, bandeau hors ligne avec le planning enregistré, « Pas cette fois », rappels programmés avec titre générique, 4 écrans Life accessibles ; carte accessible, partage (rien coché, aperçu, QR, révocation), texte sensible bloquant sans confirmation, carte consultable hors ligne ;
+- 7 nouveaux écrans dans les tests texte 200 %, 320 dp (100 % et 200 %) et mode sombre (28).
+
+Parcours E2E Android ajouté : élément ajouté demain à 10:00, puis lecture des rappels réellement programmés sur l'appareil (titre générique, jamais le nom de l'activité) ; vues Mois et Semaine ; Freedom Pass créé, aperçu, QR, lien public appelé depuis l'appareil (200 avec les rubriques choisies), révoqué, puis rappelé (410). E2E_DETAIL
+
+Défauts trouvés et corrigés pendant ce lot :
+1. Planning : à 200 % sur petit écran, l'en-tête fixe ne laissait plus de place au contenu (débordement de 342 px). L'écran défile maintenant d'un seul bloc.
+2. Contraste : texte sombre sur les puces sélectionnées (fond iris), 2,42:1. Couleur claire imposée sur toutes les puces de choix de l'app.
+3. Menus déroulants côte à côte en débordement à 200 % (partage du planning). Ils sont empilés et `isExpanded`.
+4. Carte Freedom Pass : titre en débordement sur un écran de 320 dp.
+5. Test OpenAPI : les routeurs montés sans préfixe (pages publiques) n'étaient pas reconnus par le comparateur.
+6. Limiteur des liens publics : appliqué par `router.use`, il aurait limité toute l'API. Il est maintenant posé route par route.
+7. E2E : le clavier recouvrait le bouton « Enregistrer » de la feuille d'ajout.
+8. **Rappels jamais programmés** dans l'app réelle (trouvé par l'E2E : 0 rappel en attente sur l'émulateur). La synchronisation lisait une dépendance après une attente, sur un fournisseur déjà libéré ; l'erreur était avalée. Les dépendances sont lues avant toute attente, et un test widget vérifie maintenant la programmation automatique à l'ouverture du planning.
+
+Non testé (aucun résultat inventé) :
+- **Affichage réel des notifications** à l'heure prévue (l'E2E vérifie la programmation, pas l'affichage) ; redémarrage du téléphone (`BootReceiver`).
+- **Scan du QR code** par un autre téléphone, et lien partagé hors du réseau du serveur de test : aucun serveur public (hébergement en attente de l'avis juridique).
+- **Abonnement ICS** depuis Google Agenda ou Outlook (il faut une adresse publique).
+- **Galaxy A56 réel, TalkBack** : protocole [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md).
+- iOS.
 
 ## Phase 2 « Freedom Intelligence » (19 décembre 2026)
 

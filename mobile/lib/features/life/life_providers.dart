@@ -43,15 +43,18 @@ final agendaProvider = FutureProvider.autoDispose.family<Agenda, Range>((ref, r)
 
 /// Télécharge les 31 prochains jours pour la consultation hors ligne, puis reprogramme les rappels.
 Future<void> refreshOfflinePackAndReminders(Ref ref) async {
+  // Dépendances lues avant tout `await` : le fournisseur (autoDispose) peut être libéré pendant l'attente,
+  // et un `ref` libéré lève une erreur (défaut trouvé par l'E2E : aucun rappel n'était programmé).
   final repo = ref.read(repositoryProvider);
   final cache = ref.read(offlineCacheProvider);
+  final scheduler = ref.read(reminderSchedulerProvider);
   final now = DateTime.now();
   final from = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
   try {
     await cache.put(_packKey, await repo.agendaJson(from, from.add(const Duration(days: 32))));
     await cache.put('day:today', await repo.dayJson());
   } catch (_) {/* hors ligne : on garde l'ancien paquet */}
-  await syncReminders(repo, ref.read(reminderSchedulerProvider));
+  await syncReminders(repo, scheduler);
 }
 
 /// Reprogramme les rappels des 7 prochains jours (ancienne programmation remplacée).

@@ -359,8 +359,12 @@ void main() {
     transition();
     await tester.tap(find.text('Partager par QR code'));
     await waitFor(tester, find.text('Partager ma carte'));
+    // Chaque toucher doit être suivi d'un rendu : sinon « Voir l'aperçu » est encore désactivé.
     await tester.tap(find.text('Prénom'));
+    await hold(tester, 1);
     await tester.tap(find.text('Accessibilité des lieux : j’ai besoin de'));
+    await hold(tester, 1);
+    await reveal(tester, find.text('Voir l’aperçu'));
     await tester.tap(find.text('Voir l’aperçu'));
     await waitFor(tester, find.text('Aperçu exact'));
     await hold(tester, 2);

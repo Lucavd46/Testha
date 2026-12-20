@@ -1,9 +1,12 @@
 // Parcours réel sur émulateur Android, contre l'API locale (données de démo).
 // Lancé par la CI : flutter test integration_test --dart-define=API_URL=http://10.0.2.2:3000
 // Les captures sont prises côté hôte (adb screencap), y compris la carte MapLibre (vue native).
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,6 +52,17 @@ void transition() => step('transition');
 Future<void> hold(WidgetTester tester, int seconds) async {
   for (var i = 0; i < seconds * 4; i++) {
     await tester.pump(const Duration(milliseconds: 250));
+  }
+}
+
+/// Requête HTTP directe depuis l'appareil (lien public du Freedom Pass).
+Future<({int status, String body})> httpGet(String url) async {
+  final client = HttpClient();
+  try {
+    final res = await (await client.getUrl(Uri.parse(url))).close();
+    return (status: res.statusCode, body: await res.transform(utf8.decoder).join());
+  } finally {
+    client.close(force: true);
   }
 }
 
@@ -260,11 +274,115 @@ void main() {
     step('06-planning');
     await hold(tester, 4);
 
+    // Freedom Life : ajout d'un élément demain à 10:00, puis vérification des rappels réellement programmés sur l'appareil.
+    transition();
+    await tester.tap(find.text('Jour'));
+    await hold(tester, 1);
+    await tester.tap(find.byTooltip('Période suivante'));
+    await hold(tester, 2);
+    await tester.tap(find.text('Ajouter'));
+    await waitFor(tester, find.text('Nouvel élément'));
+    await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Atelier E2E');
+    await tester.ensureVisible(find.text('Enregistrer'));
+    await hold(tester, 1);
+    await tester.tap(find.text('Enregistrer'));
+    await waitGone(tester, find.text('Nouvel élément'));
+    await waitFor(tester, find.textContaining('Atelier E2E'));
+    step('06b-planning-jour');
+    await hold(tester, 4);
+    final notifications = FlutterLocalNotificationsPlugin();
+    await notifications.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    List<PendingNotificationRequest> pending = const [];
+    for (var i = 0; i < 40; i++) {
+      pending = await notifications.pendingNotificationRequests();
+      if (pending.any((n) => (n.body ?? '').contains('Atelier E2E'))) break;
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    debugPrint('E2E_REMINDERS ${pending.length}');
+    expect(pending.where((n) => (n.body ?? '').contains('Atelier E2E')), isNotEmpty, reason: 'rappel local programmé pour le nouvel élément');
+    // Écran verrouillé : titre générique, jamais le titre de l'activité (réglage par défaut).
+    for (final n in pending) {
+      expect(n.title, startsWith('Rappel UNLIMITED'));
+      expect(n.title, isNot(contains('Atelier E2E')));
+    }
+    transition();
+    await tester.tap(find.text('Mois'));
+    await hold(tester, 3);
+    step('06c-planning-mois');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.text('Semaine'));
+    await hold(tester, 1);
+    await tester.tap(find.text('Revenir à aujourd’hui'));
+    await hold(tester, 3);
+    step('06d-planning-semaine');
+    await hold(tester, 4);
+
     transition();
     await tester.tap(find.text('Profil'));
     await hold(tester, 3);
     step('07-profil');
     await hold(tester, 4);
+
+    // Freedom Pass : création, aperçu exact, QR temporaire, lien public vérifié puis révoqué.
+    transition();
+    await tester.scrollUntilVisible(find.text('Freedom Pass'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Freedom Pass'));
+    await waitFor(tester, find.text('Créer ma carte'));
+    await tester.tap(find.text('Créer ma carte'));
+    await waitFor(tester, find.text('Modifier ma carte'));
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom affiché (facultatif)'), 'Camille');
+    await tester.scrollUntilVisible(find.text('Une entrée sans marche'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Une entrée sans marche'));
+    await hold(tester, 1);
+    step('07b-pass-edition');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('Enregistrer ma carte'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Enregistrer ma carte'));
+    await waitFor(tester, find.text('Partager par QR code'));
+    await hold(tester, 2);
+    step('07c-pass-carte');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.text('Partager par QR code'));
+    await waitFor(tester, find.text('Partager ma carte'));
+    await tester.tap(find.text('Prénom'));
+    await tester.tap(find.text('Accessibilité des lieux : j’ai besoin de'));
+    await tester.tap(find.text('Voir l’aperçu'));
+    await waitFor(tester, find.text('Aperçu exact'));
+    await hold(tester, 2);
+    step('07d-pass-apercu');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('Créer le QR code'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Créer le QR code'));
+    await waitFor(tester, find.text('Révoquer maintenant'));
+    await hold(tester, 2);
+    step('07e-pass-qr');
+    await hold(tester, 4);
+    await tester.tap(find.text('Copier le lien'));
+    await hold(tester, 1);
+    final url = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    expect(url, contains('/p/'));
+    final before = await httpGet(url);
+    expect(before.status, 200, reason: 'lien actif');
+    expect(before.body, contains('Camille'));
+    expect(before.body, contains('Une entrée sans marche'));
+    transition();
+    await tester.tap(find.text('Révoquer maintenant'));
+    await waitFor(tester, find.text('QR code révoqué'));
+    final after = await httpGet(url);
+    debugPrint('E2E_PASS_HTTP ${before.status} -> ${after.status}');
+    expect(after.status, 410, reason: 'lien révoqué immédiatement');
+    expect(after.body, isNot(contains('Camille')));
+    step('07f-pass-revoque');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+    await tester.binding.handlePopRoute();
+    await hold(tester, 2);
 
     // Mode sombre : réglage Affichage, puis retour sur l'accueil et Explorer.
     transition();

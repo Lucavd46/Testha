@@ -1,0 +1,3 @@
+# Outils Claude Code vendorisés : hors du graphe de l application
+.claude/
+scripts/claude/

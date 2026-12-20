@@ -34,12 +34,13 @@ class AuthController extends Notifier<AuthState> {
     await _save(r as Map<String, dynamic>);
   }
 
-  Future<void> register({required String email, required String password, required String displayName}) async {
+  Future<void> register({required String email, required String password, required String displayName, String? inviteCode}) async {
     final r = await ref.read(apiProvider).post('/auth/register', {
       'email': email,
       'password': password,
       'displayName': displayName,
       'acceptPrivacy': true,
+      if (inviteCode != null && inviteCode.trim().isNotEmpty) 'inviteCode': inviteCode.trim(),
     });
     await _save(r as Map<String, dynamic>, isNew: true);
   }

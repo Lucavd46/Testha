@@ -506,3 +506,10 @@ model ObstacleReport {
   @@index([status, expiresAt])
   @@index([lat, lon])
 }
+
+/// État du déploiement (ex. empreinte des données pilote déjà importées). Aucune donnée personnelle.
+model AppMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

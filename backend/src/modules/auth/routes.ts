@@ -4,7 +4,9 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError } from '../../lib/errors';
+import { timingSafeEqual } from 'node:crypto';
 import { sha256 } from '../../lib/crypto';
+import { config } from '../../config';
 import { createSession, revokeFamily, rotate } from './sessions';
 
 export const authRouter = Router();
@@ -14,6 +16,7 @@ const limiter = rateLimit({
   limit: process.env.NODE_ENV === 'test' ? 1000 : 30,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  skip: (req) => req.method === 'GET',
   message: { error: { code: 'rate_limited', message: 'Trop de tentatives, réessayez dans quelques minutes' } },
 });
 authRouter.use(limiter);
@@ -39,12 +42,25 @@ export const registerSchema = z.object({
     .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), 'Au moins une lettre et un chiffre'),
   displayName: z.string().trim().min(1).max(60),
   acceptPrivacy: z.literal(true, { message: 'Acceptation de la politique de confidentialité requise' }),
+  inviteCode: z.string().trim().max(200).optional(),
+});
+
+/** Comparaison en temps constant (empreintes de même longueur). */
+const sameSecret = (a: string, b: string) => timingSafeEqual(Buffer.from(sha256(a), 'hex'), Buffer.from(sha256(b), 'hex'));
+
+/** Réglages publics utiles à l'écran d'inscription (aucun secret). */
+authRouter.get('/config', (_req, res) => {
+  res.json({ inviteRequired: Boolean(config.BETA_INVITE_CODE) });
 });
 
 authRouter.post(
   '/register',
   ah(async (req, res) => {
     const body = registerSchema.parse(req.body);
+    if (config.BETA_INVITE_CODE) {
+      if (!body.inviteCode) throw new HttpError(403, 'invite_required', 'Un code d’invitation est nécessaire pendant la bêta privée');
+      if (!sameSecret(body.inviteCode, config.BETA_INVITE_CODE)) throw new HttpError(403, 'invite_invalid', 'Code d’invitation incorrect');
+    }
     const exists = await prisma.user.findUnique({ where: { email: body.email } });
     if (exists) throw new HttpError(409, 'email_taken', 'Un compte existe déjà avec cette adresse');
     const user = await prisma.user.create({

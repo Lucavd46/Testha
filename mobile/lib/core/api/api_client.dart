@@ -42,31 +42,49 @@ class ApiException implements Exception {
   /// Erreurs réseau ou d'infrastructure (pas de corps d'erreur de l'API) : message clair et actionnable.
   static ApiException networkError(DioException e) {
     final status = e.response?.statusCode;
+    final readOnly = _isReadOnly(e.requestOptions.method);
+    final uncertain = e.requestOptions.path == '/auth/register'
+        ? 'L’inscription a peut-être abouti. Essayez de vous connecter avant de recréer un compte.'
+        : 'L’action a peut-être abouti. Vérifiez son résultat avant de la relancer.';
     switch (e.type) {
       case DioExceptionType.connectionError:
-        return ApiException(null, 'offline', 'Impossible de joindre le serveur. Vérifiez votre connexion Internet (Wi-Fi ou données mobiles), puis réessayez.');
+        return ApiException(null, 'offline', readOnly
+            ? 'Impossible de joindre le serveur. Vérifiez votre connexion Internet (Wi-Fi ou données mobiles), puis réessayez.'
+            : 'Connexion au serveur interrompue. Vérifiez votre connexion Internet. $uncertain');
       case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
         return ApiException(null, 'timeout', 'La connexion au serveur prend trop de temps. Vérifiez votre réseau, puis réessayez.');
+      case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return ApiException(null, 'timeout', 'Le serveur met du temps à répondre (il redémarre peut-être). Réessayez dans quelques secondes.');
+        return ApiException(null, 'timeout', readOnly
+            ? 'Le serveur met du temps à répondre. Réessayez dans quelques secondes.'
+            : 'Aucune confirmation du serveur. $uncertain');
       case DioExceptionType.badCertificate:
         return ApiException(null, 'tls', 'Connexion sécurisée impossible : le certificat du serveur n’est pas valide. Vos données n’ont pas été envoyées.');
       default:
         break;
     }
     if (status == 502 || status == 503 || status == 504) {
-      return ApiException(status, 'unavailable', 'Le serveur est momentanément indisponible. Réessayez dans quelques instants.');
+      return ApiException(status, 'unavailable', readOnly
+          ? 'Le serveur est momentanément indisponible. Réessayez dans quelques instants.'
+          : 'Le serveur est momentanément indisponible. $uncertain');
     }
     if (status == 429) return ApiException(status, 'rate_limited', 'Trop de tentatives. Patientez quelques minutes avant de réessayer.');
-    if (status != null && status >= 500) return ApiException(status, 'server', 'Le serveur a rencontré un problème ($status). Réessayez plus tard.');
+    if (status != null && status >= 500) {
+      return ApiException(status, 'server', readOnly
+          ? 'Le serveur a rencontré un problème ($status). Réessayez plus tard.'
+          : 'Le serveur a rencontré un problème ($status). $uncertain');
+    }
     return ApiException(status, 'http', 'Le serveur a répondu avec une erreur (${status ?? '?'}).');
   }
 }
 
-/// Erreur passagère : la requête n'a pas atteint l'API (réseau, réveil du serveur, passerelle).
-/// Rejouer est alors sans risque, même pour une inscription : l'API n'a rien traité.
+/// Seules les lectures peuvent être rejouées automatiquement sans mécanisme d'idempotence.
+bool _isReadOnly(String method) => const {'GET', 'HEAD', 'OPTIONS'}.contains(method.toUpperCase());
+
+/// Une coupure ou une passerelle 502/503/504 ne prouve pas qu'une mutation n'a pas
+/// été traitée. Ne jamais rejouer POST/PATCH/PUT/DELETE sur ces erreurs.
 bool isTransient(DioException e) {
+  if (!_isReadOnly(e.requestOptions.method)) return false;
   if (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout) return true;
   final s = e.response?.statusCode;
   // 502/503/504 renvoyés par la passerelle de l'hébergeur (pas de corps d'erreur UNLIMITED).
@@ -126,13 +144,21 @@ final dioProvider = Provider<Dio>((ref) {
     if (t.refresh == null) return null;
     try {
       if (EnvPolicy.current.check(baseUrl) != null) return null;
-      final r = await Dio(BaseOptions(baseUrl: '$baseUrl/api/v1')).post('/auth/refresh', data: {'refreshToken': t.refresh});
+      // Même client et mêmes délais. /auth/refresh est exclu du refresh automatique
+      // et les mutations ne sont pas rejouées sur une panne réseau.
+      final r = await dio.post('/auth/refresh', data: {'refreshToken': t.refresh});
       await storage.write(access: r.data['accessToken'] as String, refresh: r.data['refreshToken'] as String);
       return r.data['accessToken'] as String;
-    } catch (_) {
-      await storage.clear();
-      ref.read(sessionExpiredProvider.notifier).bump();
-      return null;
+    } on DioException catch (e) {
+      // La session ne doit être effacée que sur un refus explicite de l'API,
+      // pas sur un timeout, une perte de réseau, une 409 de concurrence ou une 5xx.
+      final error = ApiException.from(e);
+      if (error.status == 401 && error.code == 'invalid_refresh') {
+        await storage.clear();
+        ref.read(sessionExpiredProvider.notifier).bump();
+        return null;
+      }
+      rethrow;
     }
   }
 
@@ -164,7 +190,16 @@ final dioProvider = Provider<Dio>((ref) {
       }
       if (e.response?.statusCode == 401 && !req.path.startsWith('/auth/') && req.extra['retried'] != true) {
         refreshing ??= doRefresh().whenComplete(() => refreshing = null);
-        final token = await refreshing;
+        String? token;
+        try {
+          token = await refreshing;
+        } on DioException catch (refreshError) {
+          // L'utilisateur reste connecté localement et voit la véritable panne.
+          return handler.next(refreshError);
+        } catch (_) {
+          // Une réponse invalide ne doit pas laisser la requête Dio en attente.
+          return handler.next(e);
+        }
         if (token != null) {
           req.headers['authorization'] = 'Bearer $token';
           req.extra['retried'] = true;

@@ -89,11 +89,18 @@ class _ServerStatus extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.all(Space.m),
           decoration: BoxDecoration(color: p.danger.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
-          child: Row(children: [
-            Icon(Icons.cloud_off_rounded, color: p.danger),
-            const SizedBox(width: Space.s),
-            const Expanded(child: Text('Serveur injoignable pour le moment. Vérifiez votre connexion Internet.')),
-            TextButton(onPressed: () => ref.invalidate(serverWarmupProvider), child: const Text('Réessayer')),
+          // Le bouton reste sur sa propre ligne, même à 200 % sur un petit écran.
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ExcludeSemantics(child: Icon(Icons.cloud_off_rounded, color: p.danger)),
+              const SizedBox(width: Space.s),
+              const Expanded(child: Text('Serveur injoignable pour le moment. Vérifiez votre connexion Internet ou réessayez plus tard.')),
+            ]),
+            const SizedBox(height: Space.xs),
+            TextButton(onPressed: () {
+              ref.invalidate(serverWarmupProvider);
+              ref.invalidate(authConfigProvider);
+            }, child: const Text('Réessayer')),
           ]),
         ),
       ),
@@ -114,7 +121,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _obscure = true;
   String? _error;
 
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -122,7 +137,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       await ref.read(authProvider.notifier).login(_email.text.trim(), _password.text);
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -147,7 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           controller: _password,
           obscureText: _obscure,
           autofillHints: const [AutofillHints.password],
-          onSubmitted: (_) => _submit(),
+          onSubmitted: _busy ? null : (_) => _submit(),
           decoration: InputDecoration(
             labelText: 'Mot de passe',
             suffixIcon: IconButton(
@@ -167,7 +182,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : const Text('Se connecter'),
         ),
         const SizedBox(height: Space.s),
-        OutlinedButton(onPressed: () => context.go('/register'), child: const Text('Créer un compte')),
+        OutlinedButton(onPressed: _busy ? null : () => context.go('/register'), child: const Text('Créer un compte')),
         const SizedBox(height: Space.l),
         if (EnvPolicy.current.allowsServerOverride) const _ServerSetting(),
       ],
@@ -197,6 +212,7 @@ class _ServerSetting extends ConsumerWidget {
             ],
           ),
         );
+        if (!context.mounted) return;
         if (v != null && v.isNotEmpty) {
           final refusal = EnvPolicy.current.check(v);
           if (refusal != null) {
@@ -224,10 +240,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _invite = TextEditingController();
   bool _accept = false;
   bool _busy = false;
+  bool _obscure = true;
   String? _error;
   Map<String, String> _fields = {};
 
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    _invite.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit() async {
+    if (_busy) return;
     if (!_accept) {
       setState(() => _error = 'Merci d’accepter la politique de confidentialité pour continuer.');
       return;
@@ -246,6 +273,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         inviteCode: _invite.text,
       );
     } catch (e) {
+      if (!mounted) return;
       final ex = ApiException.from(e);
       setState(() {
         _error = ex.message;
@@ -271,35 +299,62 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         if (inviteRequired != false) ...[
           TextField(
             controller: _invite,
+            enabled: !_busy,
             textInputAction: TextInputAction.next,
             autocorrect: false,
             enableSuggestions: false,
             decoration: InputDecoration(
               labelText: inviteRequired == true ? 'Code d’invitation' : 'Code d’invitation (si vous en avez un)',
               helperText: 'Reçu avec votre invitation à la bêta privée',
+              helperMaxLines: 5,
               errorText: _fields['inviteCode'],
+              errorMaxLines: 6,
             ),
           ),
           const SizedBox(height: Space.m),
         ],
-        TextField(controller: _name, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: 'Prénom ou pseudo', errorText: _fields['displayName'])),
+        TextField(
+          controller: _name,
+          enabled: !_busy,
+          autofillHints: const [AutofillHints.nickname],
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(labelText: 'Prénom ou pseudo', errorText: _fields['displayName'], errorMaxLines: 6),
+        ),
         const SizedBox(height: Space.m),
         TextField(
           controller: _email,
+          enabled: !_busy,
           keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
           textInputAction: TextInputAction.next,
-          decoration: InputDecoration(labelText: 'Adresse e-mail', errorText: _fields['email']),
+          decoration: InputDecoration(labelText: 'Adresse e-mail', errorText: _fields['email'], errorMaxLines: 6),
         ),
         const SizedBox(height: Space.m),
         TextField(
           controller: _password,
-          obscureText: true,
-          decoration: InputDecoration(labelText: 'Mot de passe', helperText: '10 caractères minimum, avec au moins une lettre et un chiffre', errorText: _fields['password']),
+          enabled: !_busy,
+          obscureText: _obscure,
+          autocorrect: false,
+          enableSuggestions: false,
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            labelText: 'Mot de passe',
+            helperText: '10 caractères minimum, avec au moins une lettre et un chiffre',
+            helperMaxLines: 6,
+            errorText: _fields['password'],
+            errorMaxLines: 6,
+            suffixIcon: IconButton(
+              tooltip: _obscure ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
+              icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+              onPressed: _busy ? null : () => setState(() => _obscure = !_obscure),
+            ),
+          ),
         ),
         const SizedBox(height: Space.m),
         CheckboxListTile(
           value: _accept,
-          onChanged: (v) => setState(() => _accept = v ?? false),
+          onChanged: _busy ? null : (v) => setState(() => _accept = v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: EdgeInsets.zero,
           title: const Text('J’accepte la politique de confidentialité : mes données ne sont jamais vendues ni utilisées pour de la publicité ciblée.'),
@@ -311,7 +366,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)) : const Text('Créer mon compte'),
         ),
         const SizedBox(height: Space.s),
-        TextButton(onPressed: () => context.go('/login'), child: const Text('J’ai déjà un compte')),
+        TextButton(onPressed: _busy ? null : () => context.go('/login'), child: const Text('J’ai déjà un compte')),
+        if (!_busy && EnvPolicy.current.allowsServerOverride) const _ServerSetting(),
       ],
     );
   }

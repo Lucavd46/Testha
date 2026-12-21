@@ -18,3 +18,9 @@ mobile/android/key.properties
 # Outils Claude Code (régénérés à chaque session)
 graphify-out/
 .playwright-mcp/
+
+# Données pilote : bruts, cache Commons et bytecode (jamais versionnés)
+__pycache__/
+*.pyc
+tools/pilot-data/out/
+tools/pilot-data/cache/

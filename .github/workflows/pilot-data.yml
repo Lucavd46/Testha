@@ -1,9 +1,17 @@
-name: Données pilote (Nancy)
+name: Données pilote (Nancy, Lyon)
 
-# Récupération des données ouvertes de la zone pilote. Lecture seule : rien n'est publié ni écrit ailleurs.
+# Récupération des données ouvertes des zones pilotes. Lecture seule : rien n'est publié ni écrit ailleurs.
+# Les fichiers bruts sont recopiés dans le journal (lignes « PILOT_DATA <nom> i/n <base64 gzip> »),
+# à décoder avec tools/pilot-data/decode_log.py (les artefacts ne sont pas téléchargeables partout).
 on:
   workflow_dispatch:
     inputs:
+      zone:
+        description: "Zone : nancy, lyon ou all"
+        required: false
+        type: choice
+        options: [nancy, lyon, all]
+        default: nancy
       parts:
         description: "Parties Phase 2 seulement (ex. events) ; vide = tout"
         required: false
@@ -16,21 +24,49 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pilot-data-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      # Sur push : toutes les zones. Sur déclenchement manuel : la zone choisie.
+      PILOT_ZONE: ${{ inputs.zone || 'all' }}
+      PILOT_CACHE_DIR: tools/pilot-data/cache
+      # Plafond total (secondes) passé à interroger Wikimedia Commons, par zone.
+      COMMONS_MAX_SECONDS: '900'
     steps:
       - uses: actions/checkout@v4
+      - name: Tests hors ligne (tentatives Commons, cache, repli, zones)
+        run: python3 -m unittest discover -s tools/pilot-data/tests -v
+      # Cache des réponses Commons et dernière extraction Commons valide, par zone.
+      # Clé unique par exécution (un cache GitHub n'est pas réécrit) ; restauration du plus récent.
+      - name: Restaurer le cache Commons
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/pilot-data/cache
+          key: pilot-data-cache-${{ github.run_id }}
+          restore-keys: |
+            pilot-data-cache-
       - if: ${{ !inputs.parts }}
-        run: python3 tools/pilot-data/fetch.py
+        name: Lieux (Acceslibre, OSM, photos Commons, toilettes Ville de Lyon)
+        run: python3 tools/pilot-data/fetch.py --zone "$PILOT_ZONE"
       - if: always()
-        name: Phase 2 — événements (DATAtourisme) et GTFS STAN
+        name: Phase 2 — événements (DATAtourisme) et GTFS (STAN ; TCL à venir)
         env:
           PHASE2_PARTS: ${{ inputs.parts || 'osm,events,gtfs' }}
         run: |
           pip install --quiet ijson
-          python3 tools/pilot-data/fetch_night_move.py
+          python3 tools/pilot-data/fetch_night_move.py --zone "$PILOT_ZONE"
+      - if: always()
+        name: Enregistrer le cache Commons
+        uses: actions/cache/save@v4
+        with:
+          path: tools/pilot-data/cache
+          key: pilot-data-cache-${{ github.run_id }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:

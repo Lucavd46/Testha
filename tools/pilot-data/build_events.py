@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Construit backend/data/pilot/nancy-events.json depuis l'extraction DATAtourisme (events-jsonld.json).
 
-Usage : python3 -I build_events.py <events-jsonld.json> <sortie.json> [AAAA-MM-JJ]
+Usage : python3 -I build_events.py <events-jsonld.json> <sortie.json> [AAAA-MM-JJ] [--zone nancy|lyon]
+  (Nancy → backend/data/pilot/nancy-events.json, Lyon → backend/data/pilot/lyon-events.json)
 
 Règles : aucun champ inventé. Ce que DATAtourisme ne publie pas reste null :
  - pas de lien de réservation (hasBookingContact absent des fiches du Grand Nancy) → bookingUrl null ;
  - pas d'information d'accessibilité (reducedMobilityAccess absent) → accessibilité null ;
  - tarifs repris tels que publiés (schema:offers / priceSpecification), sinon null.
 """
-import json, sys, datetime
+import datetime, json, os, sys
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zones import commune_in_zone, get_zone, in_bbox  # noqa: E402
 
 TZ = ZoneInfo('Europe/Paris')
 TYPE_FR = [
@@ -37,10 +41,24 @@ def dt(date, time):
         return datetime.datetime(d.year, d.month, d.day, h, m, tzinfo=TZ)
     return datetime.datetime(d.year, d.month, d.day, tzinfo=TZ)
 
-def main(src, out, today=None):
+def in_zone(zone, postal, city, lat, lon):
+    """Nancy : filtrage par coordonnées déjà fait à l'extraction (règle historique).
+    Lyon : coordonnées dans l'emprise ET code postal 69… ET (si publiée) commune de la Métropole."""
+    if zone['id'] == 'nancy':
+        return True
+    if lat is not None and lon is not None and not in_bbox(zone['events_bbox'], lat, lon):
+        return False
+    if zone['events_postcode_prefixes'] and not str(postal or '').startswith(zone['events_postcode_prefixes']):
+        return False
+    return not city or commune_in_zone(zone, city)
+
+
+def main(src, out, today=None, zone_id='nancy'):
+    zone = get_zone(zone_id)
     today = datetime.date.fromisoformat(today) if today else datetime.date.today()
-    items = json.load(open(src, encoding='utf-8'))
-    events, skipped_past = [], 0
+    with open(src, encoding='utf-8') as f:
+        items = json.load(f)
+    events, skipped_past, skipped_zone = [], 0, 0
     for it in items:
         types = [fr for key, fr in TYPE_FR if key in it.get('@type', [])]
         types = list(dict.fromkeys(types))
@@ -52,6 +70,9 @@ def main(src, out, today=None):
         city = addr.get('schema:addressLocality') or val((addr.get('hasAddressCity') or {}).get('rdfs:label'))
         geo = loc.get('schema:geo') or {}
         lat, lon = val(geo.get('schema:latitude')), val(geo.get('schema:longitude'))
+        if not in_zone(zone, addr.get('schema:postalCode'), city, float(lat) if lat else None, float(lon) if lon else None):
+            skipped_zone += 1
+            continue
         contact = as_list(it.get('hasContact'))
         email = next((c.get('schema:email') for c in contact if c.get('schema:email')), None)
         phone = next((c.get('schema:telephone') for c in contact if c.get('schema:telephone')), None)
@@ -115,12 +136,19 @@ def main(src, out, today=None):
                            'allDay': True})
     meta = {'source': 'datatourisme', 'license': 'Licence Ouverte / Etalab 2.0',
             'url': 'https://www.data.gouv.fr/api/1/datasets/r/b3ff8ed5-06f1-429e-a452-d2dabc52cdb4',
-            'fetchedAt': today.isoformat(), 'zone': 'Grand Nancy (48.60–48.76 N, 6.05–6.32 E)',
-            'counts': {'sourceItems': len(items), 'occurrences': len(events), 'pastPeriodsSkipped': skipped_past,
+            'fetchedAt': today.isoformat(), 'zone': zone['events_zone_label'], 'zoneId': zone['id'], 'bbox': list(zone['events_bbox']),
+            'counts': {'sourceItems': len(items), 'occurrences': len(events), 'pastPeriodsSkipped': skipped_past, 'outOfZoneSkipped': skipped_zone,
                        'withPrice': sum(1 for e in events if e['priceText']), 'withBookingUrl': 0, 'withAccessibility': 0,
                        'withPhone': sum(1 for e in events if e['phone']), 'withWebsite': sum(1 for e in events if e['website'])}}
-    json.dump({'meta': meta, 'events': events}, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    with open(out, 'w', encoding='utf-8') as f:
+        json.dump({'meta': meta, 'events': events}, f, ensure_ascii=False, indent=1)
     print(json.dumps(meta['counts']))
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    args = sys.argv[1:]
+    zone_arg = 'nancy'
+    if '--zone' in args:
+        i = args.index('--zone')
+        zone_arg = args[i + 1]
+        del args[i:i + 2]
+    main(*args[:3], zone_id=zone_arg)

@@ -173,7 +173,7 @@ class Repository {
       api.put('/together/me', {'alias': alias, 'interests': interests, 'discoverable': discoverable, 'acceptPublicProfile': true});
   Future<void> leaveTogether() => api.delete('/together/me');
   Future<TogetherDirectory> discoverTogether({String q = '', String? interest, int offset = 0}) async =>
-      TogetherDirectory.fromJson((await api.get('/together/discover', query: {'q': q, if (interest != null) 'interest': interest, 'offset': offset}) as Map).cast<String, dynamic>());
+      TogetherDirectory.fromJson((await api.get('/together/discover', query: {'q': q, 'interest': ?interest, 'offset': offset}) as Map).cast<String, dynamic>());
   Future<void> inviteTogether(String profileId) => api.post('/together/invitations', {'profileId': profileId});
   Future<void> acceptTogether(String id) => api.post('/together/connections/$id/accept');
   Future<void> removeTogether(String id) => api.delete('/together/connections/$id');

@@ -22,6 +22,10 @@ const schema = z.object({
   CONVERSATION_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
   /** Adresse publique de l'API pour les liens de partage (Freedom Pass, planning). Sinon déduite de la requête. */
   PUBLIC_BASE_URL: z.string().url().optional(),
+  /** Bêta privée : si défini, l'inscription exige ce code d'invitation (12 caractères minimum). */
+  BETA_INVITE_CODE: z.string().trim().min(12).optional().or(z.literal('').transform(() => undefined)),
+  /** Production : la connexion à PostgreSQL doit être chiffrée (sslmode), sauf réseau privé déclaré. */
+  DATABASE_TLS_OPTIONAL: z.enum(['true', 'false']).default('false'),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -47,6 +51,18 @@ export function assertProductionConfig(c: typeof config) {
   if (c.JWT_ACCESS_SECRET === c.JWT_REFRESH_SECRET) problems.push('JWT secrets identiques');
   if (c.CORS_ORIGINS.trim() === '*') problems.push('CORS_ORIGINS (liste explicite requise)');
   if (c.CORS_ORIGINS.split(',').some((o) => o.trim().startsWith('http://'))) problems.push('CORS_ORIGINS (HTTPS requis)');
+  if (c.DATABASE_TLS_OPTIONAL !== 'true' && !databaseUsesTls(c.DATABASE_URL)) problems.push('DATABASE_URL (sslmode=require requis)');
   if (problems.length) throw new Error(`Configuration de production refusée : ${problems.join(', ')}`);
 }
 assertProductionConfig(config);
+
+/** Vrai si l'URL PostgreSQL impose TLS, ou vise la machine locale (même hôte, pas de réseau). */
+export function databaseUsesTls(url: string) {
+  try {
+    const u = new URL(url);
+    if (['localhost', '127.0.0.1', '::1'].includes(u.hostname)) return true;
+    return ['require', 'verify-ca', 'verify-full'].includes(u.searchParams.get('sslmode') ?? '');
+  } catch {
+    return false;
+  }
+}

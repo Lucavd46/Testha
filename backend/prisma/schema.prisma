@@ -683,3 +683,10 @@ model FreedomPass {
   updatedAt  DateTime @updatedAt
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+/// État du déploiement (ex. empreinte des données pilote déjà importées). Aucune donnée personnelle.
+model AppMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

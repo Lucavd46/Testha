@@ -72,3 +72,9 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - **Isolation des comptes** testée (`p3.isolation`) : un autre compte voit des listes vides, reçoit 404 pour modifier, supprimer ou révoquer, et 400 pour associer une aide qui ne lui appartient pas. Supprimer le compte invalide ses liens publics.
 - **Rappels** : programmés localement sur l'appareil, aucun service de notification tiers (pas de FCM). Le texte de l'écran verrouillé reste générique tant que la personne ne l'a pas changé.
 - **Coffre-fort documentaire** : non activé (aucun document médical réel stocké avant validation juridique et sécurité).
+## Déploiement bêta (2026-12-20)
+- Hébergement recommandé : Scaleway Paris (API serverless + PostgreSQL serverless), voir [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- Démarrage refusé en production si la base distante n'est pas en TLS (`sslmode=require`).
+- Inscription sur **code d'invitation** (`BETA_INVITE_CODE`, comparaison en temps constant) ; `GET /auth/config` n'expose qu'un booléen.
+- APK bêta : `APP_ENV=prod`, HTTPS et hôte unique imposés, signé avec une clé de bêta stable (hors git).
+- Vérifications de confidentialité et actions restantes (consentement explicite aux données d'accessibilité, AIPD, DPA) : [docs/PRIVACY_BETA.md](docs/PRIVACY_BETA.md).

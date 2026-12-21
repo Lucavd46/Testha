@@ -22,10 +22,19 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return ExcludeSemantics(
-      child: ShaderMask(
-        shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
-        child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
-      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.3),
+          child: Image.asset('assets/brand/icon.png', width: size * 1.35, height: size * 1.35, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+        ),
+        SizedBox(width: size * 0.35),
+        Flexible(
+          child: ShaderMask(
+            shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
+            child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
+          ),
+        ),
+      ]),
     );
   }
 }
@@ -132,7 +141,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const SizedBox(height: Space.s),
         OutlinedButton(onPressed: () => context.go('/register'), child: const Text('Créer un compte')),
         const SizedBox(height: Space.l),
-        const _ServerSetting(),
+        if (EnvPolicy.current.allowsServerOverride) const _ServerSetting(),
       ],
     );
   }
@@ -161,6 +170,11 @@ class _ServerSetting extends ConsumerWidget {
           ),
         );
         if (v != null && v.isNotEmpty) {
+          final refusal = EnvPolicy.current.check(v);
+          if (refusal != null) {
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(refusal)));
+            return;
+          }
           final s = ref.read(settingsProvider);
           await ref.read(settingsProvider.notifier).update(s.copyWith(apiUrl: v.replaceAll(RegExp(r'/+$'), '')));
         }

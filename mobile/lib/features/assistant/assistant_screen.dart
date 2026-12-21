@@ -2,18 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
+import '../../design/widgets/common.dart';
+import 'voice_input.dart';
 
 const _starters = [
-  'Organise ma soirée de vendredi au concert',
-  'Trouve-moi un restaurant accessible',
-  'Mes rendez-vous cette semaine',
-  'Aide-moi à préparer mon dossier MDPH',
+  (Icons.music_note_rounded, 'Quels concerts à Nancy prochainement ?'),
+  (Icons.restaurant_rounded, 'Trouve-moi un restaurant accessible'),
+  (Icons.compare_arrows_rounded, 'Propose-moi plusieurs scénarios pour samedi soir'),
+  (Icons.event_note_rounded, 'Mes rendez-vous cette semaine'),
+  (Icons.description_rounded, 'Aide-moi à préparer mon dossier MDPH'),
 ];
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -27,15 +31,18 @@ class _Msg {
   final String role;
   final String content;
   final Map<String, dynamic>? payload;
-  _Msg(this.role, this.content, [this.payload]);
+  final bool local;
+  _Msg(this.role, this.content, [this.payload, this.local = true]);
 }
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _scaffold = GlobalKey<ScaffoldState>();
   final List<_Msg> _messages = [];
   String? _conversationId;
   bool _sending = false;
+  bool _localOnly = false;
 
   @override
   void initState() {
@@ -63,13 +70,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final r = await ref.read(repositoryProvider).sendMessage(msg, conversationId: _conversationId);
       _conversationId = r.conversationId;
-      setState(() => _messages.add(_Msg('assistant', r.reply.content, r.reply.payload)));
+      setState(() {
+        _localOnly = r.localOnly;
+        _messages.add(_Msg('assistant', r.reply.content, r.reply.payload, r.engine == 'local'));
+      });
+      ref.invalidate(conversationsProvider);
       if (r.reply.payload?['type'] == 'plan') {
         ref.invalidate(plansProvider);
         ref.invalidate(homeProvider);
       }
       // Annonce de la réponse aux lecteurs d'écran.
-      if (mounted) SemanticsService.sendAnnouncement(View.of(context), 'Réponse de l’assistant : ${r.reply.content}', TextDirection.ltr);
+      if (mounted) SemanticsService.sendAnnouncement(View.of(context), 'Réponse du Copilot : ${r.reply.content}', TextDirection.ltr);
     } catch (e) {
       setState(() => _messages.add(_Msg('error', ApiException.from(e).message)));
     } finally {
@@ -77,6 +88,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _toBottom();
     }
   }
+
+  Future<void> _open(ConversationInfo c) async {
+    Navigator.of(context).maybePop();
+    try {
+      final msgs = await ref.read(repositoryProvider).conversation(c.id);
+      if (!mounted) return;
+      setState(() {
+        _conversationId = c.id;
+        _localOnly = false;
+        _messages
+          ..clear()
+          ..addAll(msgs.map((m) => _Msg(m.role, m.content, m.payload)));
+      });
+      _toBottom();
+    } catch (e) {
+      if (mounted) showMessage(context, ApiException.from(e).message);
+    }
+  }
+
+  void _reset() => setState(() {
+        _messages.clear();
+        _conversationId = null;
+        _localOnly = false;
+      });
 
   void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -93,36 +128,51 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Scaffold(
+      key: _scaffold,
       appBar: AppBar(
-        title: const Text('Assistant'),
+        title: const Text('Copilot'),
         actions: [
-          if (_messages.isNotEmpty)
-            IconButton(
-              tooltip: 'Nouvelle conversation',
-              icon: const Icon(Icons.add_comment_rounded),
-              onPressed: () => setState(() {
-                _messages.clear();
-                _conversationId = null;
-              }),
-            ),
+          IconButton(tooltip: 'Historique des conversations', icon: const Icon(Icons.history_rounded), onPressed: () => _scaffold.currentState?.openEndDrawer()),
+          if (_messages.isNotEmpty) IconButton(tooltip: 'Nouvelle conversation', icon: const Icon(Icons.add_comment_rounded), onPressed: _reset),
         ],
       ),
+      endDrawer: _HistoryDrawer(onOpen: _open, currentId: _conversationId, onDeleted: (id) => id == null || id == _conversationId ? _reset() : null),
       body: Column(children: [
+        if (_localOnly)
+          Semantics(
+            liveRegion: true,
+            child: Container(
+              width: double.infinity,
+              color: p.accent.withValues(alpha: 0.12),
+              padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 8),
+              child: Row(children: [
+                Icon(Icons.lock_rounded, size: 18, color: p.accent),
+                const SizedBox(width: Space.s),
+                Expanded(child: Text('Conversation sensible : elle reste traitée uniquement sur le serveur UNLIMITED.', style: TextStyle(color: p.onSurface))),
+              ]),
+            ),
+          ),
         Expanded(
           child: _messages.isEmpty
               ? ListView(padding: const EdgeInsets.all(Space.m), children: [
-                  Icon(Icons.auto_awesome_rounded, size: 44, color: p.primary),
                   const SizedBox(height: Space.s),
-                  Text('Que puis-je organiser pour vous ?', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
-                  const SizedBox(height: Space.s),
-                  Text('Je tiens compte de vos besoins renseignés. Je ne prends aucune décision médicale et ne réserve rien sans vous.',
+                  Center(
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [p.primary, p.accent])),
+                      child: Icon(Icons.auto_awesome_rounded, size: 38, color: p.onPrimary),
+                    ),
+                  ),
+                  const SizedBox(height: Space.m),
+                  Text('Freedom Copilot', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
+                  const SizedBox(height: Space.xs),
+                  Text('Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets. '
+                      'Je ne prends aucune décision médicale et ne réserve rien à votre place.',
                       textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
                   const SizedBox(height: Space.l),
-                  for (final s in _starters)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Space.s),
-                      child: OutlinedButton(onPressed: () => _send(s), child: Align(alignment: Alignment.centerLeft, child: Text(s))),
-                    ),
+                  for (final (icon, s) in _starters)
+                    Padding(padding: const EdgeInsets.only(bottom: Space.s), child: SuggestionChip(icon: icon, label: s, onTap: () => _send(s))),
                 ])
               : ListView.builder(
                   controller: _scroll,
@@ -131,12 +181,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   itemBuilder: (context, i) {
                     if (i == _messages.length) {
                       return Semantics(
-                        label: 'L’assistant réfléchit',
+                        label: 'Le Copilot réfléchit',
                         liveRegion: true,
                         child: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.all(Space.s), child: CircularProgressIndicator())),
                       );
                     }
-                    return _Bubble(msg: _messages[i]);
+                    return _Bubble(msg: _messages[i], isLast: i == _messages.length - 1, onReply: _sending ? null : _send);
                   },
                 ),
         ),
@@ -152,10 +202,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
                   onSubmitted: _send,
-                  decoration: const InputDecoration(labelText: 'Écrire ou dicter un message'),
+                  decoration: const InputDecoration(labelText: 'Écrire un message'),
                 ),
               ),
-              const SizedBox(width: Space.s),
+              const SizedBox(width: Space.xs),
+              VoiceInputButton(onText: (t) => setState(() => _input.text = t)),
+              const SizedBox(width: Space.xs),
               IconButton.filled(
                 tooltip: 'Envoyer',
                 iconSize: 26,
@@ -171,9 +223,102 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 }
 
+class _HistoryDrawer extends ConsumerWidget {
+  final ValueChanged<ConversationInfo> onOpen;
+  final String? currentId;
+  final void Function(String? id) onDeleted;
+  const _HistoryDrawer({required this.onOpen, required this.currentId, required this.onDeleted});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(conversationsProvider);
+    final p = context.palette;
+    final fmt = DateFormat('d MMM, HH:mm', 'fr_FR');
+    return Drawer(
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.m),
+            child: Semantics(header: true, child: Text('Historique', style: Theme.of(context).textTheme.titleLarge)),
+          ),
+          Expanded(
+            child: AsyncView<List<ConversationInfo>>(
+              value: list,
+              onRetry: () => ref.invalidate(conversationsProvider),
+              builder: (items) => items.isEmpty
+                  ? Padding(padding: const EdgeInsets.all(Space.m), child: Text('Aucune conversation enregistrée.', style: TextStyle(color: p.muted)))
+                  : ListView(children: [
+                      for (final c in items)
+                        ListTile(
+                          selected: c.id == currentId,
+                          minVerticalPadding: 12,
+                          title: Text(c.title ?? 'Conversation', maxLines: 2, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(fmt.format(c.updatedAt.toLocal())),
+                          onTap: () => onOpen(c),
+                          trailing: IconButton(
+                            tooltip: 'Supprimer cette conversation',
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            onPressed: () async {
+                              try {
+                                await ref.read(repositoryProvider).deleteConversation(c.id);
+                                ref.invalidate(conversationsProvider);
+                                onDeleted(c.id);
+                              } catch (e) {
+                                if (context.mounted) showMessage(context, ApiException.from(e).message);
+                              }
+                            },
+                          ),
+                        ),
+                    ]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(Space.m),
+            child: OutlinedButton.icon(
+              key: const Key('delete-all-conversations'),
+              style: OutlinedButton.styleFrom(side: BorderSide(color: p.danger)),
+              icon: Icon(Icons.delete_sweep_rounded, color: p.danger),
+              label: Text('Tout effacer', style: TextStyle(color: p.danger)),
+              onPressed: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Effacer tout l’historique ?'),
+                    content: const Text('Toutes vos conversations avec le Copilot seront supprimées définitivement.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Effacer')),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
+                try {
+                  await ref.read(repositoryProvider).deleteAllConversations();
+                  ref.invalidate(conversationsProvider);
+                  onDeleted(null);
+                  if (context.mounted) showMessage(context, 'Historique effacé');
+                } catch (e) {
+                  if (context.mounted) showMessage(context, ApiException.from(e).message);
+                }
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+String _when(String iso, {bool allDay = false}) {
+  final d = DateTime.parse(iso).toLocal();
+  return DateFormat(allDay ? 'EEE d MMM' : "EEE d MMM 'à' HH:mm", 'fr_FR').format(d);
+}
+
 class _Bubble extends StatelessWidget {
   final _Msg msg;
-  const _Bubble({required this.msg});
+  final bool isLast;
+  final ValueChanged<String>? onReply;
+  const _Bubble({required this.msg, required this.isLast, required this.onReply});
 
   @override
   Widget build(BuildContext context) {
@@ -181,24 +326,37 @@ class _Bubble extends StatelessWidget {
     final mine = msg.role == 'user';
     final err = msg.role == 'error';
     final payload = msg.payload;
+    final type = payload?['type'];
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.86),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.88),
         child: Container(
           margin: const EdgeInsets.only(bottom: Space.s),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: mine ? p.primary : (err ? p.danger.withValues(alpha: 0.12) : p.surface),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(20),
+              topRight: const Radius.circular(20),
+              bottomLeft: Radius.circular(mine ? 20 : 6),
+              bottomRight: Radius.circular(mine ? 6 : 20),
+            ),
             border: mine ? null : Border.all(color: err ? p.danger : p.outline.withValues(alpha: 0.35)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(
-              label: mine ? 'Vous' : (err ? 'Erreur' : 'Assistant'),
+              label: mine ? 'Vous' : (err ? 'Erreur' : 'Copilot'),
               child: Text(msg.content, style: TextStyle(color: mine ? p.onPrimary : p.onSurface, height: 1.4)),
             ),
-            if (payload?['type'] == 'plan') ...[
+            if (type == 'question' && isLast) ...[
+              const SizedBox(height: Space.s),
+              Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+                for (final q in (payload!['quickReplies'] as List).cast<String>())
+                  SuggestionChip(label: q, onTap: onReply == null ? () {} : () => onReply!(q)),
+              ]),
+            ],
+            if (type == 'plan') ...[
               const SizedBox(height: Space.s),
               FilledButton.icon(
                 icon: const Icon(Icons.auto_awesome_rounded),
@@ -206,22 +364,141 @@ class _Bubble extends StatelessWidget {
                 onPressed: () => context.push('/plans/${payload!['planId']}'),
               ),
             ],
-            if (payload?['type'] == 'places')
-              for (final pl in (payload!['places'] as List))
-                TextButton(onPressed: () => context.push('/places/${(pl as Map)['id']}'), child: Text('Voir ${pl['name']}')),
-            if (payload?['type'] == 'schedule')
-              TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning')),
-            if (payload?['type'] == 'info')
+            if (type == 'places')
+              for (final (i, pl) in (payload!['places'] as List).cast<Map>().indexed)
+                _ResultTile(
+                  icon: Icons.place_rounded,
+                  title: '${i + 1}. ${pl['name']}',
+                  subtitle: '${pl['city']}${pl['isDemo'] == true ? ' · démo' : ''}',
+                  semanticsLabel: 'Voir ${pl['name']}',
+                  onTap: () => context.push('/places/${pl['id']}'),
+                ),
+            if (type == 'events') ...[
+              for (final (i, e) in (payload!['events'] as List).cast<Map>().indexed)
+                _ResultTile(
+                  icon: Icons.music_note_rounded,
+                  title: '${i + 1}. ${e['title']}',
+                  subtitle: [_when(e['startDate'] as String, allDay: e['allDay'] == true), if (e['venueName'] != null) '${e['venueName']}', if (e['city'] != null) '${e['city']}'].join(' · '),
+                  onTap: () => context.push('/events/${e['id']}'),
+                ),
+              if ((payload['total'] as num? ?? 0) > (payload['events'] as List).length)
+                TextButton(onPressed: () => context.push('/events'), child: Text('Voir les ${payload['total']} sorties')),
+            ],
+            if (type == 'scenarios')
+              for (final s in (payload!['scenarios'] as List).cast<Map>())
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.s),
+                  child: GlassCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Scénario ${s['index']} · ${s['name']}', style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 4),
+                      AccessBadge(level: s['accessLevel'] as String, compact: true),
+                      if (s['departure'] != null) Text('Départ ${_hm(s['departure'] as String)}${s['homeArrival'] != null ? ' · retour ${_hm(s['homeArrival'] as String)}' : ''}'),
+                      Text('${s['travel']}', style: TextStyle(color: p.muted)),
+                      if (onReply != null)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(onPressed: () => onReply!('Je choisis le scénario ${s['index']}'), child: const Text('Choisir ce scénario')),
+                        ),
+                    ]),
+                  ),
+                ),
+            if (type == 'score') ...[
+              const SizedBox(height: Space.s),
+              if (payload!['compatibilityScore'] != null)
+                Semantics(
+                  label: 'Freedom Score ${payload['compatibilityScore']} sur 100',
+                  child: Row(children: [
+                    Expanded(child: LinearProgressIndicator(value: (payload['compatibilityScore'] as num) / 100, minHeight: 10, borderRadius: BorderRadius.circular(5))),
+                    const SizedBox(width: Space.s),
+                    Text('${payload['compatibilityScore']}/100', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+              for (final f in (payload['factors'] as List).cast<Map>().take(6))
+                Padding(padding: const EdgeInsets.only(top: 4), child: Text('• ${f['label']} : ${f['explanation']}')),
+              TextButton(onPressed: () => context.push('/places/${payload['placeId']}'), child: const Text('Voir la fiche')),
+            ],
+            if (type == 'journey' && payload!['journey'] is Map) ...[
+              const SizedBox(height: Space.s),
+              _JourneySummary(journey: payload['journey'] as Map),
+            ],
+            if (type == 'action' && payload != null)
+              TextButton(onPressed: () => context.push('${payload['route']}'), child: Text('${payload['label']}')),
+            if (type == 'schedule') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning')),
+            if (type == 'info')
               for (final s in (payload!['sources'] as List))
                 TextButton.icon(
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
                   label: Text((s as Map)['label'] as String),
                   onPressed: () => launchUrl(Uri.parse(s['url'] as String), mode: LaunchMode.externalApplication),
                 ),
+            if (!mine && !err && !msg.local)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text('Réponse générée avec une IA externe (consentement donné)', style: TextStyle(color: p.muted, fontSize: 12)),
+              ),
           ]),
         ),
       ),
     );
+  }
+}
+
+String _hm(String iso) => DateFormat('HH:mm', 'fr_FR').format(DateTime.parse(iso).toLocal());
+
+class _ResultTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? semanticsLabel;
+  final VoidCallback onTap;
+  const _ResultTile({required this.icon, required this.title, required this.subtitle, required this.onTap, this.semanticsLabel});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Icon(icon, color: p.primary),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (subtitle.isNotEmpty) Text(subtitle, style: TextStyle(color: p.muted, fontSize: 13)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _JourneySummary extends StatelessWidget {
+  final Map journey;
+  const _JourneySummary({required this.journey});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final confirmed = journey['accessibility'] == 'confirmed';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${_hm(journey['departure'] as String)} → ${_hm(journey['arrival'] as String)} · ${journey['durationMinutes']} min', style: const TextStyle(fontWeight: FontWeight.w700)),
+      for (final l in (journey['legs'] as List).cast<Map>().where((l) => l['kind'] == 'ride'))
+        Text('Ligne ${l['line']} : ${(l['from'] as Map)['name']} → ${(l['to'] as Map)['name']}'),
+      Text(confirmed ? 'Accessibilité déclarée par la source' : 'Accessibilité du trajet non confirmée',
+          style: TextStyle(color: confirmed ? p.verified : p.unknown, fontWeight: FontWeight.w700)),
+    ]);
   }
 }
 

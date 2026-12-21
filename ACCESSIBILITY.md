@@ -16,13 +16,19 @@ Objectif : **WCAG 2.2 niveau AA** et recommandations natives Android / iOS. Ce d
 | Utilisation à une main | Navigation et actions principales en bas d'écran |
 | Alternatives aux gestes | Aucun geste obligatoire : pas de glisser-déposer, pas de balayage pour supprimer ; tirer pour actualiser doublé d'un bouton « Actualiser » ; carte doublée d'une liste |
 | Disposition personnalisable | Ordre et visibilité des sections de l'accueil via boutons Monter / Descendre / Afficher |
-| Effets visuels | Flou « verre » léger sur fond quasi opaque (86 %), désactivé en contraste élevé |
-| Couleur jamais seule | Statuts d'accessibilité : icône + texte + couleur |
+| Effets visuels | Identité « Horizon » (V2 P1) : surfaces opaques tonales sans contour, ombre douce en clair. En contraste élevé, fonds unis et contours nets de 2 px. Le flou de la V1 a été retiré : invisible sur un fond uni et coûteux sur mobile. |
+| Couleur jamais seule | Statuts d'accessibilité : icône + texte + couleur. Légende de la carte : pastille + libellé. Provenance : icône + nom de la source. |
+| Carte immersive (V2 P1) | Le toucher d'un point ouvre un aperçu (région annoncée « Lieu sélectionné ») au lieu de quitter la carte. Légende repliable. La liste reste l'alternative complète pour les lecteurs d'écran. |
+| Planner en timeline (V2 P1) | Numéros d'étape décoratifs exclus de la synthèse vocale. Cases de checklist standard (`CheckboxListTile`, lues avec leur état). Progression annoncée « Préparatifs : n sur N cochés ». |
+| Photos (V2 P1) | Photo lue avec son crédit ; crédit en blanc sur voile noir à 70 % (≥ 4,5:1 même sur photo blanche, testé). Sans photo : en-tête graphique décoratif, rien n'est lu. |
 
 ## Vérifié automatiquement (résultats réels, voir TEST_REPORT.md)
 
 - Guidelines Flutter `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline`, `textContrastGuideline` sur : connexion (clair et sombre), accueil, Explorer, fiche lieu, plan Freedom Planner, planning, profil, réglages d'affichage en contraste élevé.
-- Texte à **200 %** sur un écran de 360 × 740 dp, sans débordement, pour 12 écrans.
+- Texte à **200 %** sur un écran de 360 × 740 dp, sans débordement, pour 13 écrans (dont la fiche d'un lieu réel avec photo et provenance).
+- **Écran étroit 320 × 640 dp** à 100 % et à 200 % pour les 12 écrans connectés (V2 P1).
+- **Mode sombre** à 200 % pour les 12 mêmes écrans (V2 P1).
+- Pastilles teintées sans contour : texte coloré sur sa teinte à 10, 12 et 16 %, sur surface et sur fond, ≥ 4,5:1 pour les 6 couleurs d'état et les 2 palettes (V2 P1 ; le lagon clair a été assombri de `#0B7468` à `#09665B` après un échec du test à 4,12:1).
 - Contrastes calculés (formule WCAG) pour les 4 palettes ; extrait :
 
 | Palette | Texte / fond | Texte secondaire / surface | Bouton principal | « Déclaré » / surface |
@@ -39,11 +45,20 @@ Les 44 paires testées (11 par palette) sont ≥ 4,5:1 ; le plus faible est 6,24
 2. Explorer : la bascule Liste/Carte débordait de la barre d'en-tête à 200 % → déplacée sous la recherche.
 3. Cartes d'alerte teintées : la teinte devenait quasi opaque, texte ambre sur fond ambre illisible (repéré sur capture du test de bout en bout, **non détecté** par `textContrastGuideline` à cause du flou) → teinte mélangée à la surface, test de contraste ajouté.
 
+## Phase 2
+- Les nouveaux écrans (fiche événement, Déplacements, sessions, consentements, fuseau, modération) passent les tests automatiques : zones tactiles Android et iOS, libellés, contraste, texte à 200 % sur 360 dp, écran de 320 dp, mode sombre.
+- Suggestions et réponses rapides : composant `SuggestionChip`, dont le texte passe à la ligne (fini les libellés tronqués des `ActionChip`). Hauteur minimale de 48 dp.
+- Carte : groupes chiffrés, et un groupe mixte n'est jamais présenté comme « vérifié ». La liste reste l'accès principal ; la légende décrit aussi les groupes.
+- Copilot : chaque réponse est annoncée au lecteur d'écran. Le micro est un bouton libellé (« Dicter un message ») et la dictée ne remplace jamais le clavier.
+- Plan : la vue « À traiter » réduit les 8 étapes à celles qui demandent une action.
+- Trajets : « Accessibilité du trajet non confirmée » est écrit en toutes lettres, jamais porté par la seule couleur.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
 - Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).
 - Navigation au **contacteur** (Switch Access / Contrôle de sélection) et au clavier physique.
 - **Voice Access** et **Contrôle vocal** iOS.
 - Tests utilisateurs avec des personnes ayant différents handicaps (moteur, visuel, auditif, cognitif).
-- Accessibilité de la carte MapLibre elle-même (considérée non accessible : la liste en est l'alternative).
+- Accessibilité de la carte MapLibre elle-même (considérée non accessible : la liste en est l'alternative). Les points de la carte ne sont pas atteignables avec TalkBack.
+- Protocole TalkBack prêt pour le Galaxy A56 : [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md), **non exécuté** faute d'appareil.
 - Ordre de lecture : le badge « DÉMO » est actuellement lu dans le même nœud que le titre du lieu (en-tête) ; à séparer.

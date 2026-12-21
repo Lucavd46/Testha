@@ -1,3 +1,6 @@
+import { HttpError } from '../../lib/errors';
+import { stopById, transitSnapshot } from '../move/transit';
+import { isValidTimeZone } from '../../lib/tz';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { decryptJson, encryptJson } from '../../lib/crypto';
@@ -33,23 +36,38 @@ export type Routine = z.infer<typeof routineSchema>;
 
 export const sensitiveSchema = z.object({
   accessNeeds: z.array(z.enum(ACCESS_NEEDS)).default([]),
+  /** Besoins indispensables (sous-ensemble). null = tous les besoins déclarés sont indispensables. */
+  essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable().default(null),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable().default(null),
   needsCompanion: z.boolean().default(false),
   companionNotes: z.string().max(500).nullable().default(null),
   routines: z.array(routineSchema).max(30).default([]),
   /** Temps de préparation avant une sortie, en minutes */
   prepTimeMinutes: z.number().int().min(0).max(240).nullable().default(null),
+  /** Freedom Move : arrêt de départ habituel (identifiant GTFS STAN), plutôt qu'une adresse. */
+  homeStopId: z.string().max(40).nullable().default(null),
+  /** Distance maximale acceptée à pied / en fauteuil jusqu'à un arrêt, en minutes. */
+  maxWalkMinutes: z.number().int().min(2).max(30).default(10),
+  /** Heure limite de retour au domicile (HH:MM), facultative. */
+  returnBy: time.nullable().default(null),
+  /** Marge de correspondance souhaitée (minutes). */
+  transferBufferMinutes: z.number().int().min(1).max(20).default(4),
 });
 export type Sensitive = z.infer<typeof sensitiveSchema>;
 
 /** Mise à jour partielle : aucun défaut, seuls les champs envoyés sont modifiés. */
 const sensitivePatchSchema = z.object({
   accessNeeds: z.array(z.enum(ACCESS_NEEDS)),
+  essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable(),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable(),
   needsCompanion: z.boolean(),
   companionNotes: z.string().max(500).nullable(),
   routines: z.array(routineSchema).max(30),
   prepTimeMinutes: z.number().int().min(0).max(240).nullable(),
+  homeStopId: z.string().max(40).nullable(),
+  maxWalkMinutes: z.number().int().min(2).max(30),
+  returnBy: time.nullable(),
+  transferBufferMinutes: z.number().int().min(1).max(20),
 }).partial();
 
 export const interactionSchema = z.object({
@@ -63,6 +81,7 @@ export const interactionSchema = z.object({
 export const profileUpdateSchema = z.object({
   displayName: z.string().trim().min(1).max(60).optional(),
   city: z.string().trim().max(80).nullable().optional(),
+  timeZone: z.string().trim().max(64).refine(isValidTimeZone, 'Fuseau horaire inconnu').optional(),
   mobilityModes: z.array(z.enum(MOBILITY_MODES)).optional(),
   transportPrefs: z.array(z.enum(TRANSPORT_PREFS)).optional(),
   interests: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
@@ -72,6 +91,7 @@ export const profileUpdateSchema = z.object({
     .optional(),
   sensitive: sensitivePatchSchema.optional(),
   onboardingCompleted: z.boolean().optional(),
+  aiExternalConsent: z.boolean().optional(),
 });
 
 export const EMPTY_SENSITIVE: Sensitive = sensitiveSchema.parse({});
@@ -82,20 +102,33 @@ export async function getFullProfile(userId: string) {
   return {
     displayName: user.displayName,
     email: user.email,
+    role: user.role,
+    privacyAcceptedAt: user.privacyAcceptedAt,
     city: p.city,
+    timeZone: p.timeZone,
     mobilityModes: p.mobilityModes,
     transportPrefs: p.transportPrefs,
     interests: p.interests,
     interactionPrefs: interactionSchema.parse(p.interactionPrefs ?? {}),
     sensitive: sensitiveSchema.parse(decryptJson(p.sensitiveEnc, {})),
     onboardingCompleted: p.onboardingCompleted,
+    aiExternalConsent: p.aiExternalConsent,
   };
 }
 export type FullProfile = Awaited<ReturnType<typeof getFullProfile>>;
 
 export async function updateProfile(userId: string, input: z.infer<typeof profileUpdateSchema>) {
+  const stopId = input.sensitive?.homeStopId;
+  if (stopId) {
+    const snap = transitSnapshot();
+    if (!snap || !stopById(snap, stopId)) throw new HttpError(400, 'unknown_stop', 'Arrêt inconnu');
+  }
   const current = await getFullProfile(userId);
-  const sensitive = input.sensitive ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive }) : undefined;
+  let sensitive = input.sensitive ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive }) : undefined;
+  if (sensitive?.essentialNeeds) {
+    // Un besoin indispensable doit faire partie des besoins déclarés.
+    sensitive = { ...sensitive, essentialNeeds: sensitive.essentialNeeds.filter((n) => sensitive!.accessNeeds.includes(n)) };
+  }
   const interaction = input.interactionPrefs
     ? interactionSchema.parse({ ...current.interactionPrefs, ...input.interactionPrefs })
     : undefined;
@@ -105,12 +138,14 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
       where: { userId },
       data: {
         city: input.city,
+        timeZone: input.timeZone,
         mobilityModes: input.mobilityModes,
         transportPrefs: input.transportPrefs,
         interests: input.interests,
         interactionPrefs: interaction,
         sensitiveEnc: sensitive ? encryptJson(sensitive) : undefined,
         onboardingCompleted: input.onboardingCompleted,
+        aiExternalConsent: input.aiExternalConsent,
       },
     }),
   ]);

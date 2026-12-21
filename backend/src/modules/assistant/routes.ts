@@ -6,6 +6,8 @@ import { prisma } from '../../lib/prisma';
 import { ah, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { respond } from './orchestrator';
+import type { DialogContext } from './dialog';
+import { decryptJson, encryptJson } from '../../lib/crypto';
 
 export const assistantRouter = Router();
 
@@ -21,7 +23,7 @@ assistantRouter.use(
 assistantRouter.get(
   '/conversations',
   ah(async (req, res) => {
-    const items = await prisma.conversation.findMany({ where: { userId: uid(req) }, orderBy: { updatedAt: 'desc' }, take: 30 });
+    const items = await prisma.conversation.findMany({ where: { userId: uid(req) }, omit: { contextEnc: true }, orderBy: { updatedAt: 'desc' }, take: 30 });
     res.json({ items });
   }),
 );
@@ -31,6 +33,7 @@ assistantRouter.get(
   ah(async (req, res) => {
     const conv = await prisma.conversation.findFirst({
       where: { id: z.string().uuid().parse(req.params.id), userId: uid(req) },
+      omit: { contextEnc: true },
       include: { messages: { orderBy: { createdAt: 'asc' } } },
     });
     if (!conv) throw notFound('Conversation');
@@ -46,7 +49,16 @@ assistantRouter.delete(
   }),
 );
 
-const messageSchema = z.object({
+/** Effacer tout l'historique Copilot. */
+assistantRouter.delete(
+  '/conversations',
+  ah(async (req, res) => {
+    await prisma.conversation.deleteMany({ where: { userId: uid(req) } });
+    res.status(204).end();
+  }),
+);
+
+export const messageSchema = z.object({
   conversationId: z.string().uuid().optional(),
   message: z.string().trim().min(1).max(2000),
 });
@@ -61,14 +73,15 @@ assistantRouter.post(
       : await prisma.conversation.create({ data: { userId, title: body.message.slice(0, 60) }, include: { messages: true } });
     if (!conv) throw notFound('Conversation');
     const history = conv.messages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
-    const reply = await respond(userId, body.message, history);
+    const context = decryptJson<DialogContext>(conv.contextEnc, {});
+    const reply = await respond(userId, body.message, history, context);
     const [userMsg, botMsg] = await prisma.$transaction([
       prisma.chatMessage.create({ data: { conversationId: conv.id, role: 'user', content: body.message } }),
       prisma.chatMessage.create({
         data: { conversationId: conv.id, role: 'assistant', content: reply.content, payload: (reply.payload ?? undefined) as Prisma.InputJsonValue | undefined },
       }),
-      prisma.conversation.update({ where: { id: conv.id }, data: { updatedAt: new Date() } }),
+      prisma.conversation.update({ where: { id: conv.id }, data: { updatedAt: new Date(), contextEnc: encryptJson(reply.context) } }),
     ]);
-    res.status(201).json({ conversationId: conv.id, userMessage: userMsg, reply: botMsg, engine: reply.engine });
+    res.status(201).json({ conversationId: conv.id, userMessage: userMsg, reply: botMsg, engine: reply.engine, tool: reply.tool ?? null, privacy: reply.privacy ?? null });
   }),
 );

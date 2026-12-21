@@ -2,6 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/token_storage.dart';
 import '../settings/app_settings.dart';
+import '../settings/env_config.dart';
+
+export '../settings/env_config.dart' show EnvPolicy;
 
 /// Erreur présentable à l'utilisateur (message déjà en français).
 class ApiException implements Exception {
@@ -9,7 +12,9 @@ class ApiException implements Exception {
   final String code;
   final String message;
   final Map<String, String> fields;
-  ApiException(this.status, this.code, this.message, [this.fields = const {}]);
+  /// Détails structurés renvoyés par l'API (ex. plan recalculé pour `plan_changed`).
+  final Map<String, dynamic> details;
+  ApiException(this.status, this.code, this.message, [this.fields = const {}, this.details = const {}]);
   @override
   String toString() => message;
 
@@ -23,7 +28,11 @@ class ApiException implements Exception {
         for (final f in (err['fields'] as List? ?? const [])) {
           fields[(f as Map)['path'] as String] = f['message'] as String;
         }
-        return ApiException(e.response?.statusCode, err['code'] as String? ?? 'error', err['message'] as String? ?? 'Erreur', fields);
+        return ApiException(e.response?.statusCode, err['code'] as String? ?? 'error', err['message'] as String? ?? 'Erreur', fields,
+            (err['details'] as Map?)?.cast<String, dynamic>() ?? const {});
+      }
+      if (e.type == DioExceptionType.cancel && e.error is String) {
+        return ApiException(null, 'server_not_allowed', e.error as String);
       }
       if (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
         return ApiException(null, 'offline', 'Impossible de joindre le serveur. Vérifiez votre connexion ou l’adresse du serveur.');
@@ -60,6 +69,7 @@ final dioProvider = Provider<Dio>((ref) {
     final t = await storage.read();
     if (t.refresh == null) return null;
     try {
+      if (EnvPolicy.current.check(baseUrl) != null) return null;
       final r = await Dio(BaseOptions(baseUrl: '$baseUrl/api/v1')).post('/auth/refresh', data: {'refreshToken': t.refresh});
       await storage.write(access: r.data['accessToken'] as String, refresh: r.data['refreshToken'] as String);
       return r.data['accessToken'] as String;
@@ -72,6 +82,11 @@ final dioProvider = Provider<Dio>((ref) {
 
   dio.interceptors.add(InterceptorsWrapper(
     onRequest: (options, handler) async {
+      // Garde-fou : aucune requête vers un serveur non autorisé (HTTP ou hôte non approuvé en production).
+      final refusal = EnvPolicy.current.check(options.baseUrl);
+      if (refusal != null) {
+        return handler.reject(DioException(requestOptions: options, type: DioExceptionType.cancel, error: refusal, message: refusal));
+      }
       if (!options.path.startsWith('/auth/')) {
         final t = await storage.read();
         if (t.access != null) options.headers['authorization'] = 'Bearer ${t.access}';

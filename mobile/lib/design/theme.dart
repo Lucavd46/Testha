@@ -3,15 +3,30 @@ import 'tokens.dart';
 
 class UnlimitedTheme extends ThemeExtension<UnlimitedTheme> {
   final Palette palette;
+  /// Style « premium » (surfaces tonales, ombres douces) ; désactivé en contraste élevé (fonds unis, contours nets).
   final bool glass;
   final bool reduceMotion;
-  const UnlimitedTheme({required this.palette, required this.glass, required this.reduceMotion});
+  final Brightness brightness;
+  const UnlimitedTheme({required this.palette, required this.glass, required this.reduceMotion, this.brightness = Brightness.light});
 
   Duration get motion => reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
+  bool get isDark => brightness == Brightness.dark;
+
+  /// Ombre douce des cartes en mode clair ; en sombre, la profondeur vient des surfaces étagées.
+  List<BoxShadow> get cardShadow => !glass || isDark
+      ? const []
+      : [BoxShadow(color: const Color(0xFF2A2350).withValues(alpha: 0.07), blurRadius: 18, offset: const Offset(0, 6))];
+
+  /// Dégradé signature (iris → lagon), réservé aux en-têtes ; le texte posé dessus reste blanc/encre contrôlé.
+  LinearGradient get signature => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: isDark ? const [Color(0xFF2B2370), Color(0xFF0F4F49)] : const [Color(0xFF4B36D6), Color(0xFF09665B)],
+      );
 
   @override
   UnlimitedTheme copyWith({Palette? palette, bool? glass, bool? reduceMotion}) =>
-      UnlimitedTheme(palette: palette ?? this.palette, glass: glass ?? this.glass, reduceMotion: reduceMotion ?? this.reduceMotion);
+      UnlimitedTheme(palette: palette ?? this.palette, glass: glass ?? this.glass, reduceMotion: reduceMotion ?? this.reduceMotion, brightness: brightness);
 
   @override
   UnlimitedTheme lerp(UnlimitedTheme? other, double t) => t < 0.5 ? this : (other ?? this);
@@ -117,20 +132,46 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       labelStyle: TextStyle(color: p.onSurface),
       secondaryLabelStyle: TextStyle(color: p.onPrimary),
       checkmarkColor: p.onPrimary,
-      side: BorderSide(color: p.outline),
+      // Moins de contours : puces sur fond tonal ; contour net seulement en contraste élevé.
+      side: highContrast ? BorderSide(color: p.outline) : BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 76,
-      backgroundColor: p.surface.withValues(alpha: highContrast ? 1 : 0.82),
-      indicatorColor: p.primary.withValues(alpha: brightness == Brightness.dark ? 0.32 : 0.16),
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: p.primary.withValues(alpha: brightness == Brightness.dark ? 0.28 : 0.14),
+      indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStatePropertyAll(TextStyle(color: p.onSurface, fontWeight: FontWeight.w600, fontSize: 12)),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.primary : p.muted)),
     ),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: p.onSurface, contentTextStyle: TextStyle(color: p.surface)),
-    dividerTheme: DividerThemeData(color: p.outline.withValues(alpha: 0.4)),
-    extensions: [UnlimitedTheme(palette: p, glass: !highContrast, reduceMotion: reduceMotion)],
+    dividerTheme: DividerThemeData(color: p.outline.withValues(alpha: highContrast ? 1 : 0.22), space: 1),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      dragHandleColor: p.outline,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
+    ),
+    dialogTheme: DialogThemeData(backgroundColor: p.surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card))),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(kMinTap, kMinTap)),
+        side: WidgetStatePropertyAll(BorderSide(color: highContrast ? p.outline : p.outline.withValues(alpha: 0.6))),
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.primary.withValues(alpha: brightness == Brightness.dark ? 0.28 : 0.14) : p.surface),
+        foregroundColor: WidgetStatePropertyAll(p.onSurface),
+      ),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.primary : Colors.transparent),
+      checkColor: WidgetStatePropertyAll(p.onPrimary),
+      side: BorderSide(color: p.outline, width: 2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    extensions: [UnlimitedTheme(palette: p, glass: !highContrast, reduceMotion: reduceMotion, brightness: brightness)],
   );
 }
 

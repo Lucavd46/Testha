@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app, newUser } from './helpers';
 import { prisma } from '../src/lib/prisma';
+import { sha256 } from '../src/lib/crypto';
 
 describe('Authentification', () => {
   it('refuse les routes protégées sans jeton', async () => {
@@ -30,7 +31,8 @@ describe('Authentification', () => {
     const r1 = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: u.refreshToken });
     expect(r1.status).toBe(200);
     expect(r1.body.refreshToken).not.toBe(u.refreshToken);
-    // Réutiliser l'ancien jeton révoque toutes les sessions
+    // Hors de la fenêtre de course : réutiliser l'ancien jeton révoque toute la session.
+    await prisma.refreshToken.updateMany({ where: { tokenHash: sha256(u.refreshToken) }, data: { revokedAt: new Date(Date.now() - 60_000) } });
     const reuse = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: u.refreshToken });
     expect(reuse.status).toBe(401);
     const r2 = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: r1.body.refreshToken });

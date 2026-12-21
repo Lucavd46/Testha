@@ -19,6 +19,8 @@ RUN npm ci --omit=dev && npm i --no-save prisma@6 tsx
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
+# Instantané des données réelles de la zone pilote (import : node dist/src/importers/pilot.js)
+COPY data ./data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

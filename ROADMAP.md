@@ -23,8 +23,22 @@
 - Calcul d'itinéraire réel pour le trajet (au lieu de l'estimation fixe).
 - Gestion multi-fuseaux.
 
-## Phase 2
-Sorties et concerts (billetteries, alertes PMR quand les sources le permettent) · Notifications FCM sobres · Communauté (profils, groupes, blocage, modération) · Messagerie · Mobilité accessible (signalements d'obstacles, ascenseurs en panne).
+## Phase 2 « Freedom Intelligence » (19/12/2026, PR #1 non fusionnée)
+
+Détail : [P2_CHANGES.md](P2_CHANGES.md).
+
+| Fonction | État |
+|---|---|
+| Freedom Copilot : outils typés, contexte, questions, scénarios, historique, voix sur l'appareil | ✅ (voix non testée sur appareil réel) |
+| Freedom Night : événements réels DATAtourisme, fiches, favoris, « Organiser ma sortie » | ✅ (aucune info PMR ni billetterie dans la source) |
+| Alertes de disponibilité de billets | ❌ volontairement : aucune source vérifiable |
+| Freedom Move : horaires STAN réels, accessibilité confirmée ou non, heure de retour, obstacles | ✅ (accessibilité des transports quasi absente des données) |
+| OpenAPI, modération mobile, sessions, consentements, fuseau, besoins indispensables | ✅ |
+| Horizon 2.0 : tableau de bord, pagination, carte regroupée et sombre, icône | ✅ |
+
+### Ensuite
+- Notifications FCM sobres · Communauté (profils, groupes, blocage) · Messagerie.
+- OpenAgenda (clé à décider), temps réel STAN (SIRI) si publié, profil piéton ou fauteuil routier auto-hébergé.
 
 ## Phase 3
 Assistant administratif (MDPH, coffre-fort chiffré) · Études et emploi · Mode inclusive · Partenariats · International.

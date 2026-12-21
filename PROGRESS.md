@@ -13,14 +13,43 @@ _Dernière mise à jour : 19 décembre 2026_
 - [x] Dockerfile, docker-compose, CI GitHub Actions
 - [x] Documentation
 
+## V2 — en cours (branche `claude/unlimited-v2`)
+- [x] Baseline avant modifications : 72/72 backend, 35/35 Flutter
+- [x] Test réel de `docker compose` (API + PostgreSQL, seed, connexion démo)
+- [x] P0 : 19 corrections d'audit avec tests de non-régression, détail dans [AUDIT_FIXES.md](AUDIT_FIXES.md) — backend 104/104, Flutter 37/37
+- [x] Émulateur Android en CI (installation, parcours, captures dont la carte)
+- [x] P1 (détail dans [P1_CHANGES.md](P1_CHANGES.md)) :
+  - Freedom Score ;
+  - modération ;
+  - fuseaux horaires et créneaux ;
+  - export RGPD complet ;
+  - plans expirés refusés ;
+  - checklist persistante ;
+  - données réelles Nancy / Vandœuvre ([DATA_SOURCES.md](DATA_SOURCES.md)) ;
+  - refonte UX/UI « Horizon » avec mode sombre ;
+  - E2E étendu (validation, annulation) ;
+  - APK ARM64.
+- [ ] P1 restant :
+  - guides de lancement et de déploiement (Copilot à outils typés, OpenAPI, modération et fuseau horaire : faits en Phase 2).
+
+## Phase 2 « Freedom Intelligence » — livrée sur la branche (non fusionnée)
+- [x] Agent 1 : données fictives exclues, concurrence, OpenAPI, modération, sessions, consentements, fuseau, besoins indispensables
+- [x] Agent 2 : Copilot à outils typés, local par défaut, historique, voix sur l'appareil
+- [x] Agent 3 : Freedom Night (événements réels DATAtourisme, fiches, favoris, « Organiser ma sortie »)
+- [x] Agent 4 : Freedom Move (horaires STAN réels, accessibilité confirmée ou non, heure de retour, obstacles, imprévus)
+- [x] Agent 5 : Horizon 2.0 (tableau de bord, pagination, carte regroupée et sombre, icône originale)
+- [x] Agent 6 : tests backend, Flutter et E2E étendus, APK ARM64
+- Détail et limites : [P2_CHANGES.md](P2_CHANGES.md)
+
 ## À faire ensuite (priorité)
 1. Installer l'APK sur un appareil, tester avec TalkBack et un contacteur.
 2. Tests utilisateurs avec des personnes concernées.
-3. Données réelles de lieux (OpenStreetMap / partenaires), avec sources.
+3. Exécuter le protocole TalkBack sur Galaxy A56 ([docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md)). Étendre les données réelles à Lyon.
 4. Analyse juridique des données potentiellement de santé (AIPD, HDS).
-5. Modération, notifications, itinéraires réels (Phase 2).
+5. Notifications, OpenAgenda (clé à décider), temps réel transports si publié.
 
 ## Décisions en attente de validation
 - Hébergement (France / UE, HDS ou non) et budget associé.
 - Choix d'un fournisseur IA externe éventuel (et accord de traitement des données).
-- Source de données de lieux et licences.
+- ODbL : publier la base dérivée d'OSM sous ODbL, ou ne pas exposer l'API publiquement (voir [DATA_SOURCES.md](DATA_SOURCES.md)). Les tags d'accessibilité OSM des arrêts STAN sont maintenant utilisés aussi.
+- OpenAgenda : créer une clé de compte (ou non) pour élargir l'agenda des sorties.

@@ -17,6 +17,9 @@ Le brief demandait une équipe multi-agents. Ce MVP a été réalisé **par un s
 | DevOps Engineer | Dockerfile, docker-compose, GitHub Actions | `docker-compose.yml`, `.github/workflows/ci.yml` |
 | Lead Developer | Intégration, revue, correction des défauts trouvés | historique git |
 
+## Phase 2 « Freedom Intelligence »
+Même organisation : **un seul agent Claude**, qui a tenu successivement les six rôles demandés (architecture, Copilot, Night, Move, UX/UI, QA), sans sous-agents parallèles. Deux tentatives de sous-agents de recherche ont échoué (limite de débit 429) ; la recherche a été faite directement. Livrables par rôle : [P2_CHANGES.md](P2_CHANGES.md).
+
 ## Décisions notables
 - Moteur Freedom Planner **déterministe** plutôt que dépendant d'un LLM : fonctionne hors ligne, testable, aucune donnée sensible envoyée à un tiers.
 - Liste avant carte dans Explorer : la carte n'est pas exploitable au lecteur d'écran.

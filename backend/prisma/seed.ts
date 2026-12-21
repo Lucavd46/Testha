@@ -130,7 +130,10 @@ function dateFor(offset: number | 'nextSaturday' | 'nextFriday', time: string) {
   if (typeof offset === 'number') d.setDate(d.getDate() + offset);
   else {
     const target = offset === 'nextSaturday' ? 6 : 5;
+    // Jamais le jour même : « samedi » dit un samedi est compris comme le suivant après l'heure passée,
+    // et les tests ciblent toujours le prochain jour à venir (« samedi prochain »).
     let delta = (target - d.getDay() + 7) % 7;
+    if (delta === 0) delta = 7;
     d.setDate(d.getDate() + delta);
   }
   const [h, m] = time.split(':').map(Number);

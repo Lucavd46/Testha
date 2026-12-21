@@ -14,6 +14,12 @@ const schema = z.object({
   AI_MODEL: z.string().optional(),
   AI_API_KEY: z.string().optional(),
   AI_BASE_URL: z.string().optional(),
+  /** Budget IA externe : nombre maximal d'appels par utilisateur et par jour. */
+  AI_DAILY_CALLS_PER_USER: z.coerce.number().int().min(0).default(30),
+  /** Afficher les données de démonstration. Par défaut : oui en dev/test, non en production. */
+  SHOW_DEMO_DATA: z.enum(['true', 'false']).optional(),
+  /** Les conversations inactives depuis plus longtemps sont supprimées (minimisation RGPD). */
+  CONVERSATION_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -23,11 +29,22 @@ if (!parsed.success) {
   throw new Error(`Configuration invalide : ${names}`);
 }
 
-export const config = parsed.data;
+export const config = {
+  ...parsed.data,
+  SHOW_DEMO_DATA: parsed.data.SHOW_DEMO_DATA ? parsed.data.SHOW_DEMO_DATA === 'true' : parsed.data.NODE_ENV !== 'production',
+};
 process.env.TZ = config.TZ;
 
-if (config.NODE_ENV === 'production') {
-  if (/^0+$/.test(config.FIELD_ENCRYPTION_KEY) || config.JWT_ACCESS_SECRET.startsWith('change-me')) {
-    throw new Error('Secrets par défaut interdits en production');
-  }
+/** Règles propres à la production : vérifiées au démarrage, le serveur refuse de démarrer sinon. */
+export function assertProductionConfig(c: typeof config) {
+  if (c.NODE_ENV !== 'production') return;
+  const problems: string[] = [];
+  if (/^0+$/.test(c.FIELD_ENCRYPTION_KEY) || /^(.)\1+$/.test(c.FIELD_ENCRYPTION_KEY)) problems.push('FIELD_ENCRYPTION_KEY');
+  if (c.JWT_ACCESS_SECRET.startsWith('change-me') || c.JWT_ACCESS_SECRET.startsWith('test-')) problems.push('JWT_ACCESS_SECRET');
+  if (c.JWT_REFRESH_SECRET.startsWith('change-me') || c.JWT_REFRESH_SECRET.startsWith('test-')) problems.push('JWT_REFRESH_SECRET');
+  if (c.JWT_ACCESS_SECRET === c.JWT_REFRESH_SECRET) problems.push('JWT secrets identiques');
+  if (c.CORS_ORIGINS.trim() === '*') problems.push('CORS_ORIGINS (liste explicite requise)');
+  if (c.CORS_ORIGINS.split(',').some((o) => o.trim().startsWith('http://'))) problems.push('CORS_ORIGINS (HTTPS requis)');
+  if (problems.length) throw new Error(`Configuration de production refusée : ${problems.join(', ')}`);
 }
+assertProductionConfig(config);

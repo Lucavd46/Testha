@@ -1,37 +1,30 @@
-import type { PlaceCategory } from '@prisma/client';
-import { getFullProfile } from '../profile/service';
-import { searchPlaces } from '../places/service';
 import { loadSlots } from '../calendar/routes';
 import { detectConflicts } from '../calendar/conflicts';
-import { createPlan } from '../planner/routes';
-import { parseIntent } from '../planner/intent';
 import { safetyCheck, SYSTEM_PROMPT } from './safety';
 import { getProvider } from './providers';
-import type { LlmMessage } from './providers/types';
+import { isToolCapable, type LlmMessage } from './providers/types';
+import { localTurn, type DialogContext } from './dialog';
+import { classifySensitivity } from './sensitivity';
+import { runTool, toolContext, toolSchemasForModel, type CopilotPayload } from './tools';
 import { logger } from '../../lib/logger';
+import { prepareExternalCall } from './privacy';
+import { addLocalDays, fmtDayFr, fmtHm, startOfLocalDay } from '../../lib/tz';
 
-export type AssistantPayload =
-  | { type: 'plan'; planId: string; feasibility: string; title: string }
-  | { type: 'places'; places: Array<{ id: string; name: string; accessLevel: string; city: string; isDemo: boolean }> }
-  | { type: 'schedule'; from: string; to: string; conflictCount: number }
-  | { type: 'safety'; category: string }
-  | { type: 'info'; sources: Array<{ label: string; url: string }> };
+export type AssistantPayload = CopilotPayload;
 
 export interface AssistantReply {
   content: string;
   payload: AssistantPayload | null;
   engine: 'local' | string;
+  /** Contexte de dialogue mis à jour (chiffré par l'appelant). */
+  context: DialogContext;
+  /** Outil métier utilisé (traçabilité, sans contenu). */
+  tool?: string;
+  /** Le message a été traité localement pour raison de confidentialité. */
+  privacy?: { localOnly: boolean; categories: string[] };
 }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ');
-
-const LEVEL = {
-  verified_accessible: 'accessibilité vérifiée',
-  declared_accessible: 'accessibilité déclarée',
-  partial: 'accessibilité partielle',
-  not_accessible: 'non accessible selon les données',
-  unknown: 'accessibilité inconnue',
-} as const;
 
 export type Route = 'plan' | 'find' | 'schedule' | 'admin' | 'smalltalk' | 'general';
 
@@ -47,70 +40,34 @@ export function route(message: string): Route {
   return 'general';
 }
 
-const fmtDay = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-const fmtTime = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
-export async function respond(userId: string, message: string, history: LlmMessage[]): Promise<AssistantReply> {
+export async function respond(userId: string, message: string, history: LlmMessage[], dctx: DialogContext = {}, now = new Date()): Promise<AssistantReply> {
   const safety = safetyCheck(message);
-  if (safety.kind === 'blocked') return { content: safety.reply, payload: { type: 'safety', category: safety.category }, engine: 'local' };
+  if (safety.kind === 'blocked') return { content: safety.reply, payload: { type: 'safety', category: safety.category }, engine: 'local', context: dctx };
 
-  const profile = await getFullProfile(userId);
+  // Confidentialité au-delà des mots-clés : catégories RGPD art. 9, indices contextuels, contamination.
+  const sens = classifySensitivity(message);
+  const context: DialogContext = sens.sensitive ? { ...dctx, sensitive: true } : dctx;
+  const privacy = { localOnly: !!context.sensitive, categories: sens.categories };
+
+  const ctx = await toolContext(userId, now);
+  const profile = ctx.profile;
+
+  // Demandes métier : dialogue local multi-tours avec outils typés (fonctionne sans aucun service externe).
+  const local = await localTurn(ctx, message, context);
+  if (local) return { content: local.text, payload: local.payload, engine: 'local', context: local.context, tool: local.tool, privacy };
+
   const r = route(message);
-
-  if (r === 'plan') {
-    const plan = await createPlan(userId, message);
-    const c = plan.content;
-    const head =
-      c.feasibility === 'blocked'
-        ? "Je n'ai pas pu construire de plan complet."
-        : c.feasibility === 'ready'
-          ? 'Votre plan est prêt.'
-          : "J'ai préparé un plan, avec quelques points à confirmer.";
-    const lines = [
-      `${head} ${c.place ? `Lieu proposé : ${c.place.name} (${LEVEL[c.place.accessLevel]}${c.place.isDemo ? ', démo' : ''}).` : ''}`.trim(),
-      ...c.feasibilityReasons.map((x) => `• ${x}`),
-      c.window ? `Départ conseillé vers ${fmtTime(new Date(c.window.departure))}, retour estimé à ${fmtTime(new Date(c.window.homeArrival))}.` : '',
-      'Ouvrez le plan pour voir les 8 étapes et le valider. Rien n’est réservé sans vous.',
-    ].filter(Boolean);
-    return { content: lines.join('\n'), payload: { type: 'plan', planId: plan.id, feasibility: c.feasibility, title: plan.title }, engine: 'local' };
-  }
-
-  if (r === 'find') {
-    const intent = parseIntent(message, new Date());
-    const cities = ['Paris', 'Lyon', 'Marseille', 'Bordeaux', 'Lille', 'Toulouse', 'Nantes'];
-    const city = cities.find((c) => norm(message).includes(norm(c))) ?? profile.city ?? undefined;
-    const places = await searchPlaces(
-      { categories: intent.categories.length ? (intent.categories as PlaceCategory[]) : undefined, city, excludeUnmet: true, limit: 5 },
-      profile.sensitive,
-    );
-    if (!places.length) {
-      return {
-        content: `Je n'ai trouvé aucun lieu correspondant${city ? ` à ${city}` : ''} qui ne contredise pas vos besoins déclarés. Essayez la carte Explorer pour élargir la recherche.`,
-        payload: { type: 'places', places: [] },
-        engine: 'local',
-      };
-    }
-    const lines = places.map((p) => {
-      const unknown = p.needs.filter((n) => n.result === 'unknown').length;
-      return `• ${p.name} — ${LEVEL[p.accessLevel]}${unknown ? `, ${unknown} point(s) à confirmer` : ''}${p.isDemo ? ' (démo)' : ''}`;
-    });
-    return {
-      content: [`Voici ce que je propose${city ? ` à ${city}` : ''}, classé selon vos besoins :`, ...lines, 'Envie d’en faire une sortie ? Dites par exemple « Organise une soirée là-bas samedi ».'].join('\n'),
-      payload: { type: 'places', places: places.map((p) => ({ id: p.id, name: p.name, accessLevel: p.accessLevel, city: p.city, isDemo: p.isDemo })) },
-      engine: 'local',
-    };
-  }
-
   if (r === 'schedule') {
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    const to = new Date(from.getTime() + 7 * 86400_000);
+    const tz = profile.timeZone;
+    const from = startOfLocalDay(new Date(), tz);
+    const to = addLocalDays(from, 7, tz);
     const { events, routines, slots } = await loadSlots(userId, from, to);
-    const conflicts = detectConflicts(slots);
+    const conflicts = detectConflicts(slots, tz, new Date());
     const byDay = new Map<string, string[]>();
     for (const e of events) {
-      const k = fmtDay(e.startAt);
-      byDay.set(k, [...(byDay.get(k) ?? []), `${fmtTime(e.startAt)} ${e.title}${e.isFixed ? ' (fixe)' : ''}`]);
+      const k = fmtDayFr(e.startAt, tz);
+      byDay.set(k, [...(byDay.get(k) ?? []), `${fmtHm(e.startAt, tz)} ${e.title}${e.isFixed ? ' (fixe)' : ''}`]);
     }
     const lines = [
       events.length ? `Vos 7 prochains jours : ${events.length} engagement(s), plus ${routines.length} créneau(x) de routine.` : 'Rien de prévu dans votre planning pour les 7 prochains jours.',
@@ -118,7 +75,7 @@ export async function respond(userId: string, message: string, history: LlmMessa
       ...(conflicts.length ? [`${conflicts.length} conflit(s) détecté(s) :`, ...conflicts.map((c) => `• ${c.suggestion}`)] : events.length ? ['Aucun conflit détecté.'] : []),
       'Je ne déplace jamais les soins ni l’aide humaine : les suggestions ne concernent que les éléments déplaçables.',
     ];
-    return { content: lines.join('\n'), payload: { type: 'schedule', from: from.toISOString(), to: to.toISOString(), conflictCount: conflicts.length }, engine: 'local' };
+    return { content: lines.join('\n'), payload: { type: 'schedule', from: from.toISOString(), to: to.toISOString(), conflictCount: conflicts.length }, engine: 'local', context, privacy };
   }
 
   if (r === 'admin') {
@@ -138,35 +95,76 @@ export async function respond(userId: string, message: string, history: LlmMessa
         ],
       },
       engine: 'local',
+      context,
+      privacy,
     };
   }
 
   if (r === 'smalltalk') {
     return {
-      content: `Salut ${profile.displayName} ! Dites-moi une envie (« Je veux aller à un concert samedi soir avec mes amis »), demandez un lieu (« Trouve un restaurant accessible ») ou votre semaine (« Mes rendez-vous cette semaine »).`,
-      payload: null,
+      content: `Salut ${profile.displayName} ! Dites-moi une envie (« Organise un concert samedi soir avec mes amis »), cherchez une sortie (« Quels concerts ce week-end ? »), demandez un lieu (« Trouve un restaurant accessible ») ou votre semaine (« Mes rendez-vous cette semaine »).`,
+      payload: { type: 'question', question: 'Par quoi commencer ?', quickReplies: ['Quels concerts ce week-end ?', 'Organise un restaurant samedi soir', 'Mes rendez-vous cette semaine'] },
       engine: 'local',
+      context,
+      privacy,
     };
   }
 
-  // Question ouverte : modèle externe si configuré (données minimales), sinon réponse locale.
+  // Question ouverte : modèle externe seulement si configuré, consenti, conversation non sensible et dans le budget.
   const provider = getProvider();
+  let localNote = '';
   if (provider) {
-    try {
-      const context = `Contexte non sensible : prénom ${profile.displayName}${profile.city ? `, ville ${profile.city}` : ''}${profile.interests.length ? `, centres d'intérêt : ${profile.interests.join(', ')}` : ''}.`;
-      const content = await provider.generate({ system: `${SYSTEM_PROMPT}\n${context}`, messages: [...history.slice(-10), { role: 'user', content: message }] });
-      // Double contrôle : la réponse du modèle passe aussi par les garde-fous.
-      const out = safetyCheck(content);
-      if (out.kind === 'blocked' && out.category === 'medical') return { content: out.reply, payload: { type: 'safety', category: 'medical' }, engine: provider.name };
-      return { content, payload: null, engine: provider.name };
-    } catch (err) {
-      logger.warn({ provider: provider.name, err: (err as Error).message }, 'LLM indisponible, bascule locale');
+    const decision = context.sensitive ? ({ allowed: false, reason: 'health_data' } as const) : await prepareExternalCall(userId, profile.aiExternalConsent, message, history);
+    if (!decision.allowed) {
+      localNote =
+        decision.reason === 'health_data'
+          ? sens.categories.includes('health')
+            ? 'Votre message contient des informations de santé : je ne l’envoie à aucun service externe. '
+            : 'Cette conversation contient des informations personnelles sensibles : elle n’est envoyée à aucun service externe, y compris pour les messages suivants. '
+          : decision.reason === 'budget_exceeded'
+            ? 'Le quota quotidien de l’assistant avancé est atteint. '
+            : '';
+    } else {
+      try {
+        // Contexte minimal et non identifiant : ni nom, ni besoins, ni routines.
+        const sys = `${SYSTEM_PROMPT}\nContexte non sensible${profile.city ? ` : ville ${profile.city}` : ''}${profile.interests.length ? `, centres d'intérêt : ${profile.interests.join(', ')}` : ''}.\nUtilise les outils pour toute recherche de lieu, d'événement ou pour préparer un brouillon de plan. N'invente jamais de lieu, d'événement, de tarif ni de billet disponible.`;
+        const msgs = [...decision.history, { role: 'user' as const, content: decision.message }];
+        let lastPayload: CopilotPayload | null = null;
+        let usedTool: string | undefined;
+        let nextContext = context;
+        const content = isToolCapable(provider)
+          ? await provider.generateWithTools({
+              system: sys,
+              messages: msgs,
+              tools: toolSchemasForModel(),
+              onTool: async (name, input) => {
+                const res = await runTool(name, input, ctx);
+                lastPayload = res.payload;
+                usedTool = name;
+                if (res.refs) nextContext = { ...nextContext, last: { ...res.refs, kind: res.refs.planId ? 'plan' : res.refs.events ? 'events' : res.refs.scenarios ? 'scenarios' : 'places' } };
+                // Seule la version minimisée part vers le modèle.
+                return res.forModel;
+              },
+            })
+          : await provider.generate({ system: sys, messages: msgs });
+        // Double contrôle : la réponse du modèle passe aussi par les garde-fous.
+        const out = safetyCheck(content);
+        if (out.kind === 'blocked' && out.category === 'medical') return { content: out.reply, payload: { type: 'safety', category: 'medical' }, engine: provider.name, context: nextContext, privacy };
+        return { content, payload: lastPayload, engine: provider.name, context: nextContext, tool: usedTool, privacy };
+      } catch (err) {
+        logger.warn({ provider: provider.name, err: (err as Error).message }, 'LLM indisponible, bascule locale');
+      }
     }
+  } else if (context.sensitive) {
+    localNote = 'Cette conversation contient des informations personnelles sensibles : elle reste traitée localement. ';
   }
   return {
     content:
-      "Je fonctionne en mode local : je sais organiser une sortie de A à Z (Freedom Planner), trouver des lieux selon vos besoins d'accessibilité et faire le point sur votre planning. Essayez « Organise ma soirée de vendredi » ou « Trouve-moi un concert accessible ».",
-    payload: null,
+      localNote +
+      "Je fonctionne en mode local : j'organise une sortie de A à Z (Freedom Planner), je trouve des concerts et spectacles réels, des lieux selon vos besoins, je calcule un trajet en bus ou tram et je fais le point sur votre planning. Essayez « Quels concerts ce week-end ? » ou « Organise ma soirée de vendredi ».",
+    payload: { type: 'question', question: 'Que voulez-vous faire ?', quickReplies: ['Quels concerts ce week-end ?', 'Organise ma soirée de vendredi', 'Trouve un restaurant accessible'] },
     engine: 'local',
+    context,
+    privacy,
   };
 }

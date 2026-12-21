@@ -37,14 +37,78 @@ class FakeRepository extends Repository {
   }
 
   @override
-  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture('place_detail'));
+  Future<({List<PlaceSummary> items, int total})> placesPage(PlaceQuery q, {int offset = 0, int limit = 30, ({double s, double w, double n, double e})? bounds}) async {
+    if (bounds != null) calls.add('bounds:${bounds.s},${bounds.w},${bounds.n},${bounds.e}');
+    calls.add('page:$offset:$limit');
+    final all = await places(q);
+    final end = (offset + limit).clamp(0, all.length);
+    return (items: all.sublist(offset.clamp(0, all.length), end), total: all.length);
+  }
+
   @override
-  Future<Plan> plan(String id) async => Plan.fromJson(fixture('plan'));
+  Future<EventPage> events({String? q, String? city, String? genre, DateTime? from, DateTime? to, int page = 1, int pageSize = 20}) async {
+    calls.add('events:q=$q,city=$city,genre=$genre,page=$page');
+    return EventPage.fromJson(fixture('events'));
+  }
+
+  @override
+  Future<({List<String> cities, List<String> genres})> eventFacets() async {
+    final r = fixture('event_facets');
+    List<String> v(Object? l) => (l as List).map((e) => (e as Map)['value'] as String).toList();
+    return (cities: v(r['cities']), genres: v(r['genres']));
+  }
+
+  @override
+  Future<EventDetail> event(String id) async => EventDetail.fromJson(fixture('event_detail'));
+  @override
+  Future<List<EventSummary>> eventFavorites() async => [];
+  @override
+  Future<void> setEventFavorite(String id, bool fav) async => calls.add('eventFav:$id:$fav');
+  @override
+  Future<Plan> planForEvent(String eventId) async {
+    calls.add('planForEvent:$eventId');
+    return Plan.fromJson(fixture('plan'));
+  }
+
+  @override
+  Future<Map<String, dynamic>> moveSource() async => fixture('move_source');
+  @override
+  Future<List<Map<String, dynamic>>> myObstacles() async => [];
+  @override
+  Future<List<TransitStop>> searchStops(String q) async => [];
+  @override
+  Future<List<SessionInfo>> sessions() async => (fixture('sessions')['items'] as List).map((e) => SessionInfo.fromJson(e as Map<String, dynamic>)).toList();
+  @override
+  Future<void> revokeOtherSessions() async => calls.add('revokeOthers');
+  @override
+  Future<List<ConversationInfo>> conversations() async => [];
+  @override
+  Future<void> deleteAllConversations() async => calls.add('deleteAllConversations');
+  @override
+  Future<List<Map<String, dynamic>>> moderationQueue(String kind) async => [];
+  @override
+  Future<Profile> updateProfile(Map<String, dynamic> patch) async {
+    calls.add('updateProfile:${patch.keys.join(',')}${patch['sensitive'] is Map ? ':${(patch['sensitive'] as Map).keys.join(',')}' : ''}');
+    return Profile.fromJson(fixture('profile'));
+  }
+
+  @override
+  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture(id == 'real' ? 'place_detail_real' : 'place_detail'));
+  @override
+  Future<Plan> plan(String id) async => Plan.fromJson(fixture(id == 'travel' ? 'plan_travel' : 'plan'));
   @override
   Future<List<Plan>> plans() async => [Plan.fromJson(fixture('plan'))];
   @override
-  Future<Plan> confirmPlan(String id) async {
-    calls.add('confirm:$id');
+  Future<Plan> setChecklistItem(String planId, String itemId, bool done) async {
+    calls.add('check:$itemId:$done');
+    final j = fixture('plan');
+    j['checklist'] = [for (final c in j['checklist'] as List) {...(c as Map<String, dynamic>), if (c['id'] == itemId) 'done': done}];
+    return Plan.fromJson(j);
+  }
+
+  @override
+  Future<Plan> confirmPlan(String id, {bool acknowledgeWarnings = false}) async {
+    calls.add('confirm:$id${acknowledgeWarnings ? ':ack' : ''}');
     return Plan.fromJson({...fixture('plan'), 'status': 'CONFIRMED'});
   }
 
@@ -54,11 +118,19 @@ class FakeRepository extends Repository {
   Future<CalendarRange> calendar(DateTime from, DateTime to) async => CalendarRange.fromJson(fixture('calendar'));
   @override
   Future<List<PlaceSummary>> favorites() async => [];
+  Map<String, dynamic>? nextReply;
+
   @override
-  Future<({String conversationId, ChatMessage reply})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
     calls.add('chat:$message');
-    final r = fixture('assistant_places');
-    return (conversationId: r['conversationId'] as String, reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>));
+    final r = nextReply ?? fixture('assistant_places');
+    nextReply = null;
+    return (
+      conversationId: r['conversationId'] as String,
+      reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>),
+      engine: r['engine'] as String? ?? 'local',
+      localOnly: ((r['privacy'] as Map?)?['localOnly'] as bool?) ?? false,
+    );
   }
 }
 

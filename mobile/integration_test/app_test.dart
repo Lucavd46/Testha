@@ -1,0 +1,303 @@
+// Parcours réel sur émulateur Android, contre l'API locale (données de démo).
+// Lancé par la CI : flutter test integration_test --dart-define=API_URL=http://10.0.2.2:3000
+// Les captures sont prises côté hôte (adb screencap), y compris la carte MapLibre (vue native).
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unlimited/design/widgets/common.dart';
+import 'package:unlimited/features/night/night_screens.dart';
+import 'package:unlimited/main.dart' as app;
+
+typedef EventCardForTest = EventCard;
+typedef PlaceCardForTest = PlaceCard;
+
+/// Repère lu par le script CI (adb run-as) pour nommer les captures.
+/// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
+/// on écrit donc l'étape dans le dossier privé de l'app.
+void step(String name) {
+  debugPrint('E2E_STEP $name');
+  try {
+    Directory('/data/user/0/app.unlimited.unlimited/cache').createSync(recursive: true);
+    File('/data/user/0/app.unlimited.unlimited/cache/e2e_step').writeAsStringSync(name, flush: true);
+  } catch (_) {}
+}
+
+Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isNotEmpty) return;
+  }
+  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
+}
+
+Future<void> waitGone(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isEmpty) return;
+  }
+  throw TestFailure('Toujours présent après ${timeout.inSeconds} s : $f');
+}
+
+/// Marque la fin d'un écran : les captures prises ensuite (pendant l'action suivante) sont ignorées.
+void transition() => step('transition');
+
+Future<void> hold(WidgetTester tester, int seconds) async {
+  for (var i = 0; i < seconds * 4; i++) {
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('parcours : connexion → accueil → plan (checklist, validation, annulation) → Explorer (réel, carte, fiche) → planning → profil → mode sombre', (tester) async {
+    (await SharedPreferences.getInstance()).clear();
+    await app.main();
+    await waitFor(tester, find.text('Se connecter'));
+    step('01-connexion');
+    await hold(tester, 4);
+
+    transition();
+    await tester.enterText(find.widgetWithText(TextField, 'Adresse e-mail'), 'demo@unlimited.app');
+    await tester.enterText(find.widgetWithText(TextField, 'Mot de passe'), 'DemoUnlimited2026');
+    await tester.tap(find.text('Se connecter'));
+    await waitFor(tester, find.text('Accueil'));
+    step('02-accueil');
+    await hold(tester, 4);
+
+    transition();
+    await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Je veux aller à un concert samedi soir avec mes amis');
+    await tester.tap(find.byTooltip('Créer le plan'));
+    // « Les 8 étapes » est plus bas dans une liste paresseuse : on attend le titre puis le lieu retenu.
+    await waitFor(tester, find.text('Votre plan'));
+    await waitFor(tester, find.textContaining('Station Lumière'));
+    step('03-plan');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('Les 8 étapes'), 200, scrollable: find.byType(Scrollable).first);
+    step('03b-plan-etapes');
+    await hold(tester, 4);
+
+    // Checklist persistante : on coche une case, l'API l'enregistre (le compteur se met à jour après relecture du plan).
+    transition();
+    // Défilement manuel : scrollUntilVisible exige un seul résultat, or plusieurs cases apparaissent ensemble.
+    for (var i = 0; i < 40 && find.byType(CheckboxListTile).evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await tester.ensureVisible(find.byType(CheckboxListTile).first);
+    await hold(tester, 1);
+    await tester.tap(find.byType(CheckboxListTile).first);
+    await waitFor(tester, find.byWidgetPredicate((w) => w is CheckboxListTile && w.value == true));
+    await hold(tester, 2);
+    step('03c-plan-checklist');
+    await hold(tester, 4);
+
+    // Validation : plan « à confirmer » → dialogue de lecture des points ouverts → validé.
+    transition();
+    await tester.tap(find.text('Valider et ajouter au planning'));
+    await waitFor(tester, find.text('Avant de valider'));
+    step('03d-validation-dialogue');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.text('J’ai compris, valider'));
+    // Plan validé : le bouton « Valider » disparaît ; le statut « Validé » est en haut de la liste (paresseuse).
+    await waitGone(tester, find.text('Valider et ajouter au planning'));
+    for (var i = 0; i < 30 && find.text('Validé').evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 400));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await waitFor(tester, find.text('Validé'));
+    step('03e-plan-valide');
+    await hold(tester, 4);
+
+    // Annulation du plan validé : statut « Annulé », barre d'actions retirée.
+    transition();
+    // (Le lecteur d'écran l'annonce « Annuler le plan » ; l'arbre sémantique n'est pas actif dans ce test.)
+    await tester.tap(find.text('Annuler'));
+    await waitFor(tester, find.text('Annulé'));
+    await waitFor(tester, find.text('Plan annulé'));
+    expect(find.text('Annuler'), findsNothing);
+    step('03f-plan-annule');
+    await hold(tester, 4);
+    transition();
+    // Retour système Android (comme le bouton retour du téléphone).
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+
+    await tester.tap(find.text('Explorer'));
+    await waitFor(tester, find.text('Liste'));
+    // Données réelles par défaut (Nancy / Vandœuvre importées en CI depuis l'instantané Acceslibre + OSM).
+    await waitFor(tester, find.textContaining('réels'));
+    await hold(tester, 3);
+    step('04-explorer-liste');
+    await hold(tester, 4);
+
+    transition();
+    await tester.tap(find.text('Carte'));
+    await hold(tester, 2);
+    step('05-explorer-carte');
+    // Laisse le temps aux tuiles OpenFreeMap de se charger avant les captures.
+    await hold(tester, 12);
+
+    transition();
+    await tester.tap(find.text('Légende'));
+    await hold(tester, 2);
+    step('05b-explorer-legende');
+    await hold(tester, 4);
+
+    // Fiche d'un lieu réel avec photo (Théâtre de la Manufacture, photo Commons créditée).
+    transition();
+    await tester.tap(find.text('Liste'));
+    await hold(tester, 1);
+    await tester.enterText(find.widgetWithText(TextField, 'Rechercher un lieu'), 'Manufacture');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await waitFor(tester, find.descendant(of: find.byType(PlaceCardForTest), matching: find.textContaining('Manufacture')));
+    // Ferme le clavier (il masquait la carte du lieu) puis touche la carte réellement visible.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await hold(tester, 1);
+    final card = find.ancestor(of: find.textContaining('Manufacture'), matching: find.byType(PlaceCardForTest)).first;
+    await tester.ensureVisible(card);
+    await hold(tester, 1);
+    await tester.tap(card);
+    await waitFor(tester, find.text('Freedom Score'));
+    await hold(tester, 6); // chargement de la photo
+    step('05c-fiche-reelle');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('D’où viennent ces informations ?'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await hold(tester, 2);
+    step('05d-fiche-provenance');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+
+    // Freedom Night : sorties réelles (instantané DATAtourisme importé en CI), fiche, « Organiser ma sortie ».
+    transition();
+    await tester.tap(find.byKey(const Key('tab-sorties')));
+    await waitFor(tester, find.byType(EventCardForTest));
+    await hold(tester, 2);
+    step('05e-sorties');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.byType(EventCardForTest).first);
+    await waitFor(tester, find.byKey(const Key('organise-outing')));
+    await hold(tester, 2);
+    step('05f-fiche-sortie');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.byKey(const Key('organise-outing')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('organise-outing')));
+    await waitFor(tester, find.text('Votre plan'));
+    await hold(tester, 2);
+    step('05g-plan-sortie');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('Trajet'), 200, scrollable: find.byType(Scrollable).first);
+    await hold(tester, 1);
+    step('05h-plan-sortie-trajet');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+    await tester.tap(find.text('Lieux'));
+    await hold(tester, 1);
+    // Retire la recherche « Manufacture » : la carte sombre montrera tous les lieux (regroupés).
+    await tester.enterText(find.widgetWithText(TextField, 'Rechercher un lieu'), '');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await hold(tester, 2);
+
+    // Copilot : recherche de sorties réelles puis question de clarification avec réponses rapides.
+    transition();
+    await tester.tap(find.text('Copilot'));
+    await waitFor(tester, find.text('Quels concerts à Nancy prochainement ?'));
+    step('05i-copilot');
+    await hold(tester, 3);
+    transition();
+    await tester.tap(find.text('Quels concerts à Nancy prochainement ?'));
+    await waitFor(tester, find.textContaining('événement(s) trouvé(s)'), timeout: const Duration(seconds: 45));
+    await hold(tester, 2);
+    step('05j-copilot-sorties');
+    await hold(tester, 4);
+    transition();
+    await tester.enterText(find.widgetWithText(TextField, 'Écrire un message'), 'Organise-moi une sortie');
+    await tester.tap(find.byTooltip('Envoyer'));
+    await waitFor(tester, find.text('Un concert'));
+    await hold(tester, 2);
+    step('05k-copilot-question');
+    await hold(tester, 4);
+
+    // Freedom Move : préférences de déplacement (horaires STAN réels).
+    transition();
+    await tester.tap(find.text('Profil'));
+    await hold(tester, 2);
+    await tester.tap(find.text('Déplacements'));
+    await waitFor(tester, find.byKey(const Key('home-stop')));
+    await hold(tester, 2);
+    step('05l-deplacements');
+    await hold(tester, 4);
+    transition();
+    await tester.scrollUntilVisible(find.text('Source des horaires'), 200, scrollable: find.byType(Scrollable).first);
+    await hold(tester, 2);
+    step('05m-deplacements-source');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+
+    transition();
+    await tester.tap(find.text('Planning'));
+    await hold(tester, 3);
+    step('06-planning');
+    await hold(tester, 4);
+
+    transition();
+    await tester.tap(find.text('Profil'));
+    await hold(tester, 3);
+    step('07-profil');
+    await hold(tester, 4);
+
+    // Mode sombre : réglage Affichage, puis retour sur l'accueil et Explorer.
+    transition();
+    await tester.scrollUntilVisible(find.text('Affichage et accessibilité'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Affichage et accessibilité'));
+    await waitFor(tester, find.text('Sombre'));
+    await tester.tap(find.text('Sombre'));
+    await hold(tester, 2);
+    step('08-reglages-sombre');
+    await hold(tester, 4);
+    transition();
+    await tester.binding.handlePopRoute();
+    await hold(tester, 1);
+    await tester.tap(find.text('Accueil'));
+    await hold(tester, 3);
+    step('09-accueil-sombre');
+    await hold(tester, 4);
+    transition();
+    await tester.tap(find.text('Explorer'));
+    await hold(tester, 3);
+    step('10-explorer-sombre');
+    await hold(tester, 4);
+    // Carte sombre (style OpenFreeMap « dark ») et marqueurs regroupés.
+    transition();
+    await tester.tap(find.text('Carte'));
+    await hold(tester, 2);
+    if (find.text('Masquer').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Masquer'));
+      await hold(tester, 1);
+    }
+    step('10b-carte-sombre');
+    await hold(tester, 12);
+    transition();
+    step('fin');
+  });
+}

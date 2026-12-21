@@ -14,3 +14,7 @@ mobile/android/local.properties
 mobile/android/key.properties
 *.jks
 *.keystore
+
+# Outils Claude Code (régénérés à chaque session)
+graphify-out/
+.playwright-mcp/

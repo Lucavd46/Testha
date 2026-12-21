@@ -13,8 +13,15 @@ import { prisma } from '../lib/prisma';
  *  - chaque changement de valeur est historisé (AttributeChange) ;
  *  - une valeur importée qui contredit une valeur communautaire marque l'information « contestée ».
  */
+/** Sources d'import connues et libellé affiché (provenance). */
+export const SOURCE_LABELS: Record<string, string> = {
+  acceslibre: 'Acceslibre',
+  openstreetmap: 'OpenStreetMap',
+  ville_de_lyon: 'Ville de Lyon (données ouvertes)',
+};
+
 export interface SnapshotPlace {
-  sourceName: 'acceslibre' | 'openstreetmap';
+  sourceName: 'acceslibre' | 'openstreetmap' | 'ville_de_lyon';
   externalId: string;
   name: string;
   category: PlaceCategory;
@@ -30,16 +37,45 @@ export interface SnapshotPlace {
   attributes: Array<{ key: AccessKey; value: string; source: string }>;
   photo?: { url: string; pageUrl: string; license: string; author: string; source: string } | null;
 }
+/** Emprise [sud, ouest, nord, est]. */
+export type BBox = [number, number, number, number];
 export interface Snapshot {
-  meta: { zone: string; sources: Array<Record<string, unknown>>; counts: Record<string, number> };
+  meta: { zone: string; zoneId?: string; bbox?: BBox; sources: Array<Record<string, unknown>>; counts: Record<string, number> };
   places: SnapshotPlace[];
 }
 
+/** Zones pilotes connues, dans l'ordre d'import. Nancy reste la zone par défaut. */
+export const PILOT_ZONES = ['nancy', 'lyon'] as const;
+export type PilotZone = (typeof PILOT_ZONES)[number];
+
 // src/importers (tsx) ou dist/src/importers (compilé) : on remonte jusqu'au dossier backend/data.
+const DATA_DIRS = [path.join(__dirname, '..', '..', 'data'), path.join(__dirname, '..', '..', '..', 'data'), path.join(process.cwd(), 'data')];
+export const PILOT_DIR = DATA_DIRS.map((d) => path.join(d, 'pilot')).find((d) => existsSync(d)) ?? path.join(process.cwd(), 'data', 'pilot');
+
 export const DEFAULT_SNAPSHOT =
-  [path.join(__dirname, '..', '..', 'data'), path.join(__dirname, '..', '..', '..', 'data'), path.join(process.cwd(), 'data')]
-    .map((d) => path.join(d, 'pilot', 'nancy.json'))
-    .find((f) => existsSync(f)) ?? path.join(process.cwd(), 'data', 'pilot', 'nancy.json');
+  DATA_DIRS.map((d) => path.join(d, 'pilot', 'nancy.json')).find((f) => existsSync(f)) ?? path.join(process.cwd(), 'data', 'pilot', 'nancy.json');
+
+/** Fichiers présents pour chaque zone (une zone sans fichier, ex. Lyon avant la première extraction, est ignorée). */
+export function zoneFiles(dir = PILOT_DIR) {
+  return PILOT_ZONES.map((zone) => {
+    const places = path.join(dir, `${zone}.json`);
+    const events = path.join(dir, `${zone}-events.json`);
+    return { zone, places: existsSync(places) ? places : null, events: existsSync(events) ? events : null };
+  }).filter((z) => z.places || z.events);
+}
+
+/**
+ * Emprise sur laquelle un instantané fait foi pour le retrait des lieux disparus.
+ * meta.bbox si présente (instantanés multi-zones) ; sinon l'enveloppe des lieux de l'instantané, élargie
+ * d'environ 5 km (anciens instantanés) : un import de Lyon ne retire jamais un lieu de Nancy, et inversement.
+ */
+export function retireBounds(points: Array<{ latitude: number; longitude: number }>, bbox?: BBox | null, margin = 0.05): BBox | null {
+  if (bbox && bbox.length === 4 && bbox.every((n) => Number.isFinite(n))) return bbox;
+  if (!points.length) return null;
+  const lats = points.map((p) => p.latitude);
+  const lons = points.map((p) => p.longitude);
+  return [Math.min(...lats) - margin, Math.min(...lons) - margin, Math.max(...lats) + margin, Math.max(...lons) + margin];
+}
 
 export function loadSnapshot(file = DEFAULT_SNAPSHOT): Snapshot {
   return JSON.parse(readFileSync(file, 'utf8')) as Snapshot;
@@ -61,7 +97,7 @@ export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { r
       phone: sp.phone ?? null,
       isDemo: false,
       origin: 'IMPORTED' as const,
-      source: sp.sourceName === 'acceslibre' ? 'Acceslibre' : 'OpenStreetMap',
+      source: SOURCE_LABELS[sp.sourceName] ?? sp.sourceName,
       license: sp.license,
       sourceUrl: sp.sourceUrl ?? null,
       sourceUpdatedAt,
@@ -108,11 +144,21 @@ export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { r
   }
   // Lieux absents du nouvel instantané (fermés, ou doublons désormais fusionnés) : supprimés s'ils ne portent
   // aucune contribution d'utilisateur ; sinon conservés (comptés) pour ne pas perdre d'avis ni de favoris.
-  const sources = opts.retire ? [...new Set(snap.places.map((p) => p.sourceName))] : [];
+  // Retrait limité à l'emprise de la zone de l'instantané (plusieurs zones coexistent en base).
+  const bounds = opts.retire ? retireBounds(snap.places, snap.meta.bbox) : null;
+  const sources = bounds ? [...new Set(snap.places.map((p) => p.sourceName))] : [];
   for (const sourceName of sources) {
     const keep = new Set(snap.places.filter((p) => p.sourceName === sourceName).map((p) => p.externalId));
+    const [south, west, north, east] = bounds!;
     const stale = await prisma.place.findMany({
-      where: { origin: 'IMPORTED', isDemo: false, sourceName, externalId: { notIn: [...keep] } },
+      where: {
+        origin: 'IMPORTED',
+        isDemo: false,
+        sourceName,
+        externalId: { notIn: [...keep] },
+        latitude: { gte: south, lte: north },
+        longitude: { gte: west, lte: east },
+      },
       select: { id: true, _count: { select: { reviews: true, reports: true, favorites: true, contributions: true, venueEvents: true } } },
     });
     for (const st of stale) {
@@ -127,10 +173,29 @@ export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { r
   return stats;
 }
 
+/** CLI : `npm run import:pilot` (Nancy), `-- --zone lyon`, `-- --all` (toutes les zones présentes) ou `-- <fichier>`. */
+export function cliPlaceFiles(args: string[], dir = PILOT_DIR): string[] {
+  if (args.includes('--all')) return zoneFiles(dir).flatMap((z) => (z.places ? [z.places] : []));
+  const i = args.indexOf('--zone');
+  if (i >= 0) {
+    const zone = args[i + 1];
+    if (!(PILOT_ZONES as readonly string[]).includes(zone)) throw new Error(`zone inconnue : ${zone} (attendu : ${PILOT_ZONES.join(', ')})`);
+    return [path.join(dir, `${zone}.json`)];
+  }
+  return [args[0] ?? DEFAULT_SNAPSHOT];
+}
+
 if (require.main === module) {
-  const file = process.argv[2] ?? DEFAULT_SNAPSHOT;
-  const snap = loadSnapshot(file);
-  importSnapshot(snap, new Date(), { retire: true })
-    .then((s) => console.log(`Import ${snap.meta.zone} :`, s))
+  (async () => {
+    for (const file of cliPlaceFiles(process.argv.slice(2))) {
+      const snap = loadSnapshot(file);
+      const s = await importSnapshot(snap, new Date(), { retire: true });
+      console.log(`Import ${snap.meta.zone} :`, s);
+    }
+  })()
+    .catch((e) => {
+      console.error(e);
+      process.exitCode = 1;
+    })
     .finally(() => prisma.$disconnect());
 }

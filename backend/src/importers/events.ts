@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { prisma } from '../lib/prisma';
+import { PILOT_DIR, PILOT_ZONES, retireBounds, zoneFiles, type BBox } from './pilot';
 
 /**
  * Import des événements réels Freedom Night (instantané produit par tools/pilot-data/build_events.py
@@ -37,7 +38,7 @@ export interface SnapshotEvent {
   sourceUpdatedAt?: string | null;
 }
 export interface EventsSnapshot {
-  meta: { source: string; license: string; url: string; fetchedAt: string; zone: string; counts: Record<string, number> };
+  meta: { source: string; license: string; url: string; fetchedAt: string; zone: string; zoneId?: string; bbox?: BBox; counts: Record<string, number> };
   events: SnapshotEvent[];
 }
 
@@ -54,7 +55,7 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .split(' ')
     .filter((w) => w.length > 2 && !GENERIC.has(w));
-const GENERIC = new Set(['les', 'des', 'the', 'rue', 'salle', 'nancy', 'musee', 'place', 'restaurant', 'theatre', 'espace', 'centre']);
+const GENERIC = new Set(['les', 'des', 'the', 'rue', 'salle', 'nancy', 'lyon', 'musee', 'place', 'restaurant', 'theatre', 'espace', 'centre']);
 /** Ressemblance des noms : part des mots distinctifs communs (Jaccard). */
 function nameSimilarity(a: string, b: string) {
   const x = new Set(norm(a));
@@ -123,22 +124,42 @@ export async function importEvents(snap: EventsSnapshot, opts: { retire?: boolea
       stats.created++;
     }
   }
-  if (opts.retire) {
+  // Retrait limité à l'emprise de la zone de l'instantané : importer Lyon ne retire pas les événements de Nancy.
+  // Un événement sans coordonnées n'est jamais retiré automatiquement.
+  const located = snap.events.filter((e) => e.lat != null && e.lon != null).map((e) => ({ latitude: e.lat!, longitude: e.lon! }));
+  const bounds = opts.retire ? retireBounds(located, snap.meta.bbox) : null;
+  if (bounds) {
+    const [south, west, north, east] = bounds;
     const keep = snap.events.map((e) => e.sourceId);
-    const r = await prisma.cultureEvent.deleteMany({ where: { source, sourceId: { notIn: keep } } });
+    const r = await prisma.cultureEvent.deleteMany({
+      where: { source, sourceId: { notIn: keep }, lat: { gte: south, lte: north }, lon: { gte: west, lte: east } },
+    });
     stats.retired = r.count;
   }
   return stats;
 }
 
+/** CLI : `npm run import:events` (Nancy), `-- --zone lyon`, `-- --all` ou `-- <fichier>`. */
+export function cliEventFiles(args: string[], dir = PILOT_DIR): string[] {
+  if (args.includes('--all')) return zoneFiles(dir).flatMap((z) => (z.events ? [z.events] : []));
+  const i = args.indexOf('--zone');
+  if (i >= 0) {
+    const zone = args[i + 1];
+    if (!(PILOT_ZONES as readonly string[]).includes(zone)) throw new Error(`zone inconnue : ${zone} (attendu : ${PILOT_ZONES.join(', ')})`);
+    return [path.join(dir, `${zone}-events.json`)];
+  }
+  return [args[0] ?? DEFAULT_EVENTS];
+}
+
 if (require.main === module) {
-  const file = process.argv[2] ?? DEFAULT_EVENTS;
-  const snap = JSON.parse(readFileSync(file, 'utf8')) as EventsSnapshot;
-  importEvents(snap, { retire: true })
-    .then((s) => {
+  (async () => {
+    for (const file of cliEventFiles(process.argv.slice(2))) {
+      const snap = JSON.parse(readFileSync(file, 'utf8')) as EventsSnapshot;
+      const s = await importEvents(snap, { retire: true });
       console.log(JSON.stringify({ file, ...s }));
-      return prisma.$disconnect();
-    })
+    }
+    await prisma.$disconnect();
+  })()
     .catch(async (e) => {
       console.error(e);
       await prisma.$disconnect();

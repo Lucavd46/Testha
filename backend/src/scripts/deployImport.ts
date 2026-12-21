@@ -1,13 +1,18 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { prisma } from '../lib/prisma';
-import { DEFAULT_SNAPSHOT, importSnapshot, loadSnapshot } from '../importers/pilot';
-import { DEFAULT_EVENTS, importEvents, type EventsSnapshot } from '../importers/events';
+import { importSnapshot, loadSnapshot, zoneFiles } from '../importers/pilot';
+import { importEvents, type EventsSnapshot } from '../importers/events';
 
 const KEY = 'pilot_data_hash';
 
-/** Empreinte des instantanés embarqués dans l'image. */
-export function pilotDataHash(files = [DEFAULT_SNAPSHOT, DEFAULT_EVENTS]) {
+/** Instantanés embarqués, zone par zone (Nancy puis Lyon si présent), lieux avant événements. */
+export function pilotDataFiles(dir?: string) {
+  return zoneFiles(dir).flatMap((z) => [z.places, z.events].filter((f): f is string => !!f));
+}
+
+/** Empreinte des instantanés embarqués dans l'image (identique à l'ancienne tant que seul Nancy est présent). */
+export function pilotDataHash(files = pilotDataFiles()) {
   const h = createHash('sha256');
   for (const f of files) h.update(readFileSync(f));
   return h.digest('hex');
@@ -21,8 +26,13 @@ export async function importIfChanged() {
   const hash = pilotDataHash();
   const current = await prisma.appMeta.findUnique({ where: { key: KEY } });
   if (current?.value === hash) return { imported: false as const, hash };
-  const places = await importSnapshot(loadSnapshot(), new Date(), { retire: true });
-  const events = await importEvents(JSON.parse(readFileSync(DEFAULT_EVENTS, 'utf8')) as EventsSnapshot, { retire: true });
+  const places: Record<string, Awaited<ReturnType<typeof importSnapshot>>> = {};
+  const events: Record<string, Awaited<ReturnType<typeof importEvents>>> = {};
+  // Chaque zone ne retire que dans sa propre emprise : l'ordre des zones est sans effet sur les autres.
+  for (const z of zoneFiles()) {
+    if (z.places) places[z.zone] = await importSnapshot(loadSnapshot(z.places), new Date(), { retire: true });
+    if (z.events) events[z.zone] = await importEvents(JSON.parse(readFileSync(z.events, 'utf8')) as EventsSnapshot, { retire: true });
+  }
   await prisma.appMeta.upsert({ where: { key: KEY }, create: { key: KEY, value: hash }, update: { value: hash } });
   return { imported: true as const, hash, places, events };
 }

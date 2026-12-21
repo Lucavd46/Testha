@@ -99,6 +99,11 @@ class _QueueState extends ConsumerState<_Queue> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(title, style: Theme.of(context).textTheme.titleMedium),
                   if (sub.isNotEmpty) Text(sub),
+                  if (widget.kind == 'together' && it['evidence'] is String) ...[
+                    const SizedBox(height: Space.s),
+                    const Text('Message transmis volontairement au signalement :'),
+                    Text(it['evidence'] as String),
+                  ],
                   Text('Reçu le ${DateFormat('d MMM yyyy HH:mm', 'fr_FR').format(DateTime.parse(it['createdAt'] as String).toLocal())}', style: TextStyle(color: p.muted)),
                   const SizedBox(height: Space.s),
                   Wrap(spacing: Space.s, runSpacing: Space.s, children: [

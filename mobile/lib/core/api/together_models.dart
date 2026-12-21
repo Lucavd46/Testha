@@ -52,3 +52,42 @@ class TogetherDirectory {
     nextOffset: (j['nextOffset'] as num?)?.toInt(),
   );
 }
+
+class TogetherMessage {
+  final String id;
+  final bool mine;
+  final String content;
+  final DateTime createdAt;
+  const TogetherMessage({required this.id, required this.mine, required this.content, required this.createdAt});
+  factory TogetherMessage.fromJson(Map<String, dynamic> j) => TogetherMessage(
+    id: j['id'] as String, mine: j['mine'] == true, content: j['content'] as String, createdAt: DateTime.parse(j['createdAt'] as String),
+  );
+}
+
+class TogetherOuting {
+  final String id;
+  final bool mine;
+  final String title;
+  final String location;
+  final DateTime startAt;
+  final String status;
+  const TogetherOuting({required this.id, required this.mine, required this.title, required this.location, required this.startAt, required this.status});
+  factory TogetherOuting.fromJson(Map<String, dynamic> j) => TogetherOuting(
+    id: j['id'] as String, mine: j['mine'] == true, title: j['title'] as String, location: j['location'] as String,
+    startAt: DateTime.parse(j['startAt'] as String), status: j['status'] as String,
+  );
+}
+
+class TogetherThread {
+  final TogetherProfile peer;
+  final List<TogetherMessage> messages;
+  final List<TogetherOuting> outings;
+  final String? nextCursor;
+  const TogetherThread({required this.peer, this.messages = const [], this.outings = const [], this.nextCursor});
+  factory TogetherThread.fromJson(Map<String, dynamic> j) => TogetherThread(
+    peer: TogetherProfile.fromJson((j['peer'] as Map).cast<String, dynamic>()),
+    messages: (j['messages'] as List).map((v) => TogetherMessage.fromJson((v as Map).cast<String, dynamic>())).toList(),
+    outings: (j['outings'] as List).map((v) => TogetherOuting.fromJson((v as Map).cast<String, dynamic>())).toList(),
+    nextCursor: j['nextCursor'] as String?,
+  );
+}

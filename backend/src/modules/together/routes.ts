@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma, type Tx } from '../../lib/prisma';
 import { uid } from '../../lib/auth';
 import { ah, HttpError, notFound } from '../../lib/errors';
+import { encryptText } from '../../lib/crypto';
 
 export const togetherRouter = Router();
 // Limite par compte authentifié : jamais par adresse IP partagée dans un foyer.
@@ -239,3 +240,209 @@ togetherRouter.post('/reports', ah(async (req, res) => {
   });
   res.status(204).end();
 }));
+
+// ── Conversations et sorties entre deux amis ──
+// Aucun accès avant acceptation ; toutes les lectures et écritures revérifient
+// simultanément l'appartenance, l'acceptation et les blocages.
+async function acceptedFriend(tx: Tx, userId: string, connectionId: string) {
+  const me = await member(tx, userId);
+  const link = await tx.togetherConnection.findFirst({
+    where: { id: connectionId, acceptedAt: { not: null }, ...participant(me.id) },
+    select: { id: true, lowId: true, highId: true },
+  });
+  if (!link) throw unavailable();
+  const other = await target(tx, userId, link.lowId === me.id ? link.highId : link.lowId);
+  return { me, other };
+}
+
+export const togetherThreadQuery = z.object({ before: z.string().uuid().optional() });
+export const togetherMessageSchema = z.object({
+  clientId: z.string().uuid(),
+  content: z.string().trim().min(1).max(1000),
+}).strict();
+export const togetherMessageReportSchema = z.object({
+  reason: z.enum(['HARASSMENT', 'SPAM', 'OTHER']),
+  shareMessage: z.literal(true, { message: 'Confirmez le partage de ce message avec la modération' }),
+}).strict();
+export const togetherOutingSchema = z.object({
+  clientId: z.string().uuid(),
+  title: z.string().trim().min(3).max(80),
+  location: z.string().trim().min(2).max(120),
+  startAt: z.string().datetime({ offset: true }),
+}).strict();
+export const togetherOutingDecisionSchema = z.object({ decision: z.enum(['accept', 'decline', 'cancel']) }).strict();
+
+type MessageRow = { id: string; senderId: string; content: string; createdAt: Date };
+type OutingRow = { id: string; proposerId: string; title: string; location: string; startAt: Date; status: string; createdAt: Date };
+const messageDto = (m: MessageRow, me: string) => ({
+  id: m.id, mine: m.senderId === me, content: m.content, createdAt: m.createdAt,
+});
+const outingDto = (o: OutingRow, me: string) => ({
+  id: o.id, mine: o.proposerId === me, title: o.title, location: o.location, startAt: o.startAt,
+  status: o.status === 'PENDING' && o.startAt <= new Date() ? 'EXPIRED' : o.status,
+  createdAt: o.createdAt,
+});
+const messageSelect = { id: true, senderId: true, content: true, createdAt: true } as const;
+const outingSelect = { id: true, proposerId: true, title: true, location: true, startAt: true, status: true, createdAt: true } as const;
+const threadOrder = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+const historyLimit = () => new HttpError(409, 'together_history_limit', 'Historique de bêta rempli. Supprimez certains contenus ou démarrez une nouvelle relation.');
+const duplicateConflict = () => new HttpError(409, 'together_duplicate_conflict', 'Cette demande a déjà été enregistrée avec un contenu différent.');
+
+togetherRouter.get('/connections/:id/thread', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const { before } = togetherThreadQuery.parse(req.query);
+  const userId = uid(req);
+  const data = await serial(async (tx) => {
+    const { me, other } = await acceptedFriend(tx, userId, id);
+    if (before && !await tx.togetherMessage.findFirst({ where: { id: before, connectionId: id }, select: { id: true } })) {
+      throw notFound('Page de messages');
+    }
+    const [messages, outings] = await Promise.all([
+      tx.togetherMessage.findMany({
+        where: { connectionId: id }, orderBy: threadOrder, take: 31,
+        ...(before ? { cursor: { id: before }, skip: 1 } : {}), select: messageSelect,
+      }),
+      tx.togetherOuting.findMany({ where: { connectionId: id }, orderBy: threadOrder, select: outingSelect }),
+    ]);
+    const page = messages.slice(0, 30);
+    return { peer: { id: other.id, alias: other.alias }, messages: page.map(m => messageDto(m, me.id)),
+      nextCursor: messages.length > 30 ? page[29].id : null, outings: outings.map(o => outingDto(o, me.id)) };
+  });
+  res.json(data);
+}));
+
+togetherRouter.post('/connections/:id/messages', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const { content, clientId } = togetherMessageSchema.parse(req.body);
+  const userId = uid(req);
+  const data = await serial(async (tx) => {
+    const { me } = await acceptedFriend(tx, userId, id);
+    const key = { connectionId: id, senderId: me.id, clientId };
+    const previous = await tx.togetherMessage.findUnique({ where: { connectionId_senderId_clientId: key }, select: messageSelect });
+    if (previous) {
+      if (previous.content !== content) throw duplicateConflict();
+      return messageDto(previous, me.id);
+    }
+    if (await tx.togetherMessage.count({ where: { connectionId: id } }) >= 500) throw historyLimit();
+    const row = await tx.togetherMessage.create({ data: { ...key, content }, select: messageSelect });
+    return messageDto(row, me.id);
+  });
+  res.json(data);
+}));
+
+togetherRouter.delete('/connections/:id/messages/:messageId', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const messageId = z.string().uuid().parse(req.params.messageId);
+  const userId = uid(req);
+  await serial(async (tx) => {
+    const { me } = await acceptedFriend(tx, userId, id);
+    const removed = await tx.togetherMessage.deleteMany({ where: { id: messageId, connectionId: id, senderId: me.id } });
+    if (!removed.count) throw notFound('Message');
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.post('/connections/:id/messages/:messageId/report', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const messageId = z.string().uuid().parse(req.params.messageId);
+  const { reason } = togetherMessageReportSchema.parse(req.body);
+  const userId = uid(req);
+  await serial(async (tx) => {
+    const { other } = await acceptedFriend(tx, userId, id);
+    // Uniquement un message reçu dans la relation courante ; aucun accès libre
+    // de la modération aux conversations. L'extrait est chiffré et conservé au signalement.
+    const msg = await tx.togetherMessage.findFirst({ where: { id: messageId, connectionId: id, senderId: other.id }, select: { content: true } });
+    if (!msg) throw notFound('Message');
+    const existing = await tx.togetherReport.findFirst({
+      where: { reporterId: userId, reportedId: other.userId, status: 'OPEN' },
+      select: { id: true, evidenceEnc: true },
+    });
+    if (existing?.evidenceEnc) throw new HttpError(409, 'report_already_open', 'Un message a déjà été transmis à la modération pour ce membre.');
+    const evidenceEnc = encryptText(msg.content);
+    if (existing) await tx.togetherReport.update({ where: { id: existing.id }, data: { reason, evidenceEnc } });
+    else await tx.togetherReport.create({ data: { reporterId: userId, reportedId: other.userId, reportedAlias: other.alias, reason, evidenceEnc } });
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.post('/connections/:id/outings', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const body = togetherOutingSchema.parse(req.body);
+  const startAt = new Date(body.startAt);
+  const userId = uid(req);
+  const data = await serial(async (tx) => {
+    const { me } = await acceptedFriend(tx, userId, id);
+    const key = { connectionId: id, proposerId: me.id, clientId: body.clientId };
+    const existing = await tx.togetherOuting.findUnique({ where: { connectionId_proposerId_clientId: key }, select: outingSelect });
+    if (existing) {
+      if (existing.title !== body.title || existing.location !== body.location || existing.startAt.getTime() !== startAt.getTime()) throw duplicateConflict();
+      return outingDto(existing, me.id);
+    }
+    const now = Date.now();
+    if (startAt.getTime() <= now || startAt.getTime() > now + 366 * 86400_000) {
+      throw new HttpError(400, 'invalid_outing_date', 'Choisissez une date future dans les douze prochains mois.');
+    }
+    if (await tx.togetherOuting.count({ where: { connectionId: id } }) >= 100) throw historyLimit();
+    const row = await tx.togetherOuting.create({ data: { ...key, title: body.title, location: body.location, startAt }, select: outingSelect });
+    return outingDto(row, me.id);
+  });
+  res.json(data);
+}));
+
+togetherRouter.post('/connections/:id/outings/:outingId/decision', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const outingId = z.string().uuid().parse(req.params.outingId);
+  const { decision } = togetherOutingDecisionSchema.parse(req.body);
+  const userId = uid(req);
+  const data = await serial(async (tx) => {
+    const { me } = await acceptedFriend(tx, userId, id);
+    const row = await tx.togetherOuting.findFirst({ where: { id: outingId, connectionId: id }, select: outingSelect });
+    if (!row) throw notFound('Sortie');
+    const mine = row.proposerId === me.id;
+    const status = decision === 'accept' ? 'ACCEPTED' : decision === 'decline' ? 'DECLINED' : 'CANCELLED';
+    if (decision !== 'cancel' && mine) throw new HttpError(403, 'outing_recipient_only', 'Seul le destinataire peut répondre à la proposition.');
+    if (row.status === status) return outingDto(row, me.id);
+    const allowed = row.startAt > new Date() && (
+      decision === 'cancel' ? row.status === 'ACCEPTED' || (mine && row.status === 'PENDING') : row.status === 'PENDING'
+    );
+    if (!allowed) throw new HttpError(409, 'outing_state', 'Cette proposition ne peut plus être modifiée.');
+    const updated = await tx.togetherOuting.update({ where: { id: outingId }, data: { status }, select: outingSelect });
+    return outingDto(updated, me.id);
+  });
+  res.json(data);
+}));
+
+togetherRouter.delete('/connections/:id/outings/:outingId', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const outingId = z.string().uuid().parse(req.params.outingId);
+  const userId = uid(req);
+  await serial(async (tx) => {
+    const { me } = await acceptedFriend(tx, userId, id);
+    const removed = await tx.togetherOuting.deleteMany({ where: {
+      id: outingId, connectionId: id, proposerId: me.id,
+      OR: [{ status: { in: ['DECLINED', 'CANCELLED'] } }, { startAt: { lte: new Date() } }],
+    } });
+    if (!removed.count) throw notFound('Proposition terminée ou annulée');
+  });
+  res.status(204).end();
+}));
+
+// Export des conversations encore accessibles au titulaire. Pas de clientId ni
+// d'identifiant de compte, et aucune conversation supprimée ou bloquée.
+export async function togetherHistory(userId: string) {
+  return serial(async (tx) => {
+    const me = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (!me) return [];
+    const excluded = await blockedUsers(tx, userId);
+    const links = await tx.togetherConnection.findMany({
+      where: { acceptedAt: { not: null }, ...participant(me.id),
+        low: { userId: { notIn: excluded } }, high: { userId: { notIn: excluded } } },
+      select: { id: true, lowId: true, low: { select: { id: true, alias: true } }, high: { select: { id: true, alias: true } },
+        messages: { select: messageSelect, orderBy: threadOrder }, outings: { select: outingSelect, orderBy: threadOrder } },
+    });
+    return links.map(link => ({
+      connectionId: link.id, peer: link.lowId === me.id ? link.high : link.low,
+      messages: link.messages.map(m => messageDto(m, me.id)), outings: link.outings.map(o => outingDto(o, me.id)),
+    }));
+  });
+}

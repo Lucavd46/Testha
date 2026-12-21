@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
 import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
 import { decisionSchema, togetherDecisionSchema } from './modules/moderation/routes';
-import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema } from './modules/together/routes';
+import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherThreadQuery, togetherMessageSchema, togetherMessageReportSchema, togetherOutingSchema, togetherOutingDecisionSchema } from './modules/together/routes';
 import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
 import { eventSchema, rangeSchema } from './modules/calendar/routes';
@@ -147,6 +147,13 @@ export const OPERATIONS: Record<string, Op> = {
   'PUT /api/v1/together/blocks': { tag: 'Freedom Together', summary: 'Bloquer un compte et supprimer la relation', body: togetherTargetSchema, status: 204 },
   'DELETE /api/v1/together/blocks/{id}': { tag: 'Freedom Together', summary: 'Débloquer un compte sans restaurer la relation', status: 204 },
   'POST /api/v1/together/reports': { tag: 'Freedom Together', summary: 'Signaler un comportement à la modération', body: togetherReportSchema, status: 204 },
+  'GET /api/v1/together/connections/{id}/thread': { tag: 'Freedom Together', summary: 'Conversation privée paginée et propositions de sortie', query: togetherThreadQuery },
+  'POST /api/v1/together/connections/{id}/messages': { tag: 'Freedom Together', summary: 'Envoyer un message privé idempotent', body: togetherMessageSchema },
+  'DELETE /api/v1/together/connections/{id}/messages/{messageId}': { tag: 'Freedom Together', summary: 'Supprimer un message dont je suis auteur', status: 204 },
+  'POST /api/v1/together/connections/{id}/messages/{messageId}/report': { tag: 'Freedom Together', summary: 'Transmettre explicitement un message reçu à la modération', body: togetherMessageReportSchema, status: 204 },
+  'POST /api/v1/together/connections/{id}/outings': { tag: 'Freedom Together', summary: 'Proposer une sortie sans modifier les plannings', body: togetherOutingSchema },
+  'POST /api/v1/together/connections/{id}/outings/{outingId}/decision': { tag: 'Freedom Together', summary: 'Accepter, refuser ou annuler une sortie', body: togetherOutingDecisionSchema },
+  'DELETE /api/v1/together/connections/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Supprimer ma proposition terminée ou annulée', status: 204 },
   'GET /api/v1/moderation/together': { tag: 'Modération', summary: 'File des signalements communautaires', moderator: true },
   'POST /api/v1/moderation/together/{id}/decision': { tag: 'Modération', summary: 'Retirer le profil Together signalé ou refuser le signalement', body: togetherDecisionSchema, moderator: true, status: 204 },
   // ── Phase 3 : partages publics (sans connexion, jeton révocable) ──
@@ -192,7 +199,7 @@ export function openApiSpec(): Json {
     openapi: '3.1.0',
     info: {
       title: 'UNLIMITED API',
-      version: '3.1.0-together',
+      version: '3.2.0-together',
       description:
         'API du compagnon d’autonomie UNLIMITED. Aucune réservation ni action externe n’est effectuée par l’API. Les données d’accessibilité, horaires et événements proviennent de sources citées ; rien n’est inventé.',
     },

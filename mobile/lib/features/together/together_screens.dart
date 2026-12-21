@@ -90,7 +90,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
   }
 
   Future<void> _block(TogetherProfile person) async {
-    if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Le contact et les invitations seront retirés. Vous ne pourrez plus vous inviter ni vous voir dans l’annuaire.') && mounted) {
+    if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Le contact, les messages, les propositions de sortie et les invitations seront retirés. Vous ne pourrez plus vous inviter ni vous voir dans l’annuaire.') && mounted) {
       await _act((r) => r.blockTogether(person.id), 'Compte bloqué');
     }
   }
@@ -113,13 +113,17 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         const SizedBox(height: Space.xs),
         Text(l, style: TextStyle(color: context.palette.muted)),
         const SizedBox(height: Space.s),
+        if (c.state == 'FRIEND') FilledButton(
+          onPressed: _busy ? null : () => context.push('/together/thread/${c.id}'),
+          child: const Text('Messages et sorties'),
+        ),
         if (c.state == 'INCOMING') FilledButton(
           onPressed: _busy ? null : () => _act((r) => r.acceptTogether(c.id), 'Invitation acceptée'),
           child: const Text('Accepter'),
         ),
         OutlinedButton(
           onPressed: _busy ? null : () async {
-            if (await _confirm(context, 'Retirer cette relation ?', 'Aucun contact ne sera conservé. Une nouvelle invitation sera nécessaire.') && mounted) {
+            if (await _confirm(context, 'Retirer cette relation ?', 'Le contact, les messages et les propositions de sortie seront supprimés pour vous deux. Une nouvelle invitation sera nécessaire.') && mounted) {
               await _act((r) => r.removeTogether(c.id), 'Relation retirée');
             }
           },
@@ -206,7 +210,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
             if (me != null) ...[
               const SizedBox(height: Space.l),
               OutlinedButton(onPressed: _busy ? null : () async {
-                if (await _confirm(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt et vos relations seront supprimés. Vos blocages, signalements et votre compte UNLIMITED sont conservés.') && mounted) {
+                if (await _confirm(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt, vos relations, vos messages et vos propositions de sortie seront supprimés. Vos blocages, signalements et votre compte UNLIMITED sont conservés.') && mounted) {
                   await _act((r) => r.leaveTogether(), 'Profil Together retiré');
                 }
               }, child: const Text('Supprimer mon profil Together')),

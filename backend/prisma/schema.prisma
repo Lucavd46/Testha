@@ -723,6 +723,8 @@ model TogetherConnection {
   createdAt   DateTime @default(now())
   low         TogetherProfile @relation("togetherLow", fields: [lowId], references: [id], onDelete: Cascade)
   high        TogetherProfile @relation("togetherHigh", fields: [highId], references: [id], onDelete: Cascade)
+  messages    TogetherMessage[]
+  outings     TogetherOuting[]
 
   @@unique([lowId, highId])
   @@index([highId])
@@ -755,12 +757,13 @@ enum TogetherReportStatus {
   REJECTED
 }
 
-/// Pas de texte libre ni de copie de données de santé dans le signalement.
+/// Motif et, uniquement sur signalement explicite d'un message, extrait chiffré.
 model TogetherReport {
   id             String   @id @default(uuid())
   reporterId     String
   reportedId     String
   reportedAlias  String
+  evidenceEnc    String?
   reason         TogetherReportReason
   status         TogetherReportStatus @default(OPEN)
   moderatorId    String?
@@ -774,4 +777,42 @@ model TogetherReport {
   @@index([reporterId, reportedId])
   @@index([reportedId])
   @@index([status, createdAt])
+}
+
+// Conversations privées : la suppression de la relation (y compris blocage)
+// retire les contenus pour les deux membres. Les auteurs sont des ID sociaux.
+model TogetherMessage {
+  id           String   @id @default(uuid())
+  connectionId String
+  senderId     String
+  clientId     String
+  content      String
+  createdAt    DateTime @default(now())
+  connection   TogetherConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  @@unique([connectionId, senderId, clientId])
+  @@index([connectionId, createdAt, id])
+}
+
+enum TogetherOutingStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+/// Proposition entre deux amis ; aucun événement de calendrier créé implicitement.
+model TogetherOuting {
+  id           String   @id @default(uuid())
+  connectionId String
+  proposerId   String
+  clientId     String
+  title        String
+  location     String
+  startAt      DateTime
+  status       TogetherOutingStatus @default(PENDING)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  connection   TogetherConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  @@unique([connectionId, proposerId, clientId])
+  @@index([connectionId, createdAt, id])
 }

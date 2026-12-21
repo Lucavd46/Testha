@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
 import 'life_models.dart';
+import 'together_models.dart';
 export 'life_models.dart';
+export 'together_models.dart';
 
 /// Accès typé à l'API. Chaque écran passe par ces fournisseurs (Riverpod).
 class Repository {
@@ -114,7 +116,7 @@ class Repository {
   Future<List<Map<String, dynamic>>> moderationQueue(String kind) async =>
       ((await api.get('/moderation/$kind') as Map)['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
   Future<void> moderate(String kind, String id, bool approve, {String? note}) =>
-      api.post('/moderation/$kind/$id/decision', {'decision': approve ? (kind == 'reports' ? 'resolve' : 'approve') : 'reject', if (note != null && note.isNotEmpty) 'note': note});
+      api.post('/moderation/$kind/$id/decision', {'decision': approve ? (kind == 'reports' ? 'resolve' : kind == 'together' ? 'remove' : 'approve') : 'reject', if (note != null && note.isNotEmpty) 'note': note});
 
   // ── Phase 3 : Freedom Life ──
   Future<Map<String, dynamic>> agendaJson(DateTime from, DateTime to) async =>
@@ -165,6 +167,20 @@ class Repository {
       ((await api.get('/pass/shares') as Map)['items'] as List).map((e) => ShareInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
   Future<void> revokePassShare(String id) => api.delete('/pass/shares/$id');
 
+  // ── Freedom Together ──
+  Future<TogetherDashboard> together() async => TogetherDashboard.fromJson((await api.get('/together') as Map).cast<String, dynamic>());
+  Future<void> saveTogether(String alias, List<String> interests, bool discoverable) =>
+      api.put('/together/me', {'alias': alias, 'interests': interests, 'discoverable': discoverable, 'acceptPublicProfile': true});
+  Future<void> leaveTogether() => api.delete('/together/me');
+  Future<TogetherDirectory> discoverTogether({String q = '', String? interest, int offset = 0}) async =>
+      TogetherDirectory.fromJson((await api.get('/together/discover', query: {'q': q, if (interest != null) 'interest': interest, 'offset': offset}) as Map).cast<String, dynamic>());
+  Future<void> inviteTogether(String profileId) => api.post('/together/invitations', {'profileId': profileId});
+  Future<void> acceptTogether(String id) => api.post('/together/connections/$id/accept');
+  Future<void> removeTogether(String id) => api.delete('/together/connections/$id');
+  Future<void> blockTogether(String profileId) => api.put('/together/blocks', {'profileId': profileId});
+  Future<void> unblockTogether(String id) => api.delete('/together/blocks/$id');
+  Future<void> reportTogether(String profileId, String reason) => api.post('/together/reports', {'profileId': profileId, 'reason': reason});
+
   Future<Profile> profile() async => Profile.fromJson(await api.get('/me/profile') as Map<String, dynamic>);
   Future<Profile> updateProfile(Map<String, dynamic> patch) async => Profile.fromJson(await api.patch('/me/profile', patch) as Map<String, dynamic>);
   Future<Profile> clearSensitive() async => Profile.fromJson(await api.delete('/me/profile/sensitive') as Map<String, dynamic>);
@@ -213,3 +229,5 @@ final eventFacetsProvider = FutureProvider.autoDispose<({List<String> cities, Li
 final sessionsProvider = FutureProvider.autoDispose<List<SessionInfo>>((ref) => ref.watch(repositoryProvider).sessions());
 final moveSourceProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) => ref.watch(repositoryProvider).moveSource());
 final conversationsProvider = FutureProvider.autoDispose<List<ConversationInfo>>((ref) => ref.watch(repositoryProvider).conversations());
+
+final togetherProvider = FutureProvider.autoDispose<TogetherDashboard>((ref) => ref.watch(repositoryProvider).together());

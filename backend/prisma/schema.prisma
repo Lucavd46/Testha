@@ -39,6 +39,12 @@ model User {
   helpers            Helper[]
   shareLinks         ShareLink[]
   freedomPass        FreedomPass?
+  togetherProfile    TogetherProfile?
+  togetherBlocks     TogetherBlock[] @relation("togetherBlocker")
+  togetherBlockedBy  TogetherBlock[] @relation("togetherBlocked")
+  togetherReports    TogetherReport[] @relation("togetherReporter")
+  togetherReported  TogetherReport[] @relation("togetherReported")
+  togetherModerated TogetherReport[] @relation("togetherModerator")
 }
 
 enum UserRole {
@@ -689,4 +695,83 @@ model AppMeta {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// Freedom Together — identité sociale indépendante du profil fonctionnel.
+model TogetherProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alias        String
+  interests    String[]
+  discoverable Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  lowLinks     TogetherConnection[] @relation("togetherLow")
+  highLinks    TogetherConnection[] @relation("togetherHigh")
+
+  @@index([discoverable, alias, id])
+}
+
+/// Une paire unique, ordonnée par UUID ; seul le destinataire accepte.
+model TogetherConnection {
+  id          String   @id @default(uuid())
+  lowId       String
+  highId      String
+  requestedBy String
+  acceptedAt  DateTime?
+  createdAt   DateTime @default(now())
+  low         TogetherProfile @relation("togetherLow", fields: [lowId], references: [id], onDelete: Cascade)
+  high        TogetherProfile @relation("togetherHigh", fields: [highId], references: [id], onDelete: Cascade)
+
+  @@unique([lowId, highId])
+  @@index([highId])
+}
+
+/// Le blocage reste lié aux comptes même si un profil Together est recréé.
+model TogetherBlock {
+  id        String   @id @default(uuid())
+  blockerId String
+  blockedId String
+  blockedAlias String
+  createdAt DateTime @default(now())
+  blocker   User     @relation("togetherBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("togetherBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+enum TogetherReportReason {
+  HARASSMENT
+  INAPPROPRIATE_ALIAS
+  SPAM
+  OTHER
+}
+
+enum TogetherReportStatus {
+  OPEN
+  RESOLVED
+  REJECTED
+}
+
+/// Pas de texte libre ni de copie de données de santé dans le signalement.
+model TogetherReport {
+  id             String   @id @default(uuid())
+  reporterId     String
+  reportedId     String
+  reportedAlias  String
+  reason         TogetherReportReason
+  status         TogetherReportStatus @default(OPEN)
+  moderatorId    String?
+  moderationNote String?
+  moderatedAt    DateTime?
+  createdAt      DateTime @default(now())
+  reporter       User @relation("togetherReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reported       User @relation("togetherReported", fields: [reportedId], references: [id], onDelete: Cascade)
+  moderator      User? @relation("togetherModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+
+  @@index([reporterId, reportedId])
+  @@index([reportedId])
+  @@index([status, createdAt])
 }

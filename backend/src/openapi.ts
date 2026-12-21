@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
 import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
-import { decisionSchema } from './modules/moderation/routes';
+import { decisionSchema, togetherDecisionSchema } from './modules/moderation/routes';
+import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema } from './modules/together/routes';
 import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
 import { eventSchema, rangeSchema } from './modules/calendar/routes';
@@ -136,6 +137,18 @@ export const OPERATIONS: Record<string, Op> = {
   'GET /api/v1/pass/shares': { tag: 'Freedom Pass', summary: 'Mes QR codes temporaires (état, expiration, consultations)' },
   'POST /api/v1/pass/shares': { tag: 'Freedom Pass', summary: 'Créer un QR code temporaire pour les rubriques choisies', body: passShareSchema, status: 201 },
   'DELETE /api/v1/pass/shares/{id}': { tag: 'Freedom Pass', summary: 'Révoquer immédiatement un QR code', status: 204 },
+  'GET /api/v1/together': { tag: 'Freedom Together', summary: 'Profil social, contacts, invitations et blocages personnels' },
+  'PUT /api/v1/together/me': { tag: 'Freedom Together', summary: 'Créer ou modifier le profil communautaire volontaire', body: togetherProfileSchema },
+  'DELETE /api/v1/together/me': { tag: 'Freedom Together', summary: 'Retirer le profil communautaire et ses relations', status: 204 },
+  'GET /api/v1/together/discover': { tag: 'Freedom Together', summary: 'Annuaire des profils ayant choisi de s’afficher', query: togetherDiscoverSchema },
+  'POST /api/v1/together/invitations': { tag: 'Freedom Together', summary: 'Envoyer une invitation sans acceptation automatique', body: togetherTargetSchema, status: 204 },
+  'POST /api/v1/together/connections/{id}/accept': { tag: 'Freedom Together', summary: 'Accepter une invitation reçue', status: 204 },
+  'DELETE /api/v1/together/connections/{id}': { tag: 'Freedom Together', summary: 'Refuser ou annuler une demande ou retirer un contact', status: 204 },
+  'PUT /api/v1/together/blocks': { tag: 'Freedom Together', summary: 'Bloquer un compte et supprimer la relation', body: togetherTargetSchema, status: 204 },
+  'DELETE /api/v1/together/blocks/{id}': { tag: 'Freedom Together', summary: 'Débloquer un compte sans restaurer la relation', status: 204 },
+  'POST /api/v1/together/reports': { tag: 'Freedom Together', summary: 'Signaler un comportement à la modération', body: togetherReportSchema, status: 204 },
+  'GET /api/v1/moderation/together': { tag: 'Modération', summary: 'File des signalements communautaires', moderator: true },
+  'POST /api/v1/moderation/together/{id}/decision': { tag: 'Modération', summary: 'Retirer le profil Together signalé ou refuser le signalement', body: togetherDecisionSchema, moderator: true, status: 204 },
   // ── Phase 3 : partages publics (sans connexion, jeton révocable) ──
   'GET /api/v1/public/pass/{token}': { tag: 'Partages publics', summary: 'Freedom Pass partagé (JSON) ; 410 si expiré ou révoqué', public: true },
   'GET /api/v1/public/schedule/{token}': { tag: 'Partages publics', summary: 'Planning partagé filtré (JSON) ; 410 si expiré ou révoqué', public: true },
@@ -179,7 +192,7 @@ export function openApiSpec(): Json {
     openapi: '3.1.0',
     info: {
       title: 'UNLIMITED API',
-      version: '3.0.0-p3',
+      version: '3.1.0-together',
       description:
         'API du compagnon d’autonomie UNLIMITED. Aucune réservation ni action externe n’est effectuée par l’API. Les données d’accessibilité, horaires et événements proviennent de sources citées ; rien n’est inventé.',
     },

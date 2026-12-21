@@ -59,6 +59,12 @@ Hypothèses affichées comme telles : trajet de 45 min et marge d'installation d
 
 Événements `CultureEvent` importés de DATAtourisme, favoris `EventFavorite`. Le planificateur accepte un `cultureEventId` (lieu virtuel si l'événement n'est relié à aucun lieu connu).
 
+### Freedom Life (`modules/life`) et Freedom Pass (`modules/pass`, `modules/share`)
+- Les routines ne sont pas matérialisées : `recurrence.ts` calcule leurs occurrences sur la période demandée et applique les exceptions. `agenda.ts` assemble événements, occurrences, routines du profil et temps de préparation, puis détecte conflits et alertes. Un élément de soin, d'aide, prescrit ou fixe n'est jamais proposé au déplacement.
+- `summary.ts` produit le résumé du jour et les rappels ; `ics.ts` exporte et importe l'iCalendar ; `organize.ts` propose des créneaux autour d'une envie (outil Copilot local).
+- `share/` gère tous les liens publics (planning, abonnement ICS, carte) : jeton haché, contenu figé chiffré, expiration, révocation, compteur d'accès. Les pages HTML publiques sont montées hors de `/api/v1`.
+- Mobile : `features/life` (planning, routines, aides, réglages, partage), `features/pass`, `core/notifications` (rappels locaux), `core/offline` (cache chiffré).
+
 ### OpenAPI (`src/openapi.ts`)
 
 Table des opérations reliée aux schémas Zod exportés par les routes, convertie en OpenAPI 3.1 (`z.toJSONSchema`). Un test compare la spécification aux routes Express.

@@ -1,0 +1,23 @@
+{
+  "rendered": [
+    {
+      "key": "access",
+      "title": "Accessibilité des lieux : j’ai besoin de",
+      "lines": [
+        "Une entrée sans marche",
+        "Des toilettes accessibles"
+      ]
+    },
+    {
+      "key": "communication",
+      "title": "Pour communiquer avec moi",
+      "lines": [
+        "Adressez-vous directement à moi",
+        "Laissez-moi le temps de répondre",
+        "Langues : Français"
+      ]
+    }
+  ],
+  "warnings": [],
+  "emptySections": []
+}

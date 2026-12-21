@@ -13,8 +13,10 @@ function expressRoutes(): string[] {
           out.push(`${m.toUpperCase()} ${p || '/'}`);
         }
       } else if (l.name === 'router' && l.handle.stack) {
-        const src: string = l.regexp.source.replace('^\\', '').replace('\\/?(?=\\/|$)', '').replace(/\\\//g, '/');
-        walk(l.handle.stack, prefix + (src === '^' ? '' : src.startsWith('/') ? src : `/${src}`));
+        let src: string = l.regexp.source.replace('^\\', '').replace('\\/?(?=\\/|$)', '').replace(/\\\//g, '/');
+        // Routeur monté sans chemin (app.use(router)) : préfixe vide.
+        if (src.startsWith('/?(?=')) src = '';
+        walk(l.handle.stack, prefix + (src === '^' || src === '' ? '' : src.startsWith('/') ? src : `/${src}`));
       }
     }
   };

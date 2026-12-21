@@ -89,10 +89,18 @@ cd backend && npm test          # nécessite une base PostgreSQL « unlimited_te
 cd mobile && flutter analyze && flutter test
 ```
 
+## Phase 3 : Freedom Life et Freedom Pass
+
+- **Planning de vie** : routines récurrentes avec exceptions, aides humaines et leurs disponibilités déclarées, conflits détectés avec une proposition (jamais sur un soin prescrit), rappels locaux, consultation hors ligne, import/export iCalendar, partage sélectif révocable.
+- **Freedom Pass** : carte de besoins partagée par QR code temporaire, avec aperçu, expiration et révocation immédiate. Aucune information médicale n'est partagée automatiquement.
+- Variable facultative `PUBLIC_BASE_URL` : adresse publique utilisée dans les liens partagés (sinon l'adresse de la requête).
+
+Détail : [P3_CHANGES.md](P3_CHANGES.md).
+
 ## Assistant IA
 
 Par défaut, le Freedom Copilot fonctionne **en local, sans service externe** (`AI_PROVIDER=local`). Il s'appuie sur des outils typés : lieux, sorties réelles, Freedom Score, brouillons de plans, scénarios, trajets STAN. Il garde le contexte entre les messages, pose des questions quand il manque une information, et applique les garde-fous médicaux. Des adaptateurs `anthropic` et `openai-compatible` existent pour les questions ouvertes ; ils n'ont **pas** été testés contre un service réel (aucune clé fournie). Les données sensibles du profil ne leur sont jamais envoyées.
 
 ## Documentation
 
-[P2_CHANGES](P2_CHANGES.md) · [DATA_SOURCES](DATA_SOURCES.md) · [ARCHITECTURE](ARCHITECTURE.md) · [ROADMAP](ROADMAP.md) · [AGENTS](AGENTS.md) · [ACCESSIBILITY](ACCESSIBILITY.md) · [SECURITY](SECURITY.md) · [TEST_REPORT](TEST_REPORT.md) · [PROGRESS](PROGRESS.md)
+[P3_CHANGES](P3_CHANGES.md) · [P2_CHANGES](P2_CHANGES.md) · [DATA_SOURCES](DATA_SOURCES.md) · [ARCHITECTURE](ARCHITECTURE.md) · [ROADMAP](ROADMAP.md) · [AGENTS](AGENTS.md) · [ACCESSIBILITY](ACCESSIBILITY.md) · [SECURITY](SECURITY.md) · [TEST_REPORT](TEST_REPORT.md) · [PROGRESS](PROGRESS.md)

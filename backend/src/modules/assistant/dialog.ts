@@ -1,11 +1,13 @@
 import { prisma } from '../../lib/prisma';
-import { addLocalDays, startOfLocalDay } from '../../lib/tz';
+import { addLocalDays, localDateStr as localDate, startOfLocalDay } from '../../lib/tz';
 import { knownCities } from '../places/service';
 import { parseIntent } from '../planner/intent';
 import { eventVisibility } from '../events/routes';
 import {
   createPlanDraftTool,
+  daySummaryTool,
   explainScoreTool,
+  organizeAroundWishTool,
   modifyPlanDraftTool,
   planJourneyTool,
   proposeScenariosTool,
@@ -26,7 +28,7 @@ import {
  */
 export interface DialogContext {
   pending?: { goal: 'plan' | 'scenarios'; text: string; awaiting: 'activity' | 'date' };
-  last?: ToolResult['refs'] & { kind?: 'places' | 'events' | 'scenarios' | 'plan'; request?: string };
+  last?: ToolResult['refs'] & { kind?: 'places' | 'events' | 'scenarios' | 'plan' | 'organization'; request?: string };
   /** Conversation contenant une donnée sensible : plus aucun envoi externe, même des messages suivants. */
   sensitive?: boolean;
 }
@@ -41,9 +43,9 @@ export interface TurnResult {
 export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ');
 
 const ORDINALS: Array<[RegExp, number]> = [
-  [/\b(premier|premiere|1er|1ere|n ?°? ?1|numero 1|le 1|la 1|scenario 1|option 1)\b/, 0],
-  [/\b(deuxieme|second|seconde|2e|2eme|n ?°? ?2|numero 2|le 2|la 2|scenario 2|option 2)\b/, 1],
-  [/\b(troisieme|3e|3eme|n ?°? ?3|numero 3|le 3|la 3|scenario 3|option 3)\b/, 2],
+  [/\b(premier|premiere|1er|1ere|n ?°? ?1|numero 1|le 1|la 1|scenario 1|option 1|creneau 1)\b/, 0],
+  [/\b(deuxieme|second|seconde|2e|2eme|n ?°? ?2|numero 2|le 2|la 2|scenario 2|option 2|creneau 2)\b/, 1],
+  [/\b(troisieme|3e|3eme|n ?°? ?3|numero 3|le 3|la 3|scenario 3|option 3|creneau 3)\b/, 2],
   [/\b(quatrieme|4e|4eme|le 4|la 4)\b/, 3],
   [/\b(cinquieme|5e|5eme|le 5|la 5)\b/, 4],
 ];
@@ -61,6 +63,10 @@ const SCENARIOS = /\b(plusieurs|options|scenarios|scenario|alternatives|compare|
 const MODIFY = /\b(plutot|change|changer|modifie|modifier|decale|decaler|avance|avancer|recule|un autre lieu|autre endroit|ailleurs|pas ce lieu)\b/;
 const EVENTS = /\b(concert|concerts|spectacle|spectacles|theatre|expo|exposition|festival|soiree|soirees|agenda|que faire|qu est-ce qu il y a|quoi faire|sorties|evenement|evenements|danse|humour|marche de noel)\b/;
 const YES = /^\s*(oui|ok|d accord|vas-y|go|parfait|super|c est bon|ca marche|volontiers|allez)\b/;
+/** Freedom Life : trouver un moment / organiser autour d'une envie. */
+const ORGANIZE = /\b(quand (puis-je|puis je|est-ce que je peux|est ce que je peux|pourrais-je|pourrais je|je peux|pourrai-je)|trouve(r)?( moi| -moi|-moi)? (un|des) creneaux?|creneaux? libres?|un moment (libre )?pour|organise(r)? (ma|mes) (journee|semaine|journees)|caser|ou placer|a quel moment)\b/;
+/** Résumé de journée. */
+const DAY_SUMMARY = /\b(resume|resumer|recap|recapitule|qu est-ce que j ai|qu est ce que j ai|quoi de prevu|qu y a-t-il dans mon planning|mon programme|ma journee|ma journee de)\b/;
 const FIND = /\b(trouve|trouver|cherche|chercher|recommande|conseille|ou (aller|manger|boire|sortir)|connais|propose|proposer|un lieu|des lieux|lieux? accessibles?|(?:restaurant|bar|cinema|musee|salle)s? accessibles?)\b/;
 
 const GENRE_WORDS: Array<[RegExp, string]> = [
@@ -168,6 +174,10 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
         return { text: r.text, payload: r.payload, context: dctx, tool: planJourneyTool.name };
       }
     }
+    if (last.kind === 'organization' && last.proposals?.[idx]) {
+      const r = await createPlanDraftTool.run(ctx, { request: last.proposals[idx].planRequest });
+      return { text: r.text, payload: r.payload, context: withRefs(dctx, r, 'plan'), tool: createPlanDraftTool.name };
+    }
     if (last.kind === 'events' && last.events?.[idx]) {
       if (PLAN_VERB.test(t) || YES.test(t) || /\b(plan|celui|celle|ca)\b/.test(t)) {
         const r = await createPlanDraftTool.run(ctx, { cultureEventId: last.events[idx].id });
@@ -230,6 +240,22 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
       return { text: r.text, payload: r.payload, context: dctx, tool: planJourneyTool.name };
     }
     return { text: 'Pour quel lieu ? Cherchez d’abord un lieu ou un événement, puis demandez « comment y aller ».', payload: null, context: dctx };
+  }
+
+  // 4 bis. Freedom Life : organisation autour d'une envie, résumé de journée.
+  if (ORGANIZE.test(t)) {
+    const intent = parseIntent(message, ctx.now, [], ctx.profile.timeZone);
+    if (!intent.categories.length && /\b(journee|semaine)\b/.test(t) && !/\b(pour|envie)\b/.test(t)) {
+      const r = await daySummaryTool.run(ctx, intent.dateExplicit ? { date: localDate(intent.date, ctx.profile.timeZone) } : {});
+      return { text: `${r.text}\nDites par exemple « quand puis-je aller au cinéma cette semaine ? » pour que je vous propose des créneaux.`, payload: r.payload, context: dctx, tool: daySummaryTool.name };
+    }
+    const r = await organizeAroundWishTool.run(ctx, { request: message });
+    return { text: r.text, payload: r.payload, context: withRefs(dctx, r, 'organization', message), tool: organizeAroundWishTool.name };
+  }
+  if (DAY_SUMMARY.test(t) && !PLAN_VERB.test(t) && !/\bsemaine\b/.test(t)) {
+    const intent = parseIntent(message, ctx.now, [], ctx.profile.timeZone);
+    const r = await daySummaryTool.run(ctx, intent.dateExplicit ? { date: localDate(intent.date, ctx.profile.timeZone) } : {});
+    return { text: r.text, payload: r.payload, context: dctx, tool: daySummaryTool.name };
   }
 
   // 5. Plusieurs scénarios.

@@ -1,0 +1,355 @@
+{
+  "timeZone": "Europe/Paris",
+  "settings": {
+    "dayStart": "08:00",
+    "dayEnd": "22:00",
+    "minBreakMinutes": 0,
+    "maxActivitiesPerDay": null,
+    "defaultReminderMinutes": [
+      60
+    ],
+    "quietStart": "22:00",
+    "quietEnd": "07:30",
+    "lockScreenDetails": false
+  },
+  "items": [
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-04",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-04T06:30:00.000Z",
+      "endAt": "2027-01-04T07:15:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "occurrenceDate": "2027-01-04",
+      "moved": false
+    },
+    {
+      "id": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-04",
+      "kind": "occurrence",
+      "title": "Kiné",
+      "category": "CARE",
+      "startAt": "2027-01-04T08:00:00.000Z",
+      "endAt": "2027-01-04T09:00:00.000Z",
+      "isFixed": true,
+      "prescribed": true,
+      "helperId": null,
+      "helperName": null,
+      "prepMinutes": 0,
+      "reminderMinutes": [
+        60
+      ],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "4e41fa1f-e269-4149-8d4e-4bc523ecf4c1",
+      "occurrenceDate": "2027-01-04",
+      "moved": false
+    },
+    {
+      "id": "31218d15-d123-45dc-8966-299f442d0dda",
+      "kind": "event",
+      "title": "Café avec Sam",
+      "category": "PERSONAL",
+      "startAt": "2027-01-04T08:30:00.000Z",
+      "endAt": "2027-01-04T09:30:00.000Z",
+      "isFixed": false,
+      "prescribed": false,
+      "helperId": null,
+      "helperName": null,
+      "prepMinutes": 0,
+      "reminderMinutes": [
+        30
+      ],
+      "location": null,
+      "notes": null,
+      "planId": null
+    },
+    {
+      "id": "d40464e0-a0ac-4ce9-afb7-819c2475a9a2",
+      "kind": "event",
+      "title": "Aide repas",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-04T13:00:00.000Z",
+      "endAt": "2027-01-04T14:00:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [
+        60
+      ],
+      "location": null,
+      "notes": null,
+      "planId": null
+    },
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-05",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-05T06:30:00.000Z",
+      "endAt": "2027-01-05T07:15:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "occurrenceDate": "2027-01-05",
+      "moved": false
+    },
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-06",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-06T06:30:00.000Z",
+      "endAt": "2027-01-06T07:15:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "occurrenceDate": "2027-01-06",
+      "moved": false
+    },
+    {
+      "id": "prep:24fb74ae-3a6e-4cca-a846-5cf5da53f509",
+      "kind": "prep",
+      "title": "Préparation : Cinéma",
+      "category": "PREP",
+      "startAt": "2027-01-06T16:30:00.000Z",
+      "endAt": "2027-01-06T17:00:00.000Z",
+      "isFixed": false,
+      "prescribed": false,
+      "helperId": null,
+      "helperName": null,
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "parentId": "24fb74ae-3a6e-4cca-a846-5cf5da53f509"
+    },
+    {
+      "id": "24fb74ae-3a6e-4cca-a846-5cf5da53f509",
+      "kind": "event",
+      "title": "Cinéma",
+      "category": "OUTING",
+      "startAt": "2027-01-06T17:00:00.000Z",
+      "endAt": "2027-01-06T19:30:00.000Z",
+      "isFixed": false,
+      "prescribed": false,
+      "helperId": null,
+      "helperName": null,
+      "prepMinutes": 30,
+      "reminderMinutes": [
+        120,
+        30
+      ],
+      "location": null,
+      "notes": null,
+      "planId": null
+    },
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-07",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-07T06:30:00.000Z",
+      "endAt": "2027-01-07T07:15:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "occurrenceDate": "2027-01-07",
+      "moved": false
+    },
+    {
+      "id": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-07",
+      "kind": "occurrence",
+      "title": "Kiné",
+      "category": "CARE",
+      "startAt": "2027-01-07T08:00:00.000Z",
+      "endAt": "2027-01-07T09:00:00.000Z",
+      "isFixed": true,
+      "prescribed": true,
+      "helperId": null,
+      "helperName": null,
+      "prepMinutes": 0,
+      "reminderMinutes": [
+        60
+      ],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "4e41fa1f-e269-4149-8d4e-4bc523ecf4c1",
+      "occurrenceDate": "2027-01-07",
+      "moved": false
+    },
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-08",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-08T06:30:00.000Z",
+      "endAt": "2027-01-08T07:15:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "occurrenceDate": "2027-01-08",
+      "moved": false
+    },
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-09",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-09T06:30:00.000Z",
+      "endAt": "2027-01-09T07:15:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "occurrenceDate": "2027-01-09",
+      "moved": false
+    },
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-10",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-10T06:30:00.000Z",
+      "endAt": "2027-01-10T07:15:00.000Z",
+      "isFixed": true,
+      "prescribed": false,
+      "helperId": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "helperName": "Nadia",
+      "prepMinutes": 0,
+      "reminderMinutes": [],
+      "location": null,
+      "notes": null,
+      "planId": null,
+      "routineId": "83757931-3b90-4047-8edc-a2cdaad78e71",
+      "occurrenceDate": "2027-01-10",
+      "moved": false
+    }
+  ],
+  "conflicts": [
+    {
+      "kind": "overlap",
+      "a": {
+        "id": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-04",
+        "kind": "occurrence",
+        "title": "Kiné",
+        "category": "CARE",
+        "startAt": "2027-01-04T08:00:00.000Z",
+        "endAt": "2027-01-04T09:00:00.000Z",
+        "isFixed": true,
+        "prescribed": true,
+        "helperId": null,
+        "helperName": null,
+        "prepMinutes": 0,
+        "reminderMinutes": [
+          60
+        ],
+        "location": null,
+        "notes": null,
+        "planId": null,
+        "routineId": "4e41fa1f-e269-4149-8d4e-4bc523ecf4c1",
+        "occurrenceDate": "2027-01-04",
+        "moved": false
+      },
+      "b": {
+        "id": "31218d15-d123-45dc-8966-299f442d0dda",
+        "kind": "event",
+        "title": "Café avec Sam",
+        "category": "PERSONAL",
+        "startAt": "2027-01-04T08:30:00.000Z",
+        "endAt": "2027-01-04T09:30:00.000Z",
+        "isFixed": false,
+        "prescribed": false,
+        "helperId": null,
+        "helperName": null,
+        "prepMinutes": 0,
+        "reminderMinutes": [
+          30
+        ],
+        "location": null,
+        "notes": null,
+        "planId": null
+      },
+      "message": "« Kiné » (09:00–10:00) et « Café avec Sam » (09:30–10:30) se chevauchent. Déplacer « Café avec Sam » à 10:00 libérerait le créneau.",
+      "resolution": {
+        "target": {
+          "type": "event",
+          "id": "31218d15-d123-45dc-8966-299f442d0dda"
+        },
+        "title": "Café avec Sam",
+        "startAt": "2027-01-04T09:00:00.000Z",
+        "endAt": "2027-01-04T10:00:00.000Z"
+      }
+    }
+  ],
+  "issues": [
+    {
+      "kind": "helper_unavailable",
+      "itemId": "d40464e0-a0ac-4ce9-afb7-819c2475a9a2",
+      "date": "2027-01-04",
+      "message": "« Aide repas » (14:00–15:00) tombe en dehors des disponibilités déclarées de Nadia."
+    }
+  ],
+  "helpers": [
+    {
+      "id": "cf8faaf6-b13e-4d0e-bac9-a4c07e864ab0",
+      "name": "Nadia",
+      "role": "HOME_AIDE",
+      "availabilityDeclared": true
+    },
+    {
+      "id": "fc9588bf-4d1b-43f6-95af-cf30089ca081",
+      "name": "Léa",
+      "role": "COMPANION",
+      "availabilityDeclared": false
+    }
+  ]
+}

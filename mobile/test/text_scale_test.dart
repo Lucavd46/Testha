@@ -6,7 +6,9 @@ import 'helpers.dart';
 void main() {
   const screens = ['/home', '/explore', '/places/x', '/places/real', '/plans/p', '/calendar', '/profile', '/assistant', '/profile/needs', '/profile/display', '/profile/privacy', '/planner',
     // Phase 2
-    '/events/e1', '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/moderation'];
+    '/events/e1', '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/moderation',
+    // Phase 3
+    '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/pass', '/pass/edit', '/pass/share'];
   for (final loc in screens) {
     testWidgets('texte 200 % sans débordement : $loc', (tester) async {
       await pumpApp(tester, textScale: 2.0, location: loc, size: const Size(360, 740));

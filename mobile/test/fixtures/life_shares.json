@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "id": "f861b649-53f0-428f-b751-04e2c3be0f07",
+      "kind": "SCHEDULE",
+      "label": "Pour maman",
+      "scope": {
+        "days": 7,
+        "detail": "busy",
+        "categories": [
+          "OUTING"
+        ],
+        "includeLocation": false
+      },
+      "state": "active",
+      "expiresAt": "2026-12-23T10:18:26.443Z",
+      "revokedAt": null,
+      "createdAt": "2026-12-20T10:18:26.444Z",
+      "accessCount": 0,
+      "lastAccessAt": null
+    }
+  ]
+}

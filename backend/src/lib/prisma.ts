@@ -7,6 +7,8 @@ import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
  *  - Conversation  : title
  *  - ChatMessage   : content
  *  - Plan          : intent, title, content (JSON stocké sous la forme { enc: "v1..." })
+ *  - Phase 3       : LifeRoutine (title, notes, location), Helper (name, phone, notes),
+ *                    HelperAbsence (note), ShareLink (label)
  *
  * Le chiffrement est appliqué à l'écriture et le déchiffrement à la lecture par une extension
  * Prisma, pour que aucune route ne puisse l'oublier. Les valeurs héritées en clair restent lisibles.
@@ -17,10 +19,15 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   conversation: ['title'],
   chatMessage: ['content'],
   plan: ['intent', 'title'],
+  // Phase 3
+  lifeRoutine: ['title', 'notes', 'location'],
+  helper: ['name', 'phone', 'notes'],
+  helperAbsence: ['note'],
+  shareLink: ['label'],
 };
 const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'] };
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
-const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent']);
+const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
 
 type Data = Record<string, unknown>;

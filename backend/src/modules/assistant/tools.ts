@@ -11,6 +11,8 @@ import { parseIntent } from '../planner/intent';
 import { eventSummary, eventWhere } from '../events/routes';
 import { earliestArrival, latestDepartureBefore, OutOfValidityError, stopById, transitSnapshot, type Journey } from '../move/transit';
 import { journeyOptions } from '../move/service';
+import { proposeOrganization } from '../life/organize';
+import { daySummary } from '../life/summary';
 
 /**
  * Outils métier typés du Freedom Copilot.
@@ -40,14 +42,16 @@ export type CopilotPayload =
   | { type: 'question'; question: string; quickReplies: string[] }
   | { type: 'safety'; category: string }
   | { type: 'info'; sources: Array<{ label: string; url: string }> }
-  | { type: 'action'; label: string; route: string };
+  | { type: 'action'; label: string; route: string }
+  | { type: 'organization'; proposals: Array<{ index: number; startAt: string; endAt: string; prepStartAt: string; companion: string; companionName: string | null }> }
+  | { type: 'day'; date: string; lines: string[]; conflictCount: number };
 
 export interface ToolResult {
   text: string;
   payload: CopilotPayload | null;
   forModel: unknown;
   /** Références pour les messages suivants (« le deuxième », « celui-là »). */
-  refs?: { places?: { id: string; name: string }[]; events?: { id: string; title: string }[]; planId?: string; scenarios?: { placeId: string; name: string }[] };
+  refs?: { places?: { id: string; name: string }[]; events?: { id: string; title: string }[]; planId?: string; scenarios?: { placeId: string; name: string }[]; proposals?: { planRequest: string }[] };
 }
 
 export interface CopilotTool<S extends z.ZodType = z.ZodType> {
@@ -340,7 +344,41 @@ export const planJourneyTool = tool({
   },
 });
 
-export const TOOLS = [searchPlacesTool, explainScoreTool, searchEventsTool, createPlanDraftTool, modifyPlanDraftTool, proposeScenariosTool, planJourneyTool] as CopilotTool[];
+export const organizeAroundWishTool = tool({
+  name: 'organize_around_wish',
+  description: 'Proposer des créneaux pour une envie en respectant le planning (soins prescrits, aides humaines, préparation, heures choisies). Ne modifie rien.',
+  input: z.object({ request: z.string().min(3).max(500) }),
+  localOnly: true,
+  async run(ctx, input) {
+    const r = await proposeOrganization(ctx.userId, input.request, ctx.now);
+    return {
+      text: r.text,
+      payload: {
+        type: 'organization',
+        proposals: r.proposals.map((p) => ({ index: p.index, startAt: p.startAt.toISOString(), endAt: p.endAt.toISOString(), prepStartAt: p.prepStartAt.toISOString(), companion: p.companion.status, companionName: p.companion.name })),
+      },
+      forModel: { note: 'Créneaux personnels affichés localement.' },
+      refs: { proposals: r.proposals.map((p) => ({ planRequest: p.planRequest })) },
+    };
+  },
+});
+
+export const daySummaryTool = tool({
+  name: 'day_summary',
+  description: 'Résumer une journée du planning (engagements, soins, passages d’aides, préparation, conflits, moments libres).',
+  input: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
+  localOnly: true,
+  async run(ctx, input) {
+    const d = await daySummary(ctx.userId, input.date, ctx.now);
+    return {
+      text: d.lines.join('\n'),
+      payload: { type: 'day', date: d.date, lines: d.lines, conflictCount: d.counts.conflicts },
+      forModel: { note: 'Résumé personnel affiché localement.' },
+    };
+  },
+});
+
+export const TOOLS = [searchPlacesTool, explainScoreTool, searchEventsTool, createPlanDraftTool, modifyPlanDraftTool, proposeScenariosTool, planJourneyTool, organizeAroundWishTool, daySummaryTool] as CopilotTool[];
 
 /** Outils exposables à un modèle externe (sorties minimisées), au format JSON Schema. */
 export function toolSchemasForModel() {

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
+import '../notifications/reminders.dart';
+import '../offline/offline_cache.dart';
 
 enum AuthStatus { unknown, signedOut, signedIn }
 
@@ -53,12 +55,22 @@ class AuthController extends Notifier<AuthState> {
       } catch (_) {/* hors ligne : on efface quand même localement */}
     }
     await storage.clear();
+    await _wipeLocal();
     state = const AuthState(AuthStatus.signedOut);
+  }
+
+  /// Données personnelles locales (cache hors ligne, rappels programmés) : effacées à la déconnexion.
+  Future<void> _wipeLocal() async {
+    try {
+      await ref.read(offlineCacheProvider).clear();
+      await ref.read(reminderSchedulerProvider).cancelAll();
+    } catch (_) {}
   }
 
   /// Après suppression du compte.
   Future<void> forget() async {
     await ref.read(tokenStorageProvider).clear();
+    await _wipeLocal();
     state = const AuthState(AuthStatus.signedOut);
   }
 }

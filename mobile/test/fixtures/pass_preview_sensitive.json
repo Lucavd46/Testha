@@ -1,0 +1,21 @@
+{
+  "rendered": [
+    {
+      "key": "communication",
+      "title": "Pour communiquer avec moi",
+      "lines": [
+        "J'ai une sclérose en plaques, je fatigue vite"
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "section": "communication",
+      "field": "details",
+      "categories": [
+        "health"
+      ]
+    }
+  ],
+  "emptySections": []
+}

@@ -26,6 +26,8 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   shareLink: ['label'],
   togetherMessage: ['content'],
   togetherOuting: ['title', 'location'],
+  togetherGroup: ['name'],
+  togetherGroupOuting: ['title', 'location'],
 };
 const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'] };
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */

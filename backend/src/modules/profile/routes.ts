@@ -8,7 +8,7 @@ import { EMPTY_SENSITIVE, getFullProfile, profileUpdateSchema, updateProfile } f
 import { encryptJson, decryptText } from '../../lib/crypto';
 
 import { loadPass } from '../pass/routes';
-import { togetherDashboard, togetherHistory } from '../together/routes';
+import { togetherDashboard, togetherHistory, togetherGroupsExport } from '../together/routes';
 
 export const profileRouter = Router();
 
@@ -62,13 +62,14 @@ profileRouter.get(
       prisma.shareLink.findMany({ where: { userId }, omit: { tokenHash: true, snapshotEnc: true } }),
       loadPass(userId),
     ]);
-    const [together, togetherReports, togetherThreads] = await Promise.all([
+    const [together, togetherReports, togetherThreads, togetherGroups] = await Promise.all([
       togetherDashboard(userId),
       prisma.togetherReport.findMany({ where: { reporterId: userId }, select: { id: true, reportedAlias: true, reason: true, status: true, createdAt: true, moderatedAt: true, evidenceEnc: true } }),
       togetherHistory(userId),
+      togetherGroupsExport(userId),
     ]);
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })) });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })) });
   }),
 );
 

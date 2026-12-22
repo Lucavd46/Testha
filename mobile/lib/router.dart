@@ -15,6 +15,7 @@ import 'features/life/share_schedule_screen.dart';
 import 'features/pass/pass_screens.dart';
 import 'features/together/together_screens.dart';
 import 'features/together/thread_screen.dart';
+import 'features/together/group_screens.dart';
 import 'features/moderation/moderation_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -79,6 +80,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together', builder: (_, _) => const TogetherScreen()),
       GoRoute(path: '/together/edit', builder: (_, _) => const TogetherEditorScreen()),
       GoRoute(path: '/together/discover', builder: (_, _) => const TogetherDiscoverScreen()),
+      GoRoute(path: '/together/groups', builder: (_, _) => const TogetherGroupsScreen()),
+      GoRoute(path: '/together/groups/new', builder: (_, _) => const TogetherGroupFormScreen()),
+      GoRoute(path: '/together/groups/:id', builder: (_, s) => TogetherGroupScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/together/groups/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!, group: true)),
       GoRoute(path: '/together/thread/:id', builder: (_, s) => TogetherThreadScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/together/thread/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/pass', builder: (_, _) => const PassScreen()),

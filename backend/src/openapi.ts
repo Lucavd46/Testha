@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
 import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
 import { decisionSchema, togetherDecisionSchema } from './modules/moderation/routes';
-import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherThreadQuery, togetherMessageSchema, togetherMessageReportSchema, togetherOutingSchema, togetherOutingDecisionSchema } from './modules/together/routes';
+import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherThreadQuery, togetherMessageSchema, togetherMessageReportSchema, togetherOutingSchema, togetherOutingDecisionSchema, togetherGroupSchema, togetherRsvpSchema } from './modules/together/routes';
 import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
 import { eventSchema, rangeSchema } from './modules/calendar/routes';
@@ -154,6 +154,18 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/together/connections/{id}/outings': { tag: 'Freedom Together', summary: 'Proposer une sortie sans modifier les plannings', body: togetherOutingSchema },
   'POST /api/v1/together/connections/{id}/outings/{outingId}/decision': { tag: 'Freedom Together', summary: 'Accepter, refuser ou annuler une sortie', body: togetherOutingDecisionSchema },
   'DELETE /api/v1/together/connections/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Supprimer ma proposition terminée ou annulée', status: 204 },
+  'GET /api/v1/together/groups': { tag: 'Freedom Together', summary: 'Mes groupes privés et invitations' },
+  'POST /api/v1/together/groups': { tag: 'Freedom Together', summary: 'Créer un groupe privé', body: togetherGroupSchema },
+  'GET /api/v1/together/groups/{id}': { tag: 'Freedom Together', summary: 'Groupe privé ou aperçu d’invitation' },
+  'POST /api/v1/together/groups/{id}/invitations': { tag: 'Freedom Together', summary: 'Inviter un contact accepté', body: togetherTargetSchema, status: 204 },
+  'POST /api/v1/together/groups/{id}/accept': { tag: 'Freedom Together', summary: 'Accepter l’invitation au groupe', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/membership': { tag: 'Freedom Together', summary: 'Refuser ou quitter le groupe', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/members/{memberId}': { tag: 'Freedom Together', summary: 'Retirer un membre ou une invitation (propriétaire)', status: 204 },
+  'DELETE /api/v1/together/groups/{id}': { tag: 'Freedom Together', summary: 'Supprimer le groupe (propriétaire)', status: 204 },
+  'POST /api/v1/together/groups/{id}/outings': { tag: 'Freedom Together', summary: 'Proposer une sortie collective', body: togetherOutingSchema },
+  'PUT /api/v1/together/groups/{id}/outings/{outingId}/rsvp': { tag: 'Freedom Together', summary: 'Répondre personnellement à la sortie', body: togetherRsvpSchema, status: 204 },
+  'POST /api/v1/together/groups/{id}/outings/{outingId}/cancel': { tag: 'Freedom Together', summary: 'Annuler une sortie collective (propriétaire)', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Supprimer une sortie passée ou annulée (propriétaire)', status: 204 },
   'GET /api/v1/moderation/together': { tag: 'Modération', summary: 'File des signalements communautaires', moderator: true },
   'POST /api/v1/moderation/together/{id}/decision': { tag: 'Modération', summary: 'Retirer le profil Together signalé ou refuser le signalement', body: togetherDecisionSchema, moderator: true, status: 204 },
   // ── Phase 3 : partages publics (sans connexion, jeton révocable) ──
@@ -199,7 +211,7 @@ export function openApiSpec(): Json {
     openapi: '3.1.0',
     info: {
       title: 'UNLIMITED API',
-      version: '3.2.0-together',
+      version: '3.3.0-together',
       description:
         'API du compagnon d’autonomie UNLIMITED. Aucune réservation ni action externe n’est effectuée par l’API. Les données d’accessibilité, horaires et événements proviennent de sources citées ; rien n’est inventé.',
     },

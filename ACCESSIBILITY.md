@@ -60,6 +60,12 @@ Les 44 paires testées (11 par palette) sont ≥ 4,5:1 ; le plus faible est 6,24
 - Choix sans glisser-déposer : jours de la semaine, rappels et rubriques se règlent par des puces et des cases à cocher. Les dates et heures passent par des boutons libellés.
 - Carte plein écran à gros caractères, lisible sans réseau, pour la tendre à quelqu'un. QR code annoncé au lecteur d'écran, compte à rebours en région active.
 
+## Freedom Together V4
+- Onze écrans testés en clair et en sombre pour le contraste, les zones tactiles et les libellés, en faisant défiler tout le contenu ; puis en contraste élevé, et à 320 dp avec texte 200 %. Discussions testées aussi clavier ouvert.
+- Mobilité réduite de la main : action principale en bas, 56 dp minimum, aucun geste obligatoire, réponses rapides, dictée sur l'appareil, vote en un appui, heures et dates par boutons.
+- Lecteur d'écran : chaque message est annoncé en une phrase (auteur, date, texte), un nouveau message reçu est en région active, les compteurs sont dits « 2 non lus ». Vérifié par l'arbre sémantique, **pas avec TalkBack**.
+- Défaut trouvé par ces tests et corrigé : la pastille de non lus prenait toute la largeur de sa ligne.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
 - Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).

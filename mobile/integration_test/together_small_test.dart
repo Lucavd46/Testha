@@ -86,8 +86,10 @@ void main() {
     await check('s04-groupes');
     await reveal(tester, find.byKey(ValueKey('open-group-$gid')));
     await tester.tap(find.byKey(ValueKey('open-group-$gid')));
-    await waitFor(tester, find.text('Sorties collectives'));
+    // L'en-tête du groupe remplit tout l'écran à 200 % : les sorties ne sont construites qu'en défilant.
+    await waitFor(tester, find.textContaining('Discussion'));
     await check('s05-groupe');
+    await reveal(tester, find.text('Sorties collectives'));
     await reveal(tester, find.text('Je participe'));
     await check('s06-sortie');
     await reveal(tester, find.text('Organiser et trajets'));

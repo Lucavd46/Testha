@@ -106,7 +106,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
       if (c.state == 'OUTGOING') Text('En attente de sa réponse', style: TextStyle(color: context.palette.muted)),
       if (c.state == 'INCOMING') ...[
         FilledButton(onPressed: busy ? null : () => _act((r) => r.acceptTogether(c.id), 'Invitation acceptée'), child: const Text('Accepter')),
-        const SizedBox(height: Space.xs),
+        const SizedBox(height: Space.s),
         OutlinedButton(onPressed: busy ? null : () => _remove(c), child: const Text('Refuser')),
       ],
     ])),

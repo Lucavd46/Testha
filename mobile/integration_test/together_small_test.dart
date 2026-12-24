@@ -41,6 +41,12 @@ void main() {
       'startAt': DateTime.now().add(const Duration(days: 5)).toUtc().toIso8601String(),
     });
 
+    await lina.call('POST', '/groups/$gid/polls', body: {
+      'clientId': '7f1c6ad0-8a4b-4a53-9b3f-0f5f4a1d1a04', 'kind': 'ACTIVITY', 'title': 'Et après le concert ?', 'multiple': true,
+      'options': [{'label': 'Un verre en terrasse'}, {'label': 'Rentrer tôt'}],
+    });
+    await lina.call('POST', '/groups/$gid/messages', body: {'clientId': '7f1c6ad0-8a4b-4a53-9b3f-0f5f4a1d1a05', 'content': 'Je propose de se retrouver un peu avant, vers 18 h 30.'});
+
     await app.main();
     await waitFor(tester, find.text('Connexion'));
     final view = tester.view;
@@ -84,8 +90,23 @@ void main() {
     await check('s05-groupe');
     await reveal(tester, find.text('Je participe'));
     await check('s06-sortie');
-    await reveal(tester, find.text('Bloquer Lina'));
-    await check('s07-membres');
+    await reveal(tester, find.text('Organiser et trajets'));
+    await tester.tap(find.text('Organiser et trajets'));
+    await waitFor(tester, find.text('Organiser la sortie'));
+    await check('s07-organiser');
+    await reveal(tester, find.text('Je propose des places'));
+    await check('s08-trajets');
+    await back(tester);
+    await tapAbove(tester, find.text('Sondages (1)'));
+    await reveal(tester, find.text('Un verre en terrasse'));
+    await check('s09-sondage');
+    await tapAbove(tester, find.text('Membres'));
+    await reveal(tester, find.byTooltip('Options pour Lina'));
+    await check('s10-membres');
+    await tapAbove(tester, find.textContaining('Discussion'));
+    await waitFor(tester, find.text('Votre message'));
+    await waitFor(tester, find.textContaining('vers 18 h 30'));
+    await check('s11-discussion');
     semantics.dispose();
     debugPrint('E2E_TOGETHER_SMALL ok');
     step('fin');

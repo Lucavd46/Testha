@@ -99,6 +99,13 @@ Future<void> tapText(WidgetTester tester, String text, {Finder? within}) async {
   await hold(tester, 1);
 }
 
+/// Remonte jusqu'à un élément du haut de l'écran (onglet, bouton d'en-tête), puis le touche.
+Future<void> tapAbove(WidgetTester tester, Finder f) async {
+  await reveal(tester, f, delta: -200);
+  await tester.tap(f);
+  await hold(tester, 1);
+}
+
 /// Remplit un champ, puis ferme le clavier (il recouvre le bas de l'écran sur l'émulateur).
 Future<void> fill(WidgetTester tester, String label, String value) async {
   final f = find.widgetWithText(TextField, label);

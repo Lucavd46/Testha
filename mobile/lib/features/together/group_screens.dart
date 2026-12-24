@@ -167,6 +167,13 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(TogetherGroupScreen old) {
+    super.didUpdateWidget(old);
+    // Même groupe ouvert sur une autre section, par exemple depuis « À voir ».
+    if (old.section != widget.section) _section = widget.section;
+  }
+
   Future<void> _open(String path, {Object? extra}) async {
     await context.push(path, extra: extra);
     if (mounted) await _live.reload(quiet: true);
@@ -439,7 +446,7 @@ class RsvpPanel extends StatelessWidget {
         const SizedBox(height: Space.s),
         if (!going) FilledButton.icon(onPressed: busy ? null : () => onDecision('GOING', 'Participation enregistrée'), icon: const Icon(Icons.check_rounded), label: const Text('Je participe')),
         if (o.myDecision == null) ...[
-          const SizedBox(height: Space.xs),
+          const SizedBox(height: Space.s),
           OutlinedButton(onPressed: busy ? null : () => onDecision('NOT_GOING', 'Réponse enregistrée'), child: const Text('Je ne participe pas')),
         ] else
           TextButton(onPressed: busy ? null : () => onDecision('CLEAR', 'Réponse retirée'), child: const Text('Retirer ma réponse')),

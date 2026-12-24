@@ -61,8 +61,8 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   await reveal(tester, find.text('Ouvrir le groupe'));
   await tester.tap(find.text('Ouvrir le groupe'));
   await waitFor(tester, find.text('Sorties collectives'));
-  await reveal(tester, find.text('Inviter un contact'));
-  await tester.tap(find.text('Inviter un contact'));
+  await tapAbove(tester, find.text('Membres'));
+  await tapText(tester, 'Inviter un contact');
   await waitFor(tester, find.descendant(of: find.byType(SimpleDialog), matching: find.text('Ami E2E')));
   await tester.tap(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Ami E2E')));
   await waitGone(tester, find.byType(SimpleDialog));

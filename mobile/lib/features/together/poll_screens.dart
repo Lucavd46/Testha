@@ -18,7 +18,7 @@ const _kinds = {
 
 String pollOptionLabel(TogetherPollOption o) => o.startAt != null ? togetherDate(o.startAt!) : o.label;
 
-/// Sondages d'un groupe : on touche une ligne pour voter ou retirer son vote. Les votes restent anonymes.
+/// Sondages d'un groupe : on touche une ligne pour voter ou retirer son vote. Seuls les totaux sont montrés.
 class PollList extends StatelessWidget {
   final List<TogetherPoll> polls;
   final bool busy;
@@ -104,7 +104,7 @@ class PollList extends StatelessWidget {
         Text(poll.closed ? 'Sondage terminé' : poll.multiple ? 'Plusieurs choix possibles' : 'Un seul choix', style: TextStyle(color: p.muted)),
         for (final o in poll.options) _option(context, poll, o),
         const SizedBox(height: Space.s),
-        Text('${poll.voters} participant${poll.voters > 1 ? 's' : ''}. Votes anonymes : seuls les totaux sont visibles.', style: TextStyle(color: p.muted)),
+        Text('${poll.voters} participant${poll.voters > 1 ? 's' : ''}. Seuls les totaux sont visibles, jamais qui a voté quoi.', style: TextStyle(color: p.muted)),
         if (poll.closed && canPropose)
           for (final w in winners.take(3)) Padding(
             padding: const EdgeInsets.only(top: Space.s),

@@ -114,8 +114,8 @@ void main() {
     await waitFor(tester, find.text('Les sorties du samedi'));
     await tapText(tester, 'Ouvrir le groupe');
     await waitFor(tester, find.text('Sorties collectives'));
-    await reveal(tester, find.text('Inviter un contact'));
-    await tester.tap(find.text('Inviter un contact'));
+    await tapAbove(tester, find.text('Membres'));
+    await tapText(tester, 'Inviter un contact');
     await waitFor(tester, find.byType(SimpleDialog));
     await tester.tap(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Lina')));
     await waitGone(tester, find.byType(SimpleDialog));
@@ -183,12 +183,16 @@ void main() {
     expect((await outing())['going'], 0);
 
     // 9. Blocage de Lina : elle perd immédiatement l'accès au groupe et à la relation.
-    await reveal(tester, find.text('Bloquer Lina'));
+    await tapAbove(tester, find.text('Membres'));
+    await reveal(tester, find.byTooltip('Options pour Lina'));
+    await tester.tap(find.byTooltip('Options pour Lina'));
+    await waitFor(tester, find.text('Bloquer Lina'));
+    await hold(tester, 1);
     await tester.tap(find.text('Bloquer Lina'));
     await waitFor(tester, find.byType(AlertDialog));
     await shot(tester, 't09-blocage-confirmation');
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Confirmer')));
-    await waitGone(tester, find.text('Bloquer Lina'));
+    await waitGone(tester, find.byTooltip('Options pour Lina'));
     await shot(tester, 't09b-membre-bloque');
     await lina.call('GET', '/groups/$gid', expected: 404);
     expect((await lina.call('GET', ''))['connections'], isEmpty);

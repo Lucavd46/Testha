@@ -34,14 +34,22 @@ run_target() {
     done
   ) &
   local shots=$!
+  # Les tests ne peuvent pas répondre à la boîte système « Autoriser les notifications ? » : autorisation accordée
+  # ici si demandé, en boucle car l'application est (ré)installée en cours de route.
+  local grants=
+  if [ "${2:-}" = notifications ]; then
+    (while true; do adb shell pm grant app.unlimited.unlimited android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true; sleep 5; done) &
+    grants=$!
+  fi
   flutter test "integration_test/$1" -d emulator-5554 \
     --dart-define=API_URL=http://10.0.2.2:3000 2>&1 | tee -a "$OUT/flutter-test.log" || status=$?
   sleep 3
-  kill "$shots" 2>/dev/null || true
+  kill "$shots" $grants 2>/dev/null || true
 }
 
 if [ "$SUITE" = together ]; then
   run_target together_journey_test.dart
+  run_target together_v4_test.dart notifications
   # Petit écran (360 × 640 dp) et taille de texte Android maximale (200 %).
   adb shell wm size 720x1280
   adb shell wm density 320

@@ -114,6 +114,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         Text(l, style: TextStyle(color: context.palette.muted)),
         const SizedBox(height: Space.s),
         if (c.state == 'FRIEND') FilledButton(
+          key: ValueKey('open-thread-${c.id}'),
           onPressed: _busy ? null : () => context.push('/together/thread/${c.id}'),
           child: const Text('Messages et sorties'),
         ),

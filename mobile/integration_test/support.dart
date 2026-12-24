@@ -1,0 +1,142 @@
+// Outils communs aux parcours réels sur émulateur (captures côté hôte, attentes, appels API directs).
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Repère lu par le script CI (adb run-as) pour nommer les captures.
+/// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
+/// on écrit donc l'étape dans le dossier privé de l'app.
+void step(String name) {
+  debugPrint('E2E_STEP $name');
+  try {
+    Directory('/data/user/0/app.unlimited.unlimited/cache').createSync(recursive: true);
+    File('/data/user/0/app.unlimited.unlimited/cache/e2e_step').writeAsStringSync(name, flush: true);
+  } catch (_) {}
+}
+
+Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isNotEmpty) return;
+  }
+  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
+}
+
+Future<void> waitGone(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isEmpty) return;
+  }
+  throw TestFailure('Toujours présent après ${timeout.inSeconds} s : $f');
+}
+
+/// Marque la fin d'un écran : les captures prises ensuite (pendant l'action suivante) sont ignorées.
+void transition() => step('transition');
+
+Future<void> hold(WidgetTester tester, int seconds) async {
+  for (var i = 0; i < seconds * 4; i++) {
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+}
+
+/// Fait défiler jusqu'à l'élément puis le centre à l'écran (scrollUntilVisible le laisse au bord, sous la barre système).
+Future<void> reveal(WidgetTester tester, Finder f, {double delta = 200}) async {
+  await tester.scrollUntilVisible(f, delta, scrollable: find.byType(Scrollable).first);
+  await Scrollable.ensureVisible(tester.element(f), alignment: 0.5);
+  await hold(tester, 1);
+}
+
+/// Requête HTTP directe depuis l'appareil (lien public du Freedom Pass).
+Future<({int status, String body})> httpGet(String url) async {
+  final client = HttpClient();
+  try {
+    final res = await (await client.getUrl(Uri.parse(url))).close();
+    return (status: res.statusCode, body: await res.transform(utf8.decoder).join());
+  } finally {
+    client.close(force: true);
+  }
+}
+
+// Appels de préparation exclusivement vers la base éphémère de la CI Android.
+// Le pair distant est simulé par de vrais appels API, sans faux Repository Flutter.
+Future<Map<String, dynamic>> testApi(String method, String path, {String? token, Map<String, Object?>? body, int expected = 200}) async {
+  final client = HttpClient();
+  try {
+    final req = await client.openUrl(method, Uri.parse('http://10.0.2.2:3000/api/v1$path'));
+    if (token != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    if (body != null) {
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(body));
+    }
+    final res = await req.close();
+    final payload = await res.transform(utf8.decoder).join();
+    expect(res.statusCode, expected, reason: '$method $path');
+    return payload.isEmpty ? <String, dynamic>{} : (jsonDecode(payload) as Map).cast<String, dynamic>();
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// Touche un élément après l'avoir amené au centre de l'écran, puis laisse l'écran se redessiner.
+Future<void> tapText(WidgetTester tester, String text, {Finder? within}) async {
+  final f = within == null ? find.text(text) : find.descendant(of: within, matching: find.text(text));
+  await waitFor(tester, f);
+  await Scrollable.ensureVisible(tester.element(f.first), alignment: 0.5);
+  await hold(tester, 1);
+  await tester.tap(f.first);
+  await hold(tester, 1);
+}
+
+/// Remplit un champ, puis ferme le clavier (il recouvre le bas de l'écran sur l'émulateur).
+Future<void> fill(WidgetTester tester, String label, String value) async {
+  final f = find.widgetWithText(TextField, label);
+  await waitFor(tester, f);
+  await Scrollable.ensureVisible(tester.element(f.first), alignment: 0.3);
+  await tester.enterText(f.first, value);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await hold(tester, 1);
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await hold(tester, 2);
+}
+
+/// Annonce une capture et laisse le temps au script hôte de la prendre (une image toutes les 2 s).
+Future<void> shot(WidgetTester tester, String name) async {
+  await hold(tester, 1);
+  step(name);
+  await hold(tester, 5);
+  transition();
+}
+
+/// Membre simulé : vrai compte sur la vraie API (aucune interface), pour jouer « l'autre personne ».
+class Peer {
+  final String alias;
+  final String token;
+  final String profileId;
+  const Peer(this.alias, this.token, this.profileId);
+
+  static Future<Peer> create(String alias) async {
+    final r = await testApi('POST', '/auth/register', expected: 201, body: {
+      'email': '${alias.toLowerCase().replaceAll(' ', '-')}-${DateTime.now().microsecondsSinceEpoch}@test.invalid',
+      'password': 'TestUnlimited2026', 'displayName': alias, 'acceptPrivacy': true,
+    });
+    final token = r['accessToken'] as String;
+    final me = await testApi('PUT', '/together/me', token: token, body: {
+      'alias': alias, 'interests': ['concerts', 'musique'], 'discoverable': true, 'acceptPublicProfile': true,
+    });
+    return Peer(alias, token, me['id'] as String);
+  }
+
+  Future<Map<String, dynamic>> call(String method, String path, {Map<String, Object?>? body, int expected = 200}) =>
+      testApi(method, '/together$path', token: token, body: body, expected: expected);
+
+  /// Identifiant de la relation avec [profileId] vue par ce membre.
+  Future<String> connectionWith(String otherProfileId) async =>
+      ((await call('GET', ''))['connections'] as List).cast<Map>().singleWhere((c) => (c['profile'] as Map)['id'] == otherProfileId)['id'] as String;
+}

@@ -68,7 +68,7 @@ class _TogetherGroupsState extends ConsumerState<TogetherGroupsScreen> {
       Text(g.name, style: Theme.of(context).textTheme.titleLarge),
       Text(g.isOwner ? 'Vous organisez ce groupe' : 'Organisé par ${g.owner.alias}'),
       const SizedBox(height: Space.s),
-      OutlinedButton(onPressed: () => _open('/together/groups/${g.id}'),
+      OutlinedButton(key: ValueKey('open-group-${g.id}'), onPressed: () => _open('/together/groups/${g.id}'),
         child: Text(g.state == 'INVITED' ? 'Voir l’invitation' : 'Ouvrir le groupe')),
     ])),
   );

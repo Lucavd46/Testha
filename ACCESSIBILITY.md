@@ -7,7 +7,7 @@ Objectif : **WCAG 2.2 niveau AA** et recommandations natives Android / iOS. Ce d
 | Exigence | Mise en œuvre |
 |---|---|
 | TalkBack / VoiceOver | Libellés sémantiques sur les cartes (`GlassCard.semanticLabel`), en-têtes (`Semantics(header)`), info-bulles sur tous les boutons icônes, annonces des réponses de l'assistant, régions live pour chargements et erreurs |
-| Commandes vocales (Voice Access, Contrôle vocal) | Tous les contrôles ont un nom visible ou un libellé ; saisie par dictée dans les champs texte. Pas de reconnaissance vocale propre à l'app au MVP |
+| Commandes vocales (Voice Access, Contrôle vocal) | Tous les contrôles ont un nom visible ou un libellé ; saisie par dictée dans les champs texte. Vague 3 : bouton « Commande vocale » (reconnaissance sur l'appareil, mots simples analysés localement) |
 | Contacteurs et clavier | Uniquement des widgets focusables standards ; anneau de focus visible de 3 px (`Palette.focus`) sur boutons et champs |
 | Grandes zones tactiles | Minimum 48 dp, 56 dp pour les actions principales ; `MaterialTapTargetSize.padded` |
 | Contrastes | Palettes contrôlées par test (tableau ci-dessous) ; mode contraste élevé |
@@ -17,6 +17,7 @@ Objectif : **WCAG 2.2 niveau AA** et recommandations natives Android / iOS. Ce d
 | Alternatives aux gestes | Aucun geste obligatoire : pas de glisser-déposer, pas de balayage pour supprimer ; tirer pour actualiser doublé d'un bouton « Actualiser » ; carte doublée d'une liste |
 | Disposition personnalisable | Ordre et visibilité des sections de l'accueil via boutons Monter / Descendre / Afficher |
 | Effets visuels | Identité « Horizon » (V2 P1) : surfaces opaques tonales sans contour, ombre douce en clair. En contraste élevé, fonds unis et contours nets de 2 px. Le flou de la V1 a été retiré : invisible sur un fond uni et coûteux sur mobile. |
+| Mode autonomie maximale (vague 3) | Cibles réglables 48 / 64 / 80 dp (64 minimum dans ce mode), barre de navigation agrandie, actions en bas, raccourcis favoris ordonnés par boutons, commande vocale, widget Android à 3 grands boutons (contraste 7,9:1, libellés TalkBack, aucune donnée personnelle). Testé séparément du mode normal |
 | Couleur jamais seule | Statuts d'accessibilité : icône + texte + couleur. Légende de la carte : pastille + libellé. Provenance : icône + nom de la source. |
 | Carte immersive (V2 P1) | Le toucher d'un point ouvre un aperçu (région annoncée « Lieu sélectionné ») au lieu de quitter la carte. Légende repliable. La liste reste l'alternative complète pour les lecteurs d'écran. |
 | Planner en timeline (V2 P1) | Numéros d'étape décoratifs exclus de la synthèse vocale. Cases de checklist standard (`CheckboxListTile`, lues avec leur état). Progression annoncée « Préparatifs : n sur N cochés ». |

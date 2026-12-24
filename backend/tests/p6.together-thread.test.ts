@@ -101,14 +101,16 @@ describe('Together V2 — messages privés et propositions de sortie', () => {
     const { a, b, pb, id, path } = await pair();
     const moderator = await newUser();
     await prisma.user.update({ where: { id: moderator.userId }, data: { role: 'MODERATOR' } });
-    const msg = (await b.post(path + '/messages', payload('Message de test à signaler'))).body;
+    // Texte unique : la base de test est conservée entre deux exécutions (un ancien signalement au même texte serait retrouvé).
+    const evidence = `Message de test à signaler ${Date.now()}`;
+    const msg = (await b.post(path + '/messages', payload(evidence))).body;
     const url = path + '/messages/' + msg.id + '/report';
     expect((await b.post(url, { reason: 'HARASSMENT', shareMessage: true })).status).toBe(404);
     expect((await a.post(url, { reason: 'HARASSMENT' })).status).toBe(400);
     expect((await a.post(url, { reason: 'HARASSMENT', shareMessage: true })).status).toBe(204);
     expect((await a.get('/api/v1/moderation/together')).status).toBe(403);
     const queue = await moderator.get('/api/v1/moderation/together');
-    const report = queue.body.items.find((r: any) => r.evidence === 'Message de test à signaler');
+    const report = queue.body.items.find((r: any) => r.evidence === evidence);
     expect(report).toBeDefined();
     expect(report.evidenceEnc).toBeUndefined();
     expect(report.reporterId).toBeUndefined();

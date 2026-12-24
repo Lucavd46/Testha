@@ -3,7 +3,9 @@ import 'api_client.dart';
 import 'models.dart';
 import 'life_models.dart';
 import 'together_models.dart';
+import 'wave3_models.dart';
 export 'life_models.dart';
+export 'wave3_models.dart' hide Json;
 export 'together_models.dart';
 
 /// Accès typé à l'API. Chaque écran passe par ces fournisseurs (Riverpod).
@@ -271,6 +273,34 @@ class Repository {
   Future<Profile> clearSensitive() async => Profile.fromJson(await api.delete('/me/profile/sensitive') as Map<String, dynamic>);
   Future<Map<String, dynamic>> exportData() async => (await api.get('/me/export') as Map).cast<String, dynamic>();
   Future<void> deleteAccount(String password) => api.delete('/me', {'password': password});
+
+  // Vague 3 : Freedom Admin.
+  Future<AdminGuide> adminGuide() async => AdminGuide.fromJson((await api.get('/admin/guide') as Map).cast());
+  Future<List<AdminCaseSummary>> adminCases() async =>
+      ((await api.get('/admin/cases') as Map)['items'] as List).map((e) => AdminCaseSummary.fromJson((e as Map).cast())).toList();
+  Future<AdminCase> adminCase(String id) async => AdminCase.fromJson((await api.get('/admin/cases/$id') as Map).cast());
+  Future<AdminCase> createAdminCase(Map<String, dynamic> body) async => AdminCase.fromJson((await api.post('/admin/cases', body) as Map).cast());
+  Future<AdminCase> updateAdminCase(String id, Map<String, dynamic> body) async => AdminCase.fromJson((await api.patch('/admin/cases/$id', body) as Map).cast());
+  Future<void> deleteAdminCase(String id) => api.delete('/admin/cases/$id');
+  Future<AdminCase> setAdminChecklist(String id, String key, bool done) async =>
+      AdminCase.fromJson((await api.put('/admin/cases/$id/checklist', {'key': key, 'done': done}) as Map).cast());
+  Future<void> addAdminDeadline(String caseId, String label, String dueOn) => api.post('/admin/cases/$caseId/deadlines', {'label': label, 'dueOn': dueOn});
+  Future<void> setAdminDeadlineDone(String id, bool done) => api.patch('/admin/deadlines/$id', {'done': done});
+  Future<void> deleteAdminDeadline(String id) => api.delete('/admin/deadlines/$id');
+  Future<void> addAdminNote(String caseId, String note) => api.post('/admin/cases/$caseId/notes', {'note': note});
+  Future<AdminLetter> adminLetter(String caseId, String template) async =>
+      AdminLetter.fromJson((await api.post('/admin/cases/$caseId/letters', {'template': template}) as Map).cast());
+
+  // Vague 3 : Freedom Copilot 3.0.
+  Future<CopilotSettings> copilotSettings() async => CopilotSettings.fromJson((await api.get('/copilot/settings') as Map).cast());
+  Future<CopilotSettings> updateCopilotSettings(Map<String, dynamic> body) async => CopilotSettings.fromJson((await api.patch('/copilot/settings', body) as Map).cast());
+  Future<List<CopilotMemoryItem>> copilotMemory() async =>
+      ((await api.get('/copilot/memory') as Map)['items'] as List).map((e) => CopilotMemoryItem.fromJson((e as Map).cast())).toList();
+  Future<void> addCopilotMemory(String content, String kind) => api.post('/copilot/memory', {'content': content, 'kind': kind});
+  Future<void> deleteCopilotMemory(String id) => api.delete('/copilot/memory/$id');
+  Future<void> clearCopilotMemory() => api.delete('/copilot/memory');
+  Future<Briefing> briefing({String? date}) async => Briefing.fromJson((await api.get('/copilot/briefing', query: {'date': ?date}) as Map).cast());
+
 }
 
 class PlaceQuery {
@@ -317,3 +347,10 @@ final conversationsProvider = FutureProvider.autoDispose<List<ConversationInfo>>
 
 final togetherProvider = FutureProvider.autoDispose<TogetherDashboard>((ref) => ref.watch(repositoryProvider).together());
 final togetherGroupsProvider = FutureProvider.autoDispose<List<TogetherGroup>>((ref) => ref.watch(repositoryProvider).togetherGroups());
+
+final adminGuideProvider = FutureProvider.autoDispose<AdminGuide>((ref) => ref.watch(repositoryProvider).adminGuide());
+final adminCasesProvider = FutureProvider.autoDispose<List<AdminCaseSummary>>((ref) => ref.watch(repositoryProvider).adminCases());
+final adminCaseProvider = FutureProvider.autoDispose.family<AdminCase, String>((ref, id) => ref.watch(repositoryProvider).adminCase(id));
+final copilotSettingsProvider = FutureProvider.autoDispose<CopilotSettings>((ref) => ref.watch(repositoryProvider).copilotSettings());
+final copilotMemoryProvider = FutureProvider.autoDispose<List<CopilotMemoryItem>>((ref) => ref.watch(repositoryProvider).copilotMemory());
+final briefingProvider = FutureProvider.autoDispose<Briefing>((ref) => ref.watch(repositoryProvider).briefing());

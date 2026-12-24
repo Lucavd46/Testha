@@ -7,7 +7,12 @@ class UnlimitedTheme extends ThemeExtension<UnlimitedTheme> {
   final bool glass;
   final bool reduceMotion;
   final Brightness brightness;
-  const UnlimitedTheme({required this.palette, required this.glass, required this.reduceMotion, this.brightness = Brightness.light});
+  /// Zone tactile minimale effective (48 dp, ou davantage en mode autonomie maximale).
+  final double minTap;
+  const UnlimitedTheme({required this.palette, required this.glass, required this.reduceMotion, this.brightness = Brightness.light, this.minTap = kMinTap});
+
+  /// Action principale : 56 dp, ou la taille choisie si elle est plus grande.
+  double get primaryTap => minTap > kPrimaryTap ? minTap : kPrimaryTap;
 
   Duration get motion => reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
   bool get isDark => brightness == Brightness.dark;
@@ -26,7 +31,7 @@ class UnlimitedTheme extends ThemeExtension<UnlimitedTheme> {
 
   @override
   UnlimitedTheme copyWith({Palette? palette, bool? glass, bool? reduceMotion}) =>
-      UnlimitedTheme(palette: palette ?? this.palette, glass: glass ?? this.glass, reduceMotion: reduceMotion ?? this.reduceMotion, brightness: brightness);
+      UnlimitedTheme(palette: palette ?? this.palette, glass: glass ?? this.glass, reduceMotion: reduceMotion ?? this.reduceMotion, brightness: brightness, minTap: minTap);
 
   @override
   UnlimitedTheme lerp(UnlimitedTheme? other, double t) => t < 0.5 ? this : (other ?? this);
@@ -37,7 +42,8 @@ extension UnlimitedContext on BuildContext {
   Palette get palette => u.palette;
 }
 
-ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion}) {
+ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap}) {
+  final primaryTap = minTap > kPrimaryTap ? minTap : kPrimaryTap;
   final p = highContrast
       ? (brightness == Brightness.dark ? Palette.highContrastDark : Palette.highContrastLight)
       : (brightness == Brightness.dark ? Palette.dark : Palette.light);
@@ -57,7 +63,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     surfaceContainerHigh: p.surfaceHigh,
     surfaceContainer: p.surfaceHigh,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness, fontFamily: 'PlusJakartaSans');
   final text = base.textTheme.apply(bodyColor: p.onSurface, displayColor: p.onSurface).copyWith(
         displaySmall: base.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1, color: p.onSurface),
         headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6, color: p.onSurface),
@@ -92,7 +98,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(kMinTap, kPrimaryTap)),
+        minimumSize: WidgetStatePropertyAll(Size(minTap, primaryTap)),
         shape: WidgetStatePropertyAll(shape),
         textStyle: WidgetStatePropertyAll(text.titleMedium),
         side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? focusSide : null),
@@ -100,7 +106,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(kMinTap, kPrimaryTap)),
+        minimumSize: WidgetStatePropertyAll(Size(minTap, primaryTap)),
         shape: WidgetStatePropertyAll(shape),
         foregroundColor: WidgetStatePropertyAll(p.onSurface),
         side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? focusSide : BorderSide(color: p.outline)),
@@ -108,7 +114,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     ),
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(kMinTap, kMinTap)),
+        minimumSize: WidgetStatePropertyAll(Size(minTap, minTap)),
         foregroundColor: WidgetStatePropertyAll(p.primary),
         side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? focusSide : null),
       ),
@@ -137,8 +143,10 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
     ),
+    // Mode autonomie : lignes de liste au moins aussi hautes que la zone tactile choisie.
+    listTileTheme: ListTileThemeData(minTileHeight: minTap > kMinTap ? minTap : null),
     navigationBarTheme: NavigationBarThemeData(
-      height: 76,
+      height: 76 + (minTap - kMinTap),
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -159,7 +167,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     dialogTheme: DialogThemeData(backgroundColor: p.surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card))),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(kMinTap, kMinTap)),
+        minimumSize: WidgetStatePropertyAll(Size(minTap, minTap)),
         side: WidgetStatePropertyAll(BorderSide(color: highContrast ? p.outline : p.outline.withValues(alpha: 0.6))),
         backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.primary.withValues(alpha: brightness == Brightness.dark ? 0.28 : 0.14) : p.surface),
         foregroundColor: WidgetStatePropertyAll(p.onSurface),
@@ -171,7 +179,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       side: BorderSide(color: p.outline, width: 2),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     ),
-    extensions: [UnlimitedTheme(palette: p, glass: !highContrast, reduceMotion: reduceMotion, brightness: brightness)],
+    extensions: [UnlimitedTheme(palette: p, glass: !highContrast, reduceMotion: reduceMotion, brightness: brightness, minTap: minTap)],
   );
 }
 

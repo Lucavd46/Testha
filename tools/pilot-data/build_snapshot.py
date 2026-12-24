@@ -148,14 +148,14 @@ def acceslibre_city(zone, r):
     c = norm(r.get('commune'))
     if c == 'lyon' or c.startswith('lyon '):  # arrondissements de Lyon
         return 'Lyon'
-    return LYON_OFFICIAL.get(c) or (r.get('commune') or '').strip() or zone['label']
+    return LYON_OFFICIAL.get(c) or (r.get('commune') or '').strip() or zone.get('unknown_city', zone['label'])
 
 
 def osm_city(zone, t, lat):
     if zone['id'] == 'nancy':
         return t.get('addr:city') or ('Vandœuvre-lès-Nancy' if lat < 48.665 else 'Nancy')
     # Pas de commune déduite des coordonnées : sans addr:city, on n'affiche que la zone.
-    return t.get('addr:city') or zone['label']
+    return t.get('addr:city') or zone.get('unknown_city', zone['label'])
 
 
 # ---------- toilettes publiques (données ouvertes de la Ville de Lyon) ----------

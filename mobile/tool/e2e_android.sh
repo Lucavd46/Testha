@@ -17,6 +17,9 @@ adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put secure anr_show_background 0 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb logcat -c
+# Journal système en continu (erreurs seulement) : lisible même si l'émulateur s'arrête en cours de route.
+(adb logcat -v brief '*:E' > "$OUT/logcat-live.txt" 2>/dev/null || true) &
+LOGCAT_PID=$!
 
 # Lance un parcours et prend, côté hôte, une capture toutes les 2 s nommée d'après l'étape annoncée par le test.
 status=0
@@ -61,8 +64,21 @@ if [ "$SUITE" = together ]; then
   adb shell wm density reset
 else
   run_target app_test.dart
+  # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).
+  run_target wave3_journey_test.dart
+  # Widget d'écran d'accueil (mode autonomie) : le système le connaît-il ? Information seulement
+  # (l'appli peut avoir été désinstallée par flutter test) ; le parcours lui-même est couvert par test/launch_widget_test.dart.
+  if adb shell cmd package query-receivers --components -a android.appwidget.action.APPWIDGET_UPDATE 2>/dev/null | grep -q ShortcutsWidgetProvider; then
+    echo "WIDGET_PROVIDER présent"
+  else
+    echo "WIDGET_PROVIDER non trouvé (application peut-être désinstallée)"
+  fi
 fi
 adb logcat -d > "$OUT/logcat.txt" || true
+kill "$LOGCAT_PID" 2>/dev/null || true
+# Diagnostic : plantages natifs ou Flutter vus avant un éventuel arrêt de l'émulateur.
+echo "== Erreurs système (extrait) =="
+grep -E "F/|FATAL|libc|Impeller|flutter|DEBUG" "$OUT/logcat-live.txt" | tail -60 || true
 
 # Dernière capture de chaque étape (l'écran le plus « chargé »).
 for step in $(ls "$OUT/frames" | sed -E 's/-[0-9]+\.png$//' | sort -u | grep -v '^transition$'); do

@@ -17,6 +17,9 @@ import {
   type ToolContext,
   type ToolResult,
 } from './tools';
+import { getSettings } from '../copilot/service';
+import { upcomingDeadlines } from '../admin/routes';
+import { frDate } from '../admin/deadlines';
 
 /**
  * Freedom Copilot — gestionnaire de dialogue LOCAL (sans service externe).
@@ -146,6 +149,34 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
     };
   }
 
+  // 0 bis. Copilot 3.0 : mémoire choisie et démarches (selon les permissions accordées).
+  const remember = /^\s*(retiens|souviens[- ]toi|rappelle[- ]toi|memorise|note)( bien)? (que|qu)\s*(.+)$/.exec(t);
+  if (remember) {
+    const settings = await getSettings(ctx.userId);
+    if (!settings.memoryOn) return { text: 'La mémoire du Copilot est désactivée. Vous pouvez l’activer dans Copilot → Réglages.', payload: { type: 'action', label: 'Réglages du Copilot', route: '/assistant/settings' }, context: dctx, tool: 'memory' };
+    const raw = message.replace(/^\s*\S+(\s+\S+)?\s+(que|qu['’])\s*/i, '').trim().slice(0, 280);
+    const kind = /\b(evite|eviter|jamais|pas de|deteste|n aime pas)\b/.test(t) ? 'AVOID' : 'PREFERENCE';
+    if ((await prisma.copilotMemory.count({ where: { userId: ctx.userId } })) >= 100) return { text: 'Ma mémoire est pleine (100 éléments). Supprimez-en dans Copilot → Réglages.', payload: null, context: dctx, tool: 'memory' };
+    await prisma.copilotMemory.create({ data: { userId: ctx.userId, content: raw, kind } });
+    return { text: `C’est noté : « ${raw} ». Vous pouvez le modifier ou l’effacer à tout moment dans Copilot → Réglages → Mémoire.`, payload: { type: 'action', label: 'Gérer ma mémoire', route: '/assistant/settings' }, context: dctx, tool: 'memory' };
+  }
+  if (/\b(oublie tout|efface ta memoire|efface ma memoire)\b/.test(t)) {
+    await prisma.copilotMemory.deleteMany({ where: { userId: ctx.userId } });
+    return { text: 'J’ai effacé tout ce que vous m’aviez demandé de retenir.', payload: null, context: dctx, tool: 'memory' };
+  }
+  if (/\b(demarches?|dossiers? mdph|mdph|aah|rqth|pch|cmi|carte mobilite|echeances? administratives?|papiers)\b/.test(t) && !PLAN_VERB.test(t)) {
+    const settings = await getSettings(ctx.userId);
+    if (!settings.permissions.admin) {
+      return { text: 'Je n’ai pas accès à vos démarches. Si vous le souhaitez, autorisez « Freedom Admin » dans Copilot → Réglages ; sinon ouvrez directement Mes démarches.', payload: { type: 'action', label: 'Ouvrir mes démarches', route: '/admin' }, context: dctx, tool: 'admin' };
+    }
+    const dl = await upcomingDeadlines(ctx.userId, 60, ctx.now, ctx.profile.timeZone);
+    const n = await prisma.adminCase.count({ where: { userId: ctx.userId, status: { not: 'CLOSED' } } });
+    const text = !n
+      ? 'Vous ne suivez aucune démarche pour l’instant. Je peux vous aider à en créer une (MDPH, AAH, PCH, RQTH, CMI) avec la liste des pièces et les délais officiels.'
+      : `Vous suivez ${n} démarche(s) en cours. ${dl.length ? `Échéances dans les 60 jours : ${dl.slice(0, 3).map((d) => `${d.case.title} — ${d.label.split(' (')[0]} le ${frDate(d.dueOn)}${d.overdue ? ' (dépassée)' : ''}`).join(' ; ')}.` : 'Aucune échéance dans les 60 jours.'} Les informations officielles sont sourcées et datées dans chaque démarche.`;
+    return { text, payload: { type: 'action', label: 'Ouvrir mes démarches', route: '/admin' }, context: dctx, tool: 'admin' };
+  }
+
   // 1. Réponse à une question en attente (activité ou date manquante).
   if (dctx.pending) {
     const combined = `${dctx.pending.text} ${message}`;
@@ -243,6 +274,9 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
   }
 
   // 4 bis. Freedom Life : organisation autour d'une envie, résumé de journée.
+  if ((ORGANIZE.test(t) || (DAY_SUMMARY.test(t) && !PLAN_VERB.test(t))) && !(await getSettings(ctx.userId)).permissions.life) {
+    return { text: 'Vous n’avez pas autorisé le Copilot à lire votre planning (Freedom Life). Vous pouvez l’autoriser dans Copilot → Réglages.', payload: { type: 'action', label: 'Réglages du Copilot', route: '/assistant/settings' }, context: dctx, tool: 'permission' };
+  }
   if (ORGANIZE.test(t)) {
     const intent = parseIntent(message, ctx.now, [], ctx.profile.timeZone);
     if (!intent.categories.length && /\b(journee|semaine)\b/.test(t) && !/\b(pour|envie)\b/.test(t)) {

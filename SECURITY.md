@@ -92,3 +92,15 @@ Chaque point ci-dessous est couvert par `backend/tests/p8.together-v4.test.ts` o
 - **Export et suppression** : l'export contient ce que la personne peut lire et ses réglages ; supprimer le profil ou le compte efface tout en cascade.
 - **Débit** : 600 lectures et 120 écritures par compte et par 15 minutes.
 - **Reste à traiter** : sanctions de compte et recours de modération ; pseudo des personnes bloquées conservé en clair dans la liste de blocage ; durée de conservation des signalements.
+
+## Vague 3 : Freedom Admin, Copilot 3.0, widget (2026-12-24)
+Couvert par `backend/tests/w3.admin.test.ts`, `backend/tests/w3.copilot3.test.ts` et `mobile/test/launch_widget_test.dart`.
+
+- **Aucun document stocké** dans Freedom Admin : la liste de pièces ne garde qu'une case cochée. Le dépôt de justificatifs attend une validation juridique et technique.
+- **Chiffrement au repos** (AES-256-GCM) : titre, organisme, numéro et notes des démarches, libellés d'échéances, historique, mémoire du Copilot.
+- **Isolation** : chaque démarche, échéance et souvenir est filtré par compte ; un autre compte reçoit 404. Limites : 50 démarches, 30 échéances par démarche, 100 souvenirs.
+- **Courriers** : générés à la demande, jamais envoyés, rien de médical inséré ; le brouillon n'est pas conservé.
+- **Copilot** : Together, Admin et Pass refusés par défaut ; un module non autorisé n'est jamais lu. Mémoire seulement sur demande ; la désactiver efface tout. Aucun soin prescrit n'est déplacé automatiquement, même dans les scénarios proposés.
+- **Widget Android** : n'affiche aucune donnée. L'activité principale étant exportée, l'écran demandé de l'extérieur est vérifié par liste blanche (raccourcis seulement) et ouvert uniquement après connexion.
+- **Export et suppression** : démarches, échéances, historique, réglages et mémoire du Copilot sont dans l'export RGPD et supprimés avec le compte.
+- **Aucun service externe** ajouté. Les sources officielles sont de simples liens.

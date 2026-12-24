@@ -70,8 +70,14 @@ profileRouter.get(
       togetherGroupsExport(userId),
       togetherPrefsExport(userId),
     ]);
+    // Vague 3 : Freedom Admin et Copilot 3.0.
+    const [adminCases, copilotSettings, copilotMemory] = await Promise.all([
+      prisma.adminCase.findMany({ where: { userId }, include: { deadlines: true, history: true } }),
+      prisma.copilotSettings.findUnique({ where: { userId } }),
+      prisma.copilotMemory.findMany({ where: { userId } }),
+    ]);
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })) });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), adminCases, copilotSettings, copilotMemory });
   }),
 );
 

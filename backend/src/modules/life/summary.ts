@@ -1,5 +1,7 @@
 import { addLocalDays, atLocalTime, fmtDayFr, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
 import { agendaFor, freeWindows, type AgendaItem } from './agenda';
+import { prisma } from '../../lib/prisma';
+import { frDate } from '../admin/deadlines';
 
 /**
  * Résumé de la journée, calculé localement (aucun service externe, aucune donnée inventée) :
@@ -65,7 +67,7 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
     const qe = atLocalTime(d, s.quietEnd, tz);
     return qs < qe ? d >= qs && d < qe : d >= qs || d < qe;
   };
-  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep'; quiet: boolean; important: boolean }> = [];
+  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep' | 'admin'; quiet: boolean; important: boolean }> = [];
   for (const it of a.items) {
     if (it.kind === 'prep' || it.kind === 'profile_routine') continue;
     for (const m of it.reminderMinutes) {
@@ -91,6 +93,31 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
       if (at >= from && at < to && at > now) {
         out.push({ id: `${it.id}:prep`, itemId: it.id, at, startAt: it.startAt, title: `Commencer à vous préparer : ${it.title}`, publicText: `Rappel UNLIMITED à ${fmtHm(at, tz)}`, minutesBefore: it.prepMinutes, kind: 'prep', quiet: inQuiet(at), important: false });
       }
+    }
+  }
+  // Freedom Admin : échéances ouvertes des démarches en cours, rappelées N jours avant, à 10 h (heure locale).
+  // Texte d'écran verrouillé générique : ni l'organisme ni la nature de la démarche.
+  const deadlines = await prisma.adminDeadline.findMany({
+    where: { doneAt: null, case: { userId, status: { not: 'CLOSED' } } },
+    select: { id: true, label: true, dueOn: true, remindDays: true },
+  });
+  for (const d of deadlines) {
+    const due = atLocalTime(fromLocalDateStr(d.dueOn, tz), '10:00', tz);
+    for (const n of d.remindDays) {
+      const at = addLocalDays(due, -n, tz);
+      if (at < from || at >= to || at <= now) continue;
+      out.push({
+        id: `admin:${d.id}:${n}`,
+        itemId: d.id,
+        at,
+        startAt: due,
+        title: `${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours`} : ${d.label} (échéance le ${frDate(d.dueOn)})`,
+        publicText: 'Rappel UNLIMITED : une échéance approche',
+        minutesBefore: n * 1440,
+        kind: 'admin',
+        quiet: inQuiet(at),
+        important: false,
+      });
     }
   }
   out.sort((x, y) => x.at.getTime() - y.at.getTime());

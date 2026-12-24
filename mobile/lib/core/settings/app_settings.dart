@@ -8,6 +8,12 @@ import 'env_config.dart';
 const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
 
 /// Sections du tableau de bord, réordonnables et masquables (sans glisser-déposer).
+/// Mode autonomie maximale : tailles de zone tactile proposées (dp).
+const kTouchSizes = [48, 64, 80];
+
+/// Raccourcis favoris (Accueil, mode autonomie) : choisis et ordonnés par la personne, sans glisser-déposer.
+const kDefaultShortcuts = ['day', 'planning', 'copilot', 'together'];
+
 const kHomeSections = ['planner', 'today', 'together', 'setup', 'events', 'day', 'pass', 'plans', 'mobility', 'reminders', 'recommended'];
 
 class AppSettings {
@@ -21,6 +27,14 @@ class AppSettings {
   final String theme; // system | light | dark
   /// Notifications Together sur cet appareil : désactivées tant que la personne ne les active pas.
   final bool togetherAlerts;
+  /// Mode autonomie maximale (motricité réduite) : grandes cibles, raccourcis, commande vocale.
+  final bool autonomy;
+  /// Taille minimale des zones tactiles choisie (48, 64 ou 80 dp).
+  final int touchSize;
+  final List<String> shortcuts;
+
+  /// Taille effective : au moins 64 dp en mode autonomie.
+  double get minTap => (autonomy && touchSize < 64 ? 64 : touchSize).toDouble();
 
   const AppSettings({
     required this.apiUrl,
@@ -32,6 +46,9 @@ class AppSettings {
     required this.highContrast,
     required this.theme,
     this.togetherAlerts = false,
+    this.autonomy = false,
+    this.touchSize = 48,
+    this.shortcuts = kDefaultShortcuts,
   });
 
   static const defaults = AppSettings(
@@ -55,6 +72,9 @@ class AppSettings {
     bool? highContrast,
     String? theme,
     bool? togetherAlerts,
+    bool? autonomy,
+    int? touchSize,
+    List<String>? shortcuts,
   }) =>
       AppSettings(
         apiUrl: apiUrl ?? this.apiUrl,
@@ -66,6 +86,9 @@ class AppSettings {
         highContrast: highContrast ?? this.highContrast,
         theme: theme ?? this.theme,
         togetherAlerts: togetherAlerts ?? this.togetherAlerts,
+        autonomy: autonomy ?? this.autonomy,
+        touchSize: touchSize ?? this.touchSize,
+        shortcuts: shortcuts ?? this.shortcuts,
       );
 }
 
@@ -90,6 +113,9 @@ class SettingsController extends Notifier<AppSettings> {
       highContrast: p.getBool('highContrast') ?? false,
       theme: p.getString('theme') ?? 'system',
       togetherAlerts: p.getBool('togetherAlerts') ?? false,
+      autonomy: p.getBool('autonomy') ?? false,
+      touchSize: kTouchSizes.contains(p.getInt('touchSize')) ? p.getInt('touchSize')! : 48,
+      shortcuts: p.getStringList('shortcuts') ?? kDefaultShortcuts,
     );
   }
 
@@ -104,6 +130,26 @@ class SettingsController extends Notifier<AppSettings> {
     await _p.setBool('highContrast', s.highContrast);
     await _p.setString('theme', s.theme);
     await _p.setBool('togetherAlerts', s.togetherAlerts);
+    await _p.setBool('autonomy', s.autonomy);
+    await _p.setInt('touchSize', s.touchSize);
+    await _p.setStringList('shortcuts', s.shortcuts);
+  }
+
+  /// Déplace un raccourci d'un cran (boutons Monter / Descendre).
+  Future<void> moveShortcut(String id, int delta) async {
+    final list = [...state.shortcuts];
+    final i = list.indexOf(id);
+    final j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    list.removeAt(i);
+    list.insert(j, id);
+    await update(state.copyWith(shortcuts: list));
+  }
+
+  Future<void> toggleShortcut(String id) async {
+    final list = [...state.shortcuts];
+    list.contains(id) ? list.remove(id) : list.add(id);
+    await update(state.copyWith(shortcuts: list));
   }
 
   /// Déplace une section d'un cran (alternative accessible au glisser-déposer).

@@ -35,6 +35,9 @@ class GlassCard extends StatelessWidget {
         child: Padding(padding: padding, child: child),
       ),
     );
+    // Surface opaque tonale (Horizon) ; contour net de 2 px en contraste élevé (u.glass faux).
+    // Le dégradé « reflet » essayé en vague 3 a été retiré : invisible en clair et suspecté de faire planter
+    // l'émulateur Android de la CI (rendu swiftshader) à l'arrivée sur l'accueil.
     content = DecoratedBox(
       decoration: BoxDecoration(
         color: bg,

@@ -2,6 +2,27 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Vague 3 : Admin, Copilot 3.0, autonomie, Lyon (24 décembre 2026)
+
+Résultats réels, PR #11 (non fusionnée). Détail : [docs/VAGUE3_ADMIN_COPILOT.md](docs/VAGUE3_ADMIN_COPILOT.md).
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **261/261** (37 fichiers), typecheck sans erreur |
+| Flutter (widgets, design, accessibilité) | **317/317**, analyse sans problème ; mode normal et mode autonomie testés séparément |
+| Chaîne de données pilote (Python) | **42/42** |
+| CI GitHub Actions sur `f4daca4` | **6/6 jobs verts** : backend, mobile, docker, apk, android-e2e (app), android-e2e (together) |
+
+Parcours vague 3 sur émulateur (Android 14, profil Pixel 7, API et PostgreSQL réels, CI sur `2b2eb03`, job android-e2e (app) vert) : liste des démarches (w01), choix (w02), démarche AAH créée avec échéances et pièces (w03), sources officielles datées (w03b), résumé du jour (w04), réglages du Copilot avec Together, Admin et Pass désactivés par défaut (w05), activation du mode autonomie (w06), accueil avec raccourcis et commande vocale (w07), raccourci Planning ouvert d'un appui (w08).
+
+APK ARM64 release compilé localement depuis `2b2eb03` et signé avec la clé bêta. Il contient le widget, mais n'a été installé sur aucun téléphone.
+
+Nouveaux tests : `w3.admin.test.ts` (9, dont rappels sur l'appareil), `w3.copilot3.test.ts` (8), `wave3_test.dart` (11), `autonomy_test.dart` (13), `launch_widget_test.dart` (6).
+
+Historique des échecs : de `c973903` à `e08bfb8`, les deux parcours E2E échouaient. L'émulateur de la CI (rendu swiftshader) s'arrêtait (« device offline ») dès l'arrivée sur l'accueil. Le dégradé ajouté aux cartes `GlassCard` a été retiré dans `f4daca4`, et les deux parcours repassent. Aucun test n'a été retiré ni assoupli.
+
+Non testé : téléphone physique, TalkBack, Voice Access, contacteur, commande vocale avec un vrai micro, widget posé sur un écran d'accueil, réception réelle des rappels d'échéances, iOS.
+
 ## Freedom Together V4 (24 décembre 2026)
 
 Résultats réels sur le commit `cb701f1` (PR #10, non fusionnée). Détail des fonctions : [docs/FREEDOM_TOGETHER_V4.md](docs/FREEDOM_TOGETHER_V4.md).

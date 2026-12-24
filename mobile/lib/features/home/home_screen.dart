@@ -11,6 +11,7 @@ import '../../design/widgets/common.dart';
 import '../life/life_screen.dart' show DaySummaryCard;
 import '../night/night_screens.dart';
 import '../together/home_card.dart';
+import '../autonomy/autonomy.dart';
 
 const _sectionNames = {
   'planner': 'Freedom Planner',
@@ -54,6 +55,8 @@ class HomeScreen extends ConsumerWidget {
                   IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh_rounded), onPressed: () => ref.invalidate(homeProvider)),
                   IconButton(tooltip: 'Personnaliser l’accueil', icon: const Icon(Icons.tune_rounded), onPressed: () => _customize(context)),
                 ]),
+                // Mode autonomie maximale : raccourcis favoris et commande vocale en tête.
+                if (settings.autonomy) const Padding(padding: EdgeInsets.only(top: Space.s), child: ShortcutsPanel()),
                 for (final id in settings.homeOrder)
                   if (!settings.hiddenSections.contains(id)) _section(context, id, data),
               ],

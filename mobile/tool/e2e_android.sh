@@ -64,6 +64,8 @@ if [ "$SUITE" = together ]; then
   adb shell wm density reset
 else
   run_target app_test.dart
+  # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).
+  run_target wave3_journey_test.dart
   # Widget d'écran d'accueil (mode autonomie) : le système le connaît-il ? Information seulement
   # (l'appli peut avoir été désinstallée par flutter test) ; le parcours lui-même est couvert par test/launch_widget_test.dart.
   if adb shell cmd package query-receivers --components -a android.appwidget.action.APPWIDGET_UPDATE 2>/dev/null | grep -q ShortcutsWidgetProvider; then

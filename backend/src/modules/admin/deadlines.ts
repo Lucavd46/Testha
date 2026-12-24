@@ -40,3 +40,10 @@ export function autoDeadlines(c: CaseDates): AutoDeadline[] {
   }
   return out;
 }
+
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/** « 2027-05-10 » → « 10 mai 2027 » (lecture naturelle, aussi par un lecteur d'écran). */
+export function frDate(d: string): string {
+  const [y, m, day] = d.split('-').map(Number);
+  return `${day} ${MONTHS[m - 1]} ${y}`;
+}

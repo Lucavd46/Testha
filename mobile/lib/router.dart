@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'core/api/repository.dart';
 import 'core/auth/auth_controller.dart';
+import 'features/admin/admin_screens.dart';
 import 'features/assistant/assistant_screen.dart';
+import 'features/assistant/copilot3_screens.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/explore/explore_screen.dart';
 import 'features/explore/place_detail_screen.dart';
@@ -98,6 +100,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/notifications', builder: (_, _) => const TogetherNotificationsScreen()),
       GoRoute(path: '/together/thread/:id', builder: (_, s) => TogetherThreadScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/together/thread/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!)),
+      // Vague 3 : Freedom Admin et Copilot 3.0.
+      GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
+      GoRoute(path: '/admin/cases/:id', builder: (_, s) => AdminCaseScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/assistant/settings', builder: (_, _) => const CopilotSettingsScreen()),
+      GoRoute(path: '/assistant/briefing', builder: (_, _) => const BriefingScreen()),
       GoRoute(path: '/pass', builder: (_, _) => const PassScreen()),
       GoRoute(path: '/pass/edit', builder: (_, _) => const PassEditorScreen()),
       GoRoute(path: '/pass/share', builder: (_, _) => const PassShareScreen()),

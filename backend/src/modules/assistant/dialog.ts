@@ -19,6 +19,7 @@ import {
 } from './tools';
 import { getSettings } from '../copilot/service';
 import { upcomingDeadlines } from '../admin/routes';
+import { frDate } from '../admin/deadlines';
 
 /**
  * Freedom Copilot — gestionnaire de dialogue LOCAL (sans service externe).
@@ -172,7 +173,7 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
     const n = await prisma.adminCase.count({ where: { userId: ctx.userId, status: { not: 'CLOSED' } } });
     const text = !n
       ? 'Vous ne suivez aucune démarche pour l’instant. Je peux vous aider à en créer une (MDPH, AAH, PCH, RQTH, CMI) avec la liste des pièces et les délais officiels.'
-      : `Vous suivez ${n} démarche(s) en cours. ${dl.length ? `Échéances dans les 60 jours : ${dl.slice(0, 3).map((d) => `${d.case.title} — ${d.label.split(' (')[0]} le ${d.dueOn}${d.overdue ? ' (dépassée)' : ''}`).join(' ; ')}.` : 'Aucune échéance dans les 60 jours.'} Les informations officielles sont sourcées et datées dans chaque démarche.`;
+      : `Vous suivez ${n} démarche(s) en cours. ${dl.length ? `Échéances dans les 60 jours : ${dl.slice(0, 3).map((d) => `${d.case.title} — ${d.label.split(' (')[0]} le ${frDate(d.dueOn)}${d.overdue ? ' (dépassée)' : ''}`).join(' ; ')}.` : 'Aucune échéance dans les 60 jours.'} Les informations officielles sont sourcées et datées dans chaque démarche.`;
     return { text, payload: { type: 'action', label: 'Ouvrir mes démarches', route: '/admin' }, context: dctx, tool: 'admin' };
   }
 

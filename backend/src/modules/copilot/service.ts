@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { addLocalDays, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
 import { daySummary } from '../life/summary';
 import { upcomingDeadlines } from '../admin/routes';
+import { frDate } from '../admin/deadlines';
 
 /**
  * Freedom Copilot 3.0 : permissions par module, mémoire choisie, résumé de la journée.
@@ -156,9 +157,9 @@ export async function briefing(userId: string, date: string | undefined, now = n
     const dl = await upcomingDeadlines(userId, 30, now, tz);
     if (dl.length) {
       const overdue = dl.filter((d) => d.overdue);
-      lines.push({ module: 'admin', text: `Démarches : ${dl.length} échéance(s) dans les 30 jours${overdue.length ? `, dont ${overdue.length} dépassée(s)` : ''}. Prochaine : ${dl[0].case.title} — ${dl[0].dueOn}.` });
+      lines.push({ module: 'admin', text: `Démarches : ${dl.length} échéance(s) dans les 30 jours${overdue.length ? `, dont ${overdue.length} dépassée(s)` : ''}. Prochaine : ${dl[0].case.title} — ${frDate(dl[0].dueOn)}.` });
       for (const d of dl.slice(0, 3)) {
-        suggestions.push({ module: 'admin', kind: 'deadline', priority: d.overdue ? 1 : 2, text: `${d.case.title} : ${d.label} (${d.dueOn}).`, actions: [{ label: 'Ouvrir la démarche', route: `/admin/cases/${d.case.id}` }] });
+        suggestions.push({ module: 'admin', kind: 'deadline', priority: d.overdue ? 1 : 2, text: `${d.case.title} : ${d.label} (${d.overdue ? 'dépassée, ' : ''}${frDate(d.dueOn)}).`, actions: [{ label: 'Ouvrir la démarche', route: `/admin/cases/${d.case.id}` }] });
       }
     }
   }

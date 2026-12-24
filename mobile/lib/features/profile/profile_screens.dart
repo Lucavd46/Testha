@@ -60,6 +60,7 @@ class ProfileScreen extends ConsumerWidget {
             const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
             const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
             const SectionHeader('Organisation'),
+            const _NavTile(icon: Icons.folder_shared_rounded, title: 'Mes démarches', subtitle: 'MDPH, AAH, PCH, RQTH, CMI : pièces, délais, courriers', to: '/admin'),
             const _NavTile(icon: Icons.repeat_rounded, title: 'Routines', subtitle: 'Soins, aides, routines récurrentes', to: '/life/routines'),
             const _NavTile(icon: Icons.handshake_rounded, title: 'Aides et accompagnateurs', subtitle: 'Disponibilités déclarées, absences', to: '/life/helpers'),
             const _NavTile(icon: Icons.notifications_rounded, title: 'Horaires et rappels', subtitle: 'Heures choisies, pauses, notifications', to: '/life/settings'),
@@ -67,6 +68,7 @@ class ProfileScreen extends ConsumerWidget {
             const _NavTile(icon: Icons.text_fields_rounded, title: 'Affichage et accessibilité', subtitle: 'Thème, taille du texte, animations, contraste', to: '/profile/display'),
             _NavTile(icon: Icons.public_rounded, title: 'Fuseau horaire', subtitle: pr.timeZone, to: '/profile/region'),
             const _NavTile(icon: Icons.verified_user_rounded, title: 'Consentements', subtitle: 'IA externe, saisie vocale', to: '/profile/consents'),
+            const _NavTile(icon: Icons.tune_rounded, title: 'Réglages du Copilot', subtitle: 'Modules autorisés et mémoire', to: '/assistant/settings'),
             const _NavTile(icon: Icons.devices_rounded, title: 'Sessions et appareils', to: '/profile/sessions'),
             const _NavTile(icon: Icons.shield_rounded, title: 'Confidentialité et données', subtitle: 'Exporter, effacer, supprimer le compte', to: '/profile/privacy'),
             if (pr.isModerator) ...[

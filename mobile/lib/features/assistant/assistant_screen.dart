@@ -132,6 +132,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       appBar: AppBar(
         title: const Text('Copilot'),
         actions: [
+          IconButton(tooltip: 'Résumé de ma journée', icon: const Icon(Icons.wb_sunny_rounded), onPressed: () => context.push('/assistant/briefing')),
+          IconButton(tooltip: 'Réglages du Copilot', icon: const Icon(Icons.tune_rounded), onPressed: () => context.push('/assistant/settings')),
           IconButton(tooltip: 'Historique des conversations', icon: const Icon(Icons.history_rounded), onPressed: () => _scaffold.currentState?.openEndDrawer()),
           if (_messages.isNotEmpty) IconButton(tooltip: 'Nouvelle conversation', icon: const Icon(Icons.add_comment_rounded), onPressed: _reset),
         ],

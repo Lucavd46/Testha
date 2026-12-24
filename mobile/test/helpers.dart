@@ -44,6 +44,42 @@ class FakeRepository extends Repository {
   FakeRepository() : super(Api(Dio()));
   final calls = <String>[];
   bool failHome = false;
+  TogetherThread? threadData;
+  bool failNextTogetherMessage = false;
+  final togetherMessageKeys = <String>[];
+
+  @override
+  Future<TogetherThread> threadTogether(String id, {String? before}) async {
+    calls.add('threadTogether:$id:$before');
+    final data = threadData;
+    if (data == null) throw ApiException(404, 'not_found', 'Relation introuvable');
+    return data;
+  }
+
+  @override
+  Future<void> sendTogetherMessage(String id, String clientId, String content) async {
+    calls.add('sendTogetherMessage:$id:$content');
+    togetherMessageKeys.add(clientId);
+    if (failNextTogetherMessage) {
+      failNextTogetherMessage = false;
+      throw ApiException(null, 'offline', 'Connexion interrompue');
+    }
+    final data = threadData!;
+    threadData = TogetherThread(peer: data.peer, outings: data.outings, messages: [TogetherMessage(id: 'message-new', mine: true, content: content, createdAt: DateTime.now()), ...data.messages]);
+  }
+
+  @override
+  Future<void> reportTogetherMessage(String id, String messageId, String reason) async => calls.add('reportTogetherMessage:$id:$messageId:$reason');
+
+  @override
+  Future<void> decideTogetherOuting(String id, String outingId, String decision) async {
+    calls.add('decideTogetherOuting:$id:$outingId:$decision');
+    final data = threadData!;
+    threadData = TogetherThread(peer: data.peer, messages: data.messages, outings: [
+      for (final o in data.outings) o.id == outingId ? TogetherOuting(id: o.id, mine: o.mine, title: o.title, location: o.location, startAt: o.startAt, status: decision == 'accept' ? 'ACCEPTED' : 'DECLINED') : o,
+    ]);
+  }
+
   TogetherDashboard togetherData = const TogetherDashboard();
   TogetherDirectory directoryData = const TogetherDirectory();
 

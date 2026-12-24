@@ -181,6 +181,21 @@ class Repository {
   Future<void> unblockTogether(String id) => api.delete('/together/blocks/$id');
   Future<void> reportTogether(String profileId, String reason) => api.post('/together/reports', {'profileId': profileId, 'reason': reason});
 
+  Future<TogetherThread> threadTogether(String id, {String? before}) async =>
+      TogetherThread.fromJson((await api.get('/together/connections/$id/thread', query: {'before': ?before}) as Map).cast<String, dynamic>());
+  Future<void> sendTogetherMessage(String id, String clientId, String content) =>
+      api.post('/together/connections/$id/messages', {'clientId': clientId, 'content': content});
+  Future<void> deleteTogetherMessage(String id, String messageId) =>
+      api.delete('/together/connections/$id/messages/$messageId');
+  Future<void> reportTogetherMessage(String id, String messageId, String reason) =>
+      api.post('/together/connections/$id/messages/$messageId/report', {'reason': reason, 'shareMessage': true});
+  Future<void> proposeTogetherOuting(String id, String clientId, String title, String location, DateTime startAt) =>
+      api.post('/together/connections/$id/outings', {'clientId': clientId, 'title': title, 'location': location, 'startAt': startAt.toUtc().toIso8601String()});
+  Future<void> decideTogetherOuting(String id, String outingId, String decision) =>
+      api.post('/together/connections/$id/outings/$outingId/decision', {'decision': decision});
+  Future<void> deleteTogetherOuting(String id, String outingId) =>
+      api.delete('/together/connections/$id/outings/$outingId');
+
   Future<Profile> profile() async => Profile.fromJson(await api.get('/me/profile') as Map<String, dynamic>);
   Future<Profile> updateProfile(Map<String, dynamic> patch) async => Profile.fromJson(await api.patch('/me/profile', patch) as Map<String, dynamic>);
   Future<Profile> clearSensitive() async => Profile.fromJson(await api.delete('/me/profile/sensitive') as Map<String, dynamic>);

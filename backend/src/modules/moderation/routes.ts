@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
+import { decryptText } from '../../lib/crypto';
 
 /**
  * Modération des contributions et signalements (V2).
@@ -144,14 +145,14 @@ export const togetherDecisionSchema = z.object({
   note: z.string().trim().max(500).optional(),
 }).strict();
 
-moderationRouter.get('/together', ah(async (_req, res) => {
+moderationRouter.get('/together', ah(async (req, res) => {
   const items = await prisma.togetherReport.findMany({
-    where: { status: 'OPEN' }, orderBy: { createdAt: 'asc' }, take: 100,
-    select: { id: true, reason: true, reportedAlias: true, createdAt: true,
+    where: { status: 'OPEN', reporterId: { not: uid(req) }, reportedId: { not: uid(req) } }, orderBy: { createdAt: 'asc' }, take: 100,
+    select: { id: true, reason: true, reportedAlias: true, createdAt: true, evidenceEnc: true,
       reported: { select: { togetherProfile: { select: { alias: true } } } } },
   });
   res.set('Cache-Control', 'no-store');
-  res.json({ items: items.map(({ reported, ...r }) => ({ ...r, currentAlias: reported.togetherProfile?.alias ?? null })) });
+  res.json({ items: items.map(({ reported, evidenceEnc, ...r }) => ({ ...r, currentAlias: reported.togetherProfile?.alias ?? null, evidence: decryptText(evidenceEnc) })) });
 }));
 
 moderationRouter.post('/together/:id/decision', ah(async (req, res) => {

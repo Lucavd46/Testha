@@ -7,6 +7,7 @@ import 'features/admin/admin_screens.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/assistant/copilot3_screens.dart';
 import 'features/auth/auth_screens.dart';
+import 'features/autonomy/autonomy.dart';
 import 'features/explore/explore_screen.dart';
 import 'features/explore/place_detail_screen.dart';
 import 'features/home/home_screen.dart';
@@ -73,6 +74,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
       GoRoute(path: '/profile/needs', builder: (_, _) => const NeedsEditorScreen()),
       GoRoute(path: '/profile/display', builder: (_, _) => const DisplaySettingsScreen()),
+      GoRoute(path: '/profile/autonomy', builder: (_, _) => const AutonomySettingsScreen()),
       GoRoute(path: '/profile/privacy', builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: '/profile/mobility', builder: (_, _) => const MobilityScreen()),
       GoRoute(path: '/profile/sessions', builder: (_, _) => const SessionsScreen()),

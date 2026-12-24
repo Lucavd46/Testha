@@ -1,0 +1,254 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import '../../core/settings/app_settings.dart';
+import '../../design/theme.dart';
+import '../../design/tokens.dart';
+import '../../design/widgets/common.dart';
+
+/// Mode autonomie maximale : raccourcis favoris, commande vocale de navigation, grandes zones tactiles.
+/// Aucun geste complexe : tout se fait par un appui simple, au clavier, au contacteur ou à la voix.
+
+typedef Shortcut = ({String label, IconData icon, String route});
+
+const shortcutCatalog = <String, Shortcut>{
+  'day': (label: 'Ma journée', icon: Icons.wb_sunny_rounded, route: '/assistant/briefing'),
+  'planning': (label: 'Planning', icon: Icons.calendar_month_rounded, route: '/calendar'),
+  'copilot': (label: 'Copilot', icon: Icons.auto_awesome_rounded, route: '/assistant'),
+  'together': (label: 'Sortir à plusieurs', icon: Icons.diversity_1_rounded, route: '/together'),
+  'explore': (label: 'Explorer', icon: Icons.explore_rounded, route: '/explore'),
+  'events': (label: 'Concerts et sorties', icon: Icons.nightlife_rounded, route: '/events'),
+  'planner': (label: 'Organiser une sortie', icon: Icons.route_rounded, route: '/planner'),
+  'admin': (label: 'Mes démarches', icon: Icons.folder_shared_rounded, route: '/admin'),
+  'pass': (label: 'Freedom Pass', icon: Icons.badge_rounded, route: '/pass'),
+  'favorites': (label: 'Mes favoris', icon: Icons.favorite_rounded, route: '/favorites'),
+};
+
+const _tabs = ['/home', '/explore', '/assistant', '/calendar', '/profile'];
+
+/// Ouvre une route : onglets principaux sans empiler, écrans secondaires empilés (retour possible).
+void openRoute(BuildContext context, String route) {
+  if (_tabs.contains(Uri.parse(route).path)) {
+    context.go(route);
+  } else {
+    context.push(route);
+  }
+}
+
+String _norm(String s) => s.toLowerCase().normalize();
+
+extension on String {
+  String normalize() => replaceAll(RegExp('[àâä]'), 'a').replaceAll(RegExp('[éèêë]'), 'e').replaceAll(RegExp('[îï]'), 'i').replaceAll(RegExp('[ôö]'), 'o').replaceAll(RegExp('[ùûü]'), 'u').replaceAll('ç', 'c').replaceAll(RegExp(r"[’']"), ' ');
+}
+
+/// Commandes vocales de navigation. Renvoie une route, « back » pour revenir, ou null si rien n'est reconnu.
+/// Les mots-clés sont simples et courts pour être prononcés facilement.
+String? parseVoiceCommand(String said) {
+  final t = ' ${_norm(said)} ';
+  bool has(List<String> words) => words.any((w) => RegExp('(^|[^a-z])$w([^a-z]|\$)').hasMatch(t));
+  if (has(['retour', 'reviens', 'revenir', 'precedent'])) return 'back';
+  if (has(['journee', 'resume', 'aujourd hui'])) return '/assistant/briefing';
+  if (has(['demarches?', 'papiers', 'mdph', 'dossiers?'])) return '/admin';
+  if (has(['together', 'amis?', 'groupes?', 'sortir a plusieurs'])) return '/together';
+  if (has(['pass', 'carte de besoins'])) return '/pass';
+  if (has(['concerts?', 'evenements?', 'sorties'])) return '/events';
+  if (has(['planning', 'agenda', 'calendrier', 'rendez-vous'])) return '/calendar';
+  if (has(['explorer', 'decouvrir', 'carte', 'lieux'])) return '/explore';
+  if (has(['copilot', 'copilote', 'assistant'])) return '/assistant';
+  if (has(['profil', 'reglages', 'parametres', 'compte'])) return '/profile';
+  if (has(['accueil', 'maison', 'debut'])) return '/home';
+  return null;
+}
+
+/// Remplace la reconnaissance vocale dans les tests (aucun micro disponible).
+@visibleForTesting
+Future<String?> Function()? debugVoiceListener;
+
+/// Bouton de commande vocale (reconnaissance sur l'appareil uniquement, rien n'est envoyé à un tiers).
+class VoiceCommandButton extends StatefulWidget {
+  /// Testable : remplace la reconnaissance réelle.
+  final Future<String?> Function()? listenOverride;
+  const VoiceCommandButton({super.key, this.listenOverride});
+  @override
+  State<VoiceCommandButton> createState() => _VoiceCommandButtonState();
+}
+
+class _VoiceCommandButtonState extends State<VoiceCommandButton> {
+  final _speech = SpeechToText();
+  bool _listening = false;
+
+  Future<String?> _listen() async {
+    final ready = await _speech.initialize();
+    if (!ready) return null;
+    String heard = '';
+    await _speech.listen(
+      onResult: (r) => heard = r.recognizedWords,
+      listenOptions: SpeechListenOptions(localeId: 'fr_FR', onDevice: true, partialResults: false, listenMode: ListenMode.confirmation, listenFor: const Duration(seconds: 6)),
+    );
+    // Attend la fin de l'écoute (au plus 7 s).
+    for (var i = 0; i < 70 && _speech.isListening; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return heard;
+  }
+
+  Future<void> _go() async {
+    if (_listening) return;
+    setState(() {
+      _listening = true;
+    });
+    String? heard;
+    try {
+      heard = await (widget.listenOverride ?? debugVoiceListener ?? _listen)();
+    } catch (_) {
+      heard = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _listening = false;
+    });
+    if (heard == null) {
+      showMessage(context, 'Commande vocale indisponible sur cet appareil. Utilisez les raccourcis ou Voice Access.');
+      return;
+    }
+    final route = parseVoiceCommand(heard);
+    if (route == null) {
+      showMessage(context, heard.isEmpty ? 'Je n’ai rien entendu. Réessayez.' : 'Commande « $heard » non reconnue. Dites par exemple « planning », « ma journée » ou « retour ».');
+      return;
+    }
+    if (route == 'back') {
+      if (context.canPop()) context.pop();
+      return;
+    }
+    openRoute(context, route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.u;
+    return FilledButton.tonalIcon(
+      style: FilledButton.styleFrom(minimumSize: Size.fromHeight(u.primaryTap)),
+      onPressed: _go,
+      icon: Icon(_listening ? Icons.hearing_rounded : Icons.mic_rounded),
+      label: Text(_listening ? 'J’écoute…' : 'Commande vocale'),
+    );
+  }
+}
+
+/// Raccourcis favoris de l'accueil : grandes cibles, deux colonnes, un appui = un écran.
+class ShortcutsPanel extends ConsumerWidget {
+  const ShortcutsPanel({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final u = context.u;
+    final p = u.palette;
+    final items = [for (final id in s.shortcuts) if (shortcutCatalog[id] != null) (id: id, s: shortcutCatalog[id]!)];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHeader('Mes raccourcis', trailing: TextButton(onPressed: () => context.push('/profile/autonomy'), child: const Text('Modifier'))),
+      LayoutBuilder(builder: (context, c) {
+        // Deux colonnes si la place le permet (texte agrandi : une seule colonne, rien n'est tronqué).
+        final cols = c.maxWidth >= 340 && MediaQuery.textScalerOf(context).scale(1) < 1.6 ? 2 : 1;
+        final w = (c.maxWidth - (cols - 1) * Space.s) / cols;
+        return Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+          for (final it in items)
+            SizedBox(
+              width: w,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: Size.fromHeight(u.primaryTap + 16),
+                  backgroundColor: Color.alphaBlend(p.primary.withValues(alpha: u.isDark ? 0.28 : 0.12), p.surface),
+                  foregroundColor: p.onSurface,
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                ),
+                onPressed: () => openRoute(context, it.s.route),
+                child: Row(children: [
+                  Icon(it.s.icon, color: p.primary, size: 28),
+                  const SizedBox(width: Space.s),
+                  Expanded(child: Text(it.s.label, style: const TextStyle(fontWeight: FontWeight.w700))),
+                ]),
+              ),
+            ),
+        ]);
+      }),
+      const SizedBox(height: Space.s),
+      const VoiceCommandButton(),
+    ]);
+  }
+}
+
+/// Réglages du mode autonomie maximale (Profil → Affichage → Mode autonomie maximale).
+class AutonomySettingsScreen extends ConsumerWidget {
+  const AutonomySettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final c = ref.read(settingsProvider.notifier);
+    final p = context.palette;
+    final available = shortcutCatalog.keys.where((k) => !s.shortcuts.contains(k)).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mode autonomie maximale')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Activer le mode autonomie maximale'),
+          subtitle: const Text('Zones tactiles d’au moins 64 dp, raccourcis et commande vocale en haut de l’accueil, actions principales en bas.'),
+          value: s.autonomy,
+          onChanged: (v) => c.update(s.copyWith(autonomy: v)),
+        ),
+        const SectionHeader('Taille des zones tactiles'),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 48, label: Text('Standard')),
+            ButtonSegment(value: 64, label: Text('Grande')),
+            ButtonSegment(value: 80, label: Text('Très grande')),
+          ],
+          selected: {s.touchSize},
+          onSelectionChanged: (v) => c.update(s.copyWith(touchSize: v.first)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: Space.xs),
+          child: Text('Taille actuelle : ${s.minTap.round()} dp${s.autonomy && s.touchSize < 64 ? ' (64 dp minimum en mode autonomie)' : ''}.', style: TextStyle(color: p.muted)),
+        ),
+        const SectionHeader('Mes raccourcis'),
+        Text('Ils s’affichent en haut de l’accueil en mode autonomie. Changez l’ordre avec Monter et Descendre.', style: TextStyle(color: p.muted)),
+        const SizedBox(height: Space.s),
+        for (var i = 0; i < s.shortcuts.length; i++)
+          if (shortcutCatalog[s.shortcuts[i]] case final sc?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 4),
+                child: Row(children: [
+                  Icon(sc.icon, color: p.primary),
+                  const SizedBox(width: Space.s),
+                  Expanded(child: Text(sc.label, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  IconButton(tooltip: 'Monter ${sc.label}', onPressed: i == 0 ? null : () => c.moveShortcut(s.shortcuts[i], -1), icon: const Icon(Icons.arrow_upward_rounded)),
+                  IconButton(tooltip: 'Descendre ${sc.label}', onPressed: i == s.shortcuts.length - 1 ? null : () => c.moveShortcut(s.shortcuts[i], 1), icon: const Icon(Icons.arrow_downward_rounded)),
+                  IconButton(tooltip: 'Retirer ${sc.label}', onPressed: () => c.toggleShortcut(s.shortcuts[i]), icon: const Icon(Icons.remove_circle_outline_rounded)),
+                ]),
+              ),
+            ),
+        if (available.isNotEmpty) ...[
+          const SectionHeader('Ajouter un raccourci'),
+          for (final k in available)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(shortcutCatalog[k]!.icon, color: p.primary),
+              title: Text(shortcutCatalog[k]!.label),
+              trailing: const Icon(Icons.add_circle_outline_rounded),
+              onTap: () => c.toggleShortcut(k),
+            ),
+        ],
+        const SectionHeader('Commande vocale'),
+        const Text('Dites « ma journée », « planning », « explorer », « copilot », « profil », « accueil », « mes démarches », « sortir à plusieurs » ou « retour ». '
+            'La reconnaissance se fait sur l’appareil. UNLIMITED reste aussi utilisable avec Voice Access, TalkBack, un contacteur ou un clavier : '
+            'chaque bouton porte un nom visible, et aucun geste de glisser ni d’appui long n’est obligatoire.'),
+      ]),
+    );
+  }
+}

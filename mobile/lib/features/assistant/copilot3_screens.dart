@@ -139,7 +139,7 @@ class _CopilotSettingsScreenState extends ConsumerState<CopilotSettingsScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: FilledButton.tonalIcon(
-                style: FilledButton.styleFrom(minimumSize: const Size(0, kPrimaryTap)),
+                style: FilledButton.styleFrom(minimumSize: Size(0, context.u.primaryTap)),
                 onPressed: _busy
                     ? null
                     : () async {
@@ -178,7 +178,7 @@ class _CopilotSettingsScreenState extends ConsumerState<CopilotSettingsScreen> {
                         ),
                       const SizedBox(height: Space.s),
                       OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(kPrimaryTap)),
+                        style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
                         onPressed: _busy
                             ? null
                             : () async {
@@ -211,7 +211,7 @@ class BriefingScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Ma journée')),
       bottomNavigationBar: BottomActionBar(children: [
         OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(kPrimaryTap)),
+          style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
           onPressed: () => context.push('/assistant/settings'),
           icon: const Icon(Icons.tune_rounded),
           label: const Text('Ce que le Copilot peut lire'),
@@ -250,7 +250,7 @@ class BriefingScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s),
                 child: GlassCard(
-                  tint: s.priority == 1 ? p.declared : null,
+                  tint: s.priority == 1 ? p.declared.withValues(alpha: 0.14) : null,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Icon(s.kind == 'conflict' ? Icons.warning_amber_rounded : (copilotModuleIcons[s.module] ?? Icons.lightbulb_rounded), color: s.priority == 1 ? p.declared : p.primary),
@@ -266,7 +266,7 @@ class BriefingScreen extends ConsumerWidget {
                     Wrap(spacing: Space.s, runSpacing: Space.s, children: [
                       for (final a in s.actions)
                         OutlinedButton(
-                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, kPrimaryTap)),
+                          style: OutlinedButton.styleFrom(minimumSize: Size(0, context.u.primaryTap)),
                           onPressed: () => openCopilotRoute(context, a.route),
                           child: Text(a.label),
                         ),

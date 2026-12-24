@@ -85,7 +85,7 @@ class AdminScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Mes démarches')),
       bottomNavigationBar: BottomActionBar(children: [
         FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kPrimaryTap)),
+          style: FilledButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
           onPressed: () => _create(context, ref),
           icon: const Icon(Icons.add_rounded),
           label: const Text('Suivre une démarche'),
@@ -293,7 +293,7 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
               Row(children: [
                 Expanded(
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kPrimaryTap)),
+                    style: FilledButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
                     onPressed: _busy ? null : () => _status(value.requireValue),
                     icon: const Icon(Icons.flag_rounded),
                     label: const Text('Statut'),
@@ -302,7 +302,7 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
                 const SizedBox(width: Space.s),
                 Expanded(
                   child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(kPrimaryTap)),
+                    style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
                     onPressed: _busy ? null : () => _letter(value.requireValue),
                     icon: const Icon(Icons.edit_note_rounded),
                     label: const Text('Courrier'),
@@ -310,7 +310,7 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
                 ),
                 const SizedBox(width: Space.s),
                 IconButton.outlined(
-                  style: IconButton.styleFrom(minimumSize: const Size(kPrimaryTap, kPrimaryTap)),
+                  style: IconButton.styleFrom(minimumSize: Size.square(context.u.primaryTap)),
                   tooltip: 'Plus d’actions',
                   onPressed: _busy ? null : () => _more(value.requireValue),
                   icon: const Icon(Icons.more_horiz_rounded),
@@ -452,7 +452,7 @@ class AdminLetterScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Brouillon de courrier')),
       bottomNavigationBar: BottomActionBar(children: [
         FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kPrimaryTap)),
+          style: FilledButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: letter.body));
             if (context.mounted) showMessage(context, 'Courrier copié : collez-le dans votre traitement de texte ou votre messagerie.');
@@ -463,7 +463,7 @@ class AdminLetterScreen extends StatelessWidget {
       ]),
       body: ListView(padding: const EdgeInsets.all(Space.m), children: [
         GlassCard(
-          tint: p.declared,
+          tint: p.declared.withValues(alpha: 0.14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(letter.notice, style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: Space.xs),

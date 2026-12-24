@@ -35,11 +35,17 @@ class GlassCard extends StatelessWidget {
         child: Padding(padding: padding, child: child),
       ),
     );
+    // Horizon 3.0 « Liquid Glass » discret : reflet très léger en haut à gauche et liseré clair.
+    // Repli opaque, contour net, en contraste élevé (u.glass faux).
+    final sheen = Color.alphaBlend(Colors.white.withValues(alpha: u.isDark ? 0.05 : 0.0), bg);
     content = DecoratedBox(
       decoration: BoxDecoration(
-        color: bg,
+        color: u.glass ? null : bg,
+        gradient: u.glass ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [sheen, bg], stops: const [0, 0.6]) : null,
         borderRadius: radius,
-        border: u.glass ? null : Border.all(color: p.outline, width: 2),
+        border: u.glass
+            ? Border.all(color: (u.isDark ? Colors.white : p.primary).withValues(alpha: u.isDark ? 0.08 : 0.06))
+            : Border.all(color: p.outline, width: 2),
         boxShadow: u.cardShadow,
       ),
       child: content,

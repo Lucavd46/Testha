@@ -28,7 +28,7 @@ class UnlimitedApp extends ConsumerWidget {
         final contrast = s.highContrast || mq.highContrast;
         final brightness = switch (s.theme) { 'light' => Brightness.light, 'dark' => Brightness.dark, _ => mq.platformBrightness };
         return Theme(
-          data: buildTheme(brightness: brightness, highContrast: contrast, reduceMotion: reduce),
+          data: buildTheme(brightness: brightness, highContrast: contrast, reduceMotion: reduce, minTap: s.minTap),
           child: MediaQuery(
             data: mq.copyWith(
               disableAnimations: reduce,

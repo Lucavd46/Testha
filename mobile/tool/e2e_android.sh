@@ -17,6 +17,9 @@ adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put secure anr_show_background 0 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb logcat -c
+# Journal système en continu (erreurs seulement) : lisible même si l'émulateur s'arrête en cours de route.
+(adb logcat -v brief '*:E' > "$OUT/logcat-live.txt" 2>/dev/null || true) &
+LOGCAT_PID=$!
 
 # Lance un parcours et prend, côté hôte, une capture toutes les 2 s nommée d'après l'étape annoncée par le test.
 status=0
@@ -70,6 +73,10 @@ else
   fi
 fi
 adb logcat -d > "$OUT/logcat.txt" || true
+kill "$LOGCAT_PID" 2>/dev/null || true
+# Diagnostic : plantages natifs ou Flutter vus avant un éventuel arrêt de l'émulateur.
+echo "== Erreurs système (extrait) =="
+grep -E "F/|FATAL|libc|Impeller|flutter|DEBUG" "$OUT/logcat-live.txt" | tail -60 || true
 
 # Dernière capture de chaque étape (l'écran le plus « chargé »).
 for step in $(ls "$OUT/frames" | sed -E 's/-[0-9]+\.png$//' | sort -u | grep -v '^transition$'); do

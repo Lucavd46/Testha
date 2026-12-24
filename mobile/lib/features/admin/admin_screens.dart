@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/repository.dart';
+import '../../core/notifications/reminders.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../life/life_providers.dart' show syncReminders;
 import '../together/widgets.dart' show showOptions, confirmTogether;
 
 /// Freedom Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI).
@@ -160,10 +164,14 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
     setState(() {
       _busy = true;
     });
+    final repo = ref.read(repositoryProvider);
+    final scheduler = ref.read(reminderSchedulerProvider);
     try {
-      await f(ref.read(repositoryProvider));
+      await f(repo);
       ref.invalidate(adminCaseProvider(widget.id));
       ref.invalidate(adminCasesProvider);
+      // Échéances changées : rappels de l'appareil reprogrammés (planning et démarches ensemble).
+      unawaited(syncReminders(repo, scheduler));
       if (done != null && mounted) showMessage(context, done);
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);

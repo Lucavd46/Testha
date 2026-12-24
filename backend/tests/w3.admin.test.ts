@@ -132,3 +132,29 @@ describe('Freedom Admin — API', () => {
     expect(await prisma.adminCase.count({ where: { id: c.body.id } })).toBe(0);
   });
 });
+
+describe('Freedom Admin — rappels sur l’appareil', () => {
+  it('les échéances ouvertes rejoignent les rappels du planning (J-7, J-1 à 10 h), texte discret sur l’écran verrouillé', async () => {
+    const u = await newUser();
+    const now = new Date();
+    const due = new Date(now.getTime() + 5 * 86_400_000).toISOString().slice(0, 10);
+    const c = await u.post('/api/v1/admin/cases', { kind: 'OTHER', title: 'Démarche fictive', status: 'TO_PREPARE' });
+    const d = await u.post(`/api/v1/admin/cases/${c.body.id}/deadlines`, { label: 'Envoyer le dossier fictif', dueOn: due, remindDays: [7, 1] });
+    expect(d.status).toBe(201);
+    const from = now.toISOString();
+    const to = new Date(now.getTime() + 7 * 86_400_000).toISOString();
+    const r = await u.get(`/api/v1/life/reminders?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    expect(r.status).toBe(200);
+    const mine = r.body.reminders.filter((x: { kind: string }) => x.kind === 'admin');
+    // J-7 est déjà passé ; reste J-1 (à 10 h locale).
+    expect(mine).toHaveLength(1);
+    expect(mine[0].title).toContain('Envoyer le dossier fictif');
+    expect(mine[0].publicText).not.toContain('dossier');
+    expect(new Date(mine[0].at).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })).toBe('10:00');
+
+    // Échéance faite : plus de rappel.
+    await u.patch(`/api/v1/admin/deadlines/${d.body.id}`, { done: true });
+    const r2 = await u.get(`/api/v1/life/reminders?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    expect(r2.body.reminders.filter((x: { kind: string }) => x.kind === 'admin')).toHaveLength(0);
+  });
+});

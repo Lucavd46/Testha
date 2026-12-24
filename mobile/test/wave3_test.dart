@@ -120,6 +120,8 @@ void main() {
       await tester.tap(find.ancestor(of: find.text(d.label), matching: find.byType(CheckboxListTile)));
       await tester.pumpAndSettle();
       expect(h.repo.calls, contains('deadline:${d.id}:true'));
+      // Les rappels de l'appareil sont reprogrammés (le serveur y joint les échéances des démarches).
+      expect(h.reminders.lastLockScreenDetails, isNotNull);
     });
   });
 

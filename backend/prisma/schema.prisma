@@ -45,6 +45,9 @@ model User {
   togetherReports    TogetherReport[] @relation("togetherReporter")
   togetherReported  TogetherReport[] @relation("togetherReported")
   togetherModerated TogetherReport[] @relation("togetherModerator")
+  adminCases        AdminCase[]
+  copilotSettings   CopilotSettings?
+  copilotMemories   CopilotMemory[]
 }
 
 enum UserRole {
@@ -1083,4 +1086,111 @@ model TogetherNotificationPrefs {
   quietStart    String?
   quietEnd      String?
   profile       TogetherProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Vague 3 — Freedom Admin : suivi des démarches (MDPH, AAH, PCH, RQTH, CMI…)
+// Aucun document n'est stocké (pas de pièce médicale) : seulement l'état, les dates
+// et des notes chiffrées. Le stockage de documents attend une validation juridique.
+// ---------------------------------------------------------------------------
+enum AdminKind {
+  MDPH
+  AAH
+  PCH
+  RQTH
+  CMI
+  OTHER
+}
+
+enum AdminStatus {
+  TO_PREPARE
+  SUBMITTED
+  IN_REVIEW
+  DECIDED
+  APPEAL
+  CLOSED
+}
+
+model AdminCase {
+  id          String          @id @default(uuid())
+  userId      String
+  kind        AdminKind
+  /// Libellé libre (chiffré)
+  title       String
+  status      AdminStatus     @default(TO_PREPARE)
+  /// Organisme (ex. « MDPH de Meurthe-et-Moselle ») — chiffré
+  organism    String?
+  /// Numéro de dossier — chiffré
+  reference   String?
+  notes       String?
+  /// Dates locales AAAA-MM-JJ
+  submittedOn String?
+  decidedOn   String?
+  rightsEndOn String?
+  /// Pièces cochées : { cléDeLaPièce: true }
+  checklist   Json            @default("{}")
+  isDemo      Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deadlines   AdminDeadline[]
+  history     AdminHistory[]
+
+  @@index([userId])
+}
+
+model AdminDeadline {
+  id         String    @id @default(uuid())
+  caseId     String
+  /// chiffré
+  label      String
+  dueOn      String
+  /// Rappels N jours avant (programmés sur l'appareil)
+  remindDays Int[]     @default([7, 1])
+  /// Calculée par l'application (silence vaut rejet, recours, renouvellement) ou ajoutée par la personne
+  auto       Boolean   @default(false)
+  autoKey    String?
+  doneAt     DateTime?
+  createdAt  DateTime  @default(now())
+  case       AdminCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@unique([caseId, autoKey])
+  @@index([dueOn])
+}
+
+model AdminHistory {
+  id        String    @id @default(uuid())
+  caseId    String
+  kind      String
+  /// chiffré
+  note      String
+  createdAt DateTime  @default(now())
+  case      AdminCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Vague 3 — Freedom Copilot 3.0 : permissions par module et mémoire choisie
+// ---------------------------------------------------------------------------
+model CopilotSettings {
+  userId      String   @id
+  /// { life, night, move, together, admin, pass, planner } : booléens
+  permissions Json     @default("{}")
+  memoryOn    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CopilotMemory {
+  id        String   @id @default(uuid())
+  userId    String
+  /// chiffré
+  content   String
+  /// PREFERENCE | AVOID | FACT
+  kind      String   @default("PREFERENCE")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

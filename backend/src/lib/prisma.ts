@@ -35,10 +35,15 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   togetherOutingTask: ['label'],
   togetherRide: ['location', 'note'],
   togetherShareItem: ['content'],
+  // Vague 3 : Freedom Admin, mémoire du Copilot
+  adminCase: ['title', 'organism', 'reference', 'notes'],
+  adminDeadline: ['label'],
+  adminHistory: ['note'],
+  copilotMemory: ['content'],
 };
 const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'] };
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
-const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label']);
+const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
 
 type Data = Record<string, unknown>;

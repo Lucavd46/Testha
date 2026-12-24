@@ -26,6 +26,8 @@ import {
 } from './modules/life/routes';
 import { passShareSchema, previewSchema } from './modules/pass/routes';
 import { passContentSchema } from './modules/pass/content';
+import { adminCaseSchema, adminCaseUpdateSchema, adminChecklistSchema, adminDeadlineSchema, adminDeadlineUpdateSchema, adminLetterSchema, adminNoteSchema, adminUpcomingSchema } from './modules/admin/routes';
+import { briefingSchema, memorySchema, settingsSchema as copilotSettingsSchema } from './modules/copilot/service';
 
 /**
  * Spécification OpenAPI 3.1 de l'API UNLIMITED, servie sur GET /api/v1/openapi.json.
@@ -212,6 +214,29 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/moderation/reports/{id}/decision': { tag: 'Modération', summary: 'Traiter un signalement', moderator: true },
   'GET /api/v1/moderation/obstacles': { tag: 'Modération', summary: 'Obstacles à traiter', moderator: true },
   'POST /api/v1/moderation/obstacles/{id}/decision': { tag: 'Modération', summary: 'Publier / rejeter un obstacle', body: decisionSchema, moderator: true },
+  // Vague 3 : Freedom Admin
+  'GET /api/v1/admin/guide': { tag: 'Freedom Admin', summary: 'Informations officielles sourcées et datées (MDPH, AAH, PCH, RQTH, CMI), pièces, modèles de courriers' },
+  'GET /api/v1/admin/cases': { tag: 'Freedom Admin', summary: 'Mes démarches et leur prochaine échéance' },
+  'POST /api/v1/admin/cases': { tag: 'Freedom Admin', summary: 'Suivre une nouvelle démarche (échéances calculées à partir des dates)', body: adminCaseSchema, status: 201 },
+  'GET /api/v1/admin/cases/{id}': { tag: 'Freedom Admin', summary: 'Détail : pièces, échéances, historique, sources' },
+  'PATCH /api/v1/admin/cases/{id}': { tag: 'Freedom Admin', summary: 'Mettre à jour le statut ou les dates (historique tenu)', body: adminCaseUpdateSchema },
+  'DELETE /api/v1/admin/cases/{id}': { tag: 'Freedom Admin', summary: 'Supprimer une démarche et son historique', status: 204 },
+  'PUT /api/v1/admin/cases/{id}/checklist': { tag: 'Freedom Admin', summary: 'Cocher une pièce justificative (aucun document stocké)', body: adminChecklistSchema },
+  'POST /api/v1/admin/cases/{id}/deadlines': { tag: 'Freedom Admin', summary: 'Ajouter une échéance personnelle', body: adminDeadlineSchema, status: 201 },
+  'PATCH /api/v1/admin/deadlines/{id}': { tag: 'Freedom Admin', summary: 'Marquer une échéance comme faite ou à faire', body: adminDeadlineUpdateSchema },
+  'DELETE /api/v1/admin/deadlines/{id}': { tag: 'Freedom Admin', summary: 'Supprimer une échéance personnelle', status: 204 },
+  'POST /api/v1/admin/cases/{id}/notes': { tag: 'Freedom Admin', summary: 'Ajouter une note à l’historique', body: adminNoteSchema, status: 201 },
+  'POST /api/v1/admin/cases/{id}/letters': { tag: 'Freedom Admin', summary: 'Préparer un brouillon de courrier (jamais envoyé)', body: adminLetterSchema },
+  'GET /api/v1/admin/upcoming': { tag: 'Freedom Admin', summary: 'Échéances à venir, toutes démarches confondues', query: adminUpcomingSchema },
+  // Vague 3 : Freedom Copilot 3.0
+  'GET /api/v1/copilot/settings': { tag: 'Copilot', summary: 'Permissions par module et mémoire' },
+  'PATCH /api/v1/copilot/settings': { tag: 'Copilot', summary: 'Autoriser ou retirer un module ; couper la mémoire l’efface', body: copilotSettingsSchema },
+  'GET /api/v1/copilot/memory': { tag: 'Copilot', summary: 'Ce que le Copilot retient (uniquement à ma demande)' },
+  'POST /api/v1/copilot/memory': { tag: 'Copilot', summary: 'Ajouter un souvenir', body: memorySchema, status: 201 },
+  'PATCH /api/v1/copilot/memory/{id}': { tag: 'Copilot', summary: 'Modifier un souvenir', body: memorySchema.partial() },
+  'DELETE /api/v1/copilot/memory/{id}': { tag: 'Copilot', summary: 'Effacer un souvenir', status: 204 },
+  'DELETE /api/v1/copilot/memory': { tag: 'Copilot', summary: 'Effacer toute la mémoire', status: 204 },
+  'GET /api/v1/copilot/briefing': { tag: 'Copilot', summary: 'Résumé de la journée, conflits anticipés et suggestions (modules autorisés seulement)', query: briefingSchema },
 };
 
 let cached: Json | null = null;

@@ -1,0 +1,179 @@
+import { z } from 'zod';
+import { prisma } from '../../lib/prisma';
+import { addLocalDays, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
+import { daySummary } from '../life/summary';
+import { upcomingDeadlines } from '../admin/routes';
+
+/**
+ * Freedom Copilot 3.0 : permissions par module, mémoire choisie, résumé de la journée.
+ *
+ * Principes :
+ *  - chaque module n'est lu que si la personne l'a autorisé (Together, Admin et Pass : désactivés par défaut) ;
+ *  - la mémoire ne contient que ce que la personne a demandé de retenir, et se modifie ou s'efface à tout moment ;
+ *  - toute action proposée est un bouton que la personne touche elle-même : rien n'est modifié automatiquement,
+ *    et un soin prescrit n'est jamais déplacé.
+ */
+export const MODULES = ['life', 'planner', 'night', 'move', 'together', 'admin', 'pass'] as const;
+export type CopilotModule = (typeof MODULES)[number];
+export const DEFAULT_PERMISSIONS: Record<CopilotModule, boolean> = { life: true, planner: true, night: true, move: true, together: false, admin: false, pass: false };
+
+export const MODULE_LABELS: Record<CopilotModule, { label: string; reads: string }> = {
+  life: { label: 'Freedom Life (planning)', reads: 'Routines, rendez-vous, passages d’aides, temps de préparation' },
+  planner: { label: 'Freedom Planner', reads: 'Vos plans de sortie' },
+  night: { label: 'Freedom Night (sorties)', reads: 'Événements publics proches de vos centres d’intérêt' },
+  move: { label: 'Freedom Move (trajets)', reads: 'Horaires et arrêts de transport' },
+  together: { label: 'Freedom Together', reads: 'Vos sorties à plusieurs et ce qui attend une réponse (jamais le contenu des messages)' },
+  admin: { label: 'Freedom Admin', reads: 'Vos démarches et leurs échéances (jamais les notes ni les numéros de dossier)' },
+  pass: { label: 'Freedom Pass', reads: 'L’existence de votre carte et de ses partages actifs' },
+};
+
+export const settingsSchema = z.object({
+  permissions: z.object(Object.fromEntries(MODULES.map((m) => [m, z.boolean()])) as Record<CopilotModule, z.ZodBoolean>).partial().optional(),
+  memoryOn: z.boolean().optional(),
+});
+export const memorySchema = z.object({ content: z.string().trim().min(2).max(280), kind: z.enum(['PREFERENCE', 'AVOID', 'FACT']).default('PREFERENCE') });
+export const briefingSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
+
+export async function getSettings(userId: string) {
+  const row = await prisma.copilotSettings.findUnique({ where: { userId } });
+  const stored = (row?.permissions ?? {}) as Partial<Record<CopilotModule, boolean>>;
+  const permissions = Object.fromEntries(MODULES.map((m) => [m, typeof stored[m] === 'boolean' ? stored[m] : DEFAULT_PERMISSIONS[m]])) as Record<CopilotModule, boolean>;
+  return { permissions, memoryOn: row?.memoryOn ?? true };
+}
+
+export async function updateSettings(userId: string, body: z.infer<typeof settingsSchema>) {
+  const cur = await getSettings(userId);
+  const permissions = { ...cur.permissions, ...(body.permissions ?? {}) };
+  const memoryOn = body.memoryOn ?? cur.memoryOn;
+  await prisma.copilotSettings.upsert({ where: { userId }, create: { userId, permissions, memoryOn }, update: { permissions, memoryOn } });
+  // Couper la mémoire l'efface : rien n'est gardé « au cas où ».
+  if (body.memoryOn === false) await prisma.copilotMemory.deleteMany({ where: { userId } });
+  return getSettings(userId);
+}
+
+export async function listMemories(userId: string) {
+  return prisma.copilotMemory.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
+}
+
+export interface CopilotAction {
+  label: string;
+  /** Écran à ouvrir dans l'application : aucune action n'est exécutée sans toucher le bouton */
+  route: string;
+}
+
+export interface Suggestion {
+  module: CopilotModule;
+  kind: 'conflict' | 'deadline' | 'together' | 'free_time' | 'memory' | 'care';
+  priority: 1 | 2 | 3;
+  text: string;
+  /** Scénarios alternatifs, quand il y en a */
+  alternatives?: string[];
+  actions: CopilotAction[];
+}
+
+/**
+ * Résumé intelligent de la journée et anticipation : chaque ligne indique de quel module elle vient.
+ * Calcul local, déterministe, sans service externe.
+ */
+export async function briefing(userId: string, date: string | undefined, now = new Date()) {
+  const { permissions, memoryOn } = await getSettings(userId);
+  const profile = await prisma.profile.findUnique({ where: { userId }, select: { timeZone: true } });
+  const tz = profile?.timeZone ?? 'Europe/Paris';
+  const day = date ?? localDateStr(now, tz);
+  const dayStart = fromLocalDateStr(day, tz);
+  const dayEnd = addLocalDays(dayStart, 1, tz);
+  const lines: Array<{ module: CopilotModule; text: string }> = [];
+  const suggestions: Suggestion[] = [];
+  const used: CopilotModule[] = [];
+
+  let lifeItems: Array<{ title: string; startAt: Date; endAt: Date; prescribed: boolean }> = [];
+  if (permissions.life) {
+    used.push('life');
+    const d = await daySummary(userId, day, now);
+    for (const l of d.lines) lines.push({ module: 'life', text: l });
+    lifeItems = d.items.filter((i) => i.kind !== 'prep').map((i) => ({ title: i.title, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed }));
+    for (const c of d.conflicts) {
+      suggestions.push({
+        module: 'life',
+        kind: 'conflict',
+        priority: 1,
+        text: c.message,
+        alternatives: ['Décaler l’activité libre à un autre moment libre de la journée', 'Garder les deux et prévenir la personne concernée', 'Demander au Copilot « organise ma journée »'],
+        actions: [{ label: 'Voir le planning', route: `/calendar?date=${day}` }],
+      });
+    }
+    if (d.counts.care > 0) {
+      suggestions.push({ module: 'life', kind: 'care', priority: 3, text: 'Vos soins prescrits restent à leur place : le Copilot ne les déplace ni ne les modifie jamais.', actions: [] });
+    }
+    if (d.freeWindows.length && permissions.night) {
+      const w = d.freeWindows[0];
+      suggestions.push({ module: 'night', kind: 'free_time', priority: 3, text: `Moment libre ${fmtHm(w.startAt, tz)}–${fmtHm(w.endAt, tz)} : une idée de sortie ?`, actions: [{ label: 'Voir les sorties', route: '/explore?tab=events' }] });
+    }
+  }
+
+  if (permissions.together) {
+    used.push('together');
+    const me = await prisma.togetherProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (me) {
+      const [group, duo] = await Promise.all([
+        prisma.togetherGroupOuting.findMany({
+          where: { cancelledAt: null, startAt: { gte: dayStart, lt: dayEnd }, rsvps: { some: { decision: 'GOING', member: { profileId: me.id, joinedAt: { not: null } } } } },
+          select: { id: true, title: true, startAt: true, groupId: true },
+          orderBy: { startAt: 'asc' },
+        }),
+        prisma.togetherOuting.findMany({
+          where: { status: 'ACCEPTED', startAt: { gte: dayStart, lt: dayEnd }, connection: { OR: [{ lowId: me.id }, { highId: me.id }], acceptedAt: { not: null } } },
+          select: { id: true, title: true, startAt: true },
+          orderBy: { startAt: 'asc' },
+        }),
+      ]);
+      const outings = [...group.map((o) => ({ ...o, route: `/together/groups/${o.groupId}` })), ...duo.map((o) => ({ ...o, route: '/together' }))].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+      if (outings.length) lines.push({ module: 'together', text: `Sorties à plusieurs : ${outings.map((o) => `« ${o.title} » à ${fmtHm(o.startAt, tz)}`).join(', ')}.` });
+      // Anticipation : une sortie qui chevauche un élément du planning (sortie supposée durer 2 h).
+      for (const o of outings) {
+        const end = new Date(o.startAt.getTime() + 2 * 3_600_000);
+        const clash = lifeItems.find((i) => i.startAt < end && i.endAt > o.startAt);
+        if (clash) {
+          suggestions.push({
+            module: 'together',
+            kind: 'conflict',
+            priority: 1,
+            text: `« ${o.title} » (${fmtHm(o.startAt, tz)}) chevauche « ${clash.title} » (${fmtHm(clash.startAt, tz)}).`,
+            alternatives: clash.prescribed
+              ? ['Le soin prescrit reste en place : proposer un autre horaire au groupe', 'Arriver plus tard à la sortie']
+              : ['Proposer un autre horaire au groupe', 'Décaler « ' + clash.title + ' » à un moment libre', 'Arriver plus tard à la sortie'],
+            actions: [{ label: 'Ouvrir la sortie', route: o.route }, { label: 'Voir le planning', route: `/calendar?date=${day}` }],
+          });
+        }
+      }
+      const pending = await prisma.togetherConnection.count({ where: { acceptedAt: null, requestedBy: { not: me.id }, OR: [{ lowId: me.id }, { highId: me.id }] } });
+      if (pending) suggestions.push({ module: 'together', kind: 'together', priority: 2, text: `${pending} invitation(s) attendent votre réponse.`, actions: [{ label: 'Ouvrir Together', route: '/together' }] });
+    }
+  }
+
+  if (permissions.admin) {
+    used.push('admin');
+    const dl = await upcomingDeadlines(userId, 30, now, tz);
+    if (dl.length) {
+      const overdue = dl.filter((d) => d.overdue);
+      lines.push({ module: 'admin', text: `Démarches : ${dl.length} échéance(s) dans les 30 jours${overdue.length ? `, dont ${overdue.length} dépassée(s)` : ''}. Prochaine : ${dl[0].case.title} — ${dl[0].dueOn}.` });
+      for (const d of dl.slice(0, 3)) {
+        suggestions.push({ module: 'admin', kind: 'deadline', priority: d.overdue ? 1 : 2, text: `${d.case.title} : ${d.label} (${d.dueOn}).`, actions: [{ label: 'Ouvrir la démarche', route: `/admin/cases/${d.case.id}` }] });
+      }
+    }
+  }
+
+  if (permissions.pass) {
+    used.push('pass');
+    const active = await prisma.shareLink.count({ where: { userId, kind: 'PASS', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } });
+    if (active) lines.push({ module: 'pass', text: `${active} partage(s) de votre Freedom Pass encore actif(s).` });
+  }
+
+  if (memoryOn) {
+    const avoid = await prisma.copilotMemory.findMany({ where: { userId, kind: 'AVOID' }, take: 3, orderBy: { createdAt: 'desc' } });
+    for (const m of avoid) suggestions.push({ module: 'life', kind: 'memory', priority: 3, text: `Vous m’avez demandé de retenir : « ${m.content} ».`, actions: [{ label: 'Gérer ma mémoire', route: '/assistant/settings' }] });
+  }
+
+  suggestions.sort((a, b) => a.priority - b.priority);
+  return { date: day, timeZone: tz, modulesUsed: used, permissions, lines, suggestions: suggestions.slice(0, 8), generatedAt: now.toISOString() };
+}

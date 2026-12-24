@@ -23,6 +23,8 @@ import { openApiSpec } from './openapi';
 import { lifeRouter } from './modules/life/routes';
 import { passRouter } from './modules/pass/routes';
 import { togetherRouter } from './modules/together/routes';
+import { adminRouter } from './modules/admin/routes';
+import { copilotRouter } from './modules/copilot/routes';
 import { publicApiRouter, publicPagesRouter } from './modules/share/public';
 
 export function createApp() {
@@ -71,6 +73,8 @@ export function createApp() {
   api.use('/life', lifeRouter);
   api.use('/pass', passRouter);
   api.use('/together', togetherRouter);
+  api.use('/admin', adminRouter);
+  api.use('/copilot', copilotRouter);
   app.use('/api/v1', api);
 
   app.use((_req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Route inconnue' } }));

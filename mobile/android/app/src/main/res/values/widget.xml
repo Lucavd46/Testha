@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Raccourcis UNLIMITED</string>
+    <string name="widget_description">Trois grands boutons : ma journée, mon planning, le Copilot. Aucune donnée personnelle affichée.</string>
+    <string name="widget_day">Ma journée</string>
+    <string name="widget_planning">Planning</string>
+    <string name="widget_copilot">Copilot</string>
+    <string name="widget_day_desc">Ouvrir le résumé de ma journée dans UNLIMITED</string>
+    <string name="widget_planning_desc">Ouvrir mon planning dans UNLIMITED</string>
+    <string name="widget_copilot_desc">Ouvrir le Copilot UNLIMITED</string>
+
+    <style name="WidgetButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:padding">6dp</item>
+        <item name="android:background">@drawable/widget_button</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+</resources>

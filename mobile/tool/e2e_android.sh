@@ -61,6 +61,13 @@ if [ "$SUITE" = together ]; then
   adb shell wm density reset
 else
   run_target app_test.dart
+  # Widget d'écran d'accueil (mode autonomie) : le système le connaît-il ? Information seulement
+  # (l'appli peut avoir été désinstallée par flutter test) ; le parcours lui-même est couvert par test/launch_widget_test.dart.
+  if adb shell cmd package query-receivers --components -a android.appwidget.action.APPWIDGET_UPDATE 2>/dev/null | grep -q ShortcutsWidgetProvider; then
+    echo "WIDGET_PROVIDER présent"
+  else
+    echo "WIDGET_PROVIDER non trouvé (application peut-être désinstallée)"
+  fi
 fi
 adb logcat -d > "$OUT/logcat.txt" || true
 

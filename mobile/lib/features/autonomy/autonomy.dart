@@ -28,11 +28,13 @@ const shortcutCatalog = <String, Shortcut>{
 const _tabs = ['/home', '/explore', '/assistant', '/calendar', '/profile'];
 
 /// Ouvre une route : onglets principaux sans empiler, écrans secondaires empilés (retour possible).
-void openRoute(BuildContext context, String route) {
+void openRoute(BuildContext context, String route) => openRouteWith(GoRouter.of(context), route);
+
+void openRouteWith(GoRouter router, String route) {
   if (_tabs.contains(Uri.parse(route).path)) {
-    context.go(route);
+    router.go(route);
   } else {
-    context.push(route);
+    router.push(route);
   }
 }
 

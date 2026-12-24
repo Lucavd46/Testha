@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/launch/launch_bridge.dart';
 import 'core/settings/app_settings.dart';
 import 'design/theme.dart';
 import 'features/together/activity.dart';
@@ -34,7 +35,7 @@ class UnlimitedApp extends ConsumerWidget {
               disableAnimations: reduce,
               textScaler: s.largeText ? TextScaler.linear(mq.textScaler.scale(1) * 1.3) : mq.textScaler,
             ),
-            child: TogetherWatcher(child: child!),
+            child: LaunchBridge(child: TogetherWatcher(child: child!)),
           ),
         );
       },

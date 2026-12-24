@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget « Raccourcis UNLIMITED » : grands boutons (≥ 64 dp), texte lisible, libellés pour TalkBack. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:padding="8dp"
+    android:background="@drawable/widget_background">
+
+    <TextView
+        android:id="@+id/widget_day"
+        style="@style/WidgetButton"
+        android:text="@string/widget_day"
+        android:contentDescription="@string/widget_day_desc" />
+
+    <TextView
+        android:id="@+id/widget_planning"
+        style="@style/WidgetButton"
+        android:text="@string/widget_planning"
+        android:contentDescription="@string/widget_planning_desc" />
+
+    <TextView
+        android:id="@+id/widget_copilot"
+        style="@style/WidgetButton"
+        android:text="@string/widget_copilot"
+        android:contentDescription="@string/widget_copilot_desc" />
+</LinearLayout>

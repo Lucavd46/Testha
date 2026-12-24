@@ -12,6 +12,7 @@ import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/auth/token_storage.dart';
 import 'package:unlimited/core/notifications/reminders.dart';
+import 'package:unlimited/core/notifications/together_alerts.dart';
 import 'package:unlimited/core/offline/offline_cache.dart';
 import 'package:unlimited/core/settings/app_settings.dart';
 import 'package:unlimited/router.dart';
@@ -80,11 +81,85 @@ class FakeRepository extends Repository {
     ]);
   }
 
+  // ── Freedom Together V4 : état en mémoire, réponses au format réel de l'API ──
+  List<TogetherGroup> groups = const [];
+  List<TogetherGroupMessage> groupMessages = const [];
+  List<TogetherPoll> polls = const [];
+  TogetherOutingDetail? outingDetail;
+  TogetherActivity? activityData;
+  /// Panne réseau simulée pour les lectures Together.
+  bool togetherOffline = false;
+  void _togetherNet() {
+    if (togetherOffline) throw ApiException(null, 'offline', 'Impossible de joindre le serveur.');
+  }
+
+  @override
+  Future<List<TogetherGroup>> togetherGroups() async { _togetherNet(); return groups; }
+  @override
+  Future<TogetherGroup> togetherGroup(String id) async {
+    _togetherNet();
+    return groups.where((g) => g.id == id).firstOrNull ?? (throw ApiException(404, 'not_found', 'Groupe indisponible'));
+  }
+
+  @override
+  Future<({List<TogetherGroupMessage> items, String? next})> togetherGroupMessages(String id, {String? before}) async {
+    _togetherNet();
+    await togetherGroup(id);
+    calls.add('groupMessages:$id:$before');
+    return (items: groupMessages, next: null);
+  }
+
+  @override
+  Future<void> sendTogetherGroupMessage(String id, String clientId, String content) async {
+    calls.add('sendGroup:$id:$content');
+    groupMessages = [TogetherGroupMessage(id: 'new-${groupMessages.length}', mine: true, author: 'Alex', content: content, createdAt: DateTime.now(), canDelete: true), ...groupMessages];
+  }
+
+  @override
+  Future<void> readTogetherThread(String id, String messageId) async => calls.add('readThread:$id:$messageId');
+  @override
+  Future<void> readTogetherGroup(String id, String messageId) async => calls.add('readGroup:$id:$messageId');
+  @override
+  Future<void> reportTogetherGroupMessage(String id, String messageId, String reason) async => calls.add('reportGroupMessage:$id:$messageId:$reason');
+  @override
+  Future<List<TogetherPoll>> togetherPolls(String id) async { _togetherNet(); return polls; }
+  @override
+  Future<void> voteTogetherPoll(String id, String pollId, List<String> optionIds) async => calls.add('vote:$pollId:${optionIds.join(',')}');
+  @override
+  Future<void> createTogetherPoll(String id, String clientId, String kind, String title, bool multiple, List<({String label, DateTime? startAt, String? placeId})> options) async =>
+      calls.add('createPoll:$kind:$title:$multiple:${options.map((o) => o.label).join('|')}');
+  @override
+  Future<TogetherOutingDetail> togetherGroupOuting(String id, String outingId) async {
+    _togetherNet();
+    return outingDetail ?? (throw ApiException(404, 'not_found', 'Sortie indisponible'));
+  }
+
+  @override
+  Future<void> updateTogetherTask(String id, String outingId, String taskId, String action) async => calls.add('task:$taskId:$action');
+  @override
+  Future<void> saveTogetherRide(String id, String outingId, {required String kind, required int seats, required String location, String? note}) async => calls.add('ride:$kind:$seats:$location:$note');
+  @override
+  Future<void> requestTogetherRide(String id, String outingId, String rideId) async => calls.add('rideRequest:$rideId');
+  @override
+  Future<void> saveTogetherSharing(String id, List<TogetherShare> items) async => calls.add('sharing:$id:${items.map((i) => '${i.key}=${i.content}').join('|')}');
+  @override
+  Future<TogetherActivity> togetherActivity() async {
+    _togetherNet();
+    return activityData ?? (throw ApiException(404, 'not_found', 'Profil Together introuvable'));
+  }
+
+  @override
+  Future<TogetherPrefs> saveTogetherPrefs(TogetherPrefs prefs) async {
+    calls.add('prefs:${jsonEncode(prefs.toJson())}');
+    activityData = TogetherActivity(prefs: prefs);
+    return prefs;
+  }
+
   TogetherDashboard togetherData = const TogetherDashboard();
   TogetherDirectory directoryData = const TogetherDirectory();
 
   @override
-  Future<TogetherDashboard> together() async => togetherData;
+  Future<TogetherDashboard> together() async { _togetherNet(); return togetherData; }
 
   @override
   Future<void> saveTogether(String alias, List<String> interests, bool discoverable) async {
@@ -320,7 +395,8 @@ class Harness {
   final ProviderContainer container;
   final MemoryOfflineCache cache;
   final RecordingReminderScheduler reminders;
-  Harness(this.repo, this.container, this.cache, this.reminders);
+  final RecordingTogetherAlerts alerts;
+  Harness(this.repo, this.container, this.cache, this.reminders, this.alerts);
   GoRouter get router => container.read(routerProvider);
 }
 
@@ -344,6 +420,7 @@ Future<Harness> pumpApp(
   final repo = repoOverride ?? FakeRepository();
   final cache = MemoryOfflineCache();
   final scheduler = RecordingReminderScheduler();
+  final alerts = RecordingTogetherAlerts();
   final container = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
@@ -352,6 +429,7 @@ Future<Harness> pumpApp(
       repositoryProvider.overrideWithValue(repo),
       offlineCacheProvider.overrideWithValue(cache),
       reminderSchedulerProvider.overrideWithValue(scheduler),
+      togetherAlertsProvider.overrideWithValue(alerts),
       serverWarmupProvider.overrideWith((ref) async => serverUp),
       authConfigProvider.overrideWith((ref) async => inviteRequired),
     ],
@@ -369,7 +447,7 @@ Future<Harness> pumpApp(
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
   }
-  return Harness(repo, container, cache, scheduler);
+  return Harness(repo, container, cache, scheduler, alerts);
 }
 
 /// Vérifie les recommandations d'accessibilité natives Android/iOS et WCAG fournies par Flutter.

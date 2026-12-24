@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Parcours E2E sur émulateur Android (lancé par la CI dans android-emulator-runner).
+# Usage : e2e_android.sh [app|together]   (« app » : parcours général ; « together » : Freedom Together, puis petit écran)
 # Prérequis : API UNLIMITED joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+SUITE=${1:-app}
 OUT=build/e2e
 mkdir -p "$OUT/frames" "$OUT/steps"
 adb wait-for-device
@@ -15,27 +17,51 @@ adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put secure anr_show_background 0 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb logcat -c
-adb shell run-as app.unlimited.unlimited rm -f cache/e2e_step 2>/dev/null || true
 
-# Captures côté hôte toutes les 2 s, nommées d'après la dernière étape annoncée par le test.
-(
-  while true; do
-    s=$(adb shell run-as app.unlimited.unlimited cat cache/e2e_step 2>/dev/null | tr -cd 'a-z0-9-' || true)
-    [ "$s" = "fin" ] && break
-    if [ -n "$s" ]; then
-      f="$OUT/frames/${s}-$(date +%s).png"
-      adb exec-out screencap -p > "$f" 2>/dev/null || rm -f "$f"
-    fi
-    sleep 2
-  done
-) &
-SHOTS=$!
-
+# Lance un parcours et prend, côté hôte, une capture toutes les 2 s nommée d'après l'étape annoncée par le test.
 status=0
-flutter test integration_test/app_test.dart -d emulator-5554 \
-  --dart-define=API_URL=http://10.0.2.2:3000 2>&1 | tee "$OUT/flutter-test.log" || status=$?
-sleep 3
-kill "$SHOTS" 2>/dev/null || true
+run_target() {
+  adb shell run-as app.unlimited.unlimited rm -f cache/e2e_step 2>/dev/null || true
+  (
+    while true; do
+      s=$(adb shell run-as app.unlimited.unlimited cat cache/e2e_step 2>/dev/null | tr -cd 'a-z0-9-' || true)
+      [ "$s" = "fin" ] && break
+      if [ -n "$s" ]; then
+        f="$OUT/frames/${s}-$(date +%s).png"
+        adb exec-out screencap -p > "$f" 2>/dev/null || rm -f "$f"
+      fi
+      sleep 2
+    done
+  ) &
+  local shots=$!
+  # Les tests ne peuvent pas répondre à la boîte système « Autoriser les notifications ? » : autorisation accordée
+  # ici si demandé, en boucle car l'application est (ré)installée en cours de route.
+  local grants=
+  if [ "${2:-}" = notifications ]; then
+    (while true; do adb shell pm grant app.unlimited.unlimited android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true; sleep 5; done) &
+    grants=$!
+  fi
+  flutter test "integration_test/$1" -d emulator-5554 \
+    --dart-define=API_URL=http://10.0.2.2:3000 2>&1 | tee -a "$OUT/flutter-test.log" || status=$?
+  sleep 3
+  kill "$shots" $grants 2>/dev/null || true
+}
+
+if [ "$SUITE" = together ]; then
+  run_target together_journey_test.dart
+  run_target together_v4_test.dart notifications
+  # Petit écran (360 × 640 dp) et taille de texte Android maximale (200 %).
+  adb shell wm size 720x1280
+  adb shell wm density 320
+  adb shell settings put system font_scale 2.0
+  sleep 3
+  run_target together_small_test.dart
+  adb shell settings put system font_scale 1.0
+  adb shell wm size reset
+  adb shell wm density reset
+else
+  run_target app_test.dart
+fi
 adb logcat -d > "$OUT/logcat.txt" || true
 
 # Dernière capture de chaque étape (l'écran le plus « chargé »).

@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
 import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
 import { decisionSchema, togetherDecisionSchema } from './modules/moderation/routes';
-import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherThreadQuery, togetherMessageSchema, togetherMessageReportSchema, togetherOutingSchema, togetherOutingDecisionSchema, togetherGroupSchema, togetherRsvpSchema } from './modules/together/routes';
+import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherOutingSchema, togetherOutingDecisionSchema, togetherGroupSchema, togetherGroupOutingSchema, togetherRsvpSchema } from './modules/together/routes';
+import { messageReportSchema as togetherMessageReportSchema, messageSchema as togetherMessageSchema, readSchema as togetherReadSchema, threadQuery as togetherThreadQuery } from './modules/together/core';
+import {
+  groupPreferencesSchema, groupSettingsSchema, notificationPrefsSchema, outingPlaceSchema, pollSchema, rideAnswerSchema, rideSchema, sharingSchema, taskActionSchema, taskSchema, voteSchema,
+} from './modules/together/groupLife';
 import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
 import { eventSchema, rangeSchema } from './modules/calendar/routes';
@@ -162,10 +166,38 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/together/groups/{id}/membership': { tag: 'Freedom Together', summary: 'Refuser ou quitter le groupe', status: 204 },
   'DELETE /api/v1/together/groups/{id}/members/{memberId}': { tag: 'Freedom Together', summary: 'Retirer un membre ou une invitation (propriétaire)', status: 204 },
   'DELETE /api/v1/together/groups/{id}': { tag: 'Freedom Together', summary: 'Supprimer le groupe (propriétaire)', status: 204 },
-  'POST /api/v1/together/groups/{id}/outings': { tag: 'Freedom Together', summary: 'Proposer une sortie collective', body: togetherOutingSchema },
+  'POST /api/v1/together/groups/{id}/outings': { tag: 'Freedom Together', summary: 'Proposer une sortie collective (organisateur, ou membre si le groupe l’autorise), avec un lieu de l’annuaire facultatif', body: togetherGroupOutingSchema },
   'PUT /api/v1/together/groups/{id}/outings/{outingId}/rsvp': { tag: 'Freedom Together', summary: 'Répondre personnellement à la sortie', body: togetherRsvpSchema, status: 204 },
-  'POST /api/v1/together/groups/{id}/outings/{outingId}/cancel': { tag: 'Freedom Together', summary: 'Annuler une sortie collective (propriétaire)', status: 204 },
-  'DELETE /api/v1/together/groups/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Supprimer une sortie passée ou annulée (propriétaire)', status: 204 },
+  'POST /api/v1/together/groups/{id}/outings/{outingId}/cancel': { tag: 'Freedom Together', summary: 'Annuler une sortie collective (organisateur ou auteur)', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Supprimer une sortie passée ou annulée (organisateur ou auteur)', status: 204 },
+  'POST /api/v1/together/connections/{id}/read': { tag: 'Freedom Together', summary: 'Marquer une conversation comme lue (repère personnel, jamais montré)', body: togetherReadSchema, status: 204 },
+  'GET /api/v1/together/activity': { tag: 'Freedom Together', summary: 'Ce qui m’attend selon mes préférences, sans extrait de message' },
+  'GET /api/v1/together/notifications': { tag: 'Freedom Together', summary: 'Mes préférences de notification' },
+  'PUT /api/v1/together/notifications': { tag: 'Freedom Together', summary: 'Modifier mes préférences de notification et heures calmes', body: notificationPrefsSchema },
+  'PUT /api/v1/together/groups/{id}/settings': { tag: 'Freedom Together', summary: 'Autoriser les membres à proposer des sorties (propriétaire)', body: groupSettingsSchema, status: 204 },
+  'PUT /api/v1/together/groups/{id}/preferences': { tag: 'Freedom Together', summary: 'Mettre un groupe en sourdine, pour moi seul', body: groupPreferencesSchema, status: 204 },
+  'GET /api/v1/together/groups/{id}/messages': { tag: 'Freedom Together', summary: 'Discussion du groupe depuis mon arrivée, paginée', query: togetherThreadQuery },
+  'POST /api/v1/together/groups/{id}/messages': { tag: 'Freedom Together', summary: 'Écrire au groupe (idempotent)', body: togetherMessageSchema },
+  'POST /api/v1/together/groups/{id}/read': { tag: 'Freedom Together', summary: 'Marquer la discussion comme lue (repère personnel)', body: togetherReadSchema, status: 204 },
+  'DELETE /api/v1/together/groups/{id}/messages/{messageId}': { tag: 'Freedom Together', summary: 'Supprimer mon message (ou tout message, propriétaire)', status: 204 },
+  'POST /api/v1/together/groups/{id}/messages/{messageId}/report': { tag: 'Freedom Together', summary: 'Transmettre explicitement un message du groupe à la modération', body: togetherMessageReportSchema, status: 204 },
+  'GET /api/v1/together/groups/{id}/polls': { tag: 'Freedom Together', summary: 'Sondages du groupe : totaux et mes votes' },
+  'POST /api/v1/together/groups/{id}/polls': { tag: 'Freedom Together', summary: 'Créer un sondage d’activité, de lieu ou de date', body: pollSchema },
+  'PUT /api/v1/together/groups/{id}/polls/{pollId}/vote': { tag: 'Freedom Together', summary: 'Voter, changer ou retirer mon vote', body: voteSchema, status: 204 },
+  'POST /api/v1/together/groups/{id}/polls/{pollId}/close': { tag: 'Freedom Together', summary: 'Terminer un sondage (auteur ou propriétaire)', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/polls/{pollId}': { tag: 'Freedom Together', summary: 'Supprimer un sondage (auteur ou propriétaire)', status: 204 },
+  'GET /api/v1/together/groups/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Organisation d’une sortie : accessibilité du lieu, tâches et trajets' },
+  'PUT /api/v1/together/groups/{id}/outings/{outingId}/place': { tag: 'Freedom Together', summary: 'Relier la sortie à un lieu de l’annuaire (organisateur ou auteur)', body: outingPlaceSchema, status: 204 },
+  'POST /api/v1/together/groups/{id}/outings/{outingId}/tasks': { tag: 'Freedom Together', summary: 'Ajouter une tâche d’organisation', body: taskSchema },
+  'PUT /api/v1/together/groups/{id}/outings/{outingId}/tasks/{taskId}': { tag: 'Freedom Together', summary: 'Prendre, rendre ou terminer une tâche, pour soi seulement', body: taskActionSchema, status: 204 },
+  'DELETE /api/v1/together/groups/{id}/outings/{outingId}/tasks/{taskId}': { tag: 'Freedom Together', summary: 'Supprimer une tâche (auteur ou propriétaire)', status: 204 },
+  'PUT /api/v1/together/groups/{id}/outings/{outingId}/ride': { tag: 'Freedom Together', summary: 'Proposer ou rechercher un trajet, volontairement', body: rideSchema, status: 204 },
+  'DELETE /api/v1/together/groups/{id}/outings/{outingId}/ride': { tag: 'Freedom Together', summary: 'Retirer mon trajet', status: 204 },
+  'POST /api/v1/together/groups/{id}/outings/{outingId}/rides/{rideId}/request': { tag: 'Freedom Together', summary: 'Demander à rejoindre un trajet ou proposer son aide', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/outings/{outingId}/rides/{rideId}/request': { tag: 'Freedom Together', summary: 'Retirer ma demande de trajet', status: 204 },
+  'PUT /api/v1/together/groups/{id}/outings/{outingId}/rides/{rideId}/requests/{requestId}': { tag: 'Freedom Together', summary: 'Accepter ou refuser une demande sur mon trajet', body: rideAnswerSchema, status: 204 },
+  'PUT /api/v1/together/groups/{id}/sharing': { tag: 'Freedom Together', summary: 'Choisir ce que je partage avec ce groupe (accord explicite)', body: sharingSchema, status: 204 },
+  'DELETE /api/v1/together/groups/{id}/sharing': { tag: 'Freedom Together', summary: 'Retirer tout ce que je partage avec ce groupe', status: 204 },
   'GET /api/v1/moderation/together': { tag: 'Modération', summary: 'File des signalements communautaires', moderator: true },
   'POST /api/v1/moderation/together/{id}/decision': { tag: 'Modération', summary: 'Retirer le profil Together signalé ou refuser le signalement', body: togetherDecisionSchema, moderator: true, status: 204 },
   // ── Phase 3 : partages publics (sans connexion, jeton révocable) ──
@@ -211,7 +243,7 @@ export function openApiSpec(): Json {
     openapi: '3.1.0',
     info: {
       title: 'UNLIMITED API',
-      version: '3.3.0-together',
+      version: '4.0.0-together',
       description:
         'API du compagnon d’autonomie UNLIMITED. Aucune réservation ni action externe n’est effectuée par l’API. Les données d’accessibilité, horaires et événements proviennent de sources citées ; rien n’est inventé.',
     },

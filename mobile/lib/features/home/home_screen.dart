@@ -10,12 +10,14 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../life/life_screen.dart' show DaySummaryCard;
 import '../night/night_screens.dart';
+import '../together/home_card.dart';
 
 const _sectionNames = {
   'planner': 'Freedom Planner',
   'day': 'Résumé de ma journée',
   'pass': 'Freedom Pass',
   'today': 'Aujourd’hui',
+  'together': 'Freedom Together',
   'plans': 'Prochaines sorties',
   'reminders': 'Rappels',
   'recommended': 'Pour vous',
@@ -142,6 +144,8 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         );
+      case 'together':
+        return const Padding(padding: EdgeInsets.only(top: Space.m), child: TogetherHomeCard());
       case 'planner':
         return Padding(padding: const EdgeInsets.only(top: Space.m), child: PlannerHero(suggestions: data.suggestions));
       case 'today':

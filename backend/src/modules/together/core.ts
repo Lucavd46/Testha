@@ -1,0 +1,142 @@
+// Socle commun de Freedom Together : transactions, contrôles d'accès et blocages.
+// Toute route (V1 à V4) passe par ces fonctions : aucune ne réécrit ses propres vérifications.
+import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { prisma, type Tx } from '../../lib/prisma';
+import { encryptText } from '../../lib/crypto';
+import { HttpError, notFound } from '../../lib/errors';
+
+export const pair = (a: string, b: string) => a < b ? { lowId: a, highId: b } : { lowId: b, highId: a };
+export const participant = (id: string) => ({ OR: [{ lowId: id }, { highId: id }] });
+export const unavailable = () => notFound('Profil ou relation');
+export const limitError = () => new HttpError(409, 'together_limit', 'Limite de contacts ou demandes atteinte. Retirez des demandes avant de réessayer.');
+export const blockedWhere = (a: string, b: string) => ({ OR: [
+  { blockerId: a, blockedId: b }, { blockerId: b, blockedId: a },
+] });
+
+// Tous les changements de relation/blocage utilisent des transactions sérialisables.
+// Cela empêche les courses (invitation et blocage simultanés, demandes croisées).
+export async function serial<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await prisma.$transaction((tx) => work(tx), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (e) {
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError) || !['P2034', 'P2002'].includes(e.code)) throw e;
+      if (attempt === 3) throw new HttpError(409, 'together_conflict', 'Une action simultanée a modifié la relation. Actualisez puis réessayez.');
+    }
+  }
+}
+
+/** Lecture cohérente (accès et contenu vus au même instant) sans provoquer de conflits d'écriture. */
+export function snapshot<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  return prisma.$transaction((tx) => work(tx), { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+}
+
+export async function member(tx: Tx, userId: string) {
+  const profile = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true, userId: true } });
+  if (!profile) throw new HttpError(403, 'together_opt_in', 'Créez d’abord votre profil Together');
+  return profile;
+}
+
+export async function target(tx: Tx, userId: string, id: string, allowBlocked = false) {
+  const profile = await tx.togetherProfile.findUnique({ where: { id }, select: { id: true, userId: true, alias: true } });
+  if (!profile || profile.userId === userId) throw unavailable();
+  if (!allowBlocked && await tx.togetherBlock.count({ where: blockedWhere(userId, profile.userId) })) throw unavailable();
+  return profile;
+}
+
+export async function blockedUsers(tx: Tx, userId: string) {
+  const rows = await tx.togetherBlock.findMany({
+    where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+    select: { blockerId: true, blockedId: true },
+  });
+  return rows.map((r) => r.blockerId === userId ? r.blockedId : r.blockerId);
+}
+
+export type MessageRow = { id: string; senderId: string; content: string; createdAt: Date };
+export const messageDto = (m: MessageRow, me: string) => ({
+  id: m.id, mine: m.senderId === me, content: m.content, createdAt: m.createdAt,
+});
+export const messageSelect = { id: true, senderId: true, content: true, createdAt: true } as const;
+export const threadOrder = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+export const historyLimit = () => new HttpError(409, 'together_history_limit', 'Historique de bêta rempli. Supprimez certains contenus ou démarrez une nouvelle relation.');
+export const duplicateConflict = () => new HttpError(409, 'together_duplicate_conflict', 'Cette demande a déjà été enregistrée avec un contenu différent.');
+
+export const groupUnavailable = () => notFound('Groupe ou invitation');
+export const groupLimit = () => new HttpError(409, 'together_group_limit', 'Limite de groupes, membres ou sorties atteinte.');
+
+export async function groupAccess(tx: Tx, userId: string, id: string, active = true) {
+  const me = await member(tx, userId);
+  const own = await tx.togetherGroupMember.findUnique({
+    where: { groupId_profileId: { groupId: id, profileId: me.id } },
+    include: { group: { include: {
+      owner: { select: { id: true, alias: true } },
+      members: { select: { id: true, profileId: true, joinedAt: true, profile: { select: { id: true, alias: true, userId: true } } } },
+    } } },
+  });
+  if (!own || (active && !own.joinedAt)) throw groupUnavailable();
+  // Défense en profondeur : même si une ancienne invitation survit, aucun
+  // accès partagé après blocage. Aucune information sur le motif du refus.
+  const excluded = await blockedUsers(tx, userId);
+  if (own.group.members.some(m => (m.joinedAt || own.group.ownerId === me.id) && excluded.includes(m.profile.userId))) throw groupUnavailable();
+  return { me, own, group: own.group, isOwner: own.group.ownerId === me.id };
+}
+
+export type GroupAccess = Awaited<ReturnType<typeof groupAccess>>;
+export async function acceptedFriend(tx: Tx, userId: string, connectionId: string) {
+  const me = await member(tx, userId);
+  const link = await tx.togetherConnection.findFirst({
+    where: { id: connectionId, acceptedAt: { not: null }, ...participant(me.id) },
+    select: { id: true, lowId: true, highId: true },
+  });
+  if (!link) throw unavailable();
+  const other = await target(tx, userId, link.lowId === me.id ? link.highId : link.lowId);
+  return { me, other };
+}
+
+/** Messages reçus et non lus, par relation. Le repère de lecture n'est jamais montré à l'autre personne. */
+export async function unreadByConnection(tx: Tx, me: string) {
+  const rows = await tx.$queryRaw<{ id: string; n: number; at: Date }[]>`
+    SELECT c."id", COUNT(*)::int AS n, MAX(m."createdAt") AS at
+    FROM "TogetherConnection" c JOIN "TogetherMessage" m ON m."connectionId" = c."id"
+    WHERE c."acceptedAt" IS NOT NULL AND (c."lowId" = ${me} OR c."highId" = ${me}) AND m."senderId" <> ${me}
+      AND m."createdAt" > COALESCE(CASE WHEN c."lowId" = ${me} THEN c."lowReadAt" ELSE c."highReadAt" END, '-infinity'::timestamp)
+    GROUP BY c."id"`;
+  return new Map(rows.map((r) => [r.id, { count: r.n, at: r.at }]));
+}
+
+/** Messages de groupe non lus : jamais les miens, jamais ceux d'avant mon arrivée. */
+export async function unreadByGroup(tx: Tx, me: string) {
+  const rows = await tx.$queryRaw<{ id: string; n: number; at: Date }[]>`
+    SELECT gm."groupId" AS id, COUNT(*)::int AS n, MAX(m."createdAt") AS at
+    FROM "TogetherGroupMember" gm JOIN "TogetherGroupMessage" m ON m."groupId" = gm."groupId"
+    WHERE gm."profileId" = ${me} AND gm."joinedAt" IS NOT NULL AND m."memberId" <> gm."id"
+      AND m."createdAt" >= gm."joinedAt" AND (gm."lastReadAt" IS NULL OR m."createdAt" > gm."lastReadAt")
+    GROUP BY gm."groupId"`;
+  return new Map(rows.map((r) => [r.id, { count: r.n, at: r.at }]));
+}
+
+/** Transmet à la modération un seul message, choisi explicitement ; extrait chiffré. */
+export async function reportWithEvidence(tx: Tx, reporterId: string, other: { userId: string; alias: string }, reason: 'HARASSMENT' | 'SPAM' | 'OTHER', content: string) {
+  const existing = await tx.togetherReport.findFirst({
+    where: { reporterId, reportedId: other.userId, status: 'OPEN' }, select: { id: true, evidenceEnc: true },
+  });
+  if (existing?.evidenceEnc) throw new HttpError(409, 'report_already_open', 'Un message a déjà été transmis à la modération pour ce membre.');
+  const evidenceEnc = encryptText(content);
+  if (existing) await tx.togetherReport.update({ where: { id: existing.id }, data: { reason, evidenceEnc } });
+  else await tx.togetherReport.create({ data: { reporterId, reportedId: other.userId, reportedAlias: other.alias, reason, evidenceEnc } });
+}
+
+export const messageSchema = z.object({
+  clientId: z.string().uuid(),
+  content: z.string().trim().min(1).max(1000),
+}).strict();
+export const messageReportSchema = z.object({
+  reason: z.enum(['HARASSMENT', 'SPAM', 'OTHER']),
+  shareMessage: z.literal(true, { message: 'Confirmez le partage de ce message avec la modération' }),
+}).strict();
+export const threadQuery = z.object({ before: z.string().uuid().optional() });
+export const readSchema = z.object({ messageId: z.string().uuid() }).strict();
+
+/** Repère de lecture : avance seulement, jamais en arrière. */
+export const later = (a: Date | null, b: Date) => (a && a > b ? a : b);

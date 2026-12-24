@@ -2,6 +2,39 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Freedom Together V4 (24 décembre 2026)
+
+Résultats réels sur le commit `cb701f1` (PR #10, non fusionnée). Détail des fonctions : [docs/FREEDOM_TOGETHER_V4.md](docs/FREEDOM_TOGETHER_V4.md).
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **244/244** (35 fichiers) |
+| Flutter (widgets, design, accessibilité) | **287/287**, analyse sans problème |
+| CI GitHub Actions | **6/6 jobs verts** : backend, mobile, docker, apk, android-e2e (app), android-e2e (together) |
+| Android E2E | Émulateur Android 14, profil Pixel 7, 1080×2400, API et PostgreSQL réels |
+| APK ARM64 release | Compilé, signé avec la clé bêta ; pas installé sur un téléphone |
+
+Parcours joués sur l'émulateur. Une personne utilise l'application, les autres membres sont de vrais comptes pilotés par l'API.
+
+| Étape demandée | Résultat | Captures |
+|---|---|---|
+| Création de compte et connexion | Réussi | t01, t01b |
+| Profil Together | Réussi | t02 à t02c |
+| Invitation d'autres utilisateurs | Réussi | t03, t03b |
+| Messagerie privée | Réussi | t04 |
+| Création d'un groupe | Réussi | t05, t05b |
+| Acceptation d'une invitation | Réussi | t06 |
+| Sortie collective | Réussi | t07, t07b |
+| Participation et retrait | Réussi | t08, t08b |
+| Blocage d'un membre | Réussi | t09 à t09c |
+| Planning intact et confidentialité | Réussi | t10 |
+| V4 : discussion, sondage, lieu, tâches, trajet, partage, notifications | Réussi | v01 à v13 |
+| 360 dp et texte 200 % : débordements, zones ≥ 48 dp, libellés | Réussi | s01 à s11 |
+
+Historique des échecs : le premier passage petit écran de la V4 a échoué (`0ea1ef6`). Le test cherchait une section située sous le bas de l'écran à 200 %. Le test défile maintenant jusqu'à elle ; aucune vérification n'a été retirée.
+
+Non testé : téléphone physique, TalkBack, contacteur, iOS, notification reçue application fermée, charge avec beaucoup d'utilisateurs. Le contraste est mesuré par les tests de widgets, pas sur l'émulateur.
+
 ## Phase 3 « Freedom Life & Pass » (20 décembre 2026)
 
 Résultats réels, branche `claude/project-thread-w0u6i1` (PR #3, non fusionnée). Détail des changements : [P3_CHANGES.md](P3_CHANGES.md).

@@ -28,6 +28,13 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   togetherOuting: ['title', 'location'],
   togetherGroup: ['name'],
   togetherGroupOuting: ['title', 'location'],
+  // Together V4
+  togetherGroupMessage: ['content'],
+  togetherPoll: ['title'],
+  togetherPollOption: ['label'],
+  togetherOutingTask: ['label'],
+  togetherRide: ['location', 'note'],
+  togetherShareItem: ['content'],
 };
 const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'] };
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */

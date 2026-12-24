@@ -1,22 +1,29 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma, type Tx } from '../../lib/prisma';
 import { uid } from '../../lib/auth';
 import { ah, HttpError, notFound } from '../../lib/errors';
-import { encryptText } from '../../lib/crypto';
+import {
+  acceptedFriend, blockedUsers, duplicateConflict, groupAccess, groupLimit, groupUnavailable, historyLimit, later, limitError, member,
+  messageDto, messageReportSchema, messageSchema, messageSelect, pair, participant, readSchema, reportWithEvidence, serial, snapshot,
+  target, threadOrder, threadQuery, unavailable, unreadByConnection, unreadByGroup, type GroupAccess,
+} from './core';
+import { canManage, groupLifeExport, groupLifeRouter, groupOutingDto, outingRowSelect, visiblePlace, withdrawFromOuting } from './groupLife';
 
 export const togetherRouter = Router();
-// Limite par compte authentifié : jamais par adresse IP partagée dans un foyer.
-togetherRouter.use(rateLimit({
+// Limites par compte authentifié : jamais par adresse IP partagée dans un foyer.
+// Lectures et écritures séparées : relever ses messages ne doit pas empêcher d'en envoyer.
+const limiter = (limit: number, reads: boolean) => rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: process.env.NODE_ENV === 'test' ? 1000 : 120,
+  limit: process.env.NODE_ENV === 'test' ? 5000 : limit,
+  skip: (req) => (req.method === 'GET') !== reads,
   keyGenerator: (req) => uid(req),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: { code: 'rate_limited', message: 'Trop de tentatives, réessayez dans quelques minutes' } },
-}));
+});
+togetherRouter.use(limiter(600, true), limiter(120, false));
 togetherRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 export const togetherInterests = ['concerts', 'restaurants', 'cinema', 'culture', 'sport', 'shopping', 'voyage', 'jeux', 'musique'] as const;
@@ -41,48 +48,6 @@ export const togetherReportSchema = togetherTargetSchema.extend({
 const publicSelect = { id: true, alias: true, interests: true } as const;
 const privateSelect = { ...publicSelect, discoverable: true } as const;
 
-const pair = (a: string, b: string) => a < b ? { lowId: a, highId: b } : { lowId: b, highId: a };
-const participant = (id: string) => ({ OR: [{ lowId: id }, { highId: id }] });
-const unavailable = () => notFound('Profil ou relation');
-const limitError = () => new HttpError(409, 'together_limit', 'Limite de contacts ou demandes atteinte. Retirez des demandes avant de réessayer.');
-const blockedWhere = (a: string, b: string) => ({ OR: [
-  { blockerId: a, blockedId: b }, { blockerId: b, blockedId: a },
-] });
-
-// Tous les changements de relation/blocage utilisent des transactions sérialisables.
-// Cela empêche les courses (invitation et blocage simultanés, demandes croisées).
-async function serial<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await prisma.$transaction((tx) => work(tx), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    } catch (e) {
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError) || !['P2034', 'P2002'].includes(e.code)) throw e;
-      if (attempt === 3) throw new HttpError(409, 'together_conflict', 'Une action simultanée a modifié la relation. Actualisez puis réessayez.');
-    }
-  }
-}
-
-async function member(tx: Tx, userId: string) {
-  const profile = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true, userId: true } });
-  if (!profile) throw new HttpError(403, 'together_opt_in', 'Créez d’abord votre profil Together');
-  return profile;
-}
-
-async function target(tx: Tx, userId: string, id: string, allowBlocked = false) {
-  const profile = await tx.togetherProfile.findUnique({ where: { id }, select: { id: true, userId: true, alias: true } });
-  if (!profile || profile.userId === userId) throw unavailable();
-  if (!allowBlocked && await tx.togetherBlock.count({ where: blockedWhere(userId, profile.userId) })) throw unavailable();
-  return profile;
-}
-
-async function blockedUsers(tx: Tx, userId: string) {
-  const rows = await tx.togetherBlock.findMany({
-    where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
-    select: { blockerId: true, blockedId: true },
-  });
-  return rows.map((r) => r.blockerId === userId ? r.blockedId : r.blockerId);
-}
-
 export async function togetherDashboard(userId: string) {
   return serial(async (tx) => {
     const [me, blocks, excluded] = await Promise.all([
@@ -99,13 +64,14 @@ export async function togetherDashboard(userId: string) {
       orderBy: { createdAt: 'desc' },
       include: { low: { select: { ...publicSelect, userId: true } }, high: { select: { ...publicSelect, userId: true } } },
     }) : [];
+    const unread = me ? await unreadByConnection(tx, me.id) : new Map<string, { count: number }>();
     const connections = links.flatMap((link) => {
       const other = link.lowId === me!.id ? link.high : link.low;
       if (excluded.includes(other.userId)) return [];
       // Sélection explicite : aucune fuite de l'identifiant du compte sous-jacent.
       const { id, alias, interests } = other;
       return [{ id: link.id, state: link.acceptedAt ? 'FRIEND' : link.requestedBy === me!.id ? 'OUTGOING' : 'INCOMING',
-        profile: { id, alias, interests } }];
+        profile: { id, alias, interests }, unread: unread.get(link.id)?.count ?? 0 }];
     });
     return { me, connections, blocks: blocks.map((b) => ({ id: b.id, alias: b.blockedAlias })) };
   });
@@ -252,26 +218,6 @@ togetherRouter.post('/reports', ah(async (req, res) => {
 // ── Conversations et sorties entre deux amis ──
 // Aucun accès avant acceptation ; toutes les lectures et écritures revérifient
 // simultanément l'appartenance, l'acceptation et les blocages.
-async function acceptedFriend(tx: Tx, userId: string, connectionId: string) {
-  const me = await member(tx, userId);
-  const link = await tx.togetherConnection.findFirst({
-    where: { id: connectionId, acceptedAt: { not: null }, ...participant(me.id) },
-    select: { id: true, lowId: true, highId: true },
-  });
-  if (!link) throw unavailable();
-  const other = await target(tx, userId, link.lowId === me.id ? link.highId : link.lowId);
-  return { me, other };
-}
-
-export const togetherThreadQuery = z.object({ before: z.string().uuid().optional() });
-export const togetherMessageSchema = z.object({
-  clientId: z.string().uuid(),
-  content: z.string().trim().min(1).max(1000),
-}).strict();
-export const togetherMessageReportSchema = z.object({
-  reason: z.enum(['HARASSMENT', 'SPAM', 'OTHER']),
-  shareMessage: z.literal(true, { message: 'Confirmez le partage de ce message avec la modération' }),
-}).strict();
 export const togetherOutingSchema = z.object({
   clientId: z.string().uuid(),
   title: z.string().trim().min(3).max(80),
@@ -280,25 +226,16 @@ export const togetherOutingSchema = z.object({
 }).strict();
 export const togetherOutingDecisionSchema = z.object({ decision: z.enum(['accept', 'decline', 'cancel']) }).strict();
 
-type MessageRow = { id: string; senderId: string; content: string; createdAt: Date };
 type OutingRow = { id: string; proposerId: string; title: string; location: string; startAt: Date; status: string; createdAt: Date };
-const messageDto = (m: MessageRow, me: string) => ({
-  id: m.id, mine: m.senderId === me, content: m.content, createdAt: m.createdAt,
-});
 const outingDto = (o: OutingRow, me: string) => ({
   id: o.id, mine: o.proposerId === me, title: o.title, location: o.location, startAt: o.startAt,
   status: o.status === 'PENDING' && o.startAt <= new Date() ? 'EXPIRED' : o.status,
   createdAt: o.createdAt,
 });
-const messageSelect = { id: true, senderId: true, content: true, createdAt: true } as const;
 const outingSelect = { id: true, proposerId: true, title: true, location: true, startAt: true, status: true, createdAt: true } as const;
-const threadOrder = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
-const historyLimit = () => new HttpError(409, 'together_history_limit', 'Historique de bêta rempli. Supprimez certains contenus ou démarrez une nouvelle relation.');
-const duplicateConflict = () => new HttpError(409, 'together_duplicate_conflict', 'Cette demande a déjà été enregistrée avec un contenu différent.');
-
 togetherRouter.get('/connections/:id/thread', ah(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
-  const { before } = togetherThreadQuery.parse(req.query);
+  const { before } = threadQuery.parse(req.query);
   const userId = uid(req);
   const data = await serial(async (tx) => {
     const { me, other } = await acceptedFriend(tx, userId, id);
@@ -321,7 +258,7 @@ togetherRouter.get('/connections/:id/thread', ah(async (req, res) => {
 
 togetherRouter.post('/connections/:id/messages', ah(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
-  const { content, clientId } = togetherMessageSchema.parse(req.body);
+  const { content, clientId } = messageSchema.parse(req.body);
   const userId = uid(req);
   const data = await serial(async (tx) => {
     const { me } = await acceptedFriend(tx, userId, id);
@@ -336,6 +273,20 @@ togetherRouter.post('/connections/:id/messages', ah(async (req, res) => {
     return messageDto(row, me.id);
   });
   res.json(data);
+}));
+
+togetherRouter.post('/connections/:id/read', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const { messageId } = readSchema.parse(req.body);
+  await serial(async (tx) => {
+    const { me } = await acceptedFriend(tx, uid(req), id);
+    const msg = await tx.togetherMessage.findFirst({ where: { id: messageId, connectionId: id }, select: { createdAt: true } });
+    if (!msg) throw notFound('Message');
+    const link = await tx.togetherConnection.findUniqueOrThrow({ where: { id }, select: { lowId: true, lowReadAt: true, highReadAt: true } });
+    await tx.togetherConnection.update({ where: { id }, data: link.lowId === me.id
+      ? { lowReadAt: later(link.lowReadAt, msg.createdAt) } : { highReadAt: later(link.highReadAt, msg.createdAt) } });
+  });
+  res.status(204).end();
 }));
 
 togetherRouter.delete('/connections/:id/messages/:messageId', ah(async (req, res) => {
@@ -353,7 +304,7 @@ togetherRouter.delete('/connections/:id/messages/:messageId', ah(async (req, res
 togetherRouter.post('/connections/:id/messages/:messageId/report', ah(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   const messageId = z.string().uuid().parse(req.params.messageId);
-  const { reason } = togetherMessageReportSchema.parse(req.body);
+  const { reason } = messageReportSchema.parse(req.body);
   const userId = uid(req);
   await serial(async (tx) => {
     const { other } = await acceptedFriend(tx, userId, id);
@@ -361,14 +312,7 @@ togetherRouter.post('/connections/:id/messages/:messageId/report', ah(async (req
     // de la modération aux conversations. L'extrait est chiffré et conservé au signalement.
     const msg = await tx.togetherMessage.findFirst({ where: { id: messageId, connectionId: id, senderId: other.id }, select: { content: true } });
     if (!msg) throw notFound('Message');
-    const existing = await tx.togetherReport.findFirst({
-      where: { reporterId: userId, reportedId: other.userId, status: 'OPEN' },
-      select: { id: true, evidenceEnc: true },
-    });
-    if (existing?.evidenceEnc) throw new HttpError(409, 'report_already_open', 'Un message a déjà été transmis à la modération pour ce membre.');
-    const evidenceEnc = encryptText(msg.content);
-    if (existing) await tx.togetherReport.update({ where: { id: existing.id }, data: { reason, evidenceEnc } });
-    else await tx.togetherReport.create({ data: { reporterId: userId, reportedId: other.userId, reportedAlias: other.alias, reason, evidenceEnc } });
+    await reportWithEvidence(tx, userId, other, reason, msg.content);
   });
   res.status(204).end();
 }));
@@ -461,10 +405,8 @@ export const togetherGroupSchema = z.object({
   clientId: z.string().uuid(),
   name: z.string().trim().min(3).max(60),
 }).strict();
+export const togetherGroupOutingSchema = togetherOutingSchema.extend({ placeId: z.string().uuid().optional() }).strict();
 export const togetherRsvpSchema = z.object({ decision: z.enum(['GOING', 'NOT_GOING', 'CLEAR']) }).strict();
-const groupUnavailable = () => notFound('Groupe ou invitation');
-const groupLimit = () => new HttpError(409, 'together_group_limit', 'Limite de groupes, membres ou sorties atteinte.');
-
 async function separateBlockedGroups(tx: Tx, blocker: string, blocked: string) {
   const shared = await tx.togetherGroup.findMany({
     where: { AND: [{ members: { some: { profileId: blocker } } }, { members: { some: { profileId: blocked } } }] },
@@ -479,60 +421,46 @@ async function separateBlockedGroups(tx: Tx, blocker: string, blocked: string) {
   }
 }
 
-async function groupAccess(tx: Tx, userId: string, id: string, active = true) {
-  const me = await member(tx, userId);
-  const own = await tx.togetherGroupMember.findUnique({
-    where: { groupId_profileId: { groupId: id, profileId: me.id } },
-    include: { group: { include: {
-      owner: { select: { id: true, alias: true } },
-      members: { select: { id: true, profileId: true, joinedAt: true, profile: { select: { id: true, alias: true, userId: true } } } },
-    } } },
-  });
-  if (!own || (active && !own.joinedAt)) throw groupUnavailable();
-  // Défense en profondeur : même si une ancienne invitation survit, aucun
-  // accès partagé après blocage. Aucune information sur le motif du refus.
-  const excluded = await blockedUsers(tx, userId);
-  if (own.group.members.some(m => (m.joinedAt || own.group.ownerId === me.id) && excluded.includes(m.profile.userId))) throw groupUnavailable();
-  return { me, own, group: own.group, isOwner: own.group.ownerId === me.id };
+async function groupSummary(tx: Tx, a: GroupAccess, unread: number) {
+  const base = { id: a.group.id, name: a.group.name, owner: a.group.owner, isOwner: a.isOwner, state: a.own.joinedAt ? 'ACTIVE' : 'INVITED' };
+  if (!a.own.joinedAt) return base; // Aperçu minimal avant accord.
+  const now = new Date();
+  const [next, openPolls] = await Promise.all([
+    tx.togetherGroupOuting.findFirst({ where: { groupId: a.group.id, cancelledAt: null, startAt: { gt: now } }, orderBy: [{ startAt: 'asc' }, { id: 'asc' }], select: { id: true, title: true, startAt: true } }),
+    tx.togetherPoll.count({ where: { groupId: a.group.id, closedAt: null } }),
+  ]);
+  return { ...base, unread, muted: a.own.muted, membersCanPropose: a.group.membersCanPropose, openPolls, nextOuting: next,
+    memberCount: a.group.members.filter(m => m.joinedAt).length };
 }
 
-type GroupAccess = Awaited<ReturnType<typeof groupAccess>>;
-function groupSummary(a: GroupAccess) {
-  return { id: a.group.id, name: a.group.name, owner: a.group.owner, isOwner: a.isOwner, state: a.own.joinedAt ? 'ACTIVE' : 'INVITED' };
-}
-
-async function groupDetail(tx: Tx, a: GroupAccess) {
-  const summary = groupSummary(a);
+async function groupDetail(tx: Tx, a: GroupAccess, unread: number) {
+  const summary = await groupSummary(tx, a, unread);
   // Une invitation ne dévoile ni les participants ni les lieux des sorties.
   if (!a.own.joinedAt) return { ...summary, members: [], outings: [] };
+  const shares = await tx.togetherShareItem.findMany({
+    where: { member: { groupId: a.group.id, joinedAt: { not: null } } }, orderBy: { key: 'asc' }, select: { memberId: true, key: true, content: true },
+  });
   const members = a.group.members.filter(m => m.joinedAt || a.isOwner).map(m => ({
     id: m.id, profile: { id: m.profile.id, alias: m.profile.alias },
     mine: m.profileId === a.me.id, isOwner: m.profileId === a.group.ownerId, state: m.joinedAt ? 'ACTIVE' : 'INVITED',
+    // Uniquement ce que la personne a écrit et choisi pour ce groupe.
+    shared: shares.filter(x => x.memberId === m.id).map(({ key, content }) => ({ key, content })),
   }));
   const rows = await tx.togetherGroupOuting.findMany({
-    where: { groupId: a.group.id }, orderBy: [{ startAt: 'asc' }, { id: 'asc' }],
-    select: { id: true, title: true, location: true, startAt: true, cancelledAt: true,
-      rsvps: { where: { member: { joinedAt: { not: null } } }, select: { memberId: true, decision: true } } },
+    where: { groupId: a.group.id }, orderBy: [{ startAt: 'asc' }, { id: 'asc' }], select: outingRowSelect,
   });
-  const outings = rows.map(o => ({
-    id: o.id, title: o.title, location: o.location, startAt: o.startAt,
-    status: o.cancelledAt ? 'CANCELLED' : o.startAt <= new Date() ? 'PAST' : 'OPEN',
-    myDecision: o.rsvps.find(r => r.memberId === a.own.id)?.decision ?? null,
-    going: o.rsvps.filter(r => r.decision === 'GOING').length,
-    notGoing: o.rsvps.filter(r => r.decision === 'NOT_GOING').length,
-  }));
-  return { ...summary, members, outings };
+  return { ...summary, members, outings: rows.map(o => groupOutingDto(o, a)) };
 }
 
-async function groupList(tx: Tx, userId: string, includeDetails = false) {
+async function groupList(tx: Tx, userId: string) {
   const me = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!me) return [];
   const memberships = await tx.togetherGroupMember.findMany({ where: { profileId: me.id }, orderBy: { createdAt: 'desc' }, select: { groupId: true } });
-  const result = [];
+  const unread = await unreadByGroup(tx, me.id);
+  const result: { access: GroupAccess; unread: number }[] = [];
   for (const m of memberships) {
     try {
-      const a = await groupAccess(tx, userId, m.groupId, false);
-      result.push(includeDetails ? await groupDetail(tx, a) : groupSummary(a));
+      result.push({ access: await groupAccess(tx, userId, m.groupId, false), unread: unread.get(m.groupId)?.count ?? 0 });
     } catch (e) {
       // Ne pas masquer les véritables erreurs de base de données.
       if (!(e instanceof HttpError) || e.status !== 404) throw e;
@@ -541,15 +469,24 @@ async function groupList(tx: Tx, userId: string, includeDetails = false) {
   return result;
 }
 
+/** Export : groupes encore accessibles, avec les contenus que la personne peut lire. */
 export async function togetherGroupsExport(userId: string) {
-  return serial(tx => groupList(tx, userId, true));
+  return serial(async tx => {
+    const out = [];
+    for (const { access, unread } of await groupList(tx, userId)) {
+      out.push({ ...await groupDetail(tx, access, unread), ...(access.own.joinedAt ? await groupLifeExport(tx, access) : {}) });
+    }
+    return out;
+  });
 }
 
 togetherRouter.get('/groups', ah(async (req, res) => {
   const userId = uid(req);
-  res.json(await serial(async tx => {
+  res.json(await snapshot(async tx => {
     await member(tx, userId);
-    return { items: await groupList(tx, userId) };
+    const items = [];
+    for (const g of await groupList(tx, userId)) items.push(await groupSummary(tx, g.access, g.unread));
+    return { items };
   }));
 }));
 
@@ -573,7 +510,10 @@ togetherRouter.post('/groups', ah(async (req, res) => {
 
 togetherRouter.get('/groups/:id', ah(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
-  res.json(await serial(async tx => groupDetail(tx, await groupAccess(tx, uid(req), id, false))));
+  res.json(await snapshot(async tx => {
+    const a = await groupAccess(tx, uid(req), id, false);
+    return groupDetail(tx, a, (await unreadByGroup(tx, a.me.id)).get(id)?.count ?? 0);
+  }));
 }));
 
 togetherRouter.post('/groups/:id/invitations', ah(async (req, res) => {
@@ -643,21 +583,22 @@ togetherRouter.delete('/groups/:id', ah(async (req, res) => {
 
 togetherRouter.post('/groups/:id/outings', ah(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
-  const body = togetherOutingSchema.parse(req.body);
+  const body = togetherGroupOutingSchema.parse(req.body);
   const startAt = new Date(body.startAt);
   const data = await serial(async tx => {
     const a = await groupAccess(tx, uid(req), id);
-    if (!a.isOwner) throw groupUnavailable();
+    if (!a.isOwner && !a.group.membersCanPropose) throw groupUnavailable();
     const key = { groupId: id, clientId: body.clientId };
     const previous = await tx.togetherGroupOuting.findUnique({ where: { groupId_clientId: key } });
     if (previous) {
-      if (previous.title !== body.title || previous.location !== body.location || previous.startAt.getTime() !== startAt.getTime()) throw duplicateConflict();
+      if (previous.title !== body.title || previous.location !== body.location || previous.startAt.getTime() !== startAt.getTime() || previous.placeId !== (body.placeId ?? null)) throw duplicateConflict();
       return { id: previous.id };
     }
     const now = Date.now();
     if (startAt.getTime() <= now || startAt.getTime() > now + 366 * 86400_000) throw new HttpError(400, 'invalid_outing_date', 'Choisissez une date future dans les douze prochains mois.');
     if (await tx.togetherGroupOuting.count({ where: { groupId: id } }) >= 100) throw groupLimit();
-    return tx.togetherGroupOuting.create({ data: { ...key, title: body.title, location: body.location, startAt }, select: { id: true } });
+    if (body.placeId) await visiblePlace(tx, body.placeId);
+    return tx.togetherGroupOuting.create({ data: { ...key, creatorId: a.own.id, placeId: body.placeId ?? null, title: body.title, location: body.location, startAt }, select: { id: true } });
   });
   res.json(data);
 }));
@@ -673,7 +614,9 @@ togetherRouter.put('/groups/:id/outings/:outingId/rsvp', ah(async (req, res) => 
     if (outing.cancelledAt || outing.startAt <= new Date()) throw new HttpError(409, 'outing_state', 'Cette sortie ne peut plus être modifiée.');
     const key = { outingId, memberId: a.own.id };
     if (decision === 'CLEAR') await tx.togetherGroupRsvp.deleteMany({ where: key });
-    else await tx.togetherGroupRsvp.upsert({ where: { outingId_memberId: key }, create: { ...key, groupId: id, decision }, update: { decision } });
+    // Se retirer d'une sortie retire aussi ses trajets et libère ses tâches.
+    if (decision !== 'GOING') await withdrawFromOuting(tx, a.own.id, outingId);
+    if (decision !== 'CLEAR') await tx.togetherGroupRsvp.upsert({ where: { outingId_memberId: key }, create: { ...key, groupId: id, decision }, update: { decision } });
   });
   res.status(204).end();
 }));
@@ -683,9 +626,8 @@ togetherRouter.post('/groups/:id/outings/:outingId/cancel', ah(async (req, res) 
   const outingId = z.string().uuid().parse(req.params.outingId);
   await serial(async tx => {
     const a = await groupAccess(tx, uid(req), id);
-    if (!a.isOwner) throw groupUnavailable();
     const outing = await tx.togetherGroupOuting.findFirst({ where: { id: outingId, groupId: id } });
-    if (!outing) throw groupUnavailable();
+    if (!outing || !canManage(a, outing)) throw groupUnavailable();
     if (outing.cancelledAt) return;
     if (outing.startAt <= new Date()) throw new HttpError(409, 'outing_state', 'Cette sortie est passée.');
     await tx.togetherGroupOuting.update({ where: { id: outingId }, data: { cancelledAt: new Date() } });
@@ -698,11 +640,14 @@ togetherRouter.delete('/groups/:id/outings/:outingId', ah(async (req, res) => {
   const outingId = z.string().uuid().parse(req.params.outingId);
   await serial(async tx => {
     const a = await groupAccess(tx, uid(req), id);
-    if (!a.isOwner) throw groupUnavailable();
     const removed = await tx.togetherGroupOuting.deleteMany({ where: { id: outingId, groupId: id,
+      ...(a.isOwner ? {} : { creatorId: a.own.id }),
       OR: [{ cancelledAt: { not: null } }, { startAt: { lte: new Date() } }],
     } });
     if (!removed.count) throw groupUnavailable();
   });
   res.status(204).end();
 }));
+
+// ── Together V4 : discussion, sondages, organisation, trajets, partage choisi et notifications ──
+togetherRouter.use(groupLifeRouter);

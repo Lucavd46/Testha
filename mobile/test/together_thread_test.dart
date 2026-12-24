@@ -33,9 +33,9 @@ void main() {
   testWidgets('signalement : accord de transmission explicite avant appel API', (tester) async {
     final repo = FakeRepository()..threadData = TogetherThread(peer: sam, messages: [_received]);
     await pumpApp(tester, location: _route, repoOverride: repo);
-    final report = find.widgetWithText(TextButton, 'Signaler ce message');
-    await reveal(tester, report);
-    await tester.tap(report);
+    await tester.tap(find.byTooltip('Options du message de Sam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Signaler ce message'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Harcèlement'));
     await tester.pumpAndSettle();

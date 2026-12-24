@@ -78,3 +78,17 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - Inscription sur **code d'invitation** (`BETA_INVITE_CODE`, comparaison en temps constant) ; `GET /auth/config` n'expose qu'un booléen.
 - APK bêta : `APP_ENV=prod`, HTTPS et hôte unique imposés, signé avec une clé de bêta stable (hors git).
 - Vérifications de confidentialité et actions restantes (consentement explicite aux données d'accessibilité, AIPD, DPA) : [docs/PRIVACY_BETA.md](docs/PRIVACY_BETA.md).
+
+## Freedom Together V4 (2026-12-24)
+Chaque point ci-dessous est couvert par `backend/tests/p8.together-v4.test.ts` ou par les tests des versions précédentes.
+
+- **Autorisation** : chaque lecture et écriture d'un groupe revérifie, dans la même transaction, l'appartenance active et l'absence de blocage. Un non-membre, un invité ou une personne retirée reçoit 404.
+- **Conversations** : messages, sondages, tâches, trajets et partages chiffrés au repos (AES-256-GCM). Les textes n'apparaissent pas en clair en base. Ce n'est pas un chiffrement de bout en bout.
+- **Consentement** : contact, groupe, partage et trajet demandent un accord explicite. L'API refuse un partage sans `acceptSharing: true`.
+- **Révocation** : un blocage, un retrait ou un départ supprime messages de groupe, votes, trajets, réponses et partages de la personne, et ferme aussitôt l'accès.
+- **Aucun partage automatique** : besoins, routines, planning et e-mail ne sont jamais lus pour être montrés au groupe. Les besoins servent seulement à comparer un lieu, dans la réponse envoyée à leur propriétaire.
+- **Notifications** : `/together/activity` ne renvoie aucun extrait de message. Aucun service tiers. Texte générique sur l'appareil, sauf choix contraire.
+- **Sur l'appareil** : aucun message Together n'est écrit sur le disque ; brouillons en mémoire, effacés à la déconnexion.
+- **Export et suppression** : l'export contient ce que la personne peut lire et ses réglages ; supprimer le profil ou le compte efface tout en cascade.
+- **Débit** : 600 lectures et 120 écritures par compte et par 15 minutes.
+- **Reste à traiter** : sanctions de compte et recours de modération ; pseudo des personnes bloquées conservé en clair dans la liste de blocage ; durée de conservation des signalements.

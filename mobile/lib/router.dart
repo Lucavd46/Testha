@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'core/api/repository.dart';
 import 'core/auth/auth_controller.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/auth/auth_screens.dart';
@@ -15,7 +16,13 @@ import 'features/life/share_schedule_screen.dart';
 import 'features/pass/pass_screens.dart';
 import 'features/together/together_screens.dart';
 import 'features/together/thread_screen.dart';
+import 'features/together/group_chat_screen.dart';
 import 'features/together/group_screens.dart';
+import 'features/together/notifications_screen.dart';
+import 'features/together/outing_detail.dart';
+import 'features/together/outing_form.dart';
+import 'features/together/poll_screens.dart';
+import 'features/together/sharing_screen.dart';
 import 'features/moderation/moderation_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -82,8 +89,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/discover', builder: (_, _) => const TogetherDiscoverScreen()),
       GoRoute(path: '/together/groups', builder: (_, _) => const TogetherGroupsScreen()),
       GoRoute(path: '/together/groups/new', builder: (_, _) => const TogetherGroupFormScreen()),
-      GoRoute(path: '/together/groups/:id', builder: (_, s) => TogetherGroupScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/together/groups/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!, group: true)),
+      GoRoute(path: '/together/groups/:id', builder: (_, s) => TogetherGroupScreen(id: s.pathParameters['id']!, section: s.uri.queryParameters['section'] ?? 'outings')),
+      GoRoute(path: '/together/groups/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!, group: true, draft: s.extra is OutingDraft ? s.extra! as OutingDraft : const OutingDraft())),
+      GoRoute(path: '/together/groups/:id/outings/:outingId', builder: (_, s) => TogetherGroupOutingScreen(groupId: s.pathParameters['id']!, outingId: s.pathParameters['outingId']!)),
+      GoRoute(path: '/together/groups/:id/chat', builder: (_, s) => TogetherGroupChatScreen(groupId: s.pathParameters['id']!)),
+      GoRoute(path: '/together/groups/:id/poll', builder: (_, s) => TogetherPollFormScreen(groupId: s.pathParameters['id']!)),
+      GoRoute(path: '/together/groups/:id/sharing', builder: (_, s) => TogetherSharingScreen(groupId: s.pathParameters['id']!, group: s.extra is TogetherGroup ? s.extra! as TogetherGroup : null)),
+      GoRoute(path: '/together/notifications', builder: (_, _) => const TogetherNotificationsScreen()),
       GoRoute(path: '/together/thread/:id', builder: (_, s) => TogetherThreadScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/together/thread/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/pass', builder: (_, _) => const PassScreen()),

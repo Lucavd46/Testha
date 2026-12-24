@@ -8,7 +8,7 @@ import 'env_config.dart';
 const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
 
 /// Sections du tableau de bord, réordonnables et masquables (sans glisser-déposer).
-const kHomeSections = ['planner', 'today', 'setup', 'events', 'day', 'pass', 'plans', 'mobility', 'reminders', 'recommended'];
+const kHomeSections = ['planner', 'today', 'together', 'setup', 'events', 'day', 'pass', 'plans', 'mobility', 'reminders', 'recommended'];
 
 class AppSettings {
   final String apiUrl;
@@ -19,6 +19,8 @@ class AppSettings {
   final bool largeText;
   final bool highContrast;
   final String theme; // system | light | dark
+  /// Notifications Together sur cet appareil : désactivées tant que la personne ne les active pas.
+  final bool togetherAlerts;
 
   const AppSettings({
     required this.apiUrl,
@@ -29,6 +31,7 @@ class AppSettings {
     required this.largeText,
     required this.highContrast,
     required this.theme,
+    this.togetherAlerts = false,
   });
 
   static const defaults = AppSettings(
@@ -51,6 +54,7 @@ class AppSettings {
     bool? largeText,
     bool? highContrast,
     String? theme,
+    bool? togetherAlerts,
   }) =>
       AppSettings(
         apiUrl: apiUrl ?? this.apiUrl,
@@ -61,6 +65,7 @@ class AppSettings {
         largeText: largeText ?? this.largeText,
         highContrast: highContrast ?? this.highContrast,
         theme: theme ?? this.theme,
+        togetherAlerts: togetherAlerts ?? this.togetherAlerts,
       );
 }
 
@@ -84,6 +89,7 @@ class SettingsController extends Notifier<AppSettings> {
       largeText: p.getBool('largeText') ?? false,
       highContrast: p.getBool('highContrast') ?? false,
       theme: p.getString('theme') ?? 'system',
+      togetherAlerts: p.getBool('togetherAlerts') ?? false,
     );
   }
 
@@ -97,6 +103,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _p.setBool('largeText', s.largeText);
     await _p.setBool('highContrast', s.highContrast);
     await _p.setString('theme', s.theme);
+    await _p.setBool('togetherAlerts', s.togetherAlerts);
   }
 
   /// Déplace une section d'un cran (alternative accessible au glisser-déposer).

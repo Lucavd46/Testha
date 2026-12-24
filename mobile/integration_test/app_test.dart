@@ -1,9 +1,6 @@
 // Parcours réel sur émulateur Android, contre l'API locale (données de démo).
 // Lancé par la CI : flutter test integration_test --dart-define=API_URL=http://10.0.2.2:3000
 // Les captures sont prises côté hôte (adb screencap), y compris la carte MapLibre (vue native).
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -14,84 +11,10 @@ import 'package:unlimited/design/widgets/common.dart';
 import 'package:unlimited/features/night/night_screens.dart';
 import 'package:unlimited/main.dart' as app;
 
+import 'support.dart';
+
 typedef EventCardForTest = EventCard;
 typedef PlaceCardForTest = PlaceCard;
-
-/// Repère lu par le script CI (adb run-as) pour nommer les captures.
-/// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
-/// on écrit donc l'étape dans le dossier privé de l'app.
-void step(String name) {
-  debugPrint('E2E_STEP $name');
-  try {
-    Directory('/data/user/0/app.unlimited.unlimited/cache').createSync(recursive: true);
-    File('/data/user/0/app.unlimited.unlimited/cache/e2e_step').writeAsStringSync(name, flush: true);
-  } catch (_) {}
-}
-
-Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
-  final end = DateTime.now().add(timeout);
-  while (DateTime.now().isBefore(end)) {
-    await tester.pump(const Duration(milliseconds: 250));
-    if (f.evaluate().isNotEmpty) return;
-  }
-  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
-}
-
-Future<void> waitGone(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
-  final end = DateTime.now().add(timeout);
-  while (DateTime.now().isBefore(end)) {
-    await tester.pump(const Duration(milliseconds: 250));
-    if (f.evaluate().isEmpty) return;
-  }
-  throw TestFailure('Toujours présent après ${timeout.inSeconds} s : $f');
-}
-
-/// Marque la fin d'un écran : les captures prises ensuite (pendant l'action suivante) sont ignorées.
-void transition() => step('transition');
-
-Future<void> hold(WidgetTester tester, int seconds) async {
-  for (var i = 0; i < seconds * 4; i++) {
-    await tester.pump(const Duration(milliseconds: 250));
-  }
-}
-
-/// Fait défiler jusqu'à l'élément puis le centre à l'écran (scrollUntilVisible le laisse au bord, sous la barre système).
-Future<void> reveal(WidgetTester tester, Finder f, {double delta = 200}) async {
-  await tester.scrollUntilVisible(f, delta, scrollable: find.byType(Scrollable).first);
-  await Scrollable.ensureVisible(tester.element(f), alignment: 0.5);
-  await hold(tester, 1);
-}
-
-/// Requête HTTP directe depuis l'appareil (lien public du Freedom Pass).
-Future<({int status, String body})> httpGet(String url) async {
-  final client = HttpClient();
-  try {
-    final res = await (await client.getUrl(Uri.parse(url))).close();
-    return (status: res.statusCode, body: await res.transform(utf8.decoder).join());
-  } finally {
-    client.close(force: true);
-  }
-}
-
-// Appels de préparation exclusivement vers la base éphémère de la CI Android.
-// Le pair distant est simulé par de vrais appels API, sans faux Repository Flutter.
-Future<Map<String, dynamic>> testApi(String method, String path, {String? token, Map<String, Object?>? body, int expected = 200}) async {
-  final client = HttpClient();
-  try {
-    final req = await client.openUrl(method, Uri.parse('http://10.0.2.2:3000/api/v1$path'));
-    if (token != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-    if (body != null) {
-      req.headers.contentType = ContentType.json;
-      req.write(jsonEncode(body));
-    }
-    final res = await req.close();
-    final payload = await res.transform(utf8.decoder).join();
-    expect(res.statusCode, expected, reason: '$method $path');
-    return payload.isEmpty ? <String, dynamic>{} : (jsonDecode(payload) as Map).cast<String, dynamic>();
-  } finally {
-    client.close(force: true);
-  }
-}
 
 /// Test de la V3 via l'interface Android et une seconde identité indépendante sur la vraie API.
 Future<void> togetherGroupsJourney(WidgetTester tester) async {
@@ -138,8 +61,8 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   await reveal(tester, find.text('Ouvrir le groupe'));
   await tester.tap(find.text('Ouvrir le groupe'));
   await waitFor(tester, find.text('Sorties collectives'));
-  await reveal(tester, find.text('Inviter un contact'));
-  await tester.tap(find.text('Inviter un contact'));
+  await tapAbove(tester, find.text('Membres'));
+  await tapText(tester, 'Inviter un contact');
   await waitFor(tester, find.descendant(of: find.byType(SimpleDialog), matching: find.text('Ami E2E')));
   await tester.tap(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Ami E2E')));
   await waitGone(tester, find.byType(SimpleDialog));

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,46 +8,8 @@ import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
-
-const _interests = {
-  'concerts': 'Concerts', 'restaurants': 'Restaurants', 'cinema': 'Cinéma',
-  'culture': 'Culture', 'sport': 'Sport', 'shopping': 'Shopping', 'voyage': 'Voyage',
-  'jeux': 'Jeux', 'musique': 'Musique',
-};
-const _reasons = {
-  'HARASSMENT': 'Harcèlement',
-  'INAPPROPRIATE_ALIAS': 'Pseudo inapproprié',
-  'SPAM': 'Spam',
-  'OTHER': 'Autre',
-};
-
-Future<bool> _confirm(BuildContext context, String title, String body) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title), content: Text(body), scrollable: true,
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirmer')),
-        ],
-      ),
-    ) ?? false;
-
-Future<String?> _reason(BuildContext context) => showDialog<String>(
-  context: context,
-  builder: (ctx) => SimpleDialog(
-    title: const Text('Motif du signalement'),
-    children: [
-      for (final reason in _reasons.entries)
-        SimpleDialogOption(onPressed: () => Navigator.pop(ctx, reason.key), child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.s), child: Text(reason.value),
-        )),
-      SimpleDialogOption(onPressed: () => Navigator.pop(ctx), child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: Space.s), child: Text('Annuler'),
-      )),
-    ],
-  ),
-);
+import 'activity.dart';
+import 'widgets.dart';
 
 class TogetherScreen extends ConsumerStatefulWidget {
   const TogetherScreen({super.key});
@@ -54,9 +17,14 @@ class TogetherScreen extends ConsumerStatefulWidget {
   ConsumerState<TogetherScreen> createState() => _TogetherScreenState();
 }
 
-class _TogetherScreenState extends ConsumerState<TogetherScreen> {
+class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction {
   final _code = TextEditingController();
-  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _refreshActivity(); });
+  }
 
   @override
   void dispose() {
@@ -64,20 +32,22 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
     super.dispose();
   }
 
+  void _refreshActivity() => unawaited(ref.read(togetherActivityProvider.notifier).refresh(force: true));
+
+  void _refresh() {
+    ref.invalidate(togetherProvider);
+    ref.invalidate(togetherGroupsProvider);
+    _refreshActivity();
+  }
+
   Future<void> _act(Future<void> Function(Repository) action, String message) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action(ref.read(repositoryProvider));
-      if (!mounted) return;
-      ref.invalidate(togetherProvider);
-      await ref.read(togetherProvider.future);
-      if (mounted) showMessage(context, message);
-    } catch (e) {
-      if (mounted) showMessage(context, ApiException.from(e).message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    if (await run(action, success: message) && mounted) _refresh();
+  }
+
+  /// Ouvre un écran puis met à jour compteurs et contacts au retour.
+  Future<void> _open(String path) async {
+    await context.push(path);
+    if (mounted) _refresh();
   }
 
   Future<void> _sendCode() async {
@@ -89,138 +59,216 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
     await _act((r) => r.inviteTogether(code), 'Demande enregistrée. Consultez vos invitations.');
   }
 
-  Future<void> _block(TogetherProfile person) async {
-    if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Le contact, les messages, les propositions de sortie et les invitations seront retirés. Vous ne pourrez plus vous inviter ni vous voir dans l’annuaire. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') && mounted) {
-      await _act((r) => r.blockTogether(person.id), 'Compte bloqué');
+  Future<void> _remove(TogetherConnection c) async {
+    if (await confirmTogether(context, 'Retirer cette relation ?', 'Le contact, les messages et les propositions de sortie seront supprimés pour vous deux. Les appartenances et invitations à vos groupes respectifs seront également retirées. Une nouvelle invitation sera nécessaire.') && mounted) {
+      await _act((r) => r.removeTogether(c.id), 'Relation retirée');
     }
   }
 
-  Future<void> _report(TogetherProfile person) async {
-    final reason = await _reason(context);
-    if (reason != null && mounted) await _act((r) => r.reportTogether(person.id, reason), 'Signalement envoyé à la modération');
+  Future<void> _options(TogetherConnection c) async {
+    final person = c.profile;
+    final choice = await showOptions<String>(context, title: person.alias, options: [
+      if (c.state != 'INCOMING') (icon: Icons.person_remove_rounded, label: c.state == 'OUTGOING' ? 'Annuler la demande' : 'Retirer le contact', value: 'remove', danger: false),
+      (icon: Icons.flag_rounded, label: 'Signaler', value: 'report', danger: false),
+      (icon: Icons.block_rounded, label: 'Bloquer', value: 'block', danger: true),
+    ]);
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'remove':
+        await _remove(c);
+      case 'report':
+        final reason = await askReportReason(context);
+        if (reason != null && mounted) await _act((r) => r.reportTogether(person.id, reason), 'Signalement envoyé à la modération');
+      case 'block':
+        if (await confirmTogether(context, 'Bloquer ${person.alias} ?', 'Le contact, les messages, les propositions de sortie et les invitations seront retirés. Vous ne pourrez plus vous inviter ni vous voir dans l’annuaire. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') && mounted) {
+          await _act((r) => r.blockTogether(person.id), 'Compte bloqué');
+        }
+    }
   }
 
-  Widget _connection(TogetherConnection c) {
-    final l = switch (c.state) {
-      'INCOMING' => 'Invitation reçue',
-      'OUTGOING' => 'Invitation envoyée',
-      _ => 'Ami·e',
-    };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _PersonHeader(c.profile),
-        const SizedBox(height: Space.xs),
-        Text(l, style: TextStyle(color: context.palette.muted)),
+  Widget _connection(TogetherConnection c) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.s),
+    child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        AliasAvatar(c.profile.alias),
+        const SizedBox(width: Space.m),
+        Expanded(child: _PersonHeader(c.profile)),
+        UnreadBadge(c.unread),
+        IconButton(tooltip: 'Options pour ${c.profile.alias}', onPressed: busy ? null : () => _options(c), icon: const Icon(Icons.more_vert_rounded)),
+      ]),
+      const SizedBox(height: Space.s),
+      if (c.state == 'FRIEND') FilledButton.icon(
+        key: ValueKey('open-thread-${c.id}'),
+        onPressed: busy ? null : () => _open('/together/thread/${c.id}'),
+        icon: const Icon(Icons.forum_rounded),
+        label: const Text('Messages et sorties'),
+      ),
+      if (c.state == 'OUTGOING') Text('En attente de sa réponse', style: TextStyle(color: context.palette.muted)),
+      if (c.state == 'INCOMING') ...[
+        FilledButton(onPressed: busy ? null : () => _act((r) => r.acceptTogether(c.id), 'Invitation acceptée'), child: const Text('Accepter')),
         const SizedBox(height: Space.s),
-        if (c.state == 'FRIEND') FilledButton(
-          onPressed: _busy ? null : () => context.push('/together/thread/${c.id}'),
-          child: const Text('Messages et sorties'),
+        OutlinedButton(onPressed: busy ? null : () => _remove(c), child: const Text('Refuser')),
+      ],
+    ])),
+  );
+
+  Widget _hero(List<TogetherGroup> groups) {
+    final upcoming = [for (final g in groups) if (g.nextOuting != null) (group: g, next: g.nextOuting!)]
+      ..sort((a, b) => a.next.startAt.compareTo(b.next.startAt));
+    final first = upcoming.firstOrNull;
+    final t = Theme.of(context).textTheme;
+    return HorizonPanel(builder: (context, ink) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: first == null
+      ? [
+          Semantics(header: true, child: Text('Envie de sortir ?', style: t.headlineSmall?.copyWith(color: ink))),
+          const SizedBox(height: Space.xs),
+          const Text('Un concert, un café, un match : réunissez vos amis, votez et organisez-vous ensemble.'),
+          const SizedBox(height: Space.m),
+          HorizonButton(icon: Icons.celebration_rounded, label: 'Organiser une sortie', onPressed: busy ? null : () => _open('/together/groups')),
+        ]
+      : [
+          const Text('Votre prochaine sortie', style: TextStyle(fontWeight: FontWeight.w700)),
+          Semantics(header: true, child: Text(first.next.title, style: t.headlineSmall?.copyWith(color: ink))),
+          Text('${togetherDate(first.next.startAt)} · ${first.group.name}'),
+          const SizedBox(height: Space.m),
+          HorizonButton(icon: Icons.arrow_forward_rounded, label: 'Voir la sortie', onPressed: busy ? null : () => _open('/together/groups/${first.group.id}/outings/${first.next.id}')),
+        ]));
+  }
+
+  Widget _me(TogetherProfile me) => Row(children: [
+    AliasAvatar(me.alias),
+    const SizedBox(width: Space.m),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(me.alias, style: Theme.of(context).textTheme.titleLarge),
+      Text(me.discoverable ? 'Visible dans l’annuaire' : 'Sur invitation par code uniquement', style: TextStyle(color: context.palette.muted)),
+    ])),
+    IconButton(tooltip: 'Modifier mon profil', onPressed: busy ? null : () => _open('/together/edit'), icon: const Icon(Icons.edit_rounded)),
+  ]);
+
+  Widget _codeCard(TogetherProfile me) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        minTileHeight: 68,
+        leading: Icon(Icons.qr_code_2_rounded, color: context.palette.primary, size: 28),
+        title: const Text('Inviter avec un code', style: TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('Mon code, ou celui que j’ai reçu', style: TextStyle(color: context.palette.muted)),
+        childrenPadding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Mon code Together : partagez-le uniquement avec les personnes de votre choix.'),
+          const SizedBox(height: Space.xs),
+          SelectableText(me.id, style: Theme.of(context).textTheme.bodySmall),
+          OutlinedButton.icon(onPressed: busy ? null : () async {
+            await Clipboard.setData(ClipboardData(text: me.id));
+            if (mounted) showMessage(context, 'Code copié');
+          }, icon: const Icon(Icons.copy_rounded), label: const Text('Copier mon code')),
+          const SizedBox(height: Space.m),
+          TextField(controller: _code, enabled: !busy, autocorrect: false, enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Code Together reçu', hintText: 'Collez le code partagé', hintMaxLines: 2)),
+          const SizedBox(height: Space.s),
+          FilledButton(onPressed: busy ? null : _sendCode, child: const Text('Envoyer une invitation')),
+        ],
+      ),
+    ),
+  );
+
+  static const _icons = {
+    'MESSAGE': Icons.forum_rounded, 'GROUP_MESSAGE': Icons.groups_rounded, 'GROUP_INVITE': Icons.group_add_rounded,
+    'OUTING': Icons.celebration_rounded, 'RIDE_REQUEST': Icons.directions_car_rounded, 'POLL': Icons.how_to_vote_rounded,
+  };
+
+  List<Widget> _member(TogetherDashboard data, TogetherProfile me) {
+    final groups = ref.watch(togetherGroupsProvider).value ?? const <TogetherGroup>[];
+    final activity = ref.watch(togetherActivityProvider);
+    // Les demandes de contact ont leur propre section, avec « Accepter ».
+    final todo = [for (final i in activity?.items ?? const <TogetherActivityItem>[]) if (i.kind != 'CONTACT_INVITE') i];
+    List<TogetherConnection> of(String state) => [for (final c in data.connections) if (c.state == state) c];
+    final incoming = of('INCOMING'), outgoing = of('OUTGOING'), friends = of('FRIEND');
+    final groupUnread = groups.fold(0, (n, g) => n + g.unread);
+    return [
+      _me(me),
+      const SizedBox(height: Space.m),
+      _hero(groups),
+      if (incoming.isNotEmpty) ...[
+        const SectionHeader('Invitations reçues'),
+        for (final c in incoming) _connection(c),
+      ],
+      if (todo.isNotEmpty) ...[
+        const SectionHeader('À voir'),
+        for (final i in todo.take(5)) ActionTile(
+          icon: _icons[i.kind] ?? Icons.notifications_rounded, title: activityLabel(i),
+          onTap: busy ? null : () => _open(i.route),
         ),
-        if (c.state == 'INCOMING') FilledButton(
-          onPressed: _busy ? null : () => _act((r) => r.acceptTogether(c.id), 'Invitation acceptée'),
-          child: const Text('Accepter'),
-        ),
-        OutlinedButton(
-          onPressed: _busy ? null : () async {
-            if (await _confirm(context, 'Retirer cette relation ?', 'Le contact, les messages et les propositions de sortie seront supprimés pour vous deux. Les appartenances et invitations à vos groupes respectifs seront également retirées. Une nouvelle invitation sera nécessaire.') && mounted) {
-              await _act((r) => r.removeTogether(c.id), 'Relation retirée');
-            }
-          },
-          child: Text(switch (c.state) { 'INCOMING' => 'Refuser', 'OUTGOING' => 'Annuler la demande', _ => 'Retirer le contact' }),
-        ),
-        Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
-          TextButton(onPressed: _busy ? null : () => _block(c.profile), child: const Text('Bloquer')),
-          TextButton(onPressed: _busy ? null : () => _report(c.profile), child: const Text('Signaler')),
-        ]),
-      ])),
-    );
+      ],
+      const SectionHeader('Sortir à plusieurs'),
+      ActionTile(icon: Icons.groups_rounded, title: 'Mes groupes privés', subtitle: 'Discuter, voter et organiser une sortie', count: groupUnread, onTap: busy ? null : () => _open('/together/groups')),
+      ActionTile(icon: Icons.person_search_rounded, title: 'Découvrir des membres', subtitle: 'Par centre d’intérêt, si chacun l’a choisi', onTap: busy ? null : () => _open('/together/discover')),
+      _codeCard(me),
+      const SectionHeader('Mes amis'),
+      if (friends.isEmpty) const GlassCard(child: Text('Aucun contact pour le moment. Invitez une personne avec un code ou depuis l’annuaire.')),
+      for (final c in friends) _connection(c),
+      if (outgoing.isNotEmpty) ...[
+        const SectionHeader('Invitations envoyées'),
+        for (final c in outgoing) _connection(c),
+      ],
+      const SectionHeader('Réglages et sécurité'),
+      ActionTile(icon: Icons.notifications_rounded, title: 'Notifications Together', subtitle: 'Choisir quoi recevoir et quand', onTap: busy ? null : () => _open('/together/notifications')),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(togetherProvider);
+    final data = value.value;
     return Scaffold(
       appBar: AppBar(title: const Text('Together'), actions: [
-        IconButton(tooltip: 'Actualiser', onPressed: _busy ? null : () => ref.invalidate(togetherProvider), icon: const Icon(Icons.refresh_rounded)),
+        IconButton(tooltip: 'Actualiser', onPressed: busy ? null : _refresh, icon: const Icon(Icons.refresh_rounded)),
       ]),
-      body: AsyncView<TogetherDashboard>(
-        value: value, onRetry: () => ref.invalidate(togetherProvider),
-        builder: (data) {
-          final me = data.me;
-          return ListView(padding: const EdgeInsets.all(Space.m), children: [
-            if (_busy) const LinearProgressIndicator(semanticsLabel: 'Action en cours'),
-            if (me == null) ...[
-              GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Icon(Icons.people_outline_rounded, size: 44, color: context.palette.primary),
-                const SizedBox(height: Space.m),
-                Text('Rencontrer, sans tout partager', style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: Space.s),
-                const Text('Créez un pseudo et choisissez les centres d’intérêt que vous souhaitez partager. Votre profil fonctionnel, vos besoins, votre adresse e-mail et votre planning restent privés.'),
-                const SizedBox(height: Space.m),
-                FilledButton(onPressed: _busy ? null : () => context.push('/together/edit'), child: const Text('Créer mon profil Together')),
-              ])),
-            ] else ...[
-              GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _PersonHeader(me),
-                const SizedBox(height: Space.s),
-                Text(me.discoverable ? 'Visible dans l’annuaire' : 'Sur invitation par code uniquement'),
-                OutlinedButton(onPressed: _busy ? null : () => context.push('/together/edit'), child: const Text('Modifier mon profil')),
-                const SizedBox(height: Space.s),
-                const Text('Mon code Together : partagez-le uniquement avec les personnes de votre choix.'),
-                const SizedBox(height: Space.xs),
-                SelectableText(me.id, style: Theme.of(context).textTheme.bodySmall),
-                TextButton(onPressed: _busy ? null : () async {
-                  await Clipboard.setData(ClipboardData(text: me.id));
-                  if (context.mounted) showMessage(context, 'Code copié');
-                }, child: const Text('Copier mon code')),
-              ])),
-              const SectionHeader('Sorties à plusieurs'),
-              FilledButton(onPressed: _busy ? null : () => context.push('/together/groups'), child: const Text('Mes groupes privés')),
-              const SectionHeader('Rencontres'),
-              FilledButton(onPressed: _busy ? null : () => context.push('/together/discover'), child: const Text('Découvrir des membres')),
-              const SizedBox(height: Space.s),
-              GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                TextField(controller: _code, enabled: !_busy, autocorrect: false, enableSuggestions: false,
-                  decoration: const InputDecoration(labelText: 'Code Together reçu', hintText: 'Collez le code partagé', hintMaxLines: 2)),
-                const SizedBox(height: Space.s),
-                OutlinedButton(onPressed: _busy ? null : _sendCode, child: const Text('Envoyer une invitation')),
-              ])),
-              for (final (state, title, empty) in const [
-                ('INCOMING', 'Invitations reçues', 'Aucune invitation reçue.'),
-                ('OUTGOING', 'Invitations envoyées', 'Aucune demande en attente.'),
-                ('FRIEND', 'Mes amis', 'Aucun contact pour le moment.'),
-              ]) ...[
-                SectionHeader(title),
-                if (!data.connections.any((c) => c.state == state)) Text(empty),
-                for (final c in data.connections.where((c) => c.state == state)) _connection(c),
-              ],
-            ],
-            const SectionHeader('Comptes bloqués'),
-            if (data.blocks.isEmpty) const Text('Aucun compte bloqué.'),
-            for (final block in data.blocks) Padding(
-              padding: const EdgeInsets.only(bottom: Space.s),
-              child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(block.alias ?? 'Compte sans profil Together'),
-                TextButton(onPressed: _busy ? null : () async {
-                  if (await _confirm(context, 'Débloquer ce compte ?', 'Les invitations seront de nouveau possibles. Aucun ancien contact ou groupe ne sera restauré.') && mounted) {
-                    await _act((r) => r.unblockTogether(block.id), 'Compte débloqué');
-                  }
-                }, child: const Text('Débloquer')),
-              ])),
-            ),
-            if (me != null) ...[
-              const SizedBox(height: Space.l),
-              OutlinedButton(onPressed: _busy ? null : () async {
-                if (await _confirm(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt, vos relations, vos messages, vos propositions de sortie et vos appartenances aux groupes seront supprimés. Les groupes que vous organisez seront supprimés pour tous. Vos blocages, signalements et votre compte UNLIMITED sont conservés.') && mounted) {
-                  await _act((r) => r.leaveTogether(), 'Profil Together retiré');
-                }
-              }, child: const Text('Supprimer mon profil Together')),
-            ],
-          ]);
-        },
-      ),
+      body: data == null
+        ? AsyncView<TogetherDashboard>(value: value, onRetry: _refresh, loadingLabel: 'Chargement de Together', builder: (_) => const SizedBox.shrink())
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (value.hasError && !value.isLoading) StaleBanner(message: ApiException.from(value.error!).message, onRetry: _refresh),
+            if (busy) const LinearProgressIndicator(semanticsLabel: 'Action en cours'),
+            Expanded(child: _body(data)),
+          ]),
     );
+  }
+
+  Widget _body(TogetherDashboard data) {
+    final me = data.me;
+    return ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
+      if (me != null) ..._member(data, me) else HorizonPanel(builder: (context, ink) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Icon(Icons.diversity_1_rounded, size: 44, color: ink),
+        const SizedBox(height: Space.m),
+        Semantics(header: true, child: Text('Rencontrer, sans tout partager', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: ink))),
+        const SizedBox(height: Space.s),
+        const Text('Créez un pseudo et choisissez les centres d’intérêt que vous souhaitez partager. Votre profil fonctionnel, vos besoins, votre adresse e-mail et votre planning restent privés.'),
+        const SizedBox(height: Space.m),
+        HorizonButton(icon: Icons.person_add_alt_1_rounded, label: 'Créer mon profil Together', onPressed: busy ? null : () => _open('/together/edit')),
+      ])),
+      const SectionHeader('Comptes bloqués'),
+      if (data.blocks.isEmpty) const Text('Aucun compte bloqué.'),
+      for (final block in data.blocks) Padding(
+        padding: const EdgeInsets.only(bottom: Space.s),
+        child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(block.alias ?? 'Compte sans profil Together'),
+          TextButton(onPressed: busy ? null : () async {
+            if (await confirmTogether(context, 'Débloquer ce compte ?', 'Les invitations seront de nouveau possibles. Aucun ancien contact ou groupe ne sera restauré.') && mounted) {
+              await _act((r) => r.unblockTogether(block.id), 'Compte débloqué');
+            }
+          }, child: const Text('Débloquer')),
+        ])),
+      ),
+      if (me != null) ...[
+        const SizedBox(height: Space.l),
+        OutlinedButton(onPressed: busy ? null : () async {
+          if (await confirmTogether(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt, vos relations, vos messages, votes, trajets, propositions de sortie et appartenances aux groupes seront supprimés. Les groupes que vous organisez seront supprimés pour tous. Vos blocages, signalements et votre compte UNLIMITED sont conservés.') && mounted) {
+            await _act((r) => r.leaveTogether(), 'Profil Together retiré');
+          }
+        }, child: const Text('Supprimer mon profil Together')),
+      ],
+    ]);
   }
 }
 
@@ -232,7 +280,7 @@ class _PersonHeader extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text(profile.alias, style: Theme.of(context).textTheme.titleLarge),
     if (profile.interests.isNotEmpty)
-      Text(profile.interests.map((i) => _interests[i] ?? i).join(' · ')),
+      Text(profile.interests.map((i) => togetherInterests[i] ?? i).join(' · '), style: TextStyle(color: context.palette.muted)),
   ]);
 }
 
@@ -299,7 +347,7 @@ class _EditorState extends ConsumerState<_Editor> {
         decoration: const InputDecoration(labelText: 'Pseudo', helperText: '3 à 32 caractères', helperMaxLines: 3)),
       const SectionHeader('Centres d’intérêt (facultatifs)'),
       Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-        for (final entry in _interests.entries) FilterChip(
+        for (final entry in togetherInterests.entries) FilterChip(
           label: Text(entry.value), selected: _selected.contains(entry.key),
           labelStyle: TextStyle(color: _selected.contains(entry.key) ? context.palette.onPrimary : context.palette.onSurface),
           onSelected: _busy ? null : (v) => setState(() => v ? _selected.add(entry.key) : _selected.remove(entry.key)),
@@ -345,7 +393,7 @@ class _TogetherDiscoverScreenState extends ConsumerState<TogetherDiscoverScreen>
   Future<TogetherDirectory> _fetch() =>
       ref.read(repositoryProvider).discoverTogether(q: _appliedQuery, interest: _interest, offset: _offset);
 
-  void _reload() => setState(() => _result = _fetch());
+  void _reload() => setState(() { _result = _fetch(); });
 
   @override
   void dispose() {
@@ -389,7 +437,7 @@ class _TogetherDiscoverScreenState extends ConsumerState<TogetherDiscoverScreen>
       FilledButton(onPressed: _busy ? null : _search, child: const Text('Rechercher')),
       const SectionHeader('Par centre d’intérêt'),
       Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-        for (final entry in _interests.entries) ChoiceChip(
+        for (final entry in togetherInterests.entries) ChoiceChip(
           label: Text(entry.value), selected: _interest == entry.key,
           labelStyle: TextStyle(color: _interest == entry.key ? context.palette.onPrimary : context.palette.onSurface),
           onSelected: _busy ? null : (v) {
@@ -409,17 +457,17 @@ class _TogetherDiscoverScreenState extends ConsumerState<TogetherDiscoverScreen>
           for (final person in data.items) Padding(
             padding: const EdgeInsets.only(bottom: Space.s),
             child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _PersonHeader(person),
+              Row(children: [AliasAvatar(person.alias), const SizedBox(width: Space.m), Expanded(child: _PersonHeader(person))]),
               const SizedBox(height: Space.s),
               FilledButton(onPressed: _busy ? null : () => _act((r) => r.inviteTogether(person.id), 'Invitation enregistrée'), child: const Text('Inviter')),
               Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
                 TextButton(onPressed: _busy ? null : () async {
-                  if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Cette personne ne pourra plus vous inviter ni vous voir dans l’annuaire. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') && mounted) {
+                  if (await confirmTogether(context, 'Bloquer ${person.alias} ?', 'Cette personne ne pourra plus vous inviter ni vous voir dans l’annuaire. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') && mounted) {
                     await _act((r) => r.blockTogether(person.id), 'Compte bloqué');
                   }
                 }, child: const Text('Bloquer')),
                 TextButton(onPressed: _busy ? null : () async {
-                  final reason = await _reason(context);
+                  final reason = await askReportReason(context);
                   if (reason != null && mounted) await _act((r) => r.reportTogether(person.id, reason), 'Signalement envoyé');
                 }, child: const Text('Signaler')),
               ]),

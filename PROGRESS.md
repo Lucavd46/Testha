@@ -48,6 +48,13 @@ _Dernière mise à jour : 19 décembre 2026_
 - [ ] Freedom Together, Freedom Admin, Horizon 3.0, Lyon : en attente de validation des parcours Life/Pass
 - Détail : [P3_CHANGES.md](P3_CHANGES.md)
 
+## Freedom Together (Codex PR #6 à #9, puis PR #10)
+- [x] Échec Android E2E de la PR #9 corrigé
+- [x] V4 : discussion de groupe, non lus, notifications locales, sondages, organisation, trajets, partage choisi
+- [x] Interface Together modernisée
+- [ ] Validation par luca, essais TalkBack et téléphone physique
+- Détail : [docs/FREEDOM_TOGETHER_V4.md](docs/FREEDOM_TOGETHER_V4.md)
+
 ## À faire ensuite (priorité)
 1. Installer l'APK sur un appareil, tester avec TalkBack et un contacteur.
 2. Tests utilisateurs avec des personnes concernées.

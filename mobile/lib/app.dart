@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/settings/app_settings.dart';
 import 'design/theme.dart';
+import 'features/together/activity.dart';
 import 'router.dart';
 
 class UnlimitedApp extends ConsumerWidget {
@@ -33,7 +34,7 @@ class UnlimitedApp extends ConsumerWidget {
               disableAnimations: reduce,
               textScaler: s.largeText ? TextScaler.linear(mq.textScaler.scale(1) * 1.3) : mq.textScaler,
             ),
-            child: child!,
+            child: TogetherWatcher(child: child!),
           ),
         );
       },

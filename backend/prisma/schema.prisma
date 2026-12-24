@@ -147,6 +147,8 @@ model Place {
   cultureEvents    CultureEvent[]
   contributions    Contribution[]
   attributeChanges AttributeChange[]
+  togetherOutings     TogetherGroupOuting[]
+  togetherPollOptions TogetherPollOption[]
 
   @@unique([sourceName, externalId])
   @@index([city, category])
@@ -711,6 +713,7 @@ model TogetherProfile {
   highLinks    TogetherConnection[] @relation("togetherHigh")
   ownedGroups  TogetherGroup[]
   groupMembers TogetherGroupMember[]
+  notificationPrefs TogetherNotificationPrefs?
 
   @@index([discoverable, alias, id])
 }
@@ -723,6 +726,9 @@ model TogetherConnection {
   requestedBy String
   acceptedAt  DateTime?
   createdAt   DateTime @default(now())
+  /// Repères de lecture personnels (jamais montrés à l'autre personne).
+  lowReadAt   DateTime?
+  highReadAt  DateTime?
   low         TogetherProfile @relation("togetherLow", fields: [lowId], references: [id], onDelete: Cascade)
   high        TogetherProfile @relation("togetherHigh", fields: [highId], references: [id], onDelete: Cascade)
   messages    TogetherMessage[]
@@ -791,6 +797,7 @@ model TogetherMessage {
   content      String
   createdAt    DateTime @default(now())
   connection   TogetherConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
   @@unique([connectionId, senderId, clientId])
   @@index([connectionId, createdAt, id])
 }
@@ -815,10 +822,10 @@ model TogetherOuting {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   connection   TogetherConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
   @@unique([connectionId, proposerId, clientId])
   @@index([connectionId, createdAt, id])
 }
-
 
 /// Groupes privés, sans annuaire, créés volontairement.
 model TogetherGroup {
@@ -828,8 +835,12 @@ model TogetherGroup {
   name      String
   createdAt DateTime @default(now())
   owner     TogetherProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Choix de l'organisateur : les membres peuvent aussi proposer des sorties.
+  membersCanPropose Boolean               @default(false)
   members   TogetherGroupMember[]
   outings   TogetherGroupOuting[]
+  polls             TogetherPoll[]
+
   @@unique([ownerId, clientId])
 }
 
@@ -841,10 +852,23 @@ model TogetherGroupMember {
   createdAt DateTime @default(now())
   group     TogetherGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   profile   TogetherProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// Repère de lecture personnel (jamais montré aux autres) et mise en sourdine.
+  lastReadAt     DateTime?
+  muted          Boolean                @default(false)
   rsvps     TogetherGroupRsvp[]
+  messages       TogetherGroupMessage[]
+  polls          TogetherPoll[]
+  votes          TogetherPollVote[]
+  tasksCreated   TogetherOutingTask[]   @relation("togetherTaskCreator")
+  tasksTaken     TogetherOutingTask[]   @relation("togetherTaskAssignee")
+  rides          TogetherRide[]
+  rideRequests   TogetherRideRequest[]
+  shares         TogetherShareItem[]
+  outingsCreated TogetherGroupOuting[]
+
   @@unique([groupId, profileId])
-  @@index([profileId])
   @@unique([id, groupId])
+  @@index([profileId])
 }
 
 model TogetherGroupOuting {
@@ -856,10 +880,21 @@ model TogetherGroupOuting {
   startAt     DateTime
   cancelledAt DateTime?
   createdAt   DateTime @default(now())
+  /// Auteur (nul : organisateur, ou membre parti depuis).
+  creatorId   String?
+  /// Lieu de l'annuaire UNLIMITED, pour afficher ses informations d'accessibilité publiques.
+  placeId     String?
   group       TogetherGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator     TogetherGroupMember? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  place       Place?               @relation(fields: [placeId], references: [id], onDelete: SetNull)
   rsvps       TogetherGroupRsvp[]
+  tasks       TogetherOutingTask[]
+  rides       TogetherRide[]
+
   @@unique([groupId, clientId])
   @@unique([id, groupId])
+  @@index([creatorId])
+  @@index([placeId])
   @@index([groupId, startAt])
 }
 
@@ -876,6 +911,176 @@ model TogetherGroupRsvp {
   decision TogetherGroupDecision
   outing   TogetherGroupOuting @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
   member   TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
   @@id([outingId, memberId])
   @@index([memberId, groupId])
+}
+
+// ── Together V4 : discussion, sondages, organisation et trajets ──
+// Messages, tâches et trajets : clés composites (id, groupId) contre tout croisement entre groupes.
+// Votes et demandes de trajet : appartenance vérifiée par les routes, dans la même transaction.
+// Quitter un groupe (ou en être retiré après un blocage) efface ses propres contenus.
+
+/// Message de groupe, chiffré ; un nouveau membre ne voit pas les messages antérieurs à son arrivée.
+model TogetherGroupMessage {
+  id        String              @id @default(uuid())
+  groupId   String
+  memberId  String
+  clientId  String
+  content   String
+  createdAt DateTime            @default(now())
+  member    TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@unique([memberId, clientId])
+  @@index([groupId, createdAt, id])
+}
+
+enum TogetherPollKind {
+  ACTIVITY
+  PLACE
+  DATE
+}
+
+/// Sondage : seuls les totaux et son propre vote sont visibles.
+model TogetherPoll {
+  id        String               @id @default(uuid())
+  groupId   String
+  creatorId String?
+  clientId  String
+  kind      TogetherPollKind
+  title     String
+  multiple  Boolean              @default(true)
+  closedAt  DateTime?
+  createdAt DateTime             @default(now())
+  group     TogetherGroup        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator   TogetherGroupMember? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  options   TogetherPollOption[]
+
+  @@unique([groupId, clientId])
+  @@unique([id, groupId])
+  @@index([groupId, createdAt])
+  @@index([creatorId])
+}
+
+model TogetherPollOption {
+  id       String             @id @default(uuid())
+  pollId   String
+  position Int
+  label    String
+  startAt  DateTime?
+  placeId  String?
+  poll     TogetherPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  place    Place?             @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  votes    TogetherPollVote[]
+
+  @@unique([pollId, position])
+  @@index([placeId])
+}
+
+model TogetherPollVote {
+  optionId String
+  memberId String
+  option   TogetherPollOption  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  member   TogetherGroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, memberId])
+  @@index([memberId])
+}
+
+/// Tâche d'organisation : chacun se propose pour soi-même, personne n'est désigné.
+model TogetherOutingTask {
+  id         String               @id @default(uuid())
+  groupId    String
+  outingId   String
+  creatorId  String?
+  assigneeId String?
+  clientId   String
+  label      String
+  doneAt     DateTime?
+  createdAt  DateTime             @default(now())
+  outing     TogetherGroupOuting  @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
+  creator    TogetherGroupMember? @relation("togetherTaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  assignee   TogetherGroupMember? @relation("togetherTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@unique([outingId, clientId])
+  @@index([outingId, createdAt])
+  @@index([creatorId])
+  @@index([assigneeId])
+}
+
+enum TogetherRideKind {
+  OFFER
+  NEED
+  TOGETHER
+}
+
+/// Trajet proposé ou recherché volontairement ; jamais de position ni d'adresse obligatoire.
+model TogetherRide {
+  id        String                @id @default(uuid())
+  groupId   String
+  outingId  String
+  memberId  String
+  kind      TogetherRideKind
+  seats     Int                   @default(1)
+  location  String
+  note      String?
+  createdAt DateTime              @default(now())
+  outing    TogetherGroupOuting   @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
+  member    TogetherGroupMember   @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+  requests  TogetherRideRequest[]
+
+  @@unique([outingId, memberId])
+  @@index([memberId])
+}
+
+enum TogetherRideRequestState {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model TogetherRideRequest {
+  id        String                   @id @default(uuid())
+  rideId    String
+  memberId  String
+  state     TogetherRideRequestState @default(PENDING)
+  createdAt DateTime                 @default(now())
+  ride      TogetherRide             @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  member    TogetherGroupMember      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([rideId, memberId])
+  @@index([memberId])
+}
+
+enum TogetherShareKey {
+  ABOUT
+  AVAILABILITY
+  TRANSPORT
+  HELPFUL
+  CONTACT
+}
+
+/// Informations écrites et choisies par la personne, pour un seul groupe. Jamais préremplies.
+model TogetherShareItem {
+  memberId  String
+  key       TogetherShareKey
+  content   String
+  updatedAt DateTime            @updatedAt
+  member    TogetherGroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, key])
+}
+
+/// Préférences de notification Together (heures calmes au format HH:mm, heure de la personne).
+model TogetherNotificationPrefs {
+  profileId     String          @id
+  messages      Boolean         @default(true)
+  groupMessages Boolean         @default(true)
+  invitations   Boolean         @default(true)
+  outings       Boolean         @default(true)
+  polls         Boolean         @default(true)
+  showDetails   Boolean         @default(false)
+  quietStart    String?
+  quietEnd      String?
+  profile       TogetherProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 }

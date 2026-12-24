@@ -49,15 +49,33 @@ Hypothèses affichées comme telles : trajet de 45 min et marge d'installation d
 
 ### Assistant (`modules/assistant`)
 
-`safety.ts` (garde-fous : crise, urgence, modification de traitement) → `orchestrator.ts` (routage : plan, recherche, planning, administratif, discussion) → fournisseur IA optionnel derrière l'interface `LlmProvider` (`local` par défaut, `anthropic`, `openai-compatible`). La réponse d'un modèle externe repasse par les garde-fous.
+`safety.ts` (garde-fous : crise, urgence, modification de traitement) → `sensitivity.ts` (catégories sensibles, conversation marquée locale) → `dialog.ts` (dialogue local à contexte chiffré : références, clarifications, modifications) → `tools.ts` (outils typés Zod : lieux, événements, score, brouillons, scénarios, trajet) → fournisseur IA optionnel derrière l'interface `LlmProvider` (`local` par défaut, `anthropic` avec appel d'outils, `openai-compatible`). La réponse d'un modèle externe repasse par les garde-fous.
+
+### Freedom Move (`modules/move`)
+
+`transit.ts` charge l'instantané GTFS compacté (`data/pilot/stan-transit.json.gz`) et calcule par Connection Scan (au plus tôt, ou au plus tard avant une heure). `service.ts` estime l'aller et le retour d'un plan selon le profil : vitesse, marche maximale, marge de correspondance, heure limite. La réponse distingue toujours trajet calculé et accessibilité confirmée.
+
+### Freedom Night (`modules/events`, `importers/events.ts`)
+
+Événements `CultureEvent` importés de DATAtourisme, favoris `EventFavorite`. Le planificateur accepte un `cultureEventId` (lieu virtuel si l'événement n'est relié à aucun lieu connu).
+
+### Freedom Life (`modules/life`) et Freedom Pass (`modules/pass`, `modules/share`)
+- Les routines ne sont pas matérialisées : `recurrence.ts` calcule leurs occurrences sur la période demandée et applique les exceptions. `agenda.ts` assemble événements, occurrences, routines du profil et temps de préparation, puis détecte conflits et alertes. Un élément de soin, d'aide, prescrit ou fixe n'est jamais proposé au déplacement.
+- `summary.ts` produit le résumé du jour et les rappels ; `ics.ts` exporte et importe l'iCalendar ; `organize.ts` propose des créneaux autour d'une envie (outil Copilot local).
+- `share/` gère tous les liens publics (planning, abonnement ICS, carte) : jeton haché, contenu figé chiffré, expiration, révocation, compteur d'accès. Les pages HTML publiques sont montées hors de `/api/v1`.
+- Mobile : `features/life` (planning, routines, aides, réglages, partage), `features/pass`, `core/notifications` (rappels locaux), `core/offline` (cache chiffré).
+
+### OpenAPI (`src/openapi.ts`)
+
+Table des opérations reliée aux schémas Zod exportés par les routes, convertie en OpenAPI 3.1 (`z.toJSONSchema`). Un test compare la spécification aux routes Express.
 
 ## Mobile
 
 - **Riverpod 3** : `FutureProvider` par ressource, `Notifier` pour l'authentification et les réglages. Pas de nouvelle tentative silencieuse : chaque erreur affiche un message et un bouton « Réessayer ».
-- **go_router** : `StatefulShellRoute` à 5 onglets (Accueil, Explorer, Assistant, Planning, Profil), redirections selon l'état de connexion.
+- **go_router** : `StatefulShellRoute` à 5 onglets (Accueil, Explorer, Copilot, Planning, Profil), redirections selon l'état de connexion.
 - **Dio** : intercepteur qui ajoute le jeton et renouvelle la session une seule fois sur 401.
 - **Stockage** : jetons dans `flutter_secure_storage` (Keystore / Keychain), préférences d'affichage dans `shared_preferences`.
-- **Carte** : `maplibre_gl` avec le style OpenFreeMap « liberty » (données OpenStreetMap, sans clé). La liste reste l'accès principal ; la carte est un complément.
+- **Carte** : `maplibre_gl` avec les styles OpenFreeMap « liberty » (clair) et « dark » (thème sombre), données OpenStreetMap, sans clé. Marqueurs regroupés par `features/explore/map_cluster.dart` (fonction pure, testée). La liste reste l'accès principal ; la carte est un complément.
 - **Design system** : `design/tokens.dart` (palettes clair, sombre, contraste élevé), `design/theme.dart`, `design/widgets/common.dart` (GlassCard, AccessBadge, AsyncView…).
 
 ## Choix et limites connues

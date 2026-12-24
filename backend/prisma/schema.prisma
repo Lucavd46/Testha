@@ -12,34 +12,58 @@ datasource db {
 }
 
 model User {
-  id                String    @id @default(uuid())
-  email             String    @unique
+  id                String   @id @default(uuid())
+  email             String   @unique
   passwordHash      String
   displayName       String
   privacyAcceptedAt DateTime
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  role              UserRole @default(USER)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  profile       Profile?
-  refreshTokens RefreshToken[]
-  reviews       Review[]
-  reports       Report[]
-  favorites     Favorite[]
-  events        CalendarEvent[]
-  plans         Plan[]
-  conversations Conversation[]
+  profile            Profile?
+  refreshTokens      RefreshToken[]
+  reviews            Review[]
+  reports            Report[]
+  favorites          Favorite[]
+  events             CalendarEvent[]
+  plans              Plan[]
+  conversations      Conversation[]
+  aiUsage            AiUsage[]
+  contributions      Contribution[]   @relation("contributor")
+  moderated          Contribution[]   @relation("moderator")
+  eventFavorites     EventFavorite[]
+  obstacles          ObstacleReport[] @relation("obstacleAuthor")
+  obstaclesModerated ObstacleReport[] @relation("obstacleModerator")
+  lifeRoutines       LifeRoutine[]
+  helpers            Helper[]
+  shareLinks         ShareLink[]
+  freedomPass        FreedomPass?
 }
 
+enum UserRole {
+  USER
+  MODERATOR
+}
+
+/// Un jeton de rafraîchissement. Les jetons d'une même connexion partagent un familyId (= session).
 model RefreshToken {
-  id        String    @id @default(uuid())
-  userId    String
-  tokenHash String    @unique
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String    @id @default(uuid())
+  userId       String
+  familyId     String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  /// rotated | logout | logout_all | reuse_detected | revoked_by_user | password_changed
+  revokeReason String?
+  replacedById String?
+  deviceLabel  String?
+  lastUsedAt   DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([familyId])
 }
 
 /// Profil fonctionnel : décrit des besoins et préférences, jamais un diagnostic.
@@ -47,6 +71,8 @@ model Profile {
   userId              String   @id
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   city                String?
+  /// Fuseau horaire IANA de l'utilisateur (routines, planning, plans). Défaut : Europe/Paris.
+  timeZone            String   @default("Europe/Paris")
   /// Moyens de déplacement (ex. "manual_wheelchair", "electric_wheelchair", "walking_aid", "walking")
   mobilityModes       String[]
   /// Préférences de transport (ex. "public_transport", "adapted_transport", "taxi", "car", "walking")
@@ -56,6 +82,8 @@ model Profile {
   interactionPrefs    Json     @default("{}")
   /// Besoins d'accessibilité, d'accompagnement et routines, chiffrés (AES-256-GCM).
   sensitiveEnc        String?
+  /// Consentement explicite à l'utilisation d'un fournisseur IA externe (désactivé par défaut).
+  aiExternalConsent   Boolean  @default(false)
   onboardingCompleted Boolean  @default(false)
   updatedAt           DateTime @updatedAt
 }
@@ -76,31 +104,54 @@ enum PlaceCategory {
 }
 
 model Place {
-  id          String        @id @default(uuid())
-  name        String
-  category    PlaceCategory
-  description String?
-  address     String
-  city        String
-  latitude    Float
-  longitude   Float
-  phone       String?
-  website     String?
+  id              String        @id @default(uuid())
+  name            String
+  category        PlaceCategory
+  description     String?
+  address         String
+  city            String
+  latitude        Float
+  longitude       Float
+  phone           String?
+  website         String?
   /// Donnée de démonstration (fictive) : toujours affichée comme telle.
-  isDemo      Boolean       @default(false)
-  source      String?
-  photoUrls   String[]
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  isDemo          Boolean       @default(false)
+  origin          DataOrigin    @default(COMMUNITY)
+  source          String?
+  /// Source d'import (ex. "acceslibre", "openstreetmap") et identifiant chez cette source
+  sourceName      String?
+  externalId      String?
+  license         String?
+  collectedAt     DateTime?
+  /// Date de mise à jour du jeu de données source, date d'import, page de la source
+  sourceUpdatedAt DateTime?
+  importedAt      DateTime?
+  sourceUrl       String?
+  photoUrls       String[]
+  /// Crédit de la photo principale : { url, pageUrl, license, author, source } (photos sous licence libre uniquement)
+  photoCredit     Json?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  attributes AccessibilityAttribute[]
-  reviews    Review[]
-  reports    Report[]
-  favorites  Favorite[]
-  venueEvents VenueEvent[]
+  attributes       AccessibilityAttribute[]
+  reviews          Review[]
+  reports          Report[]
+  favorites        Favorite[]
+  venueEvents      VenueEvent[]
+  cultureEvents    CultureEvent[]
+  contributions    Contribution[]
+  attributeChanges AttributeChange[]
 
+  @@unique([sourceName, externalId])
   @@index([city, category])
   @@index([latitude, longitude])
+}
+
+enum DataOrigin {
+  DEMO
+  IMPORTED
+  COMMUNITY
+  PARTNER
 }
 
 enum AccessKey {
@@ -123,31 +174,37 @@ enum InfoStatus {
 
 /// Une information d'accessibilité, toujours qualifiée par son statut et sa date.
 model AccessibilityAttribute {
-  id         String     @id @default(uuid())
-  placeId    String
-  key        AccessKey
+  id          String     @id @default(uuid())
+  placeId     String
+  key         AccessKey
   /// Valeur textuelle normalisée : "yes" | "no" | "partial" | nombre | texte libre
-  value      String?
-  status     InfoStatus @default(UNKNOWN)
-  source     String?
-  verifiedAt DateTime?
-  updatedAt  DateTime   @updatedAt
-  place      Place      @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  value       String?
+  status      InfoStatus @default(UNKNOWN)
+  source      String?
+  verifiedAt  DateTime?
+  /// Date de collecte de l'information (import ou contribution)
+  collectedAt DateTime?
+  /// Information contredite (signalement ou contribution divergente) : traitée comme inconnue
+  contested   Boolean    @default(false)
+  updatedAt   DateTime   @updatedAt
+  place       Place      @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
   @@unique([placeId, key])
 }
 
 /// Événement programmé dans un lieu (concert, séance…). Données de démo identifiées.
 model VenueEvent {
-  id               String   @id @default(uuid())
+  id               String     @id @default(uuid())
   placeId          String
   title            String
   startsAt         DateTime
   endsAt           DateTime?
   organizerContact String?
   pmrInfo          String?
-  isDemo           Boolean  @default(false)
-  place            Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  isDemo           Boolean    @default(false)
+  origin           DataOrigin @default(COMMUNITY)
+  officialUrl      String?
+  place            Place      @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
   @@index([startsAt])
 }
@@ -182,15 +239,18 @@ enum ReportStatus {
 }
 
 model Report {
-  id          String       @id @default(uuid())
-  placeId     String
-  userId      String
-  type        ReportType
-  description String?
-  status      ReportStatus @default(OPEN)
-  createdAt   DateTime     @default(now())
-  place       Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String       @id @default(uuid())
+  placeId        String
+  userId         String
+  type           ReportType
+  description    String?
+  status         ReportStatus @default(OPEN)
+  moderatorId    String?
+  moderationNote String?
+  moderatedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  place          Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([placeId, status])
 }
@@ -231,10 +291,25 @@ model CalendarEvent {
   planId    String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+  // ── Phase 3 Freedom Life ──
+  /// Soin prescrit : jamais déplacé, modifié ou supprimé par l'application ni par le Copilot.
+  prescribed      Boolean @default(false)
+  /// Aide humaine / accompagnateur prévu pour cet élément
+  helperId        String?
+  /// Temps personnel de préparation avant l'élément (minutes)
+  prepMinutes     Int     @default(0)
+  /// Rappels locaux : minutes avant le début (ex. [60, 15])
+  reminderMinutes Int[]   @default([])
+  /// Origine : null (saisi) | "ics_import"
+  source          String?
+  /// UID iCalendar d'origine (import), pour ne pas importer deux fois
+  externalUid     String?
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan      Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
+  helper    Helper?       @relation(fields: [helperId], references: [id], onDelete: SetNull)
 
   @@index([userId, startAt])
+  @@index([userId, externalUid])
 }
 
 enum PlanStatus {
@@ -245,30 +320,34 @@ enum PlanStatus {
 
 /// Freedom Planner : une envie transformée en plan réalisable.
 model Plan {
-  id        String     @id @default(uuid())
+  id        String          @id @default(uuid())
   userId    String
   intent    String
-  status    PlanStatus @default(DRAFT)
+  status    PlanStatus      @default(DRAFT)
   title     String
   date      DateTime
   /// Résultat structuré du moteur (étapes, alertes, alternatives, planning).
   content   Json
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Cases cochées de la checklist : { identifiantDeLigne: true }. Conservées entre les recalculs.
+  checklist Json            @default("{}")
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   events    CalendarEvent[]
 
   @@index([userId, date])
 }
 
 model Conversation {
-  id        String        @id @default(uuid())
-  userId    String
-  title     String?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages  ChatMessage[]
+  id         String        @id @default(uuid())
+  userId     String
+  title      String?
+  /// Contexte de dialogue Copilot (demande en cours, informations manquantes, brouillon actif). Chiffré.
+  contextEnc String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages   ChatMessage[]
 
   @@index([userId])
 }
@@ -284,4 +363,330 @@ model ChatMessage {
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
+}
+
+/// Appels à un fournisseur d'IA externe, par utilisateur et par jour (budget et traçabilité, sans contenu).
+model AiUsage {
+  userId String
+  day    DateTime @db.Date
+  calls  Int      @default(0)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+enum ContributionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Contribution communautaire, conservée comme historique. N'est appliquée qu'après modération.
+model Contribution {
+  id             String             @id @default(uuid())
+  placeId        String
+  userId         String
+  key            AccessKey
+  value          String
+  status         ContributionStatus @default(PENDING)
+  /// Valeur et statut affichés au moment de la contribution (traçabilité)
+  previousValue  String?
+  previousStatus InfoStatus?
+  /// La contribution contredit l'information existante (l'attribut est alors marqué contesté)
+  contradicts    Boolean            @default(false)
+  moderatorId    String?
+  moderationNote String?
+  moderatedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  place          Place              @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user           User               @relation("contributor", fields: [userId], references: [id], onDelete: Cascade)
+  moderator      User?              @relation("moderator", fields: [moderatorId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([placeId, key])
+}
+
+/// Historique des changements d'une information d'accessibilité (import, modération).
+model AttributeChange {
+  id        String      @id @default(uuid())
+  placeId   String
+  key       AccessKey
+  oldValue  String?
+  newValue  String?
+  oldStatus InfoStatus?
+  newStatus InfoStatus?
+  /// Origine du changement : "import:acceslibre", "import:openstreetmap", "moderation"
+  cause     String
+  changedAt DateTime    @default(now())
+  place     Place       @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([placeId, key, changedAt])
+}
+
+/// Freedom Night : événement réel importé d'une source ouverte (DATAtourisme), jamais inventé.
+/// Les champs absents de la source restent vides (« non communiqué »).
+model CultureEvent {
+  id                  String          @id @default(uuid())
+  /// "datatourisme"
+  source              String
+  /// Identifiant dans la source (URI DATAtourisme)
+  sourceId            String
+  sourceUrl           String?
+  /// Licence de la source (ex. Licence Ouverte / Etalab)
+  license             String
+  title               String
+  description         String?
+  /// Types / genres tels que publiés (ex. "Concert", "Spectacle")
+  types               String[]
+  /// Artistes ou intervenants cités par la source, si présents
+  performers          String[]
+  startDate           DateTime
+  endDate             DateTime?
+  /// true quand seule une date (sans heure) est publiée
+  allDay              Boolean         @default(true)
+  venueName           String?
+  street              String?
+  postalCode          String?
+  city                String?
+  lat                 Float?
+  lon                 Float?
+  email               String?
+  phone               String?
+  website             String?
+  /// Lien de réservation publié par la source (jamais déduit)
+  bookingUrl          String?
+  /// Tarifs tels que publiés (texte brut), sinon null
+  priceText           String?
+  /// Informations d'accessibilité telles que publiées (texte brut / labels), sinon null
+  accessibilityText   String?
+  /// Labels publiés (ex. "Tourisme & Handicap moteur")
+  accessibilityLabels String[]
+  /// Date de mise à jour indiquée par la source
+  sourceUpdatedAt     DateTime?
+  importedAt          DateTime        @default(now())
+  /// Lieu UNLIMITED correspondant (même adresse / coordonnées proches), si trouvé
+  placeId             String?
+  isDemo              Boolean         @default(false)
+  place               Place?          @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  favorites           EventFavorite[]
+
+  @@unique([source, sourceId])
+  @@index([startDate])
+  @@index([city])
+}
+
+model EventFavorite {
+  userId    String
+  eventId   String
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event     CultureEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([userId, eventId])
+}
+
+enum ObstacleKind {
+  ELEVATOR_OUT_OF_ORDER
+  SIDEWALK_BLOCKED
+  WORKS
+  MISSING_RAMP
+  STEP_OR_CURB
+  STOP_INACCESSIBLE
+  OTHER
+}
+
+enum ObstacleStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+  RESOLVED
+}
+
+/// Freedom Move : obstacle signalé par un membre. Publié seulement après modération, puis expire.
+model ObstacleReport {
+  id             String         @id @default(uuid())
+  userId         String
+  kind           ObstacleKind
+  description    String?
+  lat            Float
+  lon            Float
+  /// Arrêt de transport concerné (identifiant GTFS), si choisi
+  stopId         String?
+  status         ObstacleStatus @default(PENDING)
+  moderatorId    String?
+  moderationNote String?
+  moderatedAt    DateTime?
+  /// Un obstacle temporaire disparaît automatiquement à cette date
+  expiresAt      DateTime
+  createdAt      DateTime       @default(now())
+  user           User           @relation("obstacleAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  moderator      User?          @relation("obstacleModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+
+  @@index([status, expiresAt])
+  @@index([lat, lon])
+}
+
+// ─────────────────────────── Phase 3 : Freedom Life ───────────────────────────
+
+enum RecurrenceFreq {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+/// Routine récurrente (soin, aide humaine, routine personnelle…), dépliée en occurrences dans le
+/// fuseau de l'utilisateur. Titre, lieu et notes chiffrés (extension Prisma).
+model LifeRoutine {
+  id              String             @id @default(uuid())
+  userId          String
+  title           String
+  category        EventCategory
+  /// Soin prescrit : jamais déplacé ni supprimé par l'application ou le Copilot
+  prescribed      Boolean            @default(false)
+  isFixed         Boolean            @default(true)
+  freq            RecurrenceFreq
+  /// Toutes les N unités (jours, semaines, mois)
+  interval        Int                @default(1)
+  /// WEEKLY : jours de la semaine (0 = dimanche … 6 = samedi)
+  byWeekday       Int[]              @default([])
+  /// MONTHLY : jour du mois (ramené au dernier jour pour les mois plus courts)
+  byMonthDay      Int?
+  /// Heure locale de début HH:MM
+  startTime       String
+  durationMinutes Int
+  /// Première et dernière date locale (AAAA-MM-JJ)
+  startsOn        String
+  endsOn          String?
+  helperId        String?
+  prepMinutes     Int                @default(0)
+  reminderMinutes Int[]              @default([])
+  location        String?
+  notes           String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  helper          Helper?            @relation(fields: [helperId], references: [id], onDelete: SetNull)
+  exceptions      RoutineException[]
+
+  @@index([userId])
+}
+
+enum RoutineExceptionKind {
+  SKIP
+  MOVE
+}
+
+/// Exception à une routine pour une date donnée : occurrence annulée ou déplacée.
+model RoutineException {
+  id         String               @id @default(uuid())
+  routineId  String
+  /// Date locale de l'occurrence concernée (AAAA-MM-JJ)
+  date       String
+  kind       RoutineExceptionKind
+  newStartAt DateTime?
+  newEndAt   DateTime?
+  createdAt  DateTime             @default(now())
+  routine    LifeRoutine          @relation(fields: [routineId], references: [id], onDelete: Cascade)
+
+  @@unique([routineId, date])
+}
+
+enum HelperRole {
+  HOME_AIDE
+  CAREGIVER
+  NURSE
+  RELATIVE
+  COMPANION
+  TRANSPORT
+  OTHER
+}
+
+/// Aide humaine ou accompagnateur, saisi par l'utilisateur. Nom, téléphone et notes chiffrés.
+/// Les disponibilités sont celles déclarées par l'utilisateur : jamais devinées.
+model Helper {
+  id             String               @id @default(uuid())
+  userId         String
+  name           String
+  role           HelperRole
+  phone          String?
+  notes          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availabilities HelperAvailability[]
+  absences       HelperAbsence[]
+  events         CalendarEvent[]
+  routines       LifeRoutine[]
+
+  @@index([userId])
+}
+
+/// Créneau hebdomadaire de disponibilité déclaré (heure locale de l'utilisateur).
+model HelperAvailability {
+  id        String @id @default(uuid())
+  helperId  String
+  weekday   Int
+  startTime String
+  endTime   String
+  helper    Helper @relation(fields: [helperId], references: [id], onDelete: Cascade)
+
+  @@index([helperId])
+}
+
+/// Absence ponctuelle d'une aide (congés, indisponibilité).
+model HelperAbsence {
+  id       String   @id @default(uuid())
+  helperId String
+  startAt  DateTime
+  endAt    DateTime
+  note     String?
+  helper   Helper   @relation(fields: [helperId], references: [id], onDelete: Cascade)
+
+  @@index([helperId, startAt])
+}
+
+enum ShareKind {
+  SCHEDULE
+  ICS_FEED
+  PASS
+}
+
+/// Lien de partage révocable (planning sélectif, abonnement iCalendar, Freedom Pass).
+/// Seule l'empreinte SHA-256 du jeton est stockée ; le jeton n'est montré qu'une fois.
+model ShareLink {
+  id           String    @id @default(uuid())
+  userId       String
+  kind         ShareKind
+  tokenHash    String    @unique
+  label        String?
+  /// Portée choisie par l'utilisateur (catégories, niveau de détail, sections…)
+  scope        Json      @default("{}")
+  /// Freedom Pass : contenu figé au moment du partage (tel que prévisualisé), chiffré. Effacé à la révocation.
+  snapshotEnc  String?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  lastAccessAt DateTime?
+  accessCount  Int       @default(0)
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+}
+
+// ─────────────────────────── Phase 3 : Freedom Pass ───────────────────────────
+
+/// Carte de communication des besoins, rédigée par l'utilisateur (chiffrée). Aucune information
+/// n'y est copiée automatiquement depuis le profil, et rien n'est partagé sans choix explicite.
+model FreedomPass {
+  userId     String   @id
+  contentEnc String
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// État du déploiement (ex. empreinte des données pilote déjà importées). Aucune donnée personnelle.
+model AppMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

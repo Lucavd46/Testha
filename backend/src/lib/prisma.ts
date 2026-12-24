@@ -1,3 +1,88 @@
 import { PrismaClient } from '@prisma/client';
+import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
 
-export const prisma = new PrismaClient();
+/**
+ * Chiffrement au repos des contenus personnels (audit V2) :
+ *  - CalendarEvent : title, notes, location
+ *  - Conversation  : title
+ *  - ChatMessage   : content
+ *  - Plan          : intent, title, content (JSON stocké sous la forme { enc: "v1..." })
+ *  - Phase 3       : LifeRoutine (title, notes, location), Helper (name, phone, notes),
+ *                    HelperAbsence (note), ShareLink (label)
+ *
+ * Le chiffrement est appliqué à l'écriture et le déchiffrement à la lecture par une extension
+ * Prisma, pour que aucune route ne puisse l'oublier. Les valeurs héritées en clair restent lisibles.
+ * Conséquence assumée : ces champs ne sont pas filtrables en SQL (aucune route ne le fait).
+ */
+const TEXT_FIELDS: Record<string, readonly string[]> = {
+  calendarEvent: ['title', 'notes', 'location'],
+  conversation: ['title'],
+  chatMessage: ['content'],
+  plan: ['intent', 'title'],
+  // Phase 3
+  lifeRoutine: ['title', 'notes', 'location'],
+  helper: ['name', 'phone', 'notes'],
+  helperAbsence: ['note'],
+  shareLink: ['label'],
+};
+const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'] };
+/** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
+const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label']);
+const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
+
+type Data = Record<string, unknown>;
+
+function encryptData(model: string, data: unknown): unknown {
+  if (Array.isArray(data)) return data.map((d) => encryptData(model, d));
+  if (!data || typeof data !== 'object') return data;
+  const out: Data = { ...(data as Data) };
+  for (const f of TEXT_FIELDS[model] ?? []) {
+    const v = out[f];
+    if (typeof v === 'string') out[f] = encryptText(v);
+    else if (v && typeof v === 'object' && typeof (v as Data).set === 'string') out[f] = { set: encryptText((v as Data).set as string) };
+  }
+  for (const f of JSON_FIELDS[model] ?? []) {
+    if (out[f] !== undefined && out[f] !== null) out[f] = { enc: encryptJson(out[f]) };
+  }
+  return out;
+}
+
+export function decryptResult(value: unknown, key?: string): unknown {
+  if (Array.isArray(value)) return value.map((v) => decryptResult(v, key));
+  if (typeof value === 'string') return key && READ_TEXT.has(key) && ENC_RE.test(value) ? decryptText(value) : value;
+  if (!value || typeof value !== 'object' || value instanceof Date) return value;
+  const obj = value as Data;
+  if (key === 'content' && typeof obj.enc === 'string' && Object.keys(obj).length === 1) return decryptJson(obj.enc, null);
+  const out: Data = {};
+  for (const [k, v] of Object.entries(obj)) out[k] = decryptResult(v, k);
+  return out;
+}
+
+const WRITE_OPS = new Set(['create', 'createMany', 'createManyAndReturn', 'update', 'updateMany', 'updateManyAndReturn']);
+
+function createClient() {
+  return new PrismaClient().$extends({
+    name: 'field-encryption',
+    query: {
+      $allModels: {
+        async $allOperations({ model, operation, args, query }) {
+          const m = model.charAt(0).toLowerCase() + model.slice(1);
+          const a = args as Data;
+          if (TEXT_FIELDS[m] || JSON_FIELDS[m]) {
+            if (WRITE_OPS.has(operation) && a.data) a.data = encryptData(m, a.data);
+            if (operation === 'upsert') {
+              a.create = encryptData(m, a.create);
+              a.update = encryptData(m, a.update);
+            }
+          }
+          return decryptResult(await query(a as typeof args)) as Awaited<ReturnType<typeof query>>;
+        },
+      },
+    },
+  });
+}
+
+export const prisma = createClient();
+export type Db = typeof prisma;
+/** Client utilisable dans une transaction interactive (avec l'extension de chiffrement). */
+export type Tx = Omit<Db, '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends'>;

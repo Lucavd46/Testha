@@ -22,10 +22,19 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return ExcludeSemantics(
-      child: ShaderMask(
-        shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
-        child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
-      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.3),
+          child: Image.asset('assets/brand/icon.png', width: size * 1.35, height: size * 1.35, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+        ),
+        SizedBox(width: size * 0.35),
+        Flexible(
+          child: ShaderMask(
+            shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
+            child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
+          ),
+        ),
+      ]),
     );
   }
 }
@@ -65,6 +74,33 @@ class _AuthScaffold extends StatelessWidget {
   }
 }
 
+/// État du serveur, vérifié à l'ouverture des écrans de connexion (et réveil d'un serveur en veille).
+class _ServerStatus extends ConsumerWidget {
+  const _ServerStatus();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(serverWarmupProvider);
+    if (status.value != false) return const SizedBox.shrink();
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.all(Space.m),
+          decoration: BoxDecoration(color: p.danger.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            Icon(Icons.cloud_off_rounded, color: p.danger),
+            const SizedBox(width: Space.s),
+            const Expanded(child: Text('Serveur injoignable pour le moment. Vérifiez votre connexion Internet.')),
+            TextButton(onPressed: () => ref.invalidate(serverWarmupProvider), child: const Text('Réessayer')),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -98,6 +134,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       title: 'Connexion',
       subtitle: 'Ravi de vous revoir.',
       children: [
+        const _ServerStatus(),
         TextField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
@@ -132,7 +169,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const SizedBox(height: Space.s),
         OutlinedButton(onPressed: () => context.go('/register'), child: const Text('Créer un compte')),
         const SizedBox(height: Space.l),
-        const _ServerSetting(),
+        if (EnvPolicy.current.allowsServerOverride) const _ServerSetting(),
       ],
     );
   }
@@ -161,6 +198,11 @@ class _ServerSetting extends ConsumerWidget {
           ),
         );
         if (v != null && v.isNotEmpty) {
+          final refusal = EnvPolicy.current.check(v);
+          if (refusal != null) {
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(refusal)));
+            return;
+          }
           final s = ref.read(settingsProvider);
           await ref.read(settingsProvider.notifier).update(s.copyWith(apiUrl: v.replaceAll(RegExp(r'/+$'), '')));
         }
@@ -179,6 +221,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _invite = TextEditingController();
   bool _accept = false;
   bool _busy = false;
   String? _error;
@@ -196,13 +239,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
     try {
       // La redirection vers l'onboarding est gérée par le routeur.
-      await ref.read(authProvider.notifier).register(email: _email.text.trim(), password: _password.text, displayName: _name.text.trim());
+      await ref.read(authProvider.notifier).register(
+        email: _email.text.trim(),
+        password: _password.text,
+        displayName: _name.text.trim(),
+        inviteCode: _invite.text,
+      );
     } catch (e) {
       final ex = ApiException.from(e);
       setState(() {
         _error = ex.message;
-        _fields = ex.fields;
+        _fields = {...ex.fields, if (ex.code == 'invite_required' || ex.code == 'invite_invalid') 'inviteCode': ex.message};
       });
+      // Le serveur exige un code que l'écran n'affichait pas encore (réglage modifié entre-temps).
+      if (ex.code == 'invite_required') ref.invalidate(authConfigProvider);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -211,10 +261,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    // Champ affiché si le serveur l'exige, ou si sa réponse est inconnue (hors ligne) : il reste facultatif.
+    final inviteRequired = ref.watch(authConfigProvider).value;
     return _AuthScaffold(
       title: 'Créer un compte',
       subtitle: 'Aucune information médicale ne vous sera demandée.',
       children: [
+        const _ServerStatus(),
+        if (inviteRequired != false) ...[
+          TextField(
+            controller: _invite,
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              labelText: inviteRequired == true ? 'Code d’invitation' : 'Code d’invitation (si vous en avez un)',
+              helperText: 'Reçu avec votre invitation à la bêta privée',
+              errorText: _fields['inviteCode'],
+            ),
+          ),
+          const SizedBox(height: Space.m),
+        ],
         TextField(controller: _name, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: 'Prénom ou pseudo', errorText: _fields['displayName'])),
         const SizedBox(height: Space.m),
         TextField(

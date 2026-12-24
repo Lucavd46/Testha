@@ -4,7 +4,7 @@ import { prisma } from '../../lib/prisma';
 import { ah } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
-import { placeSummary } from '../places/service';
+import { assertPlaceVisible, demoFilter, OPEN_REPORTS_INCLUDE, placeSummary } from '../places/service';
 
 export const favoritesRouter = Router();
 
@@ -14,9 +14,9 @@ favoritesRouter.get(
     const userId = uid(req);
     const profile = await getFullProfile(userId);
     const favs = await prisma.favorite.findMany({
-      where: { userId },
+      where: { userId, place: demoFilter() },
       orderBy: { createdAt: 'desc' },
-      include: { place: { include: { attributes: true } } },
+      include: { place: { include: { attributes: true, reports: OPEN_REPORTS_INCLUDE } } },
     });
     res.json({ items: favs.map((f) => placeSummary(f.place, profile.sensitive)) });
   }),
@@ -27,7 +27,7 @@ favoritesRouter.put(
   ah(async (req, res) => {
     const placeId = z.string().uuid().parse(req.params.placeId);
     const userId = uid(req);
-    await prisma.place.findUniqueOrThrow({ where: { id: placeId } });
+    await assertPlaceVisible(placeId);
     await prisma.favorite.upsert({ where: { userId_placeId: { userId, placeId } }, create: { userId, placeId }, update: {} });
     res.status(204).end();
   }),

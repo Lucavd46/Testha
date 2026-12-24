@@ -92,32 +92,85 @@ void main() {
     });
   });
 
+  group('Données réelles et provenance', () {
+    testWidgets('Explorer : données réelles par défaut, bascule démo séparée', (tester) async {
+      final h = await pumpApp(tester, location: '/explore');
+      expect(h.repo.calls.last, contains('dataset: real'));
+      expect(find.textContaining('réels'), findsWidgets);
+      await tester.tap(find.text('Démo'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls.last, contains('dataset: demo'));
+    });
+    testWidgets('fiche réelle : photo créditée, source, licence, dates, jamais vérifié sur place', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, location: '/places/real');
+      expect(find.bySemanticsLabel(RegExp(r'Photo du lieu, crédit : .*CC BY')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Lieu réel, données Acceslibre')), findsWidgets);
+      expect(find.text('Freedom Score'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('D’où viennent ces informations ?'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.textContaining('Jamais vérifié sur place'), 120, scrollable: find.byType(Scrollable).first);
+      expect(find.textContaining('Licence Ouverte 2.0'), findsWidgets);
+      expect(find.textContaining('Jeu de données Acceslibre publié le'), findsOneWidget);
+      await expectAccessibleScreen(tester);
+      handle.dispose();
+    });
+  });
+
   group('Freedom Planner', () {
     testWidgets('plan détaillé : 8 étapes et validation explicite', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/plans/p1');
+      expect(find.text('Déroulé'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Les 8 étapes'), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('Les 8 étapes'), findsOneWidget);
       for (final t in ["Vérification de l'accessibilité", 'Billets et places PMR', 'Organisation du transport', 'Contraintes horaires',
         'Coordination avec vos routines', 'À préparer', 'Plan B en cas d’imprévu', 'Planning complet']) {
-        await tester.scrollUntilVisible(find.text(t), 300, scrollable: find.byType(Scrollable).first);
+        // Pas de 120 px : les étapes dépliées (checklist) sont hautes, un pas de 300 px pouvait sauter un titre.
+        await tester.scrollUntilVisible(find.text(t), 120, scrollable: find.byType(Scrollable).first);
         expect(find.text(t), findsOneWidget);
       }
       await expectAccessibleScreen(tester);
+      // Plan « à confirmer » : la validation passe par la lecture des points ouverts.
       await tester.tap(find.text('Valider et ajouter au planning'));
       await tester.pumpAndSettle();
-      expect(h.repo.calls.any((c) => c.startsWith('confirm:')), isTrue);
+      expect(find.text('Avant de valider'), findsOneWidget);
+      await expectAccessibleScreen(tester);
+      await tester.tap(find.text('Revenir au plan'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls.any((c) => c.startsWith('confirm:')), isFalse);
+      await tester.tap(find.text('Valider et ajouter au planning'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('J’ai compris, valider'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls.where((c) => c.startsWith('confirm:') && c.endsWith(':ack')), hasLength(1));
+      handle.dispose();
+    });
+    testWidgets('timeline : checklist persistante (appel API au cochage)', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await pumpApp(tester, location: '/plans/p1');
+      await tester.scrollUntilVisible(find.textContaining('Préparatifs : 0 /'), 120, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.byType(CheckboxListTile), 120, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.byType(CheckboxListTile).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CheckboxListTile).first);
+      await tester.pumpAndSettle();
+      expect(h.repo.calls.where((c) => c.startsWith('check:')), hasLength(1));
+      await expectAccessibleScreen(tester);
       handle.dispose();
     });
   });
 
   group('Assistant et planning', () {
     testWidgets('assistant : envoi et réponse avec lieux', (tester) async {
+      final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/assistant');
       await tester.enterText(find.byType(TextField), 'Trouve-moi un concert accessible');
       await tester.tap(find.byTooltip('Envoyer'));
       await tester.pumpAndSettle();
       expect(h.repo.calls, contains('chat:Trouve-moi un concert accessible'));
-      expect(find.textContaining('Voir La Station Lumière'), findsOneWidget);
+      expect(find.textContaining('La Station Lumière'), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('Voir La Station Lumière')), findsOneWidget);
+      handle.dispose();
     });
     testWidgets('planning : conflit affiché avec proposition', (tester) async {
       final handle = tester.ensureSemantics();

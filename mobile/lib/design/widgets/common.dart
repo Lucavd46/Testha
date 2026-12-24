@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
@@ -6,9 +5,11 @@ import '../../core/api/models.dart';
 import '../labels.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'place_visuals.dart';
 
-/// Carte « Liquid Glass » maîtrisée : flou léger + fond quasi opaque pour préserver la lisibilité.
-/// En mode contraste élevé, le flou est désactivé et le fond devient uni.
+/// Carte de surface « Horizon » : fond tonal opaque, sans contour, ombre douce en mode clair.
+/// En contraste élevé : fond uni et contour net de 2 px (pas d'ombre).
+/// (Le flou d'arrière-plan de la V1 est retiré : invisible sur fond uni et coûteux sur mobile.)
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -24,7 +25,7 @@ class GlassCard extends StatelessWidget {
     final radius = BorderRadius.circular(Radii.card);
     // La teinte est mélangée à la surface (jamais appliquée seule) pour garder un contraste suffisant.
     final base = tint == null ? p.surface : Color.alphaBlend(tint!, p.surface);
-    final bg = base.withValues(alpha: u.glass ? 0.86 : 1);
+    final bg = base;
     Widget content = Material(
       color: Colors.transparent,
       child: InkWell(
@@ -38,13 +39,11 @@ class GlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: radius,
-        border: Border.all(color: u.glass ? p.outline.withValues(alpha: 0.25) : p.outline, width: u.glass ? 1 : 2),
+        border: u.glass ? null : Border.all(color: p.outline, width: 2),
+        boxShadow: u.cardShadow,
       ),
       child: content,
     );
-    if (u.glass) {
-      content = ClipRRect(borderRadius: radius, child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: content));
-    }
     if (semanticLabel != null) {
       content = Semantics(label: semanticLabel, button: onTap != null, excludeSemantics: true, onTap: onTap, child: content);
     }
@@ -70,7 +69,11 @@ class AccessBadge extends StatelessWidget {
     };
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: 6),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(Radii.chip), border: Border.all(color: c.withValues(alpha: 0.6))),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(Radii.chip),
+        border: context.u.glass ? null : Border.all(color: c, width: 1.5),
+      ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(i, size: 16, color: c),
         const SizedBox(width: 6),
@@ -218,24 +221,27 @@ class PlaceCard extends StatelessWidget {
       if (unmet > 0) '$unmet besoin(s) non satisfait(s)',
       if (unknown > 0) '$unknown point(s) à confirmer',
       if (place.distanceKm != null) 'à ${place.distanceKm} kilomètres',
-      if (place.isDemo) 'donnée de démonstration',
+      place.isDemo ? 'donnée de démonstration' : 'lieu réel, source ${place.provenance.source ?? 'ouverte'}',
     ].join(', ');
     return GlassCard(
       onTap: onTap,
       semanticLabel: label,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
-          child: Icon(categoryIcons[place.category] ?? Icons.place_rounded, color: p.primary),
-        ),
+        place.photoUrl != null
+            ? SizedBox(width: 64, child: PlaceHero(category: place.category, photoUrl: place.photoUrl, height: 64, borderRadius: BorderRadius.circular(16)))
+            : Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+                child: Icon(categoryIcons[place.category] ?? Icons.place_rounded, color: p.primary),
+              ),
         const SizedBox(width: Space.m),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(place.name, style: Theme.of(context).textTheme.titleMedium)),
-              if (place.isDemo) const DemoBadge(),
+              const SizedBox(width: 6),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: ProvenanceBadge(provenance: place.provenance)),
             ]),
             const SizedBox(height: 2),
             Text('${categoryLabels[place.category] ?? place.category} · ${place.city}${place.distanceKm != null ? ' · ${place.distanceKm} km' : ''}',
@@ -261,11 +267,48 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.chip), border: Border.all(color: color.withValues(alpha: 0.6))),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(Radii.chip),
+          border: context.u.glass ? null : Border.all(color: color, width: 1.5),
+        ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
           Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600))),
         ]),
       );
+}
+
+/// Suggestion tactile dont le texte passe à la ligne au lieu d'être tronqué (contrairement à ActionChip).
+class SuggestionChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+  const SuggestionChip({super.key, required this.label, required this.onTap, this.icon});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: p.surfaceHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip), side: BorderSide(color: p.outline)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.chip),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icon != null) ...[Icon(icon, size: 18, color: p.primary), const SizedBox(width: 6)],
+                Flexible(child: Text(label, softWrap: true, style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

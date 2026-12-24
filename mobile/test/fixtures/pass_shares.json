@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "id": "883169b2-2f2f-4816-8eed-34715574175b",
+      "kind": "PASS",
+      "label": null,
+      "scope": {
+        "sections": [
+          "access",
+          "support"
+        ]
+      },
+      "state": "revoked",
+      "expiresAt": "2026-12-20T10:48:26.431Z",
+      "revokedAt": "2026-12-20T10:18:26.435Z",
+      "createdAt": "2026-12-20T10:18:26.433Z",
+      "accessCount": 0,
+      "lastAccessAt": null
+    },
+    {
+      "id": "feb2edc4-9a73-4fc6-813c-af0fbcf7a84d",
+      "kind": "PASS",
+      "label": "Cinéma",
+      "scope": {
+        "sections": [
+          "access"
+        ]
+      },
+      "state": "active",
+      "expiresAt": "2026-12-20T10:48:26.425Z",
+      "revokedAt": null,
+      "createdAt": "2026-12-20T10:18:26.427Z",
+      "accessCount": 0,
+      "lastAccessAt": null
+    }
+  ]
+}

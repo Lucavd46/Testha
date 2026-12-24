@@ -8,6 +8,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import 'travel_card.dart';
 
 const _examples = [
   'Je veux aller à un concert samedi soir avec mes amis',
@@ -149,6 +150,21 @@ class PlanDetailScreen extends ConsumerStatefulWidget {
 
 class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   bool _busy = false;
+  /// Cases cochées en attente de réponse du serveur (affichage optimiste, annulé en cas d'erreur).
+  final Map<String, bool> _pending = {};
+
+  Future<void> _toggle(Plan pl, ChecklistItem item, bool done) async {
+    setState(() => _pending[item.id] = done);
+    try {
+      await ref.read(repositoryProvider).setChecklistItem(pl.id, item.id, done);
+      ref.invalidate(planProvider(widget.id));
+      await ref.read(planProvider(widget.id).future);
+    } catch (e) {
+      if (mounted) showMessage(context, ApiException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _pending.remove(item.id));
+    }
+  }
 
   Future<void> _act(Future<Plan> Function() f, String done) async {
     setState(() => _busy = true);
@@ -161,6 +177,46 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);
     } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Un plan « à confirmer » n'est validé qu'après lecture explicite des points ouverts.
+  Future<void> _confirm(Plan pl) async {
+    var ack = false;
+    if (pl.feasibility == 'needs_confirmation') {
+      ack = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Avant de valider'),
+              content: SingleChildScrollView(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  const Text('Ces points ne sont pas confirmés :'),
+                  const SizedBox(height: Space.s),
+                  for (final r in pl.feasibilityReasons) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $r')),
+                ]),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Revenir au plan')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('J’ai compris, valider')),
+              ],
+            ),
+          ) ??
+          false;
+      if (!ack) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(repositoryProvider).confirmPlan(pl.id, acknowledgeWarnings: ack);
+      ref.invalidate(plansProvider);
+      ref.invalidate(homeProvider);
+      if (mounted) showMessage(context, 'Ajouté à votre planning. Pensez aux réservations listées.');
+    } catch (e) {
+      final err = ApiException.from(e);
+      // Le serveur a recalculé le plan (nouveau conflit, info d'accessibilité modifiée…) : on affiche la nouvelle version.
+      if (mounted) showMessage(context, err.code == 'plan_changed' ? 'Le plan a changé depuis son affichage. Relisez-le avant de valider.' : err.message);
+    } finally {
+      ref.invalidate(planProvider(widget.id));
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -178,6 +234,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
         builder: (pl) => _PlanBody(
           plan: pl,
           busy: _busy,
+          pending: _pending,
+          onToggle: (item, v) => _toggle(pl, item, v),
           onChooseAlternative: (placeId) => _act(() => repo.replan(pl.id, placeId), 'Plan recalculé avec ce lieu'),
         ),
       ),
@@ -189,7 +247,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _busy ? null : () => _act(() => repo.cancelPlan(widget.id), 'Plan annulé'),
-                      child: const Text('Annuler le plan'),
+                      // Libellé court : « Annuler le plan » se coupait en plein mot sur écran étroit (vu sur émulateur).
+                      child: const Text('Annuler', semanticsLabel: 'Annuler le plan'),
                     ),
                   ),
                   if (plan.value!.status == 'DRAFT') ...[
@@ -199,7 +258,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
                       child: FilledButton(
                         onPressed: _busy || plan.value!.feasibility == 'blocked'
                             ? null
-                            : () => _act(() => repo.confirmPlan(widget.id), 'Ajouté à votre planning. Pensez aux réservations listées.'),
+                            : () => _confirm(plan.value!),
                         child: const Text('Valider et ajouter au planning'),
                       ),
                     ),
@@ -212,11 +271,30 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   }
 }
 
-class _PlanBody extends StatelessWidget {
+class _PlanBody extends StatefulWidget {
   final Plan plan;
   final bool busy;
+  final Map<String, bool> pending;
+  final void Function(ChecklistItem item, bool done) onToggle;
   final ValueChanged<String> onChooseAlternative;
-  const _PlanBody({required this.plan, required this.busy, required this.onChooseAlternative});
+  const _PlanBody({required this.plan, required this.busy, required this.pending, required this.onToggle, required this.onChooseAlternative});
+  @override
+  State<_PlanBody> createState() => _PlanBodyState();
+}
+
+class _PlanBodyState extends State<_PlanBody> {
+  /// Vue simplifiée : seulement les étapes qui demandent une action ou une attention.
+  bool _onlyTodo = false;
+
+  Plan get plan => widget.plan;
+  bool get busy => widget.busy;
+  void Function(ChecklistItem item, bool done) get onToggle => widget.onToggle;
+  ValueChanged<String> get onChooseAlternative => widget.onChooseAlternative;
+
+  bool _done(ChecklistItem i) => widget.pending[i.id] ?? i.done;
+
+  bool _needsAttention(PlanStep s) =>
+      s.status == 'warning' || s.status == 'action_required' || plan.checklist.any((c) => c.stepId == s.id && !_done(c));
 
   @override
   Widget build(BuildContext context) {
@@ -258,15 +336,51 @@ class _PlanBody extends StatelessWidget {
               Text(plan.place!.address, style: TextStyle(color: p.muted)),
               const SizedBox(height: Space.s),
               AccessBadge(level: plan.place!.accessLevel),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(onPressed: () => context.push('/places/${plan.place!.placeId}'), child: const Text('Voir la fiche du lieu')),
-              ),
+              if (!plan.place!.virtualVenue)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(onPressed: () => context.push('/places/${plan.place!.placeId}'), child: const Text('Voir la fiche du lieu')),
+                ),
             ]),
           ),
         ],
+        if (plan.cultureEvent != null) ...[
+          const SizedBox(height: Space.m),
+          CultureEventCard(event: plan.cultureEvent!),
+        ],
+        if (plan.travel != null) ...[
+          const SectionHeader('Trajet'),
+          TravelCard(travel: plan.travel!, returnDeadline: plan.returnDeadline),
+        ],
+        if (plan.timeline.isNotEmpty) ...[
+          const SectionHeader('Déroulé'),
+          _Schedule(items: plan.timeline),
+        ],
+        if (plan.checklist.isNotEmpty) ...[
+          const SizedBox(height: Space.m),
+          _ChecklistProgress(done: plan.checklist.where(_done).length, total: plan.checklist.length),
+        ],
         const SectionHeader('Les 8 étapes'),
-        for (var i = 0; i < plan.steps.length; i++) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: _StepCard(index: i + 1, step: plan.steps[i])),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: [
+            const ButtonSegment(value: false, label: Text('Toutes')),
+            ButtonSegment(value: true, label: Text('À traiter (${plan.steps.where(_needsAttention).length})')),
+          ],
+          selected: {_onlyTodo},
+          onSelectionChanged: (v) => setState(() => _onlyTodo = v.first),
+        ),
+        const SizedBox(height: Space.s),
+        for (var i = 0; i < plan.steps.length; i++)
+          if (!_onlyTodo || _needsAttention(plan.steps[i]))
+            _StepNode(
+            index: i + 1,
+            step: plan.steps[i],
+            last: i == plan.steps.length - 1,
+            items: plan.checklist.where((c) => c.stepId == plan.steps[i].id).toList(),
+            isDone: _done,
+            onToggle: plan.status == 'CANCELLED' ? null : onToggle,
+          ),
         if (plan.alternatives.isNotEmpty && plan.status == 'DRAFT') ...[
           const SectionHeader('Choisir une alternative'),
           for (final a in plan.alternatives)
@@ -306,56 +420,161 @@ class _PlanBody extends StatelessWidget {
   }
 }
 
-class _StepCard extends StatelessWidget {
+/// Progression de la checklist (persistante côté serveur, conservée après un recalcul du plan).
+class _ChecklistProgress extends StatelessWidget {
+  final int done;
+  final int total;
+  const _ChecklistProgress({required this.done, required this.total});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return GlassCard(
+      semanticLabel: 'Préparatifs : $done sur $total cochés',
+      child: Row(children: [
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: Stack(alignment: Alignment.center, children: [
+            CircularProgressIndicator(value: total == 0 ? 0 : done / total, strokeWidth: 5, color: p.accent, backgroundColor: p.surfaceHigh),
+            Icon(done == total ? Icons.check_rounded : Icons.checklist_rounded, color: p.accent, size: 22),
+          ]),
+        ),
+        const SizedBox(width: Space.m),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Préparatifs : $done / $total', style: Theme.of(context).textTheme.titleMedium),
+            Text(done == total ? 'Tout est prêt de votre côté.' : 'Cochez au fil de l’eau : c’est enregistré.', style: TextStyle(color: p.muted)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Déroulé horaire (préparation → départ → activité → retour).
+class _Schedule extends StatelessWidget {
+  final List<({String time, String label, String kind})> items;
+  const _Schedule({required this.items});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    IconData icon(String k) => switch (k) {
+          'prep' => Icons.self_improvement_rounded,
+          'transport' => Icons.directions_bus_rounded,
+          'return' => Icons.home_rounded,
+          _ => Icons.celebration_rounded,
+        };
+    return GlassCard(
+      child: Column(children: [
+        for (final it in items)
+          MergeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                SizedBox(width: 64, child: Text(it.time, style: TextStyle(fontWeight: FontWeight.w800, color: p.primary, fontFeatures: const [FontFeature.tabularFigures()]))),
+                Icon(icon(it.kind), size: 20, color: p.muted),
+                const SizedBox(width: Space.s),
+                Expanded(child: Text(it.label)),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Étape du plan sous forme de nœud de timeline : rail + pastille numérotée, contenu dépliable,
+/// cases à cocher persistantes pour les actions de l'utilisateur.
+class _StepNode extends StatelessWidget {
   final int index;
   final PlanStep step;
-  const _StepCard({required this.index, required this.step});
+  final bool last;
+  final List<ChecklistItem> items;
+  final bool Function(ChecklistItem) isDone;
+  final void Function(ChecklistItem item, bool done)? onToggle;
+  const _StepNode({required this.index, required this.step, required this.last, required this.items, required this.isDone, required this.onToggle});
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final t = Theme.of(context).textTheme;
     final (String label, Color c, IconData i) = switch (step.status) {
       'ok' => ('OK', p.verified, Icons.check_circle_rounded),
       'warning' => ('Attention', p.danger, Icons.warning_rounded),
       'action_required' => ('À faire', p.declared, Icons.touch_app_rounded),
       _ => ('Info', p.primary, Icons.info_rounded),
     };
-    return GlassCard(
-      padding: EdgeInsets.zero,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: step.status == 'warning' || step.status == 'action_required',
-          tilePadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          leading: CircleAvatar(backgroundColor: c.withValues(alpha: 0.15), foregroundColor: c, child: Text('$index', style: const TextStyle(fontWeight: FontWeight.w800))),
-          title: Text(step.title, style: Theme.of(context).textTheme.titleMedium),
-          subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const SizedBox(height: 4),
-            Row(children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700))]),
-            const SizedBox(height: 4),
-            Text(step.summary),
-          ]),
-          children: [
-            for (final d in step.details) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(d)),
-            if (step.userActions.isNotEmpty) ...[
-              const SizedBox(height: Space.s),
-              Text('À faire de votre côté', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 4),
-              for (final a in step.userActions)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(Icons.arrow_right_rounded, color: p.primary),
-                    Expanded(child: Text(a)),
-                  ]),
-                ),
-            ],
-          ],
+    final checkLabels = items.map((e) => e.label).toSet();
+    final details = step.details.where((d) => !checkLabels.contains(d)).toList();
+    final doneCount = items.where(isDone).length;
+    // Rail vertical en Positioned : il suit la hauteur réelle de l'étape (dépliée ou non) sans IntrinsicHeight.
+    return Stack(children: [
+      if (!last) Positioned(left: 19, top: 50, bottom: 0, child: Container(width: 2, color: p.outline.withValues(alpha: 0.35))),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 40,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: ExcludeSemantics(
+              child: Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Color.alphaBlend(c.withValues(alpha: 0.16), p.background), shape: BoxShape.circle, border: Border.all(color: c, width: 2)),
+                child: Text('$index', style: TextStyle(color: c, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ),
         ),
-      ),
-    );
+        const SizedBox(width: Space.s),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: Space.s),
+            child: GlassCard(
+              padding: EdgeInsets.zero,
+              child: Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  initiallyExpanded: step.status == 'warning' || step.status == 'action_required' || (items.isNotEmpty && doneCount < items.length),
+                  tilePadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 4),
+                  childrenPadding: const EdgeInsets.fromLTRB(Space.m, 0, Space.s, Space.m),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  title: Text(step.title, style: t.titleMedium),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const SizedBox(height: 4),
+                    Wrap(spacing: 10, runSpacing: 4, children: [
+                      Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700))]),
+                      if (items.isNotEmpty) Text('$doneCount/${items.length} coché(s)', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text(step.summary),
+                  ]),
+                  children: [
+                    for (final d in details) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(d)),
+                    if (items.isNotEmpty) ...[
+                      const SizedBox(height: Space.s),
+                      Text('À faire de votre côté', style: t.titleSmall),
+                      for (final it in items)
+                        CheckboxListTile(
+                          value: isDone(it),
+                          onChanged: onToggle == null ? null : (v) => onToggle!(it, v ?? false),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          dense: false,
+                          title: Text(
+                            it.label,
+                            style: isDone(it) ? TextStyle(color: p.muted, decoration: TextDecoration.lineThrough, decorationColor: p.muted) : null,
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    ]);
   }
 }
 

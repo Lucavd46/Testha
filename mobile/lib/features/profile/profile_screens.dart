@@ -50,10 +50,28 @@ class ProfileScreen extends ConsumerWidget {
             Text('Vos besoins et routines sont privés et chiffrés. Ils ne s’affichent jamais publiquement.', style: TextStyle(color: p.muted)),
             const SectionHeader('Mon profil'),
             _NavTile(icon: Icons.accessibility_new_rounded, title: 'Besoins, déplacements et routines', subtitle: '${pr.accessNeeds.length} besoin(s), ${pr.routines.length} routine(s)', to: '/profile/needs'),
-            _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', to: '/favorites'),
+            _NavTile(
+              icon: Icons.directions_bus_rounded,
+              title: 'Déplacements',
+              subtitle: pr.returnBy == null ? 'Arrêt de domicile, marche, heure de retour' : 'Retour avant ${pr.returnBy}',
+              to: '/profile/mobility',
+            ),
+            _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', subtitle: 'Lieux et sorties', to: '/favorites'),
+            const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
+            const SectionHeader('Organisation'),
+            const _NavTile(icon: Icons.repeat_rounded, title: 'Routines', subtitle: 'Soins, aides, routines récurrentes', to: '/life/routines'),
+            const _NavTile(icon: Icons.handshake_rounded, title: 'Aides et accompagnateurs', subtitle: 'Disponibilités déclarées, absences', to: '/life/helpers'),
+            const _NavTile(icon: Icons.notifications_rounded, title: 'Horaires et rappels', subtitle: 'Heures choisies, pauses, notifications', to: '/life/settings'),
             const SectionHeader('Application'),
             const _NavTile(icon: Icons.text_fields_rounded, title: 'Affichage et accessibilité', subtitle: 'Thème, taille du texte, animations, contraste', to: '/profile/display'),
+            _NavTile(icon: Icons.public_rounded, title: 'Fuseau horaire', subtitle: pr.timeZone, to: '/profile/region'),
+            const _NavTile(icon: Icons.verified_user_rounded, title: 'Consentements', subtitle: 'IA externe, saisie vocale', to: '/profile/consents'),
+            const _NavTile(icon: Icons.devices_rounded, title: 'Sessions et appareils', to: '/profile/sessions'),
             const _NavTile(icon: Icons.shield_rounded, title: 'Confidentialité et données', subtitle: 'Exporter, effacer, supprimer le compte', to: '/profile/privacy'),
+            if (pr.isModerator) ...[
+              const SectionHeader('Équipe'),
+              const _NavTile(icon: Icons.gavel_rounded, title: 'Modération', subtitle: 'Contributions, signalements, obstacles', to: '/moderation'),
+            ],
             const SizedBox(height: Space.l),
             OutlinedButton.icon(
               icon: const Icon(Icons.logout_rounded),
@@ -103,6 +121,8 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
   final _prep = TextEditingController();
   final _companionNotes = TextEditingController();
   Set<String> _mobility = {}, _transport = {}, _needs = {}, _interests = {};
+  /// Besoins indispensables (sous-ensemble de _needs). Un besoin indispensable non satisfait rend un lieu incompatible.
+  Set<String> _essential = {};
   bool _companion = false;
   List<Routine> _routines = [];
   bool _saving = false;
@@ -117,6 +137,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
     _mobility = p.mobilityModes.toSet();
     _transport = p.transportPrefs.toSet();
     _needs = p.accessNeeds.toSet();
+    _essential = (p.essentialNeeds ?? p.accessNeeds).toSet();
     _interests = p.interests.toSet();
     _companion = p.needsCompanion;
     _routines = [...p.routines];
@@ -133,6 +154,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
         'onboardingCompleted': true,
         'sensitive': {
           'accessNeeds': _needs.toList(),
+          'essentialNeeds': _essential.where(_needs.contains).toList(),
           'minDoorWidthCm': int.tryParse(_door.text.trim()),
           'prepTimeMinutes': int.tryParse(_prep.text.trim()),
           'needsCompanion': _companion,
@@ -178,7 +200,30 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
             const SizedBox(height: Space.s),
             ChipSelector(options: transportLabels, selected: _transport, onChanged: (v) => setState(() => _transport = v)),
             const SectionHeader('Besoins d’accessibilité'),
-            ChipSelector(options: accessNeedLabels, selected: _needs, onChanged: (v) => setState(() => _needs = v)),
+            ChipSelector(
+              options: accessNeedLabels,
+              selected: _needs,
+              onChanged: (v) => setState(() {
+                // Un besoin nouvellement ajouté est indispensable par défaut (prudence).
+                _essential = {..._essential.where(v.contains), ...v.difference(_needs)};
+                _needs = v;
+              }),
+            ),
+            if (_needs.isNotEmpty) ...[
+              const SizedBox(height: Space.m),
+              Semantics(header: true, child: Text('Lesquels sont indispensables ?', style: t.titleMedium)),
+              Text('Un besoin indispensable non satisfait rend un lieu incompatible, quels que soient ses autres points. Les autres besoins comptent dans le score sans l’exclure.',
+                  style: TextStyle(color: context.palette.muted)),
+              for (final n in accessNeedLabels.keys.where(_needs.contains))
+                CheckboxListTile(
+                  key: Key('essential-$n'),
+                  contentPadding: EdgeInsets.zero,
+                  value: _essential.contains(n),
+                  onChanged: (v) => setState(() => v == true ? _essential.add(n) : _essential.remove(n)),
+                  title: Text(accessNeedLabels[n]!),
+                  subtitle: Text(_essential.contains(n) ? 'Indispensable' : 'Secondaire'),
+                ),
+            ],
             const SizedBox(height: Space.m),
             TextField(controller: _door, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largeur de porte minimale (cm, facultatif)')),
             const SizedBox(height: Space.m),

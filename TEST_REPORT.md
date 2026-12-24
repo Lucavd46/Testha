@@ -1,8 +1,188 @@
 # Rapport de tests
 
-Exécutions réelles du 19 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
+Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
-## Synthèse
+## Phase 3 « Freedom Life & Pass » (20 décembre 2026)
+
+Résultats réels, branche `claude/project-thread-w0u6i1` (PR #3, non fusionnée). Détail des changements : [P3_CHANGES.md](P3_CHANGES.md).
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (vitest + PostgreSQL 16) | **206/206** (29 fichiers) | `cd backend && npm test` |
+| Typage et build backend | OK | `npx tsc --noEmit`, `npm run build` |
+| Flutter (widgets, design, accessibilité) | **163/163** | `cd mobile && flutter test` |
+| Analyse Flutter | 0 problème | `flutter analyze` |
+| CI GitHub Actions | **5/5 jobs verts** sur 47e77ef : backend, mobile, apk, android-e2e, docker | `.github/workflows/ci.yml` |
+| APK ARM64 release | Compilé, 33,8 Mo, signé avec la clé bêta | `flutter build apk --release --split-per-abi --target-platform android-arm64` puis `apksigner` |
+
+Nouveaux tests backend (31) :
+- `unit.recurrence` (7) : hebdomadaire une semaine sur deux (comptée depuis le lundi), mensuelle le 31 ramenée au dernier jour, quotidienne bornée, même heure locale au changement d'heure, exceptions annulée et déplacée, rien avant la date de début ;
+- `p3.life` (11) : routines et exceptions, aides et disponibilités, conflits avec résolution qui ne déplace jamais un soin prescrit, alertes (aide indisponible, hors horaires), confirmation obligatoire pour un soin prescrit, rappels et heures calmes, résumé du jour, export et import ICS, partage sélectif (catégories, détail, expiration, révocation) ;
+- `p3.pass` (6) : carte vide par défaut et suggestions jamais appliquées seules, chiffrement et aperçu limité aux rubriques choisies, texte de santé bloquant sans confirmation, QR (contenu figé, page échappée, 30 min par défaut, révocation), expiration (410, contenu effacé), effacement avec les données sensibles ;
+- `p3.isolation` (3) : un autre compte ne voit, ne modifie ni ne révoque rien ; 401 sans jeton ; suppression du compte qui invalide les liens publics ;
+- `p3.copilot-life` (4) : créneaux autour d'une envie sans toucher aux soins prescrits puis brouillon, accompagnement selon les disponibilités déclarées (jamais supposées), résumé du jour, outils Life jamais exposés à un modèle externe.
+
+Nouveaux tests Flutter (41) :
+- `phase3_test.dart` (13) : conflit et proposition appliquée à l'activité libre, vues Jour/Semaine/Mois, bandeau hors ligne avec le planning enregistré, « Pas cette fois », rappels programmés avec titre générique, 4 écrans Life accessibles ; carte accessible, partage (rien coché, aperçu, QR, révocation), texte sensible bloquant sans confirmation, carte consultable hors ligne ;
+- 7 nouveaux écrans dans les tests texte 200 %, 320 dp (100 % et 200 %) et mode sombre (28).
+
+Parcours E2E Android ajouté : élément ajouté demain à 10:00, puis lecture des rappels réellement programmés sur l'appareil (titre générique, jamais le nom de l'activité) ; vues Mois et Semaine ; Freedom Pass créé, aperçu, QR, lien public appelé depuis l'appareil (200 avec les rubriques choisies), révoqué, puis rappelé (410).
+
+Résultat sur l'émulateur (Pixel 7, API 34) : **1/1**, 36 captures. Journal : `E2E_REMINDERS 1` (le rappel de l'élément ajouté, titre générique) et `E2E_PASS_HTTP 200 -> 410`. Captures clés : [docs/screenshots/p3-parcours-emulateur.png](docs/screenshots/p3-parcours-emulateur.png) (semaine, jour avec résumé et conflit, mois, carte, aperçu, QR, révocation).
+
+Les premières exécutions E2E ont échoué : l'une pour le défaut 8 ci-dessous (vrai défaut de l'app), les autres pour des gestes du test (clavier ouvert, bouton au bord de l'écran, toucher avant rendu). Une exécution du job `apk` a aussi échoué sur un refus de Maven Central (HTTP 429), sans lien avec le code.
+
+Défauts trouvés et corrigés pendant ce lot :
+1. Planning : à 200 % sur petit écran, l'en-tête fixe ne laissait plus de place au contenu (débordement de 342 px). L'écran défile maintenant d'un seul bloc.
+2. Contraste : texte sombre sur les puces sélectionnées (fond iris), 2,42:1. Couleur claire imposée sur toutes les puces de choix de l'app.
+3. Menus déroulants côte à côte en débordement à 200 % (partage du planning). Ils sont empilés et `isExpanded`.
+4. Carte Freedom Pass : titre en débordement sur un écran de 320 dp.
+5. Test OpenAPI : les routeurs montés sans préfixe (pages publiques) n'étaient pas reconnus par le comparateur.
+6. Limiteur des liens publics : appliqué par `router.use`, il aurait limité toute l'API. Il est maintenant posé route par route.
+7. E2E : le clavier recouvrait le bouton « Enregistrer » de la feuille d'ajout.
+8. **Rappels jamais programmés** dans l'app réelle (trouvé par l'E2E : 0 rappel en attente sur l'émulateur). La synchronisation lisait une dépendance après une attente, sur un fournisseur déjà libéré ; l'erreur était avalée. Les dépendances sont lues avant toute attente, et un test widget vérifie maintenant la programmation automatique à l'ouverture du planning.
+
+Non testé (aucun résultat inventé) :
+- **Affichage réel des notifications** à l'heure prévue (l'E2E vérifie la programmation, pas l'affichage) ; redémarrage du téléphone (`BootReceiver`).
+- **Scan du QR code** par un autre téléphone, et lien partagé hors du réseau du serveur de test : aucun serveur public (hébergement en attente de l'avis juridique).
+- **Abonnement ICS** depuis Google Agenda ou Outlook (il faut une adresse publique).
+- **Galaxy A56 réel, TalkBack** : protocole [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md).
+- iOS.
+
+## Phase 2 « Freedom Intelligence » (19 décembre 2026)
+
+Résultats réels, commits 91a4fd1 → 54b9943 (branche `claude/unlimited-v2`, PR #1 non fusionnée). Détail des changements : [P2_CHANGES.md](P2_CHANGES.md).
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (vitest + PostgreSQL 16) | **175/175** (24 fichiers) | `cd backend && npx vitest run` |
+| Typage backend | OK | `npx tsc --noEmit` |
+| Flutter (widgets, design, accessibilité) | **122/122** | `cd mobile && flutter test` |
+| Analyse Flutter | 0 problème | `flutter analyze` |
+| CI GitHub Actions | **5/5 jobs verts** sur 54b9943 (dernier commit de code) : backend, mobile, apk, android-e2e, docker | `.github/workflows/ci.yml` |
+| E2E Android (émulateur Pixel 7, API 34) | **1/1**, 28 captures | `mobile/tool/e2e_android.sh` |
+| APK ARM64 release | Compilé, 32,7 Mo, clé de debug | `flutter build apk --release --split-per-abi --target-platform android-arm64` |
+
+Nouveaux tests backend (34) :
+- `p2.move` (8) : trajet sur les horaires réels sans accessibilité supposée, hors période (422), arrêt habituel vérifié et chiffré, durée forfaitaire annoncée comme telle, aller-retour et heure limite, obstacles (modération, pas d'auto-modération, isolation) ;
+- `p2.night` (7) : recherche et pagination, fiche honnête (PMR non communiqué, billets inconnus), démo exclue, favoris isolés, brouillon depuis un événement, événement passé refusé, import idempotent ;
+- `p2.copilot` (9) : questions manquantes, références multi-tours, score expliqué, scénarios, refus de réserver ou de déplacer un soin, contexte chiffré et historique supprimable, classification sensible, modèle externe simulé (sorties minimisées), conversation sensible gardée locale ;
+- `p2.openapi` (2) : la spécification et les routes Express correspondent ;
+- `p2.home-map` (2) : tableau de bord, recherche par zone visible ;
+- `p2.demo-exclusion` (2) ;
+- `p2.concurrency` (4) : validations simultanées, validation et annulation simultanées, recalcul concurrent, isolation des comptes.
+
+Nouveaux tests Flutter (43) :
+- `phase2_test.dart` (21) : regroupement des marqueurs (4), pagination, onglet Sorties, fiche événement et « Organiser ma sortie », Déplacements, sessions, consentements, fuseau, modération masquée, accueil, trajet du plan, Copilot (réponses rapides, scénarios, bandeau sensible, historique, micro) ;
+- 6 nouveaux écrans ajoutés aux tests texte 200 %, écran de 320 dp (100 % et 200 %) et mode sombre (24).
+
+Parcours E2E Android (en plus de celui du lot P1) :
+1. Explorer, onglet **Sorties** : événements réels, puis fiche d'une sortie et **« Organiser ma sortie »**, plan créé avec sa carte Trajet.
+2. **Copilot** : « Quels concerts à Nancy prochainement ? » renvoie des sorties réelles numérotées. « Organise-moi une sortie » déclenche une question de clarification avec ses réponses rapides.
+3. **Déplacements** : arrêt, marche, heure de retour, source des horaires STAN.
+4. **Carte sombre** (style OpenFreeMap `dark`) avec marqueurs regroupés.
+
+Défauts trouvés et corrigés pendant ce lot :
+1. Démo : `includeDemo=true` laissait passer des lieux fictifs en production. Le paramètre est maintenant ignoré quand `SHOW_DEMO_DATA=false`.
+2. Concurrence : un recalcul et une validation simultanés pouvaient réécrire un plan validé. Corrigé par un verrou optimiste sur `updatedAt`.
+3. Concurrence : le chevauchement était compté après le recalcul. Il est maintenant compté avant.
+4. Tests : bug latent selon l'heure. « Samedi soir », demandé un samedi soir tard, visait le samedi suivant et cassait 9 tests. Les tests disent désormais « samedi prochain soir ». Le seed ne place plus de démo le jour même.
+5. Données : faux rattachements événement → lieu (« Place Vaudémont » rattachée au restaurant « Le Vaudémont »). Seuil de ressemblance et mots génériques ajoutés.
+6. Copilot : « prochainement » était pris pour un mot-clé et ne trouvait rien. Message « le scénario 2 » proposé alors qu'il n'y avait qu'un scénario.
+7. Mobile : étiquettes des fiches événement en débordement horizontal (révélé par le test).
+8. E2E : la carte d'un lieu était masquée par le clavier, et d'anciens résultats restaient affichés pendant une nouvelle recherche. Explorer vide désormais la liste pendant la recherche.
+9. Carte : les nombres des groupes n'apparaissaient pas. Les polices du style ne se chargent pas sur l'émulateur, et l'ordre des couches était aussi en cause. Les pastilles sont maintenant dessinées par Flutter.
+10. Carte : deux réglages de collision appelés en parallèle créaient deux fois la même couche, ce qui plantait l'app (`CannotAddLayerException`, trouvé par l'E2E). Ils sont maintenant appliqués l'un après l'autre.
+
+Captures clés : [docs/screenshots/p2-parcours-emulateur.png](docs/screenshots/p2-parcours-emulateur.png) (accueil, sorties, fiche, trajet, Copilot, question, Déplacements, carte sombre avec groupes chiffrés).
+
+Non testé (aucun résultat inventé) :
+- **Galaxy A56 réel, TalkBack** : protocole [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md).
+- **Saisie vocale** : l'émulateur de la CI n'a ni micro ni reconnaissance sur l'appareil. Seul le bouton (libellé, zone tactile) est testé.
+- **Toucher d'un marqueur ou d'un groupe** sur la carte : vue native MapLibre, non pilotable depuis le test Flutter. Le regroupement est testé unitairement ; l'affichage est vérifié sur les captures.
+- **Noms de rues et de lieux sur la carte** : absents sur l'émulateur (polices du style non chargées) ; à vérifier sur un appareil réel.
+- **Fournisseur IA externe** : aucune clé, jamais appelé.
+- iOS.
+
+## V2 — lot P1 et refonte « Horizon » (19 décembre 2026)
+
+Résultats réels, commit c3fa76e et suivants :
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (vitest + PostgreSQL 16) | **140/140** (17 fichiers) | `cd backend && npx vitest run` |
+| Typage backend | OK | `npx tsc --noEmit` |
+| Flutter (widgets, design, accessibilité) | **79/79** | `cd mobile && flutter test` |
+| Analyse Flutter | 0 problème | `flutter analyze` |
+| CI GitHub Actions | **5/5 jobs verts** : backend, mobile, apk, android-e2e, docker | `.github/workflows/ci.yml` |
+| E2E Android (émulateur Pixel 7, API 34) | **1/1**, 18 captures | `mobile/tool/e2e_android.sh` |
+| APK ARM64 release | Compilé, 32,0 Mo (`app-arm64-v8a-release.apk`, clé de debug) | `flutter build apk --release --split-per-abi --target-platform android-arm64` |
+
+Nouveaux tests backend :
+- `p1.score.test.ts` (6) ;
+- `p1.moderation.test.ts` (6, dont une concurrence stricte : 1 succès et 3 refus 409) ;
+- `p1.timezone.test.ts` (13) ;
+- `p1.export-plan.test.ts` (2) ;
+- `p1.checklist.test.ts` (2) ;
+- `p1.import.test.ts` (6 : idempotence, historique, info communautaire ou vérifiée jamais écrasée, séparation réel/démo, provenance, retrait) ;
+- `unit.intent.test.ts` (+1 : « samedi soir » dit un samedi tard).
+
+Nouveaux tests Flutter :
+- écran étroit **320 × 640 dp** à 100 % et 200 % sur 12 écrans ;
+- **mode sombre** à 200 % sur 12 écrans ;
+- fiche d'un lieu réel (photo créditée, source, licence, dates) ;
+- bascule Réels / Démo ;
+- checklist (appel API au cochage) ;
+- contrastes des pastilles teintées, du crédit photo et du dégradé.
+
+Les fixtures sont des réponses réelles de l'API locale (données réelles de Nancy et démo).
+
+Parcours E2E Android, dans l'ordre :
+1. Connexion, accueil.
+2. Plan : déroulé, étapes, **case de checklist cochée**, **dialogue « Avant de valider »**, **plan validé**, puis **plan annulé**.
+3. Explorer sur les données réelles, carte, légende.
+4. **Fiche réelle avec photo**, provenance et historique.
+5. Planning, profil.
+6. **Mode sombre** (réglages, accueil, Explorer).
+
+Défauts trouvés et corrigés pendant ce lot :
+1. Tests Flutter : la timeline (étapes dépliées, plus hautes) faisait sauter des titres avec un défilement de 300 px. Pas réduit à 120 px.
+2. Freedom Score : débordement horizontal sur la fiche → texte enrichi qui passe à la ligne.
+3. Contraste : le lagon clair `#0B7468` sur sa teinte tombait à 4,12:1. Il est passé à `#09665B` (≥ 4,5:1).
+4. E2E : une boîte système « Pixel Launcher isn't responding » (émulateur lent) recouvrait le dialogue de validation (capture 03d). Ces dialogues sont maintenant masqués par `settings`.
+5. E2E : le statut « Validé » est en haut d'une liste paresseuse. Le test attend la disparition du bouton Valider, puis remonte la liste.
+6. Produit : « samedi soir » demandé un samedi après l'heure donnait un plan dans le passé. Il vise désormais le samedi suivant.
+7. Données : doublons Acceslibre / OSM non fusionnés (« Le LEM » / « Le L.E.M. », écarts de casse et d'abréviations). Le dédoublonnage par jetons en a écarté 76.
+
+Non testé (aucun résultat inventé) :
+- **Galaxy A56 réel** et TalkBack : protocole prêt dans [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md).
+- Toucher d'un point de la carte (vue native MapLibre, non pilotable depuis le test Flutter) et aperçu du lieu en E2E. L'aperçu est couvert par l'analyse et le code, pas par un test automatisé.
+- iOS.
+
+## V2 — corrections P0 (branche `claude/unlimited-v2`)
+
+| Suite | Résultat | Commande |
+|---|---|---|
+| Backend (unitaires + intégration PostgreSQL + concurrence + confidentialité IA) | **104 / 104 réussis** (11 fichiers) | `cd backend && npm test` |
+| Backend : types | OK | `npx tsc --noEmit` |
+| Tests de concurrence (`p0.sessions`, `p0.planner-calendar`) lancés 5 fois de suite | 16 / 16 à chaque exécution | `npx vitest run tests/p0.*` |
+| Mobile : analyse statique | 0 problème | `flutter analyze` |
+| Mobile : tests | **37 / 37 réussis** | `flutter test` |
+| `docker compose` réel (image API de test, PostgreSQL, seed, `/health`, connexion démo) | Réussi | voir « Test Docker Compose » ci-dessous |
+
+Nouveaux fichiers de test : `p0.sessions.test.ts` (5), `p0.planner-calendar.test.ts` (11), `p0.privacy.test.ts` (9), `p0.config.test.ts` (7), `mobile/test/env_policy_test.dart` (2). Tests existants adaptés à un changement de comportement voulu : validation de plan répétée (409 → 200 idempotent), contribution contradictoire sur une donnée vérifiée (`report_created` → `contested`), réutilisation d'un refresh token (testée après le délai de course de 10 s). Détail par correction : [AUDIT_FIXES.md](AUDIT_FIXES.md).
+
+### Parcours sur émulateur Android (GitHub Actions)
+Job `android-e2e` : émulateur Android 14 x86_64 (profil Pixel 7, 1080 × 2400, proche du Galaxy A56), API locale avec PostgreSQL et données de démo, test d'intégration Flutter (`mobile/integration_test/app_test.dart`). **Réussi** sur le commit `ab72ea9` : connexion du compte démo, accueil, création d'un plan « concert samedi soir » (La Station Lumière, 8 étapes), Explorer en liste (17 lieux) puis **en carte (tuiles OpenFreeMap et marqueurs affichés)**, planning (conflit détecté), profil. Captures réelles prises par `adb screencap` : `docs/screenshots/android/`.
+
+Défauts trouvés grâce à ce test : le bouton « Annuler le plan » se coupait en plein mot sur écran étroit (corrigé : « Annuler », libellé vocal complet conservé).
+
+Limites : émulateur, pas un vrai Galaxy A56 ; pas de TalkBack ni de contacteur ; APK de debug (le build release est vérifié séparément par le job `apk`).
+
+### Test Docker Compose
+Démon Docker lancé à la main dans l'environnement de développement. L'image a été construite avec un Dockerfile de test équivalent (le dépôt Debian n'est pas joignable d'ici ; le Dockerfile du dépôt, lui, est construit par GitHub Actions). `docker compose up` : PostgreSQL sain, migrations et seed appliqués, `/health` → `{"status":"ok","db":"ok"}`, connexion du compte démo réussie, puis `docker compose down -v`.
+
+## Synthèse (MVP, 19 décembre 2026)
 
 | Suite | Résultat | Commande |
 |---|---|---|
@@ -121,9 +301,8 @@ Application compilée en web, servie localement, pilotée par Playwright via l'a
 4. « Partiel » était compté comme un besoin satisfait → désormais « à confirmer ».
 
 ## Non testé (à faire)
-- Installation et exécution de l'APK sur un appareil ou émulateur Android (aucun disponible ici) ; iOS non compilé (pas de macOS).
-- Rendu et interactions de la carte MapLibre (impossible en test widget ; non affichée pendant le test E2E).
+- Exécution sur un vrai téléphone (le parcours tourne sur émulateur en CI) ; iOS non compilé (pas de macOS).
+- Interactions sur la carte (zoom, appui sur un marqueur) : seul l'affichage est vérifié.
 - Lecteurs d'écran, contacteurs et commandes vocales réels (voir ACCESSIBILITY.md).
-- `docker compose up` (pas de démon Docker dans l'environnement de développement). Le **build de l'image** API a réussi sur GitHub Actions.
 - Adaptateurs IA externes (Anthropic, compatible OpenAI) : aucune clé, aucun appel réel.
 - Performances : pas de test de charge. Mesure ponctuelle : suite d'intégration complète (72 tests, dont bcrypt coût 12) en 13,7 s.

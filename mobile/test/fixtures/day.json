@@ -1,0 +1,97 @@
+{
+  "date": "2027-01-04",
+  "timeZone": "Europe/Paris",
+  "lines": [
+    "Lundi 4 janvier : 4 élément(s). Premier : « Aide au lever » à 07:30.",
+    "Soins prévus : Kiné (09:00). Ils ne sont jamais déplacés par l’application.",
+    "Passages prévus : Nadia à 07:30, Nadia à 14:00.",
+    "1 conflit(s) à regarder.",
+    "1 point(s) d’attention.",
+    "Plus long moment libre : 15:00–22:00."
+  ],
+  "items": [
+    {
+      "id": "occ:83757931-3b90-4047-8edc-a2cdaad78e71:2027-01-04",
+      "kind": "occurrence",
+      "title": "Aide au lever",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-04T06:30:00.000Z",
+      "endAt": "2027-01-04T07:15:00.000Z",
+      "prescribed": false,
+      "isFixed": true,
+      "helperName": "Nadia",
+      "prepMinutes": 0
+    },
+    {
+      "id": "occ:4e41fa1f-e269-4149-8d4e-4bc523ecf4c1:2027-01-04",
+      "kind": "occurrence",
+      "title": "Kiné",
+      "category": "CARE",
+      "startAt": "2027-01-04T08:00:00.000Z",
+      "endAt": "2027-01-04T09:00:00.000Z",
+      "prescribed": true,
+      "isFixed": true,
+      "helperName": null,
+      "prepMinutes": 0
+    },
+    {
+      "id": "31218d15-d123-45dc-8966-299f442d0dda",
+      "kind": "event",
+      "title": "Café avec Sam",
+      "category": "PERSONAL",
+      "startAt": "2027-01-04T08:30:00.000Z",
+      "endAt": "2027-01-04T09:30:00.000Z",
+      "prescribed": false,
+      "isFixed": false,
+      "helperName": null,
+      "prepMinutes": 0
+    },
+    {
+      "id": "d40464e0-a0ac-4ce9-afb7-819c2475a9a2",
+      "kind": "event",
+      "title": "Aide repas",
+      "category": "HUMAN_AID",
+      "startAt": "2027-01-04T13:00:00.000Z",
+      "endAt": "2027-01-04T14:00:00.000Z",
+      "prescribed": false,
+      "isFixed": true,
+      "helperName": "Nadia",
+      "prepMinutes": 0
+    }
+  ],
+  "conflicts": [
+    {
+      "kind": "overlap",
+      "message": "« Kiné » (09:00–10:00) et « Café avec Sam » (09:30–10:30) se chevauchent. Déplacer « Café avec Sam » à 10:00 libérerait le créneau."
+    }
+  ],
+  "issues": [
+    {
+      "kind": "helper_unavailable",
+      "itemId": "d40464e0-a0ac-4ce9-afb7-819c2475a9a2",
+      "date": "2027-01-04",
+      "message": "« Aide repas » (14:00–15:00) tombe en dehors des disponibilités déclarées de Nadia."
+    }
+  ],
+  "freeWindows": [
+    {
+      "startAt": "2027-01-04T07:15:00.000Z",
+      "endAt": "2027-01-04T08:00:00.000Z"
+    },
+    {
+      "startAt": "2027-01-04T09:30:00.000Z",
+      "endAt": "2027-01-04T13:00:00.000Z"
+    },
+    {
+      "startAt": "2027-01-04T14:00:00.000Z",
+      "endAt": "2027-01-04T21:00:00.000Z"
+    }
+  ],
+  "counts": {
+    "items": 4,
+    "care": 1,
+    "helperVisits": 2,
+    "conflicts": 1,
+    "issues": 1
+  }
+}

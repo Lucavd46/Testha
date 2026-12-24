@@ -36,16 +36,18 @@ class Palette {
     required this.focus,
   });
 
+  /// Identité « Horizon » : iris (action, confiance) + lagon (liberté, mouvement) sur papier froid.
+  /// Moins de contours : la hiérarchie vient des surfaces tonales et de l'ombre douce.
   static const light = Palette(
-    background: Color(0xFFF6F5FA),
+    background: Color(0xFFF4F3F8),
     surface: Color(0xFFFFFFFF),
-    surfaceHigh: Color(0xFFEDEBF5),
-    onSurface: Color(0xFF14131A),
-    muted: Color(0xFF52505F),
-    primary: Color(0xFF5132E6),
+    surfaceHigh: Color(0xFFECEAF3),
+    onSurface: Color(0xFF16141F),
+    muted: Color(0xFF545167),
+    primary: Color(0xFF4B36D6),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFFC2185B),
-    outline: Color(0xFF8C8A9B),
+    accent: Color(0xFF09665B),
+    outline: Color(0xFF85829A),
     verified: Color(0xFF1B6E45),
     declared: Color(0xFF8A4B00),
     unknown: Color(0xFF55546A),
@@ -53,16 +55,17 @@ class Palette {
     focus: Color(0xFF0B57D0),
   );
 
+  /// Mode sombre soigné : encre bleutée (pas de noir pur), surfaces étagées, couleurs désaturées.
   static const dark = Palette(
-    background: Color(0xFF0B0B12),
-    surface: Color(0xFF17161F),
-    surfaceHigh: Color(0xFF23222E),
+    background: Color(0xFF0C0B12),
+    surface: Color(0xFF16151E),
+    surfaceHigh: Color(0xFF211F2C),
     onSurface: Color(0xFFF3F2F8),
-    muted: Color(0xFFB6B4C6),
-    primary: Color(0xFFA494FF),
-    onPrimary: Color(0xFF14131A),
-    accent: Color(0xFFFF8FB8),
-    outline: Color(0xFF7D7B8E),
+    muted: Color(0xFFB6B3C8),
+    primary: Color(0xFFADA3FF),
+    onPrimary: Color(0xFF15112E),
+    accent: Color(0xFF5FD8C6),
+    outline: Color(0xFF7D7A90),
     verified: Color(0xFF6FDBA6),
     declared: Color(0xFFF5C46A),
     unknown: Color(0xFFB3B2C2),
@@ -79,7 +82,7 @@ class Palette {
     muted: Color(0xFF2B2B2B),
     primary: Color(0xFF3A1FCC),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFF8E0038),
+    accent: Color(0xFF004D45),
     outline: Color(0xFF000000),
     verified: Color(0xFF0B4D2C),
     declared: Color(0xFF5C3200),
@@ -96,7 +99,7 @@ class Palette {
     muted: Color(0xFFE0E0E0),
     primary: Color(0xFFC9C0FF),
     onPrimary: Color(0xFF000000),
-    accent: Color(0xFFFFB3D0),
+    accent: Color(0xFF8FF5E4),
     outline: Color(0xFFFFFFFF),
     verified: Color(0xFF9CF0C6),
     declared: Color(0xFFFFDB8F),
@@ -115,9 +118,10 @@ class Space {
 }
 
 class Radii {
-  static const card = 24.0;
-  static const chip = 14.0;
-  static const button = 18.0;
+  static const card = 22.0;
+  static const chip = 12.0;
+  static const button = 16.0;
+  static const sheet = 28.0;
 }
 
 /// Zone tactile minimale : 48 dp (Android) / 44 pt (iOS). On vise 56 pour les actions principales.

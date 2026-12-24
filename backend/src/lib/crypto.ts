@@ -24,3 +24,22 @@ export function decryptJson<T>(payload: string | null | undefined, fallback: T):
 
 export const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 export const randomToken = () => crypto.randomBytes(48).toString('base64url');
+
+const PREFIX = 'v1.';
+
+/** Chiffre une chaîne (null conservé). Utilisé pour titres, notes, messages et intentions. */
+export function encryptText(value: string): string;
+export function encryptText(value: string | null | undefined): string | null;
+export function encryptText(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  return encryptJson(value);
+}
+
+/** Déchiffre ; une valeur héritée en clair (créée avant le chiffrement) est renvoyée telle quelle. */
+export function decryptText(value: string): string;
+export function decryptText(value: string | null | undefined): string | null;
+export function decryptText(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  if (!value.startsWith(PREFIX)) return value;
+  return decryptJson<string>(value, '');
+}

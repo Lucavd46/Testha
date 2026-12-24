@@ -34,4 +34,11 @@ describe('parseIntent', () => {
     expect(i.categories).toEqual([]);
     expect(i.dateExplicit).toBe(false);
   });
+  it("« samedi soir » dit un samedi après l'heure : le samedi suivant, jamais dans le passé", () => {
+    const satLate = new Date('2026-12-19T22:30:00Z'); // samedi 23 h 30 à Paris
+    const r = parseIntent('un concert samedi soir', satLate, [], 'Europe/Paris');
+    expect(r.date.toISOString()).toBe('2026-12-25T23:00:00.000Z'); // samedi 26 décembre, minuit local
+    const satNoon = new Date('2026-12-19T11:00:00Z');
+    expect(parseIntent('un concert samedi soir', satNoon, [], 'Europe/Paris').date.toISOString()).toBe('2026-12-18T23:00:00.000Z');
+  });
 });

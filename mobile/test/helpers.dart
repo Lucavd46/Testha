@@ -11,11 +11,34 @@ import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/auth/token_storage.dart';
+import 'package:unlimited/core/notifications/reminders.dart';
+import 'package:unlimited/core/offline/offline_cache.dart';
 import 'package:unlimited/core/settings/app_settings.dart';
 import 'package:unlimited/router.dart';
 
 /// Fixtures = réponses réelles capturées depuis l'API locale avec les données de démo.
 Map<String, dynamic> fixture(String name) => jsonDecode(File('test/fixtures/$name.json').readAsStringSync()) as Map<String, dynamic>;
+
+/// Les fixtures Freedom Life ont été capturées pour la semaine du lundi 4 janvier 2027 :
+/// on les décale d'un nombre entier de semaines vers la période demandée (jours de la semaine conservés).
+final _isoDateTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$');
+final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+Object? shiftDates(Object? v, Duration delta) {
+  if (v is String && _isoDateTime.hasMatch(v)) return DateTime.parse(v).add(delta).toUtc().toIso8601String();
+  if (v is String && _isoDate.hasMatch(v)) {
+    final d = DateTime.utc(int.parse(v.substring(0, 4)), int.parse(v.substring(5, 7)), int.parse(v.substring(8, 10))).add(delta);
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+  if (v is List) return v.map((e) => shiftDates(e, delta)).toList();
+  if (v is Map) return <String, dynamic>{for (final e in v.entries) e.key as String: shiftDates(e.value, delta)};
+  return v;
+}
+
+Duration weeksFromFixture(DateTime from) {
+  final monday = DateTime.utc(from.year, from.month, from.day).subtract(Duration(days: (from.weekday + 6) % 7));
+  final weeks = (monday.difference(DateTime.utc(2027, 1, 4)).inDays / 7).round();
+  return Duration(days: weeks * 7);
+}
 
 class FakeRepository extends Repository {
   FakeRepository() : super(Api(Dio()));
@@ -37,14 +60,78 @@ class FakeRepository extends Repository {
   }
 
   @override
-  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture('place_detail'));
+  Future<({List<PlaceSummary> items, int total})> placesPage(PlaceQuery q, {int offset = 0, int limit = 30, ({double s, double w, double n, double e})? bounds}) async {
+    if (bounds != null) calls.add('bounds:${bounds.s},${bounds.w},${bounds.n},${bounds.e}');
+    calls.add('page:$offset:$limit');
+    final all = await places(q);
+    final end = (offset + limit).clamp(0, all.length);
+    return (items: all.sublist(offset.clamp(0, all.length), end), total: all.length);
+  }
+
   @override
-  Future<Plan> plan(String id) async => Plan.fromJson(fixture('plan'));
+  Future<EventPage> events({String? q, String? city, String? genre, DateTime? from, DateTime? to, int page = 1, int pageSize = 20}) async {
+    calls.add('events:q=$q,city=$city,genre=$genre,page=$page');
+    return EventPage.fromJson(fixture('events'));
+  }
+
+  @override
+  Future<({List<String> cities, List<String> genres})> eventFacets() async {
+    final r = fixture('event_facets');
+    List<String> v(Object? l) => (l as List).map((e) => (e as Map)['value'] as String).toList();
+    return (cities: v(r['cities']), genres: v(r['genres']));
+  }
+
+  @override
+  Future<EventDetail> event(String id) async => EventDetail.fromJson(fixture('event_detail'));
+  @override
+  Future<List<EventSummary>> eventFavorites() async => [];
+  @override
+  Future<void> setEventFavorite(String id, bool fav) async => calls.add('eventFav:$id:$fav');
+  @override
+  Future<Plan> planForEvent(String eventId) async {
+    calls.add('planForEvent:$eventId');
+    return Plan.fromJson(fixture('plan'));
+  }
+
+  @override
+  Future<Map<String, dynamic>> moveSource() async => fixture('move_source');
+  @override
+  Future<List<Map<String, dynamic>>> myObstacles() async => [];
+  @override
+  Future<List<TransitStop>> searchStops(String q) async => [];
+  @override
+  Future<List<SessionInfo>> sessions() async => (fixture('sessions')['items'] as List).map((e) => SessionInfo.fromJson(e as Map<String, dynamic>)).toList();
+  @override
+  Future<void> revokeOtherSessions() async => calls.add('revokeOthers');
+  @override
+  Future<List<ConversationInfo>> conversations() async => [];
+  @override
+  Future<void> deleteAllConversations() async => calls.add('deleteAllConversations');
+  @override
+  Future<List<Map<String, dynamic>>> moderationQueue(String kind) async => [];
+  @override
+  Future<Profile> updateProfile(Map<String, dynamic> patch) async {
+    calls.add('updateProfile:${patch.keys.join(',')}${patch['sensitive'] is Map ? ':${(patch['sensitive'] as Map).keys.join(',')}' : ''}');
+    return Profile.fromJson(fixture('profile'));
+  }
+
+  @override
+  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture(id == 'real' ? 'place_detail_real' : 'place_detail'));
+  @override
+  Future<Plan> plan(String id) async => Plan.fromJson(fixture(id == 'travel' ? 'plan_travel' : 'plan'));
   @override
   Future<List<Plan>> plans() async => [Plan.fromJson(fixture('plan'))];
   @override
-  Future<Plan> confirmPlan(String id) async {
-    calls.add('confirm:$id');
+  Future<Plan> setChecklistItem(String planId, String itemId, bool done) async {
+    calls.add('check:$itemId:$done');
+    final j = fixture('plan');
+    j['checklist'] = [for (final c in j['checklist'] as List) {...(c as Map<String, dynamic>), if (c['id'] == itemId) 'done': done}];
+    return Plan.fromJson(j);
+  }
+
+  @override
+  Future<Plan> confirmPlan(String id, {bool acknowledgeWarnings = false}) async {
+    calls.add('confirm:$id${acknowledgeWarnings ? ':ack' : ''}');
     return Plan.fromJson({...fixture('plan'), 'status': 'CONFIRMED'});
   }
 
@@ -54,18 +141,116 @@ class FakeRepository extends Repository {
   Future<CalendarRange> calendar(DateTime from, DateTime to) async => CalendarRange.fromJson(fixture('calendar'));
   @override
   Future<List<PlaceSummary>> favorites() async => [];
+  Map<String, dynamic>? nextReply;
+
+  // ── Phase 3 ──
+  bool offline = false;
+  void _net() {
+    if (offline) throw ApiException(null, 'offline', 'Impossible de joindre le serveur.');
+  }
+
   @override
-  Future<({String conversationId, ChatMessage reply})> sendMessage(String message, {String? conversationId}) async {
+  Future<Map<String, dynamic>> agendaJson(DateTime from, DateTime to) async {
+    calls.add('agenda');
+    _net();
+    return shiftDates(fixture('agenda'), weeksFromFixture(from)) as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> dayJson({String? date}) async {
+    _net();
+    return fixture('day');
+  }
+
+  @override
+  Future<({String timeZone, bool lockScreenDetails, List<ReminderInfo> items})> reminders(DateTime from, DateTime to) async {
+    _net();
+    final r = shiftDates(fixture('reminders'), weeksFromFixture(from) + const Duration(days: 7)) as Map<String, dynamic>;
+    return (
+      timeZone: r['timeZone'] as String,
+      lockScreenDetails: r['lockScreenDetails'] as bool,
+      items: (r['reminders'] as List).map((e) => ReminderInfo.fromJson((e as Map).cast<String, dynamic>())).toList(),
+    );
+  }
+
+  @override
+  Future<void> resolveConflict(LifeResolution r) async => calls.add('resolve:${r.target['type']}:${r.target['id'] ?? r.target['routineId']}');
+  @override
+  Future<void> skipOccurrence(String routineId, String date, {bool confirmPrescribed = false}) async => calls.add('skip:$routineId:$date${confirmPrescribed ? ':confirm' : ''}');
+  @override
+  Future<void> createEvent(Map<String, dynamic> body) async => calls.add('createEvent:${body['title']}:${body['prepMinutes']}:${body['helperId']}');
+  @override
+  Future<List<LifeRoutine>> routines() async => (fixture('routines')['items'] as List).map((e) => LifeRoutine.fromJson((e as Map).cast<String, dynamic>())).toList();
+  @override
+  Future<void> saveRoutine(Map<String, dynamic> body, {String? id, bool confirmPrescribed = false}) async => calls.add('saveRoutine:${body['title']}:${body['freq']}:${body['byWeekday']}');
+  @override
+  Future<List<HelperPerson>> helpers() async => (fixture('helpers')['items'] as List).map((e) => HelperPerson.fromJson((e as Map).cast<String, dynamic>())).toList();
+  @override
+  Future<void> saveHelper(Map<String, dynamic> body, {String? id}) async => calls.add('saveHelper:${body['name']}:${(body['availabilities'] as List).length}');
+  @override
+  Future<List<ShareInfo>> lifeShares() async => (fixture('life_shares')['items'] as List).map((e) => ShareInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
+  @override
+  Future<CreatedShare> createLifeShare(Map<String, dynamic> body) async {
+    calls.add('createLifeShare:${body['kind']}:${(body['categories'] as List).join(',')}:${body['detail']}');
+    return CreatedShare.fromJson({'id': 'x', 'url': 'http://10.0.2.2:3000/s/jeton-de-test-0123456789', 'expiresAt': DateTime.now().add(const Duration(days: 3)).toUtc().toIso8601String()});
+  }
+
+  @override
+  Future<void> revokeLifeShare(String id) async => calls.add('revokeLifeShare:$id');
+  @override
+  Future<PassData> pass() async {
+    _net();
+    return PassData.fromJson(fixture('pass'));
+  }
+
+  @override
+  Future<PassData> savePass(PassContent c) async {
+    calls.add('savePass:${c.toJson()['access']}');
+    return PassData.fromJson({'content': c.toJson(), 'updatedAt': DateTime.now().toUtc().toIso8601String(), 'warnings': const []});
+  }
+
+  @override
+  Future<Map<String, dynamic>> passSuggestions() async => {'mobility': {'modes': ['electric_wheelchair']}, 'access': {'needs': ['elevator']}, 'support': {'needs': []}};
+  Map<String, dynamic>? nextPreview;
+  @override
+  Future<PassPreview> passPreview(List<String> sections) async {
+    calls.add('passPreview:${sections.join(',')}');
+    final p = nextPreview ?? fixture('pass_preview');
+    nextPreview = null;
+    return PassPreview.fromJson(p);
+  }
+
+  @override
+  Future<CreatedShare> createPassShare(List<String> sections, {required int minutes, String? label, bool acknowledgeSensitive = false}) async {
+    calls.add('createPassShare:${sections.join(',')}:$minutes${acknowledgeSensitive ? ':ack' : ''}');
+    return CreatedShare.fromJson({'id': 'share-1', 'url': 'http://10.0.2.2:3000/p/jeton-de-test-0123456789', 'expiresAt': DateTime.now().add(Duration(minutes: minutes)).toUtc().toIso8601String()});
+  }
+
+  @override
+  Future<List<ShareInfo>> passShares() async => (fixture('pass_shares')['items'] as List).map((e) => ShareInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
+  @override
+  Future<void> revokePassShare(String id) async => calls.add('revokePassShare:$id');
+
+  @override
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
     calls.add('chat:$message');
-    final r = fixture('assistant_places');
-    return (conversationId: r['conversationId'] as String, reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>));
+    final r = nextReply ?? fixture('assistant_places');
+    nextReply = null;
+    return (
+      conversationId: r['conversationId'] as String,
+      reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>),
+      engine: r['engine'] as String? ?? 'local',
+      localOnly: ((r['privacy'] as Map?)?['localOnly'] as bool?) ?? false,
+    );
   }
 }
 
 class Harness {
   final FakeRepository repo;
   final ProviderContainer container;
-  Harness(this.repo, this.container);
+  final MemoryOfflineCache cache;
+  final RecordingReminderScheduler reminders;
+  Harness(this.repo, this.container, this.cache, this.reminders);
   GoRouter get router => container.read(routerProvider);
 }
 
@@ -78,18 +263,26 @@ Future<Harness> pumpApp(
   Brightness platformBrightness = Brightness.light,
   double textScale = 1.0,
   Size size = const Size(412, 915),
+  bool serverUp = true,
+  bool inviteRequired = false,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
   final storage = MemoryTokenStorage();
   if (signedIn) await storage.write(access: 'a', refresh: 'r');
   final repo = FakeRepository();
+  final cache = MemoryOfflineCache();
+  final scheduler = RecordingReminderScheduler();
   final container = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
       sharedPrefsProvider.overrideWithValue(sp),
       tokenStorageProvider.overrideWithValue(storage),
       repositoryProvider.overrideWithValue(repo),
+      offlineCacheProvider.overrideWithValue(cache),
+      reminderSchedulerProvider.overrideWithValue(scheduler),
+      serverWarmupProvider.overrideWith((ref) async => serverUp),
+      authConfigProvider.overrideWith((ref) async => inviteRequired),
     ],
   );
   addTearDown(container.dispose);
@@ -105,7 +298,7 @@ Future<Harness> pumpApp(
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
   }
-  return Harness(repo, container);
+  return Harness(repo, container, cache, scheduler);
 }
 
 /// Vérifie les recommandations d'accessibilité natives Android/iOS et WCAG fournies par Flutter.

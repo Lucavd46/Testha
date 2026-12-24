@@ -15,6 +15,14 @@ import { calendarRouter } from './modules/calendar/routes';
 import { plannerRouter } from './modules/planner/routes';
 import { assistantRouter } from './modules/assistant/routes';
 import { homeRouter } from './modules/home/routes';
+import { sessionRouter } from './modules/auth/sessionRoutes';
+import { moderationRouter } from './modules/moderation/routes';
+import { moveRouter } from './modules/move/routes';
+import { eventsRouter } from './modules/events/routes';
+import { openApiSpec } from './openapi';
+import { lifeRouter } from './modules/life/routes';
+import { passRouter } from './modules/pass/routes';
+import { publicApiRouter, publicPagesRouter } from './modules/share/public';
 
 export function createApp() {
   const app = express();
@@ -40,9 +48,15 @@ export function createApp() {
     }
   });
 
+  // Pages publiques des partages (Freedom Pass, planning) : sans connexion, jeton révocable.
+  app.use(publicPagesRouter);
+
   const api = express.Router();
+  api.get('/openapi.json', (_req, res) => res.json(openApiSpec()));
   api.use('/auth', authRouter);
+  api.use('/public', publicApiRouter);
   api.use(requireAuth);
+  api.use('/me', sessionRouter);
   api.use('/me', profileRouter);
   api.use('/home', homeRouter);
   api.use('/places', placesRouter);
@@ -50,6 +64,11 @@ export function createApp() {
   api.use('/calendar', calendarRouter);
   api.use('/planner', plannerRouter);
   api.use('/assistant', assistantRouter);
+  api.use('/move', moveRouter);
+  api.use('/events', eventsRouter);
+  api.use('/moderation', moderationRouter);
+  api.use('/life', lifeRouter);
+  api.use('/pass', passRouter);
   app.use('/api/v1', api);
 
   app.use((_req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Route inconnue' } }));

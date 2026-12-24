@@ -21,6 +21,7 @@ class ChipSelector extends StatelessWidget {
           FilterChip(
             label: Text(e.value),
             selected: selected.contains(e.key),
+            labelStyle: TextStyle(color: selected.contains(e.key) ? context.palette.onPrimary : context.palette.onSurface),
             materialTapTargetSize: MaterialTapTargetSize.padded,
             onSelected: (v) {
               final next = {...selected};
@@ -122,6 +123,7 @@ class _RoutineDialogState extends State<RoutineDialog> {
                 label: Text(weekdayShort[d]),
                 tooltip: weekdayLong[d],
                 selected: _days.contains(d),
+                labelStyle: TextStyle(color: _days.contains(d) ? context.palette.onPrimary : context.palette.onSurface),
                 onSelected: (v) => setState(() => v ? _days.add(d) : _days.remove(d)),
               ),
           ]),

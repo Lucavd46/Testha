@@ -1,0 +1,203 @@
+import { z } from 'zod';
+import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
+import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
+import { decisionSchema } from './modules/moderation/routes';
+import { messageSchema } from './modules/assistant/routes';
+import { journeySchema, obstacleSchema } from './modules/move/routes';
+import { eventSchema, rangeSchema } from './modules/calendar/routes';
+import { eventSearchSchema } from './modules/events/routes';
+import { profileUpdateSchema } from './modules/profile/service';
+import {
+  absenceSchema,
+  agendaRangeSchema,
+  exceptionSchema,
+  exportQuerySchema,
+  helperSchema,
+  importSchema,
+  remindersRangeSchema,
+  resolveSchema,
+  routineSchema,
+  scheduleShareSchema,
+} from './modules/life/routes';
+import { passShareSchema, previewSchema } from './modules/pass/routes';
+import { passContentSchema } from './modules/pass/content';
+
+/**
+ * Spécification OpenAPI 3.1 de l'API UNLIMITED, servie sur GET /api/v1/openapi.json.
+ * Les schémas de requête sont dérivés des schémas Zod réellement utilisés pour la validation ;
+ * un test vérifie que chaque route Express est documentée ici (et inversement).
+ */
+type Json = Record<string, unknown>;
+const js = (s: z.ZodType, io: 'input' | 'output' = 'input'): Json => {
+  const out = z.toJSONSchema(s, { io, unrepresentable: 'any' }) as Json;
+  delete out.$schema;
+  return out;
+};
+const queryParams = (s: z.ZodObject) =>
+  Object.entries((js(s).properties ?? {}) as Record<string, Json>).map(([name, schema]) => ({ name, in: 'query', required: false, schema }));
+
+interface Op {
+  tag: string;
+  summary: string;
+  body?: z.ZodType;
+  query?: z.ZodObject;
+  public?: boolean;
+  moderator?: boolean;
+  status?: number;
+}
+
+const uuid = { type: 'string', format: 'uuid' };
+const err = { $ref: '#/components/responses/Error' };
+
+export const OPERATIONS: Record<string, Op> = {
+  'GET /health': { tag: 'Système', summary: 'État du service et de la base', public: true },
+  'GET /api/v1/openapi.json': { tag: 'Système', summary: 'Cette spécification', public: true },
+  'GET /api/v1/auth/config': { tag: 'Authentification', summary: 'Réglages publics de l’inscription (code d’invitation exigé pendant la bêta privée)', public: true },
+  'POST /api/v1/auth/register': { tag: 'Authentification', summary: 'Créer un compte (acceptation de la politique de confidentialité requise ; code d’invitation si BETA_INVITE_CODE est défini)', body: registerSchema, public: true, status: 201 },
+  'POST /api/v1/auth/login': { tag: 'Authentification', summary: 'Se connecter', body: loginSchema, public: true },
+  'POST /api/v1/auth/refresh': { tag: 'Authentification', summary: 'Renouveler les jetons (rotation, détection de réutilisation)', body: refreshSchema, public: true },
+  'POST /api/v1/auth/logout': { tag: 'Authentification', summary: 'Se déconnecter (révoque la session)', body: refreshSchema, public: true },
+  'GET /api/v1/me/sessions': { tag: 'Compte', summary: 'Sessions actives (une par appareil)' },
+  'DELETE /api/v1/me/sessions/{id}': { tag: 'Compte', summary: 'Révoquer une session', status: 204 },
+  'POST /api/v1/me/sessions/revoke-others': { tag: 'Compte', summary: 'Déconnecter tous les autres appareils' },
+  'POST /api/v1/me/password': { tag: 'Compte', summary: 'Changer de mot de passe (révoque les autres sessions)', status: 204 },
+  'GET /api/v1/me/profile': { tag: 'Profil', summary: 'Profil complet (besoins déchiffrés pour le seul titulaire)' },
+  'PATCH /api/v1/me/profile': { tag: 'Profil', summary: 'Mise à jour partielle : fuseau, besoins indispensables, mobilité, consentements…', body: profileUpdateSchema },
+  'DELETE /api/v1/me/profile/sensitive': { tag: 'Profil', summary: 'Effacer toutes les informations sensibles' },
+  'GET /api/v1/me/export': { tag: 'Profil', summary: 'Export RGPD de toutes les données personnelles' },
+  'DELETE /api/v1/me': { tag: 'Profil', summary: 'Supprimer définitivement le compte (mot de passe requis)', status: 204 },
+  'GET /api/v1/home': { tag: 'Accueil', summary: 'Tableau de bord personnalisé' },
+  'GET /api/v1/places': { tag: 'Lieux', summary: 'Recherche de lieux (filtres, zone visible, pagination)', query: searchSchema },
+  'GET /api/v1/places/{id}': { tag: 'Lieux', summary: 'Fiche d’un lieu avec Freedom Score expliqué' },
+  'PUT /api/v1/places/{id}/review': { tag: 'Lieux', summary: 'Publier ou modifier mon avis', body: reviewSchema },
+  'DELETE /api/v1/places/{id}/review': { tag: 'Lieux', summary: 'Supprimer mon avis', status: 204 },
+  'POST /api/v1/places/{id}/reports': { tag: 'Lieux', summary: 'Signaler un problème d’accessibilité', body: reportSchema, status: 201 },
+  'POST /api/v1/places/{id}/contributions': { tag: 'Lieux', summary: 'Proposer une information (appliquée après modération)', body: contributionSchema, status: 201 },
+  'GET /api/v1/favorites': { tag: 'Lieux', summary: 'Mes lieux favoris' },
+  'PUT /api/v1/favorites/{placeId}': { tag: 'Lieux', summary: 'Ajouter un favori', status: 204 },
+  'DELETE /api/v1/favorites/{placeId}': { tag: 'Lieux', summary: 'Retirer un favori', status: 204 },
+  'GET /api/v1/calendar': { tag: 'Planning', summary: 'Planning sur une période (événements, routines, conflits)', query: rangeSchema as unknown as z.ZodObject },
+  'POST /api/v1/calendar': { tag: 'Planning', summary: 'Ajouter un événement', body: eventSchema, status: 201 },
+  'PATCH /api/v1/calendar/{id}': { tag: 'Planning', summary: 'Modifier un événement (soins et aide humaine non déplaçables)' },
+  'POST /api/v1/calendar/{id}/apply-slot': { tag: 'Planning', summary: 'Appliquer un créneau proposé (confirmation explicite)' },
+  'DELETE /api/v1/calendar/{id}': { tag: 'Planning', summary: 'Supprimer un événement', status: 204 },
+  'POST /api/v1/planner/plans': { tag: 'Freedom Planner', summary: 'Créer un plan depuis une envie ou un événement Freedom Night', status: 201 },
+  'GET /api/v1/planner/plans': { tag: 'Freedom Planner', summary: 'Mes plans' },
+  'GET /api/v1/planner/plans/{id}': { tag: 'Freedom Planner', summary: 'Détail d’un plan' },
+  'POST /api/v1/planner/plans/{id}/replan': { tag: 'Freedom Planner', summary: 'Recalculer avec un autre lieu (verrou optimiste)' },
+  'POST /api/v1/planner/plans/{id}/confirm': { tag: 'Freedom Planner', summary: 'Valider et ajouter au planning (sérialisé, recalcul avant écriture). Aucune réservation.' },
+  'PUT /api/v1/planner/plans/{id}/checklist/{itemId}': { tag: 'Freedom Planner', summary: 'Cocher un élément de la checklist' },
+  'POST /api/v1/planner/plans/{id}/cancel': { tag: 'Freedom Planner', summary: 'Annuler un plan' },
+  'GET /api/v1/assistant/conversations': { tag: 'Freedom Copilot', summary: 'Historique des conversations' },
+  'GET /api/v1/assistant/conversations/{id}': { tag: 'Freedom Copilot', summary: 'Messages d’une conversation' },
+  'DELETE /api/v1/assistant/conversations/{id}': { tag: 'Freedom Copilot', summary: 'Supprimer une conversation', status: 204 },
+  'DELETE /api/v1/assistant/conversations': { tag: 'Freedom Copilot', summary: 'Supprimer tout l’historique', status: 204 },
+  'POST /api/v1/assistant/messages': { tag: 'Freedom Copilot', summary: 'Envoyer un message (outils métier typés, mode local par défaut)', body: messageSchema },
+  'GET /api/v1/move/source': { tag: 'Freedom Move', summary: 'Source des horaires (validité, licence) et alternatives vérifiées' },
+  'GET /api/v1/move/stops': { tag: 'Freedom Move', summary: 'Rechercher un arrêt STAN' },
+  'POST /api/v1/move/journeys': { tag: 'Freedom Move', summary: 'Itinéraire calculé sur les horaires théoriques réels (accessibilité jamais supposée)', body: journeySchema },
+  'GET /api/v1/move/obstacles': { tag: 'Freedom Move', summary: 'Obstacles publiés dans une zone (et les miens)' },
+  'POST /api/v1/move/obstacles': { tag: 'Freedom Move', summary: 'Signaler un obstacle (publié après modération)', body: obstacleSchema, status: 201 },
+  'POST /api/v1/move/obstacles/{id}/resolve': { tag: 'Freedom Move', summary: 'Déclarer levé / retirer mon signalement', status: 204 },
+  'GET /api/v1/events': { tag: 'Freedom Night', summary: 'Rechercher des événements réels (artiste, ville, genre, dates, pagination)', query: eventSearchSchema },
+  'GET /api/v1/events/facets': { tag: 'Freedom Night', summary: 'Villes et genres disponibles' },
+  'GET /api/v1/events/favorites': { tag: 'Freedom Night', summary: 'Mes événements favoris' },
+  'GET /api/v1/events/{id}': { tag: 'Freedom Night', summary: 'Fiche événement avec source officielle, contacts, accessibilité publiée' },
+  'PUT /api/v1/events/{id}/favorite': { tag: 'Freedom Night', summary: 'Ajouter aux favoris', status: 204 },
+  'DELETE /api/v1/events/{id}/favorite': { tag: 'Freedom Night', summary: 'Retirer des favoris', status: 204 },
+  // ── Phase 3 : Freedom Life ──
+  'GET /api/v1/life/agenda': { tag: 'Freedom Life', summary: 'Agenda jour / semaine / mois : événements, routines, préparations, conflits et points d’attention', query: agendaRangeSchema as unknown as z.ZodObject },
+  'GET /api/v1/life/day': { tag: 'Freedom Life', summary: 'Résumé intelligent d’une journée (calcul local, aucune donnée inventée)' },
+  'GET /api/v1/life/reminders': { tag: 'Freedom Life', summary: 'Rappels à programmer localement sur l’appareil (14 jours max)', query: remindersRangeSchema as unknown as z.ZodObject },
+  'POST /api/v1/life/resolve': { tag: 'Freedom Life', summary: 'Appliquer une résolution de conflit (jamais sur un soin, une aide humaine ou un élément fixe)', body: resolveSchema },
+  'GET /api/v1/life/routines': { tag: 'Freedom Life', summary: 'Routines récurrentes et leurs exceptions' },
+  'POST /api/v1/life/routines': { tag: 'Freedom Life', summary: 'Créer une routine récurrente (quotidienne, hebdomadaire, mensuelle)', body: routineSchema, status: 201 },
+  'PATCH /api/v1/life/routines/{id}': { tag: 'Freedom Life', summary: 'Modifier une routine (soin prescrit : confirmation ?confirm=prescribed exigée)' },
+  'DELETE /api/v1/life/routines/{id}': { tag: 'Freedom Life', summary: 'Supprimer une routine (soin prescrit : confirmation exigée)', status: 204 },
+  'PUT /api/v1/life/routines/{id}/exceptions/{date}': { tag: 'Freedom Life', summary: 'Annuler ou déplacer une occurrence', body: exceptionSchema },
+  'DELETE /api/v1/life/routines/{id}/exceptions/{date}': { tag: 'Freedom Life', summary: 'Retirer une exception', status: 204 },
+  'GET /api/v1/life/helpers': { tag: 'Freedom Life', summary: 'Aides humaines et accompagnateurs (disponibilités déclarées)' },
+  'POST /api/v1/life/helpers': { tag: 'Freedom Life', summary: 'Ajouter une aide humaine ou un accompagnateur', body: helperSchema, status: 201 },
+  'PATCH /api/v1/life/helpers/{id}': { tag: 'Freedom Life', summary: 'Modifier une personne et ses disponibilités' },
+  'DELETE /api/v1/life/helpers/{id}': { tag: 'Freedom Life', summary: 'Supprimer une personne', status: 204 },
+  'POST /api/v1/life/helpers/{id}/absences': { tag: 'Freedom Life', summary: 'Déclarer une absence', body: absenceSchema, status: 201 },
+  'DELETE /api/v1/life/helpers/{id}/absences/{absenceId}': { tag: 'Freedom Life', summary: 'Retirer une absence', status: 204 },
+  'GET /api/v1/life/export.ics': { tag: 'Freedom Life', summary: 'Exporter le planning au format iCalendar', query: exportQuerySchema },
+  'POST /api/v1/life/import/ics': { tag: 'Freedom Life', summary: 'Importer un fichier iCalendar (aperçu par défaut, événements ponctuels)', body: importSchema },
+  'GET /api/v1/life/shares': { tag: 'Freedom Life', summary: 'Mes partages de planning et abonnements' },
+  'POST /api/v1/life/shares': { tag: 'Freedom Life', summary: 'Partager sélectivement le planning ou créer un abonnement iCalendar (expiration obligatoire)', body: scheduleShareSchema, status: 201 },
+  'DELETE /api/v1/life/shares/{id}': { tag: 'Freedom Life', summary: 'Révoquer immédiatement un partage', status: 204 },
+  // ── Phase 3 : Freedom Pass ──
+  'GET /api/v1/pass': { tag: 'Freedom Pass', summary: 'Ma carte de besoins (et avertissements de contenu sensible)' },
+  'PUT /api/v1/pass': { tag: 'Freedom Pass', summary: 'Enregistrer ma carte (rédigée par moi, rien de copié automatiquement)', body: passContentSchema },
+  'DELETE /api/v1/pass': { tag: 'Freedom Pass', summary: 'Supprimer ma carte et révoquer tous ses partages', status: 204 },
+  'GET /api/v1/pass/suggestions': { tag: 'Freedom Pass', summary: 'Suggestions issues du profil (jamais appliquées sans accord)' },
+  'POST /api/v1/pass/preview': { tag: 'Freedom Pass', summary: 'Aperçu exact de ce qui sera partagé', body: previewSchema },
+  'GET /api/v1/pass/shares': { tag: 'Freedom Pass', summary: 'Mes QR codes temporaires (état, expiration, consultations)' },
+  'POST /api/v1/pass/shares': { tag: 'Freedom Pass', summary: 'Créer un QR code temporaire pour les rubriques choisies', body: passShareSchema, status: 201 },
+  'DELETE /api/v1/pass/shares/{id}': { tag: 'Freedom Pass', summary: 'Révoquer immédiatement un QR code', status: 204 },
+  // ── Phase 3 : partages publics (sans connexion, jeton révocable) ──
+  'GET /api/v1/public/pass/{token}': { tag: 'Partages publics', summary: 'Freedom Pass partagé (JSON) ; 410 si expiré ou révoqué', public: true },
+  'GET /api/v1/public/schedule/{token}': { tag: 'Partages publics', summary: 'Planning partagé filtré (JSON) ; 410 si expiré ou révoqué', public: true },
+  'GET /api/v1/public/ics/{token}': { tag: 'Partages publics', summary: 'Abonnement iCalendar filtré', public: true },
+  'GET /p/{token}': { tag: 'Partages publics', summary: 'Page du Freedom Pass partagé (cible du QR code)', public: true },
+  'GET /s/{token}': { tag: 'Partages publics', summary: 'Page du planning partagé', public: true },
+  'GET /api/v1/moderation/contributions': { tag: 'Modération', summary: 'Contributions à traiter', moderator: true },
+  'POST /api/v1/moderation/contributions/{id}/decision': { tag: 'Modération', summary: 'Approuver / rejeter une contribution', body: decisionSchema, moderator: true },
+  'GET /api/v1/moderation/reports': { tag: 'Modération', summary: 'Signalements à traiter', moderator: true },
+  'POST /api/v1/moderation/reports/{id}/decision': { tag: 'Modération', summary: 'Traiter un signalement', moderator: true },
+  'GET /api/v1/moderation/obstacles': { tag: 'Modération', summary: 'Obstacles à traiter', moderator: true },
+  'POST /api/v1/moderation/obstacles/{id}/decision': { tag: 'Modération', summary: 'Publier / rejeter un obstacle', body: decisionSchema, moderator: true },
+};
+
+let cached: Json | null = null;
+export function openApiSpec(): Json {
+  if (cached) return cached;
+  const paths: Record<string, Record<string, Json>> = {};
+  for (const [key, op] of Object.entries(OPERATIONS)) {
+    const [method, p] = key.split(' ');
+    const params = [...p.matchAll(/\{(\w+)\}/g)].map((m) => ({ name: m[1], in: 'path', required: true, schema: ['itemId', 'date', 'token'].includes(m[1]) ? { type: 'string' } : uuid }));
+    const status = String(op.status ?? 200);
+    paths[p] ??= {};
+    paths[p][method.toLowerCase()] = {
+      tags: [op.tag],
+      summary: op.summary,
+      operationId: `${method.toLowerCase()}${p.replace(/\/api\/v1/, '').replace(/[{}]/g, '').replace(/[^a-zA-Z0-9]+(.)?/g, (_m, c: string) => (c ? c.toUpperCase() : ''))}`,
+      ...(op.public ? { security: [] } : {}),
+      ...(params.length || op.query ? { parameters: [...params, ...(op.query ? queryParams(op.query) : [])] } : {}),
+      ...(op.body ? { requestBody: { required: true, content: { 'application/json': { schema: js(op.body) } } } } : {}),
+      responses: {
+        [status]: status === '204' ? { description: 'Succès, sans contenu' } : { description: 'Succès', content: { 'application/json': { schema: { type: 'object' } } } },
+        '400': err,
+        ...(op.public ? {} : { '401': err }),
+        ...(op.moderator ? { '403': err } : {}),
+      },
+      ...(op.moderator ? { 'x-required-role': 'MODERATOR' } : {}),
+    };
+  }
+  cached = {
+    openapi: '3.1.0',
+    info: {
+      title: 'UNLIMITED API',
+      version: '3.0.0-p3',
+      description:
+        'API du compagnon d’autonomie UNLIMITED. Aucune réservation ni action externe n’est effectuée par l’API. Les données d’accessibilité, horaires et événements proviennent de sources citées ; rien n’est inventé.',
+    },
+    servers: [{ url: '/' }],
+    security: [{ bearer: [] }],
+    tags: [...new Set(Object.values(OPERATIONS).map((o) => o.tag))].map((name) => ({ name })),
+    paths,
+    components: {
+      securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+      schemas: {
+        Error: {
+          type: 'object',
+          required: ['error'],
+          properties: { error: { type: 'object', required: ['code', 'message'], properties: { code: { type: 'string' }, message: { type: 'string' }, details: {} } } },
+        },
+      },
+      responses: { Error: { description: 'Erreur', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } },
+    },
+  };
+  return cached;
+}

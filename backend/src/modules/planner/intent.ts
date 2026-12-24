@@ -1,3 +1,4 @@
+import { addLocalDays, atLocalTime, DEFAULT_TZ, localParts, localWeekday, startOfLocalDay, zoned } from '../../lib/tz';
 import type { PlaceCategory } from '@prisma/client';
 
 /**
@@ -55,24 +56,16 @@ const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
 const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const startOfDay = (d: Date) => {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-};
-
-function parseDate(t: string, now: Date): { date: Date; explicit: boolean } {
-  const today = startOfDay(now);
-  const add = (n: number) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() + n);
-    return d;
-  };
+function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: boolean; weekday?: boolean } {
+  // Jours calculés dans le fuseau de l'utilisateur (minuit local), pas celui du serveur.
+  const today = startOfLocalDay(now, tz);
+  const todayWd = localWeekday(today, tz);
+  const add = (n: number) => addLocalDays(today, n, tz);
   if (/\bapres[- ]demain\b/.test(t)) return { date: add(2), explicit: true };
   if (/\bdemain\b/.test(t)) return { date: add(1), explicit: true };
   if (/\b(aujourd hui|ce soir|cet apres-midi|ce midi|ce matin|cette nuit)\b/.test(t)) return { date: today, explicit: true };
   if (/\bce week-?end\b/.test(t)) {
-    const delta = (6 - today.getDay() + 7) % 7;
+    const delta = (6 - todayWd + 7) % 7;
     return { date: add(delta), explicit: true };
   }
   // « le 24 décembre », « 24/12 »
@@ -82,16 +75,17 @@ function parseDate(t: string, now: Date): { date: Date; explicit: boolean } {
     const day = Number(dm ? dm[1] : slash![1]);
     const month = dm ? MONTHS.indexOf(dm[2]) : Number(slash![2]) - 1;
     if (day >= 1 && day <= 31 && month >= 0 && month <= 11) {
-      let d = new Date(today.getFullYear(), month, day);
-      if (d < today) d = new Date(today.getFullYear() + 1, month, day);
+      const y = localParts(today, tz).year;
+      let d = zoned(y, month + 1, day, 0, 0, tz);
+      if (d < today) d = zoned(y + 1, month + 1, day, 0, 0, tz);
       return { date: d, explicit: true };
     }
   }
   for (let i = 0; i < 7; i++) {
     if (new RegExp(`\\b${WEEKDAYS[i]}\\b`).test(t)) {
-      let delta = (i - today.getDay() + 7) % 7;
+      let delta = (i - todayWd + 7) % 7;
       if (/\bprochain\b/.test(t) && delta === 0) delta = 7;
-      return { date: add(delta), explicit: true };
+      return { date: add(delta), explicit: true, weekday: true };
     }
   }
   return { date: today, explicit: false };
@@ -122,25 +116,33 @@ function parseCompanions(t: string): { withOthers: boolean; label: string | null
   return { withOthers: false, label: null };
 }
 
-export function parseIntent(text: string, now: Date, knownCities: string[] = []): ParsedIntent {
+export function parseIntent(text: string, now: Date, knownCities: string[] = [], tz: string = DEFAULT_TZ): ParsedIntent {
   const t = strip(text);
   const activity = ACTIVITIES.find((a) => a.match.test(t));
-  const { date, explicit: dateExplicit } = parseDate(t, now);
+  const parsedDate = parseDate(t, now, tz);
+  const { explicit: dateExplicit } = parsedDate;
+  let { date } = parsedDate;
   const { time, explicit: timeExplicit } = parseTime(t, activity?.defaultTime ?? '19:00');
+  // « samedi soir » dit un samedi à 23 h : ce samedi-là est passé, on vise le suivant (jamais un plan dans le passé).
+  if (parsedDate.weekday && date.getTime() === startOfLocalDay(now, tz).getTime()) {
+    if (atLocalTime(date, time, tz) <= now) date = addLocalDays(date, 7, tz);
+  }
   const comp = parseCompanions(t);
   const city = knownCities.find((c) => new RegExp(`\\b${strip(c)}\\b`).test(t)) ?? null;
   const keywords = t
     .split(/[^a-z0-9-]+/)
     .filter((w) => w.length > 3 && !['veux', 'aller', 'avec', 'samedi', 'soir', 'pour', 'faire', 'envie', 'voudrais'].includes(w));
 
-  const dayDiff = Math.round((startOfDay(date).getTime() - startOfDay(now).getTime()) / 86400_000);
+  const dp = localParts(date, tz);
+  const np = localParts(now, tz);
+  const dayDiff = Math.round((Date.UTC(dp.year, dp.month - 1, dp.day) - Date.UTC(np.year, np.month - 1, np.day)) / 86400_000);
   const dateLabel =
-    dayDiff === 0 ? "aujourd'hui" : dayDiff === 1 ? 'demain' : `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()].replace('fevrier', 'février').replace('aout', 'août').replace('decembre', 'décembre')}`;
+    dayDiff === 0 ? "aujourd'hui" : dayDiff === 1 ? 'demain' : `${WEEKDAYS[dp.weekday]} ${dp.day} ${MONTHS[dp.month - 1].replace('fevrier', 'février').replace('aout', 'août').replace('decembre', 'décembre')}`;
 
   return {
     categories: activity?.categories ?? [],
     activityLabel: activity?.label ?? 'sortie',
-    date: startOfDay(date),
+    date: startOfLocalDay(date, tz),
     dateLabel,
     dateExplicit,
     startTime: time,

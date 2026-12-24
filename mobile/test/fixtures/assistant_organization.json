@@ -1,0 +1,53 @@
+{
+  "conversationId": "1e497be8-83f4-404f-a4d8-d67324aa7159",
+  "userMessage": {
+    "id": "d95655bd-55cc-483e-8f2f-cb359ee0d341",
+    "conversationId": "1e497be8-83f4-404f-a4d8-d67324aa7159",
+    "role": "user",
+    "content": "Quand puis-je aller au cinéma le 4 janvier ?",
+    "payload": null,
+    "createdAt": "2026-12-20T10:18:26.472Z"
+  },
+  "reply": {
+    "id": "95f3b91c-e351-4033-ab14-cb01cd75bdba",
+    "conversationId": "1e497be8-83f4-404f-a4d8-d67324aa7159",
+    "role": "assistant",
+    "content": "Pour « cinéma », voici 3 possibilités qui respectent votre planning :\n1. lundi 4 janvier, 19:30–22:00 (préparation dès 19:00), disponibilité de votre accompagnateur non renseignée\n2. lundi 4 janvier, 17:00–19:30 (préparation dès 16:30), disponibilité de votre accompagnateur non renseignée\n3. lundi 4 janvier, 11:30–14:00 (préparation dès 11:00), disponibilité de votre accompagnateur non renseignée\nVos soins et aides (Aide au lever à 07:30, Kiné à 09:00, Aide repas à 14:00) restent à leur place : je ne les déplace jamais.\nDites « le créneau 2 » pour en faire un brouillon de plan. Rien n’est ajouté à votre planning sans votre validation.",
+    "payload": {
+      "type": "organization",
+      "proposals": [
+        {
+          "endAt": "2027-01-04T21:00:00.000Z",
+          "index": 1,
+          "startAt": "2027-01-04T18:30:00.000Z",
+          "companion": "unknown",
+          "prepStartAt": "2027-01-04T18:00:00.000Z",
+          "companionName": null
+        },
+        {
+          "endAt": "2027-01-04T18:30:00.000Z",
+          "index": 2,
+          "startAt": "2027-01-04T16:00:00.000Z",
+          "companion": "unknown",
+          "prepStartAt": "2027-01-04T15:30:00.000Z",
+          "companionName": null
+        },
+        {
+          "endAt": "2027-01-04T13:00:00.000Z",
+          "index": 3,
+          "startAt": "2027-01-04T10:30:00.000Z",
+          "companion": "unknown",
+          "prepStartAt": "2027-01-04T10:00:00.000Z",
+          "companionName": null
+        }
+      ]
+    },
+    "createdAt": "2026-12-20T10:18:26.472Z"
+  },
+  "engine": "local",
+  "tool": "organize_around_wish",
+  "privacy": {
+    "localOnly": false,
+    "categories": []
+  }
+}

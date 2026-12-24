@@ -29,7 +29,7 @@ class TogetherGroupsScreen extends ConsumerStatefulWidget {
 
 class _TogetherGroupsState extends ConsumerState<TogetherGroupsScreen> {
   late Future<List<TogetherGroup>> _future = ref.read(repositoryProvider).togetherGroups();
-  void _reload() => setState(() => _future = ref.read(repositoryProvider).togetherGroups());
+  void _reload() => setState(() { _future = ref.read(repositoryProvider).togetherGroups(); });
 
   Future<void> _open(String path) async {
     await context.push(path);
@@ -135,7 +135,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> {
   bool _busy = false;
   late Future<TogetherGroup> _future = ref.read(repositoryProvider).togetherGroup(widget.id);
 
-  void _reload() => setState(() => _future = ref.read(repositoryProvider).togetherGroup(widget.id));
+  void _reload() => setState(() { _future = ref.read(repositoryProvider).togetherGroup(widget.id); });
 
   Future<void> _act(Future<void> Function(Repository) action, String success, {bool leave = false}) async {
     if (_busy) return;

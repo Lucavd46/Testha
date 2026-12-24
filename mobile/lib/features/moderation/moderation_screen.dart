@@ -34,7 +34,7 @@ class _Queue extends ConsumerStatefulWidget {
 class _QueueState extends ConsumerState<_Queue> {
   late Future<List<Map<String, dynamic>>> _items = ref.read(repositoryProvider).moderationQueue(widget.kind);
 
-  void _reload() => setState(() => _items = ref.read(repositoryProvider).moderationQueue(widget.kind));
+  void _reload() => setState(() { _items = ref.read(repositoryProvider).moderationQueue(widget.kind); });
 
   (String, String) _describe(Map<String, dynamic> it) {
     final place = it['place'] as Map?;

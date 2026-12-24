@@ -345,7 +345,7 @@ class _TogetherDiscoverScreenState extends ConsumerState<TogetherDiscoverScreen>
   Future<TogetherDirectory> _fetch() =>
       ref.read(repositoryProvider).discoverTogether(q: _appliedQuery, interest: _interest, offset: _offset);
 
-  void _reload() => setState(() => _result = _fetch());
+  void _reload() => setState(() { _result = _fetch(); });
 
   @override
   void dispose() {

@@ -51,7 +51,7 @@ class _TogetherThreadState extends ConsumerState<TogetherThreadScreen> {
   Future<TogetherThread> _fetch() => ref.read(repositoryProvider).threadTogether(widget.connectionId, before: _before);
   void _reload({bool newest = true}) {
     if (newest) _before = null;
-    setState(() => _future = _fetch());
+    setState(() { _future = _fetch(); });
   }
 
   @override

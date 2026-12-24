@@ -289,7 +289,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                                   onPressed: () async {
                                     try {
                                       await ref.read(repositoryProvider).resolveObstacle(o['id'] as String);
-                                      setState(() => _obstacles = ref.read(repositoryProvider).myObstacles());
+                                      setState(() { _obstacles = ref.read(repositoryProvider).myObstacles(); });
                                     } catch (e) {
                                       if (context.mounted) showMessage(context, ApiException.from(e).message);
                                     }
@@ -306,7 +306,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                     label: const Text('Signaler un obstacle'),
                     onPressed: () async {
                       final ok = await showObstacleSheet(context);
-                      if (ok == true) setState(() => _obstacles = ref.read(repositoryProvider).myObstacles());
+                      if (ok == true) setState(() { _obstacles = ref.read(repositoryProvider).myObstacles(); });
                     },
                   ),
                 ]);

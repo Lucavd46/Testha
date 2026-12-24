@@ -196,6 +196,24 @@ class Repository {
   Future<void> deleteTogetherOuting(String id, String outingId) =>
       api.delete('/together/connections/$id/outings/$outingId');
 
+  Future<List<TogetherGroup>> togetherGroups() async =>
+      ((await api.get('/together/groups') as Map)['items'] as List).map((v) => TogetherGroup.fromJson((v as Map).cast<String, dynamic>())).toList();
+  Future<TogetherGroup> togetherGroup(String id) async =>
+      TogetherGroup.fromJson((await api.get('/together/groups/$id') as Map).cast<String, dynamic>());
+  Future<String> createTogetherGroup(String clientId, String name) async =>
+      (await api.post('/together/groups', {'clientId': clientId, 'name': name}) as Map)['id'] as String;
+  Future<void> inviteTogetherGroup(String id, String profileId) => api.post('/together/groups/$id/invitations', {'profileId': profileId});
+  Future<void> acceptTogetherGroup(String id) => api.post('/together/groups/$id/accept');
+  Future<void> leaveTogetherGroup(String id) => api.delete('/together/groups/$id/membership');
+  Future<void> removeTogetherGroupMember(String id, String memberId) => api.delete('/together/groups/$id/members/$memberId');
+  Future<void> deleteTogetherGroup(String id) => api.delete('/together/groups/$id');
+  Future<void> proposeTogetherGroupOuting(String id, String clientId, String title, String location, DateTime startAt) =>
+      api.post('/together/groups/$id/outings', {'clientId': clientId, 'title': title, 'location': location, 'startAt': startAt.toUtc().toIso8601String()});
+  Future<void> rsvpTogetherGroup(String id, String outingId, String decision) =>
+      api.put('/together/groups/$id/outings/$outingId/rsvp', {'decision': decision});
+  Future<void> cancelTogetherGroupOuting(String id, String outingId) => api.post('/together/groups/$id/outings/$outingId/cancel');
+  Future<void> deleteTogetherGroupOuting(String id, String outingId) => api.delete('/together/groups/$id/outings/$outingId');
+
   Future<Profile> profile() async => Profile.fromJson(await api.get('/me/profile') as Map<String, dynamic>);
   Future<Profile> updateProfile(Map<String, dynamic> patch) async => Profile.fromJson(await api.patch('/me/profile', patch) as Map<String, dynamic>);
   Future<Profile> clearSensitive() async => Profile.fromJson(await api.delete('/me/profile/sensitive') as Map<String, dynamic>);

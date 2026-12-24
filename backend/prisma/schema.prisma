@@ -709,6 +709,8 @@ model TogetherProfile {
   updatedAt    DateTime @updatedAt
   lowLinks     TogetherConnection[] @relation("togetherLow")
   highLinks    TogetherConnection[] @relation("togetherHigh")
+  ownedGroups  TogetherGroup[]
+  groupMembers TogetherGroupMember[]
 
   @@index([discoverable, alias, id])
 }
@@ -815,4 +817,65 @@ model TogetherOuting {
   connection   TogetherConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   @@unique([connectionId, proposerId, clientId])
   @@index([connectionId, createdAt, id])
+}
+
+
+/// Groupes privés, sans annuaire, créés volontairement.
+model TogetherGroup {
+  id        String @id @default(uuid())
+  ownerId   String
+  clientId  String
+  name      String
+  createdAt DateTime @default(now())
+  owner     TogetherProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members   TogetherGroupMember[]
+  outings   TogetherGroupOuting[]
+  @@unique([ownerId, clientId])
+}
+
+model TogetherGroupMember {
+  id        String @id @default(uuid())
+  groupId   String
+  profileId String
+  joinedAt  DateTime?
+  createdAt DateTime @default(now())
+  group     TogetherGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  profile   TogetherProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  rsvps     TogetherGroupRsvp[]
+  @@unique([groupId, profileId])
+  @@index([profileId])
+  @@unique([id, groupId])
+}
+
+model TogetherGroupOuting {
+  id          String @id @default(uuid())
+  groupId     String
+  clientId    String
+  title       String
+  location    String
+  startAt     DateTime
+  cancelledAt DateTime?
+  createdAt   DateTime @default(now())
+  group       TogetherGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  rsvps       TogetherGroupRsvp[]
+  @@unique([groupId, clientId])
+  @@unique([id, groupId])
+  @@index([groupId, startAt])
+}
+
+enum TogetherGroupDecision {
+  GOING
+  NOT_GOING
+}
+
+/// Les deux clés étrangères composites empêchent une réponse d'un autre groupe.
+model TogetherGroupRsvp {
+  outingId String
+  memberId String
+  groupId  String
+  decision TogetherGroupDecision
+  outing   TogetherGroupOuting @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
+  member   TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+  @@id([outingId, memberId])
+  @@index([memberId, groupId])
 }

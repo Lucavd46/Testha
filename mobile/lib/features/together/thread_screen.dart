@@ -10,7 +10,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 
 /// Identifiant stable de soumission pour un même brouillon. Pas de dépendance supplémentaire.
-String _newClientId() {
+String newTogetherClientId() {
   final random = Random.secure();
   final bytes = List<int>.generate(16, (_) => random.nextInt(256));
   bytes[6] = (bytes[6] & 15) | 64;
@@ -82,7 +82,7 @@ class _TogetherThreadState extends ConsumerState<TogetherThreadScreen> {
   Future<void> _send() async {
     final content = _text.text.trim();
     if (content.isEmpty || _busy) return;
-    final key = _messageKey ??= _newClientId();
+    final key = _messageKey ??= newTogetherClientId();
     await _act((r) => r.sendTogetherMessage(widget.connectionId, key, content), 'Message envoyé', after: () {
       _text.clear();
       _messageKey = null;
@@ -109,7 +109,7 @@ class _TogetherThreadState extends ConsumerState<TogetherThreadScreen> {
   }
 
   Future<void> _block(TogetherProfile peer) async {
-    if (_busy || !await _confirm(context, 'Bloquer ${peer.alias} ?', 'La relation, les messages et les propositions de sortie seront supprimés pour vous deux. Les signalements déjà transmis sont conservés.') || !mounted) return;
+    if (_busy || !await _confirm(context, 'Bloquer ${peer.alias} ?', 'La relation, les messages et les propositions de sortie seront supprimés pour vous deux. Les signalements déjà transmis sont conservés. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') || !mounted) return;
     setState(() => _busy = true);
     try {
       await ref.read(repositoryProvider).blockTogether(peer.id);
@@ -250,7 +250,8 @@ class _TogetherThreadState extends ConsumerState<TogetherThreadScreen> {
 
 class TogetherOutingFormScreen extends ConsumerStatefulWidget {
   final String connectionId;
-  const TogetherOutingFormScreen({super.key, required this.connectionId});
+  final bool group;
+  const TogetherOutingFormScreen({super.key, required this.connectionId, this.group = false});
   @override
   ConsumerState<TogetherOutingFormScreen> createState() => _TogetherOutingFormState();
 }
@@ -305,13 +306,18 @@ class _TogetherOutingFormState extends ConsumerState<TogetherOutingFormScreen> {
     }
     setState(() { _busy = true; _error = null; });
     try {
-      final key = _clientId ??= _newClientId();
-      await ref.read(repositoryProvider).proposeTogetherOuting(widget.connectionId, key, _title.text.trim(), _place.text.trim(), start);
+      final key = _clientId ??= newTogetherClientId();
+      final repo = ref.read(repositoryProvider);
+      if (widget.group) {
+        await repo.proposeTogetherGroupOuting(widget.connectionId, key, _title.text.trim(), _place.text.trim(), start);
+      } else {
+        await repo.proposeTogetherOuting(widget.connectionId, key, _title.text.trim(), _place.text.trim(), start);
+      }
       if (!mounted) return;
       if (context.canPop()) {
         context.pop(true);
       } else {
-        context.go('/together/thread/${widget.connectionId}');
+        context.go(widget.group ? '/together/groups/${widget.connectionId}' : '/together/thread/${widget.connectionId}');
       }
     } catch (e) {
       if (mounted) setState(() => _error = ApiException.from(e).message);
@@ -324,7 +330,7 @@ class _TogetherOutingFormState extends ConsumerState<TogetherOutingFormScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Nouvelle sortie')),
     body: ListView(padding: const EdgeInsets.all(Space.m), children: [
-      const Text('Votre ami·e pourra accepter ou refuser. Aucun billet ni trajet n’est réservé. Choisissez un lieu public, sans adresse personnelle ni donnée médicale.'),
+      Text(widget.group ? 'Les membres pourront répondre individuellement. Aucun billet ni trajet n’est réservé. Ce lieu sera visible par les membres actuels et futurs du groupe : indiquez uniquement un lieu public.' : 'Votre ami·e pourra accepter ou refuser. Aucun billet ni trajet n’est réservé. Choisissez un lieu public, sans adresse personnelle ni donnée médicale.'),
       const SizedBox(height: Space.m),
       TextField(controller: _title, enabled: !_busy, maxLength: 80, onChanged: (_) => _changed(),
         decoration: const InputDecoration(labelText: 'Activité', hintText: 'Ex. concert')),

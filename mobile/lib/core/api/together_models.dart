@@ -91,3 +91,51 @@ class TogetherThread {
     nextCursor: j['nextCursor'] as String?,
   );
 }
+
+
+class TogetherGroup {
+  final String id;
+  final String name;
+  final TogetherProfile owner;
+  final bool isOwner;
+  final String state;
+  final List<TogetherGroupMember> members;
+  final List<TogetherGroupOuting> outings;
+  const TogetherGroup({required this.id, required this.name, required this.owner, required this.isOwner, required this.state, this.members = const [], this.outings = const []});
+  factory TogetherGroup.fromJson(Map<String, dynamic> j) => TogetherGroup(
+    id: j['id'] as String, name: j['name'] as String, owner: TogetherProfile.fromJson((j['owner'] as Map).cast<String, dynamic>()),
+    isOwner: j['isOwner'] == true, state: j['state'] as String,
+    members: (j['members'] as List? ?? const []).map((v) => TogetherGroupMember.fromJson((v as Map).cast<String, dynamic>())).toList(),
+    outings: (j['outings'] as List? ?? const []).map((v) => TogetherGroupOuting.fromJson((v as Map).cast<String, dynamic>())).toList(),
+  );
+}
+
+class TogetherGroupMember {
+  final String id;
+  final TogetherProfile profile;
+  final bool mine;
+  final bool isOwner;
+  final String state;
+  const TogetherGroupMember({required this.id, required this.profile, required this.mine, required this.isOwner, required this.state});
+  factory TogetherGroupMember.fromJson(Map<String, dynamic> j) => TogetherGroupMember(
+    id: j['id'] as String, profile: TogetherProfile.fromJson((j['profile'] as Map).cast<String, dynamic>()),
+    mine: j['mine'] == true, isOwner: j['isOwner'] == true, state: j['state'] as String,
+  );
+}
+
+class TogetherGroupOuting {
+  final String id;
+  final String title;
+  final String location;
+  final DateTime startAt;
+  final String status;
+  final String? myDecision;
+  final int going;
+  final int notGoing;
+  const TogetherGroupOuting({required this.id, required this.title, required this.location, required this.startAt, required this.status, this.myDecision, required this.going, required this.notGoing});
+  factory TogetherGroupOuting.fromJson(Map<String, dynamic> j) => TogetherGroupOuting(
+    id: j['id'] as String, title: j['title'] as String, location: j['location'] as String,
+    startAt: DateTime.parse(j['startAt'] as String), status: j['status'] as String,
+    myDecision: j['myDecision'] as String?, going: (j['going'] as num).toInt(), notGoing: (j['notGoing'] as num).toInt(),
+  );
+}

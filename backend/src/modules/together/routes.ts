@@ -199,8 +199,15 @@ togetherRouter.delete('/connections/:id', ah(async (req, res) => {
   const userId = uid(req);
   await serial(async (tx) => {
     const me = await member(tx, userId);
-    const result = await tx.togetherConnection.deleteMany({ where: { id, ...participant(me.id) } });
-    if (!result.count) throw unavailable();
+    const link = await tx.togetherConnection.findFirst({ where: { id, ...participant(me.id) }, select: { lowId: true, highId: true } });
+    if (!link) throw unavailable();
+    const other = link.lowId === me.id ? link.highId : link.lowId;
+    // Retirer un contact révoque les invitations et appartenances à ses groupes privés.
+    await tx.togetherGroupMember.deleteMany({ where: { OR: [
+      { profileId: me.id, group: { ownerId: other } },
+      { profileId: other, group: { ownerId: me.id } },
+    ] } });
+    await tx.togetherConnection.delete({ where: { id } });
   });
   res.status(204).end();
 }));
@@ -216,6 +223,7 @@ togetherRouter.put('/blocks', ah(async (req, res) => {
       create: { blockerId: userId, blockedId: other.userId, blockedAlias: other.alias }, update: {},
     });
     await tx.togetherConnection.deleteMany({ where: pair(me.id, other.id) });
+    await separateBlockedGroups(tx, me.id, other.id);
   });
   res.status(204).end();
 }));
@@ -446,3 +454,255 @@ export async function togetherHistory(userId: string) {
     }));
   });
 }
+
+
+// ── Together V3 : groupes privés, invitations et réponses individuelles ──
+export const togetherGroupSchema = z.object({
+  clientId: z.string().uuid(),
+  name: z.string().trim().min(3).max(60),
+}).strict();
+export const togetherRsvpSchema = z.object({ decision: z.enum(['GOING', 'NOT_GOING', 'CLEAR']) }).strict();
+const groupUnavailable = () => notFound('Groupe ou invitation');
+const groupLimit = () => new HttpError(409, 'together_group_limit', 'Limite de groupes, membres ou sorties atteinte.');
+
+async function separateBlockedGroups(tx: Tx, blocker: string, blocked: string) {
+  const shared = await tx.togetherGroup.findMany({
+    where: { AND: [{ members: { some: { profileId: blocker } } }, { members: { some: { profileId: blocked } } }] },
+    select: { id: true, ownerId: true, members: { where: { profileId: { in: [blocker, blocked] } }, select: { id: true, profileId: true, joinedAt: true } } },
+  });
+  for (const g of shared) {
+    // Révoquer d'abord une invitation non acceptée. Entre membres actifs, le
+    // bloqueur quitte le groupe, sauf s'il en est propriétaire.
+    const pending = g.members.find(m => !m.joinedAt && m.profileId !== g.ownerId);
+    const remove = pending ?? g.members.find(m => m.profileId === (g.ownerId === blocker ? blocked : blocker));
+    if (remove) await tx.togetherGroupMember.delete({ where: { id: remove.id } });
+  }
+}
+
+async function groupAccess(tx: Tx, userId: string, id: string, active = true) {
+  const me = await member(tx, userId);
+  const own = await tx.togetherGroupMember.findUnique({
+    where: { groupId_profileId: { groupId: id, profileId: me.id } },
+    include: { group: { include: {
+      owner: { select: { id: true, alias: true } },
+      members: { select: { id: true, profileId: true, joinedAt: true, profile: { select: { id: true, alias: true, userId: true } } } },
+    } } },
+  });
+  if (!own || (active && !own.joinedAt)) throw groupUnavailable();
+  // Défense en profondeur : même si une ancienne invitation survit, aucun
+  // accès partagé après blocage. Aucune information sur le motif du refus.
+  const excluded = await blockedUsers(tx, userId);
+  if (own.group.members.some(m => (m.joinedAt || own.group.ownerId === me.id) && excluded.includes(m.profile.userId))) throw groupUnavailable();
+  return { me, own, group: own.group, isOwner: own.group.ownerId === me.id };
+}
+
+type GroupAccess = Awaited<ReturnType<typeof groupAccess>>;
+function groupSummary(a: GroupAccess) {
+  return { id: a.group.id, name: a.group.name, owner: a.group.owner, isOwner: a.isOwner, state: a.own.joinedAt ? 'ACTIVE' : 'INVITED' };
+}
+
+async function groupDetail(tx: Tx, a: GroupAccess) {
+  const summary = groupSummary(a);
+  // Une invitation ne dévoile ni les participants ni les lieux des sorties.
+  if (!a.own.joinedAt) return { ...summary, members: [], outings: [] };
+  const members = a.group.members.filter(m => m.joinedAt || a.isOwner).map(m => ({
+    id: m.id, profile: { id: m.profile.id, alias: m.profile.alias },
+    mine: m.profileId === a.me.id, isOwner: m.profileId === a.group.ownerId, state: m.joinedAt ? 'ACTIVE' : 'INVITED',
+  }));
+  const rows = await tx.togetherGroupOuting.findMany({
+    where: { groupId: a.group.id }, orderBy: [{ startAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, title: true, location: true, startAt: true, cancelledAt: true,
+      rsvps: { where: { member: { joinedAt: { not: null } } }, select: { memberId: true, decision: true } } },
+  });
+  const outings = rows.map(o => ({
+    id: o.id, title: o.title, location: o.location, startAt: o.startAt,
+    status: o.cancelledAt ? 'CANCELLED' : o.startAt <= new Date() ? 'PAST' : 'OPEN',
+    myDecision: o.rsvps.find(r => r.memberId === a.own.id)?.decision ?? null,
+    going: o.rsvps.filter(r => r.decision === 'GOING').length,
+    notGoing: o.rsvps.filter(r => r.decision === 'NOT_GOING').length,
+  }));
+  return { ...summary, members, outings };
+}
+
+async function groupList(tx: Tx, userId: string, includeDetails = false) {
+  const me = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true } });
+  if (!me) return [];
+  const memberships = await tx.togetherGroupMember.findMany({ where: { profileId: me.id }, orderBy: { createdAt: 'desc' }, select: { groupId: true } });
+  const result = [];
+  for (const m of memberships) {
+    try {
+      const a = await groupAccess(tx, userId, m.groupId, false);
+      result.push(includeDetails ? await groupDetail(tx, a) : groupSummary(a));
+    } catch (e) {
+      // Ne pas masquer les véritables erreurs de base de données.
+      if (!(e instanceof HttpError) || e.status !== 404) throw e;
+    }
+  }
+  return result;
+}
+
+export async function togetherGroupsExport(userId: string) {
+  return serial(tx => groupList(tx, userId, true));
+}
+
+togetherRouter.get('/groups', ah(async (req, res) => {
+  const userId = uid(req);
+  res.json(await serial(async tx => {
+    await member(tx, userId);
+    return { items: await groupList(tx, userId) };
+  }));
+}));
+
+togetherRouter.post('/groups', ah(async (req, res) => {
+  const body = togetherGroupSchema.parse(req.body);
+  const data = await serial(async tx => {
+    const me = await member(tx, uid(req));
+    const key = { ownerId: me.id, clientId: body.clientId };
+    const previous = await tx.togetherGroup.findUnique({ where: { ownerId_clientId: key }, select: { id: true, name: true } });
+    if (previous) {
+      if (previous.name !== body.name) throw duplicateConflict();
+      return { id: previous.id };
+    }
+    if (await tx.togetherGroupMember.count({ where: { profileId: me.id } }) >= 20) throw groupLimit();
+    const group = await tx.togetherGroup.create({ data: { ...key, name: body.name }, select: { id: true } });
+    await tx.togetherGroupMember.create({ data: { groupId: group.id, profileId: me.id, joinedAt: new Date() } });
+    return group;
+  });
+  res.json(data);
+}));
+
+togetherRouter.get('/groups/:id', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  res.json(await serial(async tx => groupDetail(tx, await groupAccess(tx, uid(req), id, false))));
+}));
+
+togetherRouter.post('/groups/:id/invitations', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const { profileId } = togetherTargetSchema.parse(req.body);
+  await serial(async tx => {
+    const a = await groupAccess(tx, uid(req), id);
+    if (!a.isOwner) throw groupUnavailable();
+    const other = await target(tx, uid(req), profileId);
+    const link = await tx.togetherConnection.findUnique({ where: { lowId_highId: pair(a.me.id, other.id) } });
+    if (!link?.acceptedAt) throw groupUnavailable();
+    const excluded = await blockedUsers(tx, other.userId);
+    if (a.group.members.some(m => excluded.includes(m.profile.userId))) throw groupUnavailable();
+    if (a.group.members.some(m => m.profileId === profileId)) return;
+    if (a.group.members.length >= 20 || await tx.togetherGroupMember.count({ where: { profileId } }) >= 20) throw groupLimit();
+    await tx.togetherGroupMember.create({ data: { groupId: id, profileId } });
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.post('/groups/:id/accept', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  await serial(async tx => {
+    const a = await groupAccess(tx, uid(req), id, false);
+    if (a.own.joinedAt) return;
+    const link = await tx.togetherConnection.findUnique({ where: { lowId_highId: pair(a.me.id, a.group.ownerId) } });
+    if (!link?.acceptedAt) throw groupUnavailable();
+    const excluded = await blockedUsers(tx, uid(req));
+    if (a.group.members.some(m => excluded.includes(m.profile.userId))) throw groupUnavailable();
+    await tx.togetherGroupMember.update({ where: { id: a.own.id }, data: { joinedAt: new Date() } });
+  });
+  res.status(204).end();
+}));
+
+// Sortie/refus par soi-même, même si une ancienne invitation n'est plus lisible.
+togetherRouter.delete('/groups/:id/membership', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  await serial(async tx => {
+    const me = await member(tx, uid(req));
+    const removed = await tx.togetherGroupMember.deleteMany({ where: { groupId: id, profileId: me.id, group: { ownerId: { not: me.id } } } });
+    if (!removed.count) throw groupUnavailable();
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.delete('/groups/:id/members/:memberId', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const memberId = z.string().uuid().parse(req.params.memberId);
+  await serial(async tx => {
+    const a = await groupAccess(tx, uid(req), id);
+    if (!a.isOwner) throw groupUnavailable();
+    const removed = await tx.togetherGroupMember.deleteMany({ where: { id: memberId, groupId: id, profileId: { not: a.me.id } } });
+    if (!removed.count) throw groupUnavailable();
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.delete('/groups/:id', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  await serial(async tx => {
+    const me = await member(tx, uid(req));
+    const removed = await tx.togetherGroup.deleteMany({ where: { id, ownerId: me.id } });
+    if (!removed.count) throw groupUnavailable();
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.post('/groups/:id/outings', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const body = togetherOutingSchema.parse(req.body);
+  const startAt = new Date(body.startAt);
+  const data = await serial(async tx => {
+    const a = await groupAccess(tx, uid(req), id);
+    if (!a.isOwner) throw groupUnavailable();
+    const key = { groupId: id, clientId: body.clientId };
+    const previous = await tx.togetherGroupOuting.findUnique({ where: { groupId_clientId: key } });
+    if (previous) {
+      if (previous.title !== body.title || previous.location !== body.location || previous.startAt.getTime() !== startAt.getTime()) throw duplicateConflict();
+      return { id: previous.id };
+    }
+    const now = Date.now();
+    if (startAt.getTime() <= now || startAt.getTime() > now + 366 * 86400_000) throw new HttpError(400, 'invalid_outing_date', 'Choisissez une date future dans les douze prochains mois.');
+    if (await tx.togetherGroupOuting.count({ where: { groupId: id } }) >= 100) throw groupLimit();
+    return tx.togetherGroupOuting.create({ data: { ...key, title: body.title, location: body.location, startAt }, select: { id: true } });
+  });
+  res.json(data);
+}));
+
+togetherRouter.put('/groups/:id/outings/:outingId/rsvp', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const outingId = z.string().uuid().parse(req.params.outingId);
+  const { decision } = togetherRsvpSchema.parse(req.body);
+  await serial(async tx => {
+    const a = await groupAccess(tx, uid(req), id);
+    const outing = await tx.togetherGroupOuting.findFirst({ where: { id: outingId, groupId: id } });
+    if (!outing) throw groupUnavailable();
+    if (outing.cancelledAt || outing.startAt <= new Date()) throw new HttpError(409, 'outing_state', 'Cette sortie ne peut plus être modifiée.');
+    const key = { outingId, memberId: a.own.id };
+    if (decision === 'CLEAR') await tx.togetherGroupRsvp.deleteMany({ where: key });
+    else await tx.togetherGroupRsvp.upsert({ where: { outingId_memberId: key }, create: { ...key, groupId: id, decision }, update: { decision } });
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.post('/groups/:id/outings/:outingId/cancel', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const outingId = z.string().uuid().parse(req.params.outingId);
+  await serial(async tx => {
+    const a = await groupAccess(tx, uid(req), id);
+    if (!a.isOwner) throw groupUnavailable();
+    const outing = await tx.togetherGroupOuting.findFirst({ where: { id: outingId, groupId: id } });
+    if (!outing) throw groupUnavailable();
+    if (outing.cancelledAt) return;
+    if (outing.startAt <= new Date()) throw new HttpError(409, 'outing_state', 'Cette sortie est passée.');
+    await tx.togetherGroupOuting.update({ where: { id: outingId }, data: { cancelledAt: new Date() } });
+  });
+  res.status(204).end();
+}));
+
+togetherRouter.delete('/groups/:id/outings/:outingId', ah(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const outingId = z.string().uuid().parse(req.params.outingId);
+  await serial(async tx => {
+    const a = await groupAccess(tx, uid(req), id);
+    if (!a.isOwner) throw groupUnavailable();
+    const removed = await tx.togetherGroupOuting.deleteMany({ where: { id: outingId, groupId: id,
+      OR: [{ cancelledAt: { not: null } }, { startAt: { lte: new Date() } }],
+    } });
+    if (!removed.count) throw groupUnavailable();
+  });
+  res.status(204).end();
+}));

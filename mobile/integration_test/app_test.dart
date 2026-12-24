@@ -73,6 +73,155 @@ Future<({int status, String body})> httpGet(String url) async {
   }
 }
 
+// Appels de préparation exclusivement vers la base éphémère de la CI Android.
+// Le pair distant est simulé par de vrais appels API, sans faux Repository Flutter.
+Future<Map<String, dynamic>> testApi(String method, String path, {String? token, Map<String, Object?>? body, int expected = 200}) async {
+  final client = HttpClient();
+  try {
+    final req = await client.openUrl(method, Uri.parse('http://10.0.2.2:3000/api/v1$path'));
+    if (token != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    if (body != null) {
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(body));
+    }
+    final res = await req.close();
+    final payload = await res.transform(utf8.decoder).join();
+    expect(res.statusCode, expected, reason: '$method $path');
+    return payload.isEmpty ? <String, dynamic>{} : (jsonDecode(payload) as Map).cast<String, dynamic>();
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// Test de la V3 via l'interface Android et une seconde identité indépendante sur la vraie API.
+Future<void> togetherGroupsJourney(WidgetTester tester) async {
+  final login = await testApi('POST', '/auth/login', body: {
+    'email': 'demo@unlimited.app', 'password': 'DemoUnlimited2026',
+  });
+  final demoToken = login['accessToken'] as String;
+  final partner = await testApi('POST', '/auth/register', expected: 201, body: {
+    'email': 'ami-e2e-${DateTime.now().millisecondsSinceEpoch}@test.invalid',
+    'password': 'TestUnlimited2026', 'displayName': 'Ami E2E',
+    'acceptPrivacy': true,
+  });
+  final peerToken = partner['accessToken'] as String;
+  final demo = await testApi('PUT', '/together/me', token: demoToken, body: {
+    'alias': 'Camille E2E', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true,
+  });
+  final peer = await testApi('PUT', '/together/me', token: peerToken, body: {
+    'alias': 'Ami E2E', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true,
+  });
+  await testApi('POST', '/together/invitations', token: demoToken, body: {'profileId': peer['id']}, expected: 204);
+  final dashboard = await testApi('GET', '/together', token: peerToken);
+  final link = (dashboard['connections'] as List).singleWhere((c) => (c as Map)['profile']['id'] == demo['id']) as Map;
+  await testApi('POST', '/together/connections/${link['id']}/accept', token: peerToken, expected: 204);
+
+  // L'organisateur crée un groupe dans l'application, puis invite son contact.
+  await reveal(tester, find.text('Freedom Together'));
+  await tester.tap(find.text('Freedom Together'));
+  await waitFor(tester, find.text('Camille E2E'));
+  await reveal(tester, find.text('Mes groupes privés'));
+  await tester.tap(find.text('Mes groupes privés'));
+  await waitFor(tester, find.text('Créer un groupe'));
+  await tester.tap(find.text('Créer un groupe'));
+  await waitFor(tester, find.text('Nouveau groupe'));
+  await tester.enterText(find.widgetWithText(TextField, 'Nom du groupe'), 'Concert entre amis E2E');
+  FocusManager.instance.primaryFocus?.unfocus();
+  await hold(tester, 1);
+  await reveal(tester, find.text('Créer mon groupe'));
+  await tester.tap(find.text('Créer mon groupe'));
+  await waitFor(tester, find.text('Créer un groupe'));
+  await reveal(tester, find.text('Concert entre amis E2E'));
+  step('07g-together-groupes');
+  await hold(tester, 4);
+  transition();
+  await reveal(tester, find.text('Ouvrir le groupe'));
+  await tester.tap(find.text('Ouvrir le groupe'));
+  await waitFor(tester, find.text('Sorties collectives'));
+  await reveal(tester, find.text('Inviter un contact'));
+  await tester.tap(find.text('Inviter un contact'));
+  await waitFor(tester, find.descendant(of: find.byType(SimpleDialog), matching: find.text('Ami E2E')));
+  await tester.tap(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Ami E2E')));
+  await waitGone(tester, find.byType(SimpleDialog));
+  await hold(tester, 2);
+  await waitFor(tester, find.byType(ListView));
+  await reveal(tester, find.text('Invitation en attente'));
+  step('07h-together-invitation');
+  await hold(tester, 4);
+  transition();
+  final owned = await testApi('GET', '/together/groups', token: demoToken);
+  final ownGroup = (owned['items'] as List).singleWhere((g) => (g as Map)['name'] == 'Concert entre amis E2E') as Map;
+  final ownId = ownGroup['id'] as String;
+  final invitation = await testApi('GET', '/together/groups/$ownId', token: peerToken);
+  expect(invitation['state'], 'INVITED');
+  expect(invitation['members'], isEmpty);
+  expect(invitation['outings'], isEmpty);
+  await testApi('POST', '/together/groups/$ownId/accept', token: peerToken, expected: 204);
+  await tester.tap(find.byTooltip('Actualiser le groupe'));
+  await hold(tester, 2);
+  await waitFor(tester, find.byType(ListView));
+  await reveal(tester, find.text('Membre accepté'));
+  step('07i-together-membres');
+  await hold(tester, 4);
+
+  // Le contact organise une autre sortie. Sur l'émulateur, Camille doit
+  // accepter l'invitation avant de voir la sortie, puis répondre volontairement.
+  transition();
+  final otherGroup = await testApi('POST', '/together/groups', token: peerToken, body: {
+    'clientId': '59850872-a7ec-42d2-b83c-89456791f5ca', 'name': 'Sortie du week-end E2E',
+  });
+  final otherId = otherGroup['id'] as String;
+  await testApi('POST', '/together/groups/$otherId/invitations', token: peerToken, body: {'profileId': demo['id']}, expected: 204);
+  final outing = await testApi('POST', '/together/groups/$otherId/outings', token: peerToken, body: {
+    'clientId': '1b32251e-30a1-4946-9298-c0bd8aab1ebe',
+    'title': 'Concert E2E', 'location': 'Salle publique E2E',
+    'startAt': DateTime.now().add(const Duration(days: 3)).toUtc().toIso8601String(),
+  });
+  await tester.binding.handlePopRoute();
+  await waitFor(tester, find.text('Créer un groupe'));
+  await reveal(tester, find.text('Voir l’invitation'));
+  await tester.tap(find.text('Voir l’invitation'));
+  await waitFor(tester, find.text('Rejoindre le groupe'));
+  expect(find.text('Concert E2E'), findsNothing);
+  expect(find.text('Sorties collectives'), findsNothing);
+  step('07j-together-consentement');
+  await hold(tester, 4);
+  transition();
+  final calendarBefore = (await testApi('GET', '/me/export', token: demoToken))['events'] as List;
+  await tester.tap(find.text('Rejoindre le groupe'));
+  await waitFor(tester, find.text('Sorties collectives'));
+  await reveal(tester, find.text('Je participe'));
+  await tester.tap(find.text('Je participe'));
+  await hold(tester, 2);
+  await waitFor(tester, find.byType(ListView));
+  await reveal(tester, find.text('Votre réponse : je participe'));
+  step('07k-together-rsvp');
+  await hold(tester, 4);
+  transition();
+  final peerDetail = await testApi('GET', '/together/groups/$otherId', token: peerToken);
+  final persisted = (peerDetail['outings'] as List).singleWhere((o) => (o as Map)['id'] == outing['id']) as Map;
+  expect(persisted['going'], 1);
+  expect(persisted['myDecision'], isNull);
+  // Aucun autre membre n'a accès à la réponse individuelle de Camille.
+  expect(persisted.containsKey('rsvps'), isFalse);
+  final calendarAfter = (await testApi('GET', '/me/export', token: demoToken))['events'] as List;
+  expect(calendarAfter.length, calendarBefore.length, reason: 'RSVP sans ajout au planning');
+  await reveal(tester, find.text('Retirer ma réponse'));
+  await tester.tap(find.text('Retirer ma réponse'));
+  await hold(tester, 2);
+  await waitFor(tester, find.byType(ListView));
+  await reveal(tester, find.text('Vous n’avez pas encore répondu'));
+  final reread = await testApi('GET', '/together/groups/$otherId', token: peerToken);
+  expect((reread['outings'] as List).single['going'], 0);
+  debugPrint('E2E_TOGETHER_V3 groupes, invitations et réponses validés');
+  await tester.binding.handlePopRoute();
+  await hold(tester, 2);
+  await tester.binding.handlePopRoute();
+  await hold(tester, 2);
+  await tester.binding.handlePopRoute();
+  await hold(tester, 2);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -399,6 +548,10 @@ void main() {
     await hold(tester, 1);
     await tester.binding.handlePopRoute();
     await hold(tester, 2);
+
+    // Freedom Together V3 : création, invitation, consentement et RSVP persisté.
+    transition();
+    await togetherGroupsJourney(tester);
 
     // Mode sombre : réglage Affichage, puis retour sur l'accueil et Explorer.
     transition();

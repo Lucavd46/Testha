@@ -90,7 +90,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
   }
 
   Future<void> _block(TogetherProfile person) async {
-    if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Le contact, les messages, les propositions de sortie et les invitations seront retirés. Vous ne pourrez plus vous inviter ni vous voir dans l’annuaire.') && mounted) {
+    if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Le contact, les messages, les propositions de sortie et les invitations seront retirés. Vous ne pourrez plus vous inviter ni vous voir dans l’annuaire. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') && mounted) {
       await _act((r) => r.blockTogether(person.id), 'Compte bloqué');
     }
   }
@@ -123,7 +123,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         ),
         OutlinedButton(
           onPressed: _busy ? null : () async {
-            if (await _confirm(context, 'Retirer cette relation ?', 'Le contact, les messages et les propositions de sortie seront supprimés pour vous deux. Une nouvelle invitation sera nécessaire.') && mounted) {
+            if (await _confirm(context, 'Retirer cette relation ?', 'Le contact, les messages et les propositions de sortie seront supprimés pour vous deux. Les appartenances et invitations à vos groupes respectifs seront également retirées. Une nouvelle invitation sera nécessaire.') && mounted) {
               await _act((r) => r.removeTogether(c.id), 'Relation retirée');
             }
           },
@@ -175,6 +175,8 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
                   if (context.mounted) showMessage(context, 'Code copié');
                 }, child: const Text('Copier mon code')),
               ])),
+              const SectionHeader('Sorties à plusieurs'),
+              FilledButton(onPressed: _busy ? null : () => context.push('/together/groups'), child: const Text('Mes groupes privés')),
               const SectionHeader('Rencontres'),
               FilledButton(onPressed: _busy ? null : () => context.push('/together/discover'), child: const Text('Découvrir des membres')),
               const SizedBox(height: Space.s),
@@ -201,7 +203,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
               child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(block.alias ?? 'Compte sans profil Together'),
                 TextButton(onPressed: _busy ? null : () async {
-                  if (await _confirm(context, 'Débloquer ce compte ?', 'Les invitations seront de nouveau possibles. Aucun ancien contact ne sera restauré.') && mounted) {
+                  if (await _confirm(context, 'Débloquer ce compte ?', 'Les invitations seront de nouveau possibles. Aucun ancien contact ou groupe ne sera restauré.') && mounted) {
                     await _act((r) => r.unblockTogether(block.id), 'Compte débloqué');
                   }
                 }, child: const Text('Débloquer')),
@@ -210,7 +212,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
             if (me != null) ...[
               const SizedBox(height: Space.l),
               OutlinedButton(onPressed: _busy ? null : () async {
-                if (await _confirm(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt, vos relations, vos messages et vos propositions de sortie seront supprimés. Vos blocages, signalements et votre compte UNLIMITED sont conservés.') && mounted) {
+                if (await _confirm(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt, vos relations, vos messages, vos propositions de sortie et vos appartenances aux groupes seront supprimés. Les groupes que vous organisez seront supprimés pour tous. Vos blocages, signalements et votre compte UNLIMITED sont conservés.') && mounted) {
                   await _act((r) => r.leaveTogether(), 'Profil Together retiré');
                 }
               }, child: const Text('Supprimer mon profil Together')),
@@ -412,7 +414,7 @@ class _TogetherDiscoverScreenState extends ConsumerState<TogetherDiscoverScreen>
               FilledButton(onPressed: _busy ? null : () => _act((r) => r.inviteTogether(person.id), 'Invitation enregistrée'), child: const Text('Inviter')),
               Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
                 TextButton(onPressed: _busy ? null : () async {
-                  if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Cette personne ne pourra plus vous inviter ni vous voir dans l’annuaire.') && mounted) {
+                  if (await _confirm(context, 'Bloquer ${person.alias} ?', 'Cette personne ne pourra plus vous inviter ni vous voir dans l’annuaire. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') && mounted) {
                     await _act((r) => r.blockTogether(person.id), 'Compte bloqué');
                   }
                 }, child: const Text('Bloquer')),

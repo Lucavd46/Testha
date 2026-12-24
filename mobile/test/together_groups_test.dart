@@ -47,7 +47,7 @@ void main() {
       TogetherGroupOuting(id: 'o1', title: 'Concert', location: 'Salle publique', startAt: DateTime.now().add(const Duration(days: 1)), status: 'OPEN', going: 0, notGoing: 0),
     ]);
     await pumpApp(tester, location: '/together/groups/g1', repoOverride: repo);
-    final going = find.widgetWithText(FilledButton, 'Je participe');
+    final going = find.text('Je participe');
     await reveal(tester, going);
     await tester.tap(going);
     await tester.pumpAndSettle();

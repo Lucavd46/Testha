@@ -9,7 +9,9 @@ import '../../design/widgets/common.dart';
 /// Le texte reconnu est placé dans le champ : rien n'est envoyé sans appui sur « Envoyer ».
 class VoiceInputButton extends StatefulWidget {
   final ValueChanged<String> onText;
-  const VoiceInputButton({super.key, required this.onText});
+  /// Appelé au début de la dictée (pour conserver le texte déjà saisi).
+  final VoidCallback? onStart;
+  const VoiceInputButton({super.key, required this.onText, this.onStart});
   @override
   State<VoiceInputButton> createState() => _VoiceInputButtonState();
 }
@@ -50,6 +52,7 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
         if (mounted) showMessage(context, 'Saisie vocale indisponible sur cet appareil. Vous pouvez écrire votre message.');
         return;
       }
+      widget.onStart?.call();
       setState(() => _listening = true);
       await _speech.listen(
         onResult: (r) => widget.onText(r.recognizedWords),

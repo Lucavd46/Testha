@@ -50,9 +50,11 @@ void main() {
     await tester.tap(accept);
     await tester.pumpAndSettle();
     expect(repo.calls, contains('acceptTogether:request-1'));
-    final block = find.widgetWithText(TextButton, 'Bloquer');
-    await reveal(tester, block);
-    await tester.tap(block);
+    final options = find.byTooltip('Options pour Sam');
+    await reveal(tester, options);
+    await tester.tap(options);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Bloquer'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Confirmer'));
     await tester.pumpAndSettle();

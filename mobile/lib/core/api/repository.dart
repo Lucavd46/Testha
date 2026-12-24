@@ -207,12 +207,64 @@ class Repository {
   Future<void> leaveTogetherGroup(String id) => api.delete('/together/groups/$id/membership');
   Future<void> removeTogetherGroupMember(String id, String memberId) => api.delete('/together/groups/$id/members/$memberId');
   Future<void> deleteTogetherGroup(String id) => api.delete('/together/groups/$id');
-  Future<void> proposeTogetherGroupOuting(String id, String clientId, String title, String location, DateTime startAt) =>
-      api.post('/together/groups/$id/outings', {'clientId': clientId, 'title': title, 'location': location, 'startAt': startAt.toUtc().toIso8601String()});
+  Future<void> proposeTogetherGroupOuting(String id, String clientId, String title, String location, DateTime startAt, {String? placeId}) =>
+      api.post('/together/groups/$id/outings', {'clientId': clientId, 'title': title, 'location': location, 'startAt': startAt.toUtc().toIso8601String(), 'placeId': ?placeId});
   Future<void> rsvpTogetherGroup(String id, String outingId, String decision) =>
       api.put('/together/groups/$id/outings/$outingId/rsvp', {'decision': decision});
   Future<void> cancelTogetherGroupOuting(String id, String outingId) => api.post('/together/groups/$id/outings/$outingId/cancel');
   Future<void> deleteTogetherGroupOuting(String id, String outingId) => api.delete('/together/groups/$id/outings/$outingId');
+
+  // ── Freedom Together V4 : vie du groupe ──
+  Future<void> readTogetherThread(String id, String messageId) => api.post('/together/connections/$id/read', {'messageId': messageId});
+  Future<({List<TogetherGroupMessage> items, String? next})> togetherGroupMessages(String id, {String? before}) async {
+    final j = (await api.get('/together/groups/$id/messages', query: {'before': ?before}) as Map).cast<String, dynamic>();
+    return (items: (j['messages'] as List).map((v) => TogetherGroupMessage.fromJson((v as Map).cast<String, dynamic>())).toList(), next: j['nextCursor'] as String?);
+  }
+
+  Future<void> sendTogetherGroupMessage(String id, String clientId, String content) => api.post('/together/groups/$id/messages', {'clientId': clientId, 'content': content});
+  Future<void> readTogetherGroup(String id, String messageId) => api.post('/together/groups/$id/read', {'messageId': messageId});
+  Future<void> deleteTogetherGroupMessage(String id, String messageId) => api.delete('/together/groups/$id/messages/$messageId');
+  Future<void> reportTogetherGroupMessage(String id, String messageId, String reason) =>
+      api.post('/together/groups/$id/messages/$messageId/report', {'reason': reason, 'shareMessage': true});
+
+  Future<List<TogetherPoll>> togetherPolls(String id) async =>
+      ((await api.get('/together/groups/$id/polls') as Map)['items'] as List).map((v) => TogetherPoll.fromJson((v as Map).cast<String, dynamic>())).toList();
+  Future<void> createTogetherPoll(String id, String clientId, String kind, String title, bool multiple, List<({String label, DateTime? startAt, String? placeId})> options) =>
+      api.post('/together/groups/$id/polls', {
+        'clientId': clientId, 'kind': kind, 'title': title, 'multiple': multiple,
+        'options': [for (final o in options) {'label': o.label, 'startAt': ?o.startAt?.toUtc().toIso8601String(), 'placeId': ?o.placeId}],
+      });
+  Future<void> voteTogetherPoll(String id, String pollId, List<String> optionIds) => api.put('/together/groups/$id/polls/$pollId/vote', {'optionIds': optionIds});
+  Future<void> closeTogetherPoll(String id, String pollId) => api.post('/together/groups/$id/polls/$pollId/close');
+  Future<void> deleteTogetherPoll(String id, String pollId) => api.delete('/together/groups/$id/polls/$pollId');
+
+  Future<TogetherOutingDetail> togetherGroupOuting(String id, String outingId) async =>
+      TogetherOutingDetail.fromJson((await api.get('/together/groups/$id/outings/$outingId') as Map).cast<String, dynamic>());
+  Future<void> linkTogetherPlace(String id, String outingId, String? placeId) => api.put('/together/groups/$id/outings/$outingId/place', {'placeId': placeId});
+  Future<void> addTogetherTask(String id, String outingId, String clientId, String label) =>
+      api.post('/together/groups/$id/outings/$outingId/tasks', {'clientId': clientId, 'label': label});
+  Future<void> updateTogetherTask(String id, String outingId, String taskId, String action) =>
+      api.put('/together/groups/$id/outings/$outingId/tasks/$taskId', {'action': action});
+  Future<void> deleteTogetherTask(String id, String outingId, String taskId) => api.delete('/together/groups/$id/outings/$outingId/tasks/$taskId');
+  Future<void> saveTogetherRide(String id, String outingId, {required String kind, required int seats, required String location, String? note}) =>
+      api.put('/together/groups/$id/outings/$outingId/ride', {'kind': kind, 'seats': seats, 'location': location, 'note': ?note});
+  Future<void> deleteTogetherRide(String id, String outingId) => api.delete('/together/groups/$id/outings/$outingId/ride');
+  Future<void> requestTogetherRide(String id, String outingId, String rideId) => api.post('/together/groups/$id/outings/$outingId/rides/$rideId/request');
+  Future<void> cancelTogetherRideRequest(String id, String outingId, String rideId) => api.delete('/together/groups/$id/outings/$outingId/rides/$rideId/request');
+  Future<void> answerTogetherRide(String id, String outingId, String rideId, String requestId, bool accept) =>
+      api.put('/together/groups/$id/outings/$outingId/rides/$rideId/requests/$requestId', {'accept': accept});
+
+  Future<void> saveTogetherSharing(String id, List<TogetherShare> items) => api.put('/together/groups/$id/sharing', {
+        'items': [for (final i in items) {'key': i.key, 'content': i.content}],
+        'acceptSharing': true,
+      });
+  Future<void> deleteTogetherSharing(String id) => api.delete('/together/groups/$id/sharing');
+  Future<void> setTogetherGroupSettings(String id, {required bool membersCanPropose}) => api.put('/together/groups/$id/settings', {'membersCanPropose': membersCanPropose});
+  Future<void> setTogetherGroupMuted(String id, bool muted) => api.put('/together/groups/$id/preferences', {'muted': muted});
+
+  Future<TogetherActivity> togetherActivity() async => TogetherActivity.fromJson((await api.get('/together/activity') as Map).cast<String, dynamic>());
+  Future<TogetherPrefs> saveTogetherPrefs(TogetherPrefs prefs) async =>
+      TogetherPrefs.fromJson((await api.put('/together/notifications', prefs.toJson()) as Map).cast<String, dynamic>());
 
   Future<Profile> profile() async => Profile.fromJson(await api.get('/me/profile') as Map<String, dynamic>);
   Future<Profile> updateProfile(Map<String, dynamic> patch) async => Profile.fromJson(await api.patch('/me/profile', patch) as Map<String, dynamic>);
@@ -264,3 +316,4 @@ final moveSourceProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref
 final conversationsProvider = FutureProvider.autoDispose<List<ConversationInfo>>((ref) => ref.watch(repositoryProvider).conversations());
 
 final togetherProvider = FutureProvider.autoDispose<TogetherDashboard>((ref) => ref.watch(repositoryProvider).together());
+final togetherGroupsProvider = FutureProvider.autoDispose<List<TogetherGroup>>((ref) => ref.watch(repositoryProvider).togetherGroups());

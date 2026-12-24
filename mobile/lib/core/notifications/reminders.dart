@@ -44,7 +44,8 @@ class LocalReminderScheduler implements ReminderScheduler {
   @override
   Future<int> schedule(List<ReminderInfo> reminders, {required String timeZone, required bool lockScreenDetails}) async {
     await _init();
-    await _plugin.cancelAll();
+    // Seulement les rappels programmés : ne pas effacer une notification Together déjà affichée.
+    await _plugin.cancelAllPendingNotifications();
     tz.Location loc;
     try {
       loc = tz.getLocation(timeZone);

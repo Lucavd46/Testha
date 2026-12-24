@@ -58,6 +58,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', subtitle: 'Lieux et sorties', to: '/favorites'),
             const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
+            const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
             const SectionHeader('Organisation'),
             const _NavTile(icon: Icons.repeat_rounded, title: 'Routines', subtitle: 'Soins, aides, routines récurrentes', to: '/life/routines'),
             const _NavTile(icon: Icons.handshake_rounded, title: 'Aides et accompagnateurs', subtitle: 'Disponibilités déclarées, absences', to: '/life/helpers'),

@@ -8,6 +8,7 @@ import { EMPTY_SENSITIVE, getFullProfile, profileUpdateSchema, updateProfile } f
 import { encryptJson } from '../../lib/crypto';
 
 import { loadPass } from '../pass/routes';
+import { togetherDashboard } from '../together/routes';
 
 export const profileRouter = Router();
 
@@ -61,8 +62,12 @@ profileRouter.get(
       prisma.shareLink.findMany({ where: { userId }, omit: { tokenHash: true, snapshotEnc: true } }),
       loadPass(userId),
     ]);
+    const [together, togetherReports] = await Promise.all([
+      togetherDashboard(userId),
+      prisma.togetherReport.findMany({ where: { reporterId: userId }, select: { id: true, reportedAlias: true, reason: true, status: true, createdAt: true, moderatedAt: true } }),
+    ]);
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherReports });
   }),
 );
 

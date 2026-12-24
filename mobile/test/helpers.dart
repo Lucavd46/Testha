@@ -44,6 +44,40 @@ class FakeRepository extends Repository {
   FakeRepository() : super(Api(Dio()));
   final calls = <String>[];
   bool failHome = false;
+  TogetherDashboard togetherData = const TogetherDashboard();
+  TogetherDirectory directoryData = const TogetherDirectory();
+
+  @override
+  Future<TogetherDashboard> together() async => togetherData;
+
+  @override
+  Future<void> saveTogether(String alias, List<String> interests, bool discoverable) async {
+    calls.add('saveTogether:$alias:$discoverable');
+    togetherData = TogetherDashboard(me: TogetherProfile(id: '11111111-1111-4111-8111-111111111111', alias: alias, interests: interests, discoverable: discoverable), connections: togetherData.connections, blocks: togetherData.blocks);
+  }
+
+  @override
+  Future<TogetherDirectory> discoverTogether({String q = '', String? interest, int offset = 0}) async {
+    calls.add('discoverTogether:$q:$interest:$offset');
+    return directoryData;
+  }
+
+  @override
+  Future<void> inviteTogether(String profileId) async => calls.add('inviteTogether:$profileId');
+
+  @override
+  Future<void> acceptTogether(String id) async {
+    calls.add('acceptTogether:$id');
+    togetherData = TogetherDashboard(me: togetherData.me, blocks: togetherData.blocks, connections: [
+      for (final c in togetherData.connections) c.id == id ? TogetherConnection(id: c.id, state: 'FRIEND', profile: c.profile) : c,
+    ]);
+  }
+
+  @override
+  Future<void> blockTogether(String profileId) async {
+    calls.add('blockTogether:$profileId');
+    togetherData = TogetherDashboard(me: togetherData.me, connections: togetherData.connections.where((c) => c.profile.id != profileId).toList(), blocks: [...togetherData.blocks, const TogetherBlock(id: 'block-1', alias: 'Sam')]);
+  }
 
   @override
   Future<HomeData> home() async {
@@ -265,12 +299,13 @@ Future<Harness> pumpApp(
   Size size = const Size(412, 915),
   bool serverUp = true,
   bool inviteRequired = false,
+  FakeRepository? repoOverride,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
   final storage = MemoryTokenStorage();
   if (signedIn) await storage.write(access: 'a', refresh: 'r');
-  final repo = FakeRepository();
+  final repo = repoOverride ?? FakeRepository();
   final cache = MemoryOfflineCache();
   final scheduler = RecordingReminderScheduler();
   final container = ProviderContainer(

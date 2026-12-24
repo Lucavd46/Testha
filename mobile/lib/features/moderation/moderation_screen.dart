@@ -13,13 +13,13 @@ class ModerationScreen extends StatelessWidget {
   const ModerationScreen({super.key});
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 3,
+        length: 4,
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Modération'),
-            bottom: const TabBar(tabs: [Tab(text: 'Contributions'), Tab(text: 'Signalements'), Tab(text: 'Obstacles')]),
+            bottom: const TabBar(isScrollable: true, tabs: [Tab(text: 'Contributions'), Tab(text: 'Signalements'), Tab(text: 'Obstacles'), Tab(text: 'Together')]),
           ),
-          body: const TabBarView(children: [_Queue(kind: 'contributions'), _Queue(kind: 'reports'), _Queue(kind: 'obstacles')]),
+          body: const TabBarView(children: [_Queue(kind: 'contributions'), _Queue(kind: 'reports'), _Queue(kind: 'obstacles'), _Queue(kind: 'together')]),
         ),
       );
 }
@@ -42,6 +42,10 @@ class _QueueState extends ConsumerState<_Queue> {
     return switch (widget.kind) {
       'contributions' => ('${it['key']} → ${it['value']}', [where, if (it['contradicts'] == true) 'contredit une information existante'].where((s) => s.isNotEmpty).join(' · ')),
       'reports' => ('${it['type']}', [where, if (it['description'] != null) '${it['description']}'].where((s) => s.isNotEmpty).join(' · ')),
+      'together' => (
+        'Profil signalé : ${it['reportedAlias']}',
+        'Motif : ${const {'HARASSMENT': 'Harcèlement', 'INAPPROPRIATE_ALIAS': 'Pseudo inapproprié', 'SPAM': 'Spam', 'OTHER': 'Autre'}[it['reason']] ?? it['reason']} · Pseudo actuel : ${it['currentAlias'] ?? 'Profil retiré'}'
+      ),
       _ => (
           obstacleKindLabels[it['kind']] ?? '${it['kind']}',
           [if (it['stopId'] != null) 'Arrêt ${it['stopId']}', '${(it['lat'] as num).toStringAsFixed(5)}, ${(it['lon'] as num).toStringAsFixed(5)}', if (it['description'] != null) '${it['description']}'].join(' · ')
@@ -54,7 +58,7 @@ class _QueueState extends ConsumerState<_Queue> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(approve ? (widget.kind == 'reports' ? 'Marquer comme traité ?' : 'Approuver ?') : 'Refuser ?'),
+        title: Text(approve ? (widget.kind == 'reports' ? 'Marquer comme traité ?' : widget.kind == 'together' ? 'Retirer le profil communautaire ?' : 'Approuver ?') : 'Refuser ?'),
         content: TextField(controller: note, maxLength: 500, decoration: const InputDecoration(labelText: 'Note de modération (facultative)')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
@@ -69,7 +73,7 @@ class _QueueState extends ConsumerState<_Queue> {
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);
     }
-    _reload();
+    if (mounted) _reload();
   }
 
   @override
@@ -98,7 +102,7 @@ class _QueueState extends ConsumerState<_Queue> {
                   Text('Reçu le ${DateFormat('d MMM yyyy HH:mm', 'fr_FR').format(DateTime.parse(it['createdAt'] as String).toLocal())}', style: TextStyle(color: p.muted)),
                   const SizedBox(height: Space.s),
                   Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-                    FilledButton.icon(onPressed: () => _decide(it, true), icon: const Icon(Icons.check_rounded), label: Text(widget.kind == 'reports' ? 'Traité' : 'Approuver')),
+                    FilledButton.icon(onPressed: () => _decide(it, true), icon: const Icon(Icons.check_rounded), label: Text(widget.kind == 'reports' ? 'Traité' : widget.kind == 'together' ? 'Retirer le profil' : 'Approuver')),
                     OutlinedButton.icon(onPressed: () => _decide(it, false), icon: const Icon(Icons.close_rounded), label: const Text('Refuser')),
                   ]),
                 ]),

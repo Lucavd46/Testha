@@ -13,6 +13,7 @@ import 'features/life/life_settings_screen.dart';
 import 'features/life/routines_screen.dart';
 import 'features/life/share_schedule_screen.dart';
 import 'features/pass/pass_screens.dart';
+import 'features/together/together_screens.dart';
 import 'features/moderation/moderation_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -74,6 +75,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/life/helpers', builder: (_, _) => const HelpersScreen()),
       GoRoute(path: '/life/settings', builder: (_, _) => const LifeSettingsScreen()),
       GoRoute(path: '/life/share', builder: (_, _) => const ShareScheduleScreen()),
+      GoRoute(path: '/together', builder: (_, _) => const TogetherScreen()),
+      GoRoute(path: '/together/edit', builder: (_, _) => const TogetherEditorScreen()),
+      GoRoute(path: '/together/discover', builder: (_, _) => const TogetherDiscoverScreen()),
       GoRoute(path: '/pass', builder: (_, _) => const PassScreen()),
       GoRoute(path: '/pass/edit', builder: (_, _) => const PassEditorScreen()),
       GoRoute(path: '/pass/share', builder: (_, _) => const PassShareScreen()),

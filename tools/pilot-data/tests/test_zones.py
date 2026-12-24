@@ -119,7 +119,7 @@ class BuildLyonSnapshotTests(unittest.TestCase):
         self.assertEqual(by['fixture-acc-3']['city'], 'Oullins-Pierre-Bénite')
         self.assertEqual(by['fixture-acc-3']['category'], 'TOILET')
         osm = by['node/101']
-        self.assertEqual(osm['city'], 'Lyon et Métropole de Lyon')  # pas de commune devinée sans addr:city
+        self.assertEqual(osm['city'], 'Métropole de Lyon')  # pas de commune devinée sans addr:city
         self.assertIn('ODbL', osm['license'])
         self.assertEqual(osm['sourceUrl'], 'https://www.openstreetmap.org/node/101')
         self.assertEqual(osm['sourceUpdatedAt'], '2025-01-01T00:00:00Z')

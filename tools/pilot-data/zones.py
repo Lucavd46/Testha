@@ -55,6 +55,8 @@ ZONES = {
     'lyon': {
         'id': 'lyon',
         'label': 'Lyon et Métropole de Lyon',
+        # Ville affichée quand la source ne donne pas la commune (honnête : on ne la devine pas).
+        'unknown_city': 'Métropole de Lyon',
         # Emprise rectangulaire de la Métropole (Givors/Grigny au sud, Quincieux/Genay au nord, Jonage à l'est).
         # Elle déborde sur quelques communes voisines (Ain, Isère, ouest lyonnais) : les lignes Acceslibre sont
         # filtrées par commune, les événements par code postal 69 + commune ; les objets OSM, sans commune

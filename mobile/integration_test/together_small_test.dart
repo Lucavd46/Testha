@@ -42,10 +42,10 @@ void main() {
     });
 
     await app.main();
-    await waitFor(tester, find.text('Se connecter'));
+    await waitFor(tester, find.text('Connexion'));
     final view = tester.view;
     final width = view.physicalSize.width / view.devicePixelRatio;
-    final scale = MediaQuery.of(tester.element(find.text('Se connecter'))).textScaler.scale(10) / 10;
+    final scale = MediaQuery.of(tester.element(find.text('Connexion'))).textScaler.scale(10) / 10;
     debugPrint('E2E_SMALL largeur=${width.round()} dp texte=${(scale * 100).round()} %');
     expect(width, lessThanOrEqualTo(361));
     // Android 14 agrandit de façon non linéaire : les petits caractères atteignent environ 200 %.

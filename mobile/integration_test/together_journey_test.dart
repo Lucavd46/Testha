@@ -113,6 +113,7 @@ void main() {
     await tapText(tester, 'Créer mon groupe');
     await waitFor(tester, find.text('Les sorties du samedi'));
     await tapText(tester, 'Ouvrir le groupe');
+    await waitFor(tester, find.text('Sorties collectives'));
     await reveal(tester, find.text('Inviter un contact'));
     await tester.tap(find.text('Inviter un contact'));
     await waitFor(tester, find.byType(SimpleDialog));

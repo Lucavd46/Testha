@@ -45,6 +45,9 @@ Future<void> hold(WidgetTester tester, int seconds) async {
 
 /// Fait défiler jusqu'à l'élément puis le centre à l'écran (scrollUntilVisible le laisse au bord, sous la barre système).
 Future<void> reveal(WidgetTester tester, Finder f, {double delta = 200}) async {
+  // L'écran peut encore charger (aucune liste affichée) : on attend qu'elle existe avant de défiler.
+  await waitFor(tester, find.byType(Scrollable));
+  await hold(tester, 1);
   await tester.scrollUntilVisible(f, delta, scrollable: find.byType(Scrollable).first);
   await Scrollable.ensureVisible(tester.element(f), alignment: 0.5);
   await hold(tester, 1);
@@ -84,7 +87,12 @@ Future<Map<String, dynamic>> testApi(String method, String path, {String? token,
 /// Touche un élément après l'avoir amené au centre de l'écran, puis laisse l'écran se redessiner.
 Future<void> tapText(WidgetTester tester, String text, {Finder? within}) async {
   final f = within == null ? find.text(text) : find.descendant(of: within, matching: find.text(text));
-  await waitFor(tester, f);
+  try {
+    await waitFor(tester, f, timeout: const Duration(seconds: 6));
+  } on TestFailure {
+    // Liste paresseuse : à 200 % sur petit écran, l'élément n'existe qu'après défilement.
+    await reveal(tester, f);
+  }
   await Scrollable.ensureVisible(tester.element(f.first), alignment: 0.5);
   await hold(tester, 1);
   await tester.tap(f.first);
@@ -94,7 +102,7 @@ Future<void> tapText(WidgetTester tester, String text, {Finder? within}) async {
 /// Remplit un champ, puis ferme le clavier (il recouvre le bas de l'écran sur l'émulateur).
 Future<void> fill(WidgetTester tester, String label, String value) async {
   final f = find.widgetWithText(TextField, label);
-  await waitFor(tester, f);
+  if (f.evaluate().isEmpty) await reveal(tester, f);
   await Scrollable.ensureVisible(tester.element(f.first), alignment: 0.3);
   await tester.enterText(f.first, value);
   FocusManager.instance.primaryFocus?.unfocus();

@@ -62,6 +62,7 @@ export type PlaceSummary = ReturnType<typeof placeSummary>;
 const ATTRIBUTION: Record<string, string> = {
   acceslibre: 'Ministère de la Transition écologique – Téléchargées sur acceslibre.beta.gouv.fr',
   openstreetmap: '© les contributeurs d’OpenStreetMap (ODbL)',
+  ville_de_lyon: 'Ville de Lyon – Toilettes publiques de la commune de Lyon (data.gouv.fr, Licence Ouverte 2.0)',
 };
 
 /** Provenance affichable : réel ou fictif, source, licence, dates (jamais inventées). */

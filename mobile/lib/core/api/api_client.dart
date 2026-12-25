@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/token_storage.dart';
+import '../demo/demo_server.dart';
 import '../settings/app_settings.dart';
 import '../settings/env_config.dart';
 
@@ -128,6 +129,8 @@ final authConfigProvider = FutureProvider<bool>((ref) async {
   return (r as Map)['inviteRequired'] == true;
 });
 
+final demoServerProvider = Provider<DemoServer>((ref) => DemoServer());
+
 final dioProvider = Provider<Dio>((ref) {
   final baseUrl = ref.watch(settingsProvider.select((s) => s.apiUrl));
   final storage = ref.watch(tokenStorageProvider);
@@ -137,6 +140,8 @@ final dioProvider = Provider<Dio>((ref) {
     receiveTimeout: const Duration(seconds: 30),
     contentType: 'application/json',
   ));
+  // Mode essai : la couche réseau est remplacée, aucune requête ne quitte l'appareil.
+  if (ref.watch(settingsProvider.select((s) => s.demo))) dio.httpClientAdapter = ref.watch(demoServerProvider);
   Future<String?>? refreshing;
 
   Future<String?> doRefresh() async {

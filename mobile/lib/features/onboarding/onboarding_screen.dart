@@ -9,7 +9,11 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../profile/needs_consent.dart';
 import '../profile/profile_widgets.dart';
+
+/// Étapes de l'onboarding. Mobilité, besoins et routines n'apparaissent qu'avec l'accord explicite.
+enum _Step { city, consent, mobility, needs, routines, interests, comfort }
 
 /// Onboarding personnalisé : chaque étape est facultative, aucune donnée médicale n'est demandée.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -29,17 +33,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   List<Routine> _routines = [];
   Set<String> _interests = {};
 
-  static const _total = 6;
+  /// Version du texte acceptée, ou null sans accord.
+  String? _consent;
+
+  List<_Step> get _steps => [
+        for (final s in _Step.values)
+          if (_consent != null || !const {_Step.mobility, _Step.needs, _Step.routines}.contains(s)) s,
+      ];
 
   Future<void> _finish() async {
     setState(() => _saving = true);
     try {
       await ref.read(repositoryProvider).updateProfile({
         if (_city.text.trim().isNotEmpty) 'city': _city.text.trim(),
-        'mobilityModes': _mobility.toList(),
-        'transportPrefs': _transport.toList(),
+        if (_consent != null) ...{
+          'needsConsent': _consent,
+          'mobilityModes': _mobility.toList(),
+          'transportPrefs': _transport.toList(),
+          'sensitive': {'accessNeeds': _needs.toList(), 'needsCompanion': _companion, 'routines': _routines.map((r) => r.toJson()).toList()},
+        },
         'interests': _interests.toList(),
-        'sensitive': {'accessNeeds': _needs.toList(), 'needsCompanion': _companion, 'routines': _routines.map((r) => r.toJson()).toList()},
         'onboardingCompleted': true,
       });
       if (mounted) context.go('/home');
@@ -60,12 +73,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           const SizedBox(height: Space.l),
           ...children,
         ]);
-    switch (_step) {
-      case 0:
+    switch (_steps[_step]) {
+      case _Step.city:
         return block('Où vivez-vous vos sorties ?', 'Pour vous proposer des lieux proches. Facultatif.', [
           TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Ville (ex. Paris, Lyon)')),
         ]);
-      case 1:
+      case _Step.consent:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          NeedsConsentForm(accepted: _consent, onChanged: (v) => setState(() => _consent = v)),
+          const SizedBox(height: Space.m),
+          Text('Facultatif : sans cocher la case, touchez Suivant pour continuer.', style: muted),
+        ]);
+      case _Step.mobility:
         return block('Comment vous déplacez-vous ?', 'Plusieurs choix possibles. Vous pourrez tout modifier plus tard.', [
           ChipSelector(options: mobilityLabels, selected: _mobility, onChanged: (v) => setState(() => _mobility = v)),
           const SizedBox(height: Space.l),
@@ -73,7 +92,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           const SizedBox(height: Space.s),
           ChipSelector(options: transportLabels, selected: _transport, onChanged: (v) => setState(() => _transport = v)),
         ]);
-      case 2:
+      case _Step.needs:
         return block('Ce qui compte pour vous dans un lieu', 'Ces informations restent privées et chiffrées. Elles ne sont jamais affichées sur un profil public.', [
           ChipSelector(options: accessNeedLabels, selected: _needs, onChanged: (v) => setState(() => _needs = v)),
           const SizedBox(height: Space.m),
@@ -84,15 +103,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             title: const Text('Je sors souvent avec un·e accompagnant·e'),
           ),
         ]);
-      case 3:
+      case _Step.routines:
         return block('Vos routines', 'Aide humaine, soins, repos… Freedom Planner les respecte et ne les déplace jamais. Facultatif.', [
           RoutinesEditor(routines: _routines, onChanged: (v) => setState(() => _routines = v)),
         ]);
-      case 4:
+      case _Step.interests:
         return block('Vos envies', 'Pour des suggestions qui vous ressemblent.', [
           ChipSelector(options: interestLabels, selected: _interests, onChanged: (v) => setState(() => _interests = v)),
         ]);
-      default:
+      case _Step.comfort:
         final s = ref.watch(settingsProvider);
         final c = ref.read(settingsProvider.notifier);
         return block('Votre confort d’utilisation', 'Ajustable à tout moment dans Profil > Affichage.', [
@@ -105,17 +124,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final last = _step == _total - 1;
+    final total = _steps.length;
+    final last = _step == total - 1;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Étape ${_step + 1} sur $_total'),
+        title: Text('Étape ${_step + 1} sur $total'),
         actions: [TextButton(onPressed: _saving ? null : _finish, child: const Text('Passer'))],
       ),
       body: SafeArea(
         child: Column(children: [
           Semantics(
-            label: 'Progression : étape ${_step + 1} sur $_total',
-            child: LinearProgressIndicator(value: (_step + 1) / _total, minHeight: 6),
+            label: 'Progression : étape ${_step + 1} sur $total',
+            child: LinearProgressIndicator(value: (_step + 1) / total, minHeight: 6),
           ),
           Expanded(child: ListView(padding: const EdgeInsets.all(Space.l), children: [_body()])),
           Padding(

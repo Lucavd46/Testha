@@ -1,0 +1,36 @@
+import { HttpError } from '../../lib/errors';
+import type { Sensitive } from './service';
+
+/**
+ * Consentement explicite et distinct pour les informations liées au handicap (RGPD, article 9).
+ *
+ * Il est séparé de l'acceptation de la politique de confidentialité, jamais coché d'avance, daté, versionné,
+ * et se retire aussi simplement qu'il se donne : le retrait efface les informations concernées.
+ * Changer le texte impose de changer la version : l'accord est alors redemandé.
+ */
+export const NEEDS_CONSENT_VERSION = '2026-12-25';
+
+export const needsConsentText = {
+  version: NEEDS_CONSENT_VERSION,
+  title: 'Votre accord pour vos besoins d’accessibilité',
+  intro: 'Vos besoins, vos moyens de déplacement, votre accompagnement et vos routines peuvent révéler un handicap. La loi les protège comme des données de santé : nous avons besoin de votre accord.',
+  points: [
+    'À quoi ils servent : trouver des lieux et des trajets adaptés, préparer vos sorties et votre Freedom Pass.',
+    'Qui les voit : vous seul, et les personnes à qui vous envoyez votre Freedom Pass. Ils sont chiffrés, jamais vendus, jamais utilisés pour de la publicité.',
+    'Vous pouvez retirer votre accord quand vous voulez, dans Profil puis Consentements. Ces informations et votre Freedom Pass sont alors effacés.',
+    'Sans votre accord, l’application fonctionne, avec des suggestions moins adaptées.',
+  ],
+  checkbox: 'J’accepte qu’UNLIMITED utilise ces informations pour adapter l’application à mes besoins',
+} as const;
+
+/** Champs du profil couverts par l'accord. */
+export const COVERED = ['accessNeeds', 'essentialNeeds', 'minDoorWidthCm', 'needsCompanion', 'companionNotes', 'routines'] as const satisfies readonly (keyof Sensitive)[];
+const filled = (v: unknown) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== false);
+
+/** Vrai si la mise à jour enregistre au moins une information couverte (effacer ne demande aucun accord). */
+export function writesNeeds(input: { mobilityModes?: unknown[]; transportPrefs?: unknown[]; sensitive?: Partial<Record<keyof Sensitive, unknown>> }) {
+  return filled(input.mobilityModes ?? []) || filled(input.transportPrefs ?? []) || COVERED.some((k) => filled(input.sensitive?.[k]));
+}
+
+export const consentRequired = () =>
+  new HttpError(403, 'needs_consent_required', 'Votre accord est nécessaire avant d’enregistrer vos besoins d’accessibilité (Profil, Consentements).');

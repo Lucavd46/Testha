@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/autonomy/autonomy.dart' show shortcutCatalog, openRouteWith;
 import '../../router.dart';
 import '../auth/auth_controller.dart';
+import '../settings/app_settings.dart';
 
 /// Canal avec l'activité Android : un raccourci du widget d'écran d'accueil demande d'ouvrir un écran.
 const launchChannel = MethodChannel('app.unlimited/launch');
@@ -12,6 +13,15 @@ const launchChannel = MethodChannel('app.unlimited/launch');
 /// Seuls les écrans du catalogue de raccourcis peuvent être ouverts de l'extérieur
 /// (l'activité principale est exportée : une autre application pourrait envoyer n'importe quelle valeur).
 bool isAllowedLaunchRoute(String? route) => route != null && shortcutCatalog.values.any((s) => s.route == route);
+
+/// Raccourcis transmis au widget (trois premiers) et à l'appui long sur l'icône (quatre premiers) :
+/// ceux que la personne a choisis et ordonnés dans l'application, sinon ceux d'origine.
+List<Map<String, String>> systemShortcuts(List<String> chosen) {
+  final ids = chosen.where(shortcutCatalog.containsKey).take(4).toList();
+  return [
+    for (final id in ids.isEmpty ? kDefaultShortcuts : ids) {'id': id, 'label': shortcutCatalog[id]!.label, 'route': shortcutCatalog[id]!.route},
+  ];
+}
 
 class PendingLaunchRoute extends Notifier<String?> {
   @override
@@ -47,6 +57,12 @@ class _LaunchBridgeState extends ConsumerState<LaunchBridge> {
     launchChannel.invokeMethod<String>('takeRoute').then((r) {
       if (mounted) ref.read(pendingLaunchRouteProvider.notifier).set(r);
     }).catchError((Object _) {});
+    _publish(ref.read(settingsProvider).shortcuts);
+  }
+
+  void _publish(List<String> shortcuts) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    launchChannel.invokeMethod<void>('setShortcuts', systemShortcuts(shortcuts)).catchError((Object _) {});
   }
 
   @override
@@ -71,6 +87,7 @@ class _LaunchBridgeState extends ConsumerState<LaunchBridge> {
   Widget build(BuildContext context) {
     ref.listen(pendingLaunchRouteProvider, (_, _) => _maybeOpen());
     ref.listen(authProvider, (_, _) => _maybeOpen());
+    ref.listen(settingsProvider.select((s) => s.shortcuts), (_, next) => _publish(next));
     return widget.child;
   }
 }

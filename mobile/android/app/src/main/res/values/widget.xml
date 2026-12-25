@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_label">Raccourcis UNLIMITED</string>
-    <string name="widget_description">Trois grands boutons : ma journée, mon planning, le Copilot. Aucune donnée personnelle affichée.</string>
+    <string name="widget_description">Trois grands boutons, choisis dans l’application. Aucune donnée personnelle affichée.</string>
     <string name="widget_day">Ma journée</string>
     <string name="widget_planning">Planning</string>
     <string name="widget_copilot">Copilot</string>
-    <string name="widget_day_desc">Ouvrir le résumé de ma journée dans UNLIMITED</string>
-    <string name="widget_planning_desc">Ouvrir mon planning dans UNLIMITED</string>
-    <string name="widget_copilot_desc">Ouvrir le Copilot UNLIMITED</string>
+    <string name="widget_open">%1$s, ouvrir dans UNLIMITED</string>
 
     <style name="WidgetButton">
         <item name="android:layout_width">0dp</item>

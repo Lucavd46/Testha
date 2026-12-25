@@ -3,6 +3,7 @@ import { stopById, transitSnapshot } from '../move/transit';
 import { isValidTimeZone } from '../../lib/tz';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
+import { consentRequired, NEEDS_CONSENT_VERSION, writesNeeds } from './consentText';
 import { decryptJson, encryptJson } from '../../lib/crypto';
 
 /** Besoins d'accessibilité fonctionnels (jamais de diagnostic). */
@@ -117,6 +118,8 @@ export const profileUpdateSchema = z.object({
   sensitive: sensitivePatchSchema.optional(),
   onboardingCompleted: z.boolean().optional(),
   aiExternalConsent: z.boolean().optional(),
+  /** Accord explicite : la version du texte lu par la personne (voir consent.ts). Le retrait passe par DELETE /me/consents/needs. */
+  needsConsent: z.literal(NEEDS_CONSENT_VERSION, { message: 'Le texte de l’accord a changé : relisez-le avant d’accepter.' }).optional(),
 });
 
 export const EMPTY_SENSITIVE: Sensitive = sensitiveSchema.parse({});
@@ -138,6 +141,7 @@ export async function getFullProfile(userId: string) {
     sensitive: sensitiveSchema.parse(decryptJson(p.sensitiveEnc, {})),
     onboardingCompleted: p.onboardingCompleted,
     aiExternalConsent: p.aiExternalConsent,
+    needsConsent: { granted: p.needsConsentVersion === NEEDS_CONSENT_VERSION, version: p.needsConsentVersion, acceptedAt: p.needsConsentAt, withdrawnAt: p.needsConsentWithdrawnAt },
   };
 }
 export type FullProfile = Awaited<ReturnType<typeof getFullProfile>>;
@@ -149,6 +153,7 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
     if (!snap || !stopById(snap, stopId)) throw new HttpError(400, 'unknown_stop', 'Arrêt inconnu');
   }
   const current = await getFullProfile(userId);
+  if (!input.needsConsent && !current.needsConsent.granted && writesNeeds(input)) throw consentRequired();
   let sensitive = input.sensitive
     ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive, life: { ...current.sensitive.life, ...(input.sensitive.life ?? {}) } })
     : undefined;
@@ -173,6 +178,8 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
         sensitiveEnc: sensitive ? encryptJson(sensitive) : undefined,
         onboardingCompleted: input.onboardingCompleted,
         aiExternalConsent: input.aiExternalConsent,
+        // Un accord déjà donné garde sa date d'origine.
+        ...(input.needsConsent && !current.needsConsent.granted ? { needsConsentVersion: input.needsConsent, needsConsentAt: new Date(), needsConsentWithdrawnAt: null } : {}),
       },
     }),
   ]);

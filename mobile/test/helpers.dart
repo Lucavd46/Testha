@@ -275,6 +275,7 @@ class FakeRepository extends Repository {
   Map<String, List<Map<String, dynamic>>> moderation = {};
   @override
   Future<Profile> updateProfile(Map<String, dynamic> patch) async {
+    if (patch['needsConsent'] != null) needsConsent = true;
     calls.add('updateProfile:${patch.keys.join(',')}${patch['sensitive'] is Map ? ':${(patch['sensitive'] as Map).keys.join(',')}' : ''}');
     return Profile.fromJson(fixture('profile'));
   }
@@ -300,7 +301,19 @@ class FakeRepository extends Repository {
   }
 
   @override
-  Future<Profile> profile() async => Profile.fromJson(fixture('profile'));
+  Future<Profile> profile() async => Profile.fromJson({
+        ...fixture('profile'),
+        if (!needsConsent) 'needsConsent': {'granted': false, 'version': null, 'acceptedAt': null, 'withdrawnAt': null},
+      });
+  bool needsConsent = true;
+  @override
+  Future<NeedsConsentText> needsConsentText() async => NeedsConsentText.fromJson(fixture('needs_consent'));
+  @override
+  Future<Profile> withdrawNeedsConsent() async {
+    calls.add('withdrawNeedsConsent');
+    needsConsent = false;
+    return profile();
+  }
   @override
   Future<CalendarRange> calendar(DateTime from, DateTime to) async => CalendarRange.fromJson(fixture('calendar'));
   @override

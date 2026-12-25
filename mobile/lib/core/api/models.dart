@@ -415,6 +415,9 @@ class Profile {
   /// null = tous les besoins déclarés sont indispensables.
   final List<String>? essentialNeeds;
   final bool aiExternalConsent;
+  /// Accord explicite pour les besoins d'accessibilité (version courante du texte), et sa date.
+  final bool needsConsent;
+  final DateTime? needsConsentAt;
   final String? homeStopId;
   final int maxWalkMinutes;
   final String? returnBy;
@@ -429,6 +432,8 @@ class Profile {
         timeZone = j['timeZone'] as String? ?? 'Europe/Paris',
         essentialNeeds = (j['sensitive'] as Map)['essentialNeeds'] == null ? null : _sl((j['sensitive'] as Map)['essentialNeeds']),
         aiExternalConsent = j['aiExternalConsent'] as bool? ?? false,
+        needsConsent = (j['needsConsent'] as Map?)?['granted'] as bool? ?? false,
+        needsConsentAt = (j['needsConsent'] as Map?)?['acceptedAt'] == null ? null : _d((j['needsConsent'] as Map)['acceptedAt']),
         homeStopId = (j['sensitive'] as Map)['homeStopId'] as String?,
         maxWalkMinutes = (j['sensitive'] as Map)['maxWalkMinutes'] as int? ?? 10,
         returnBy = (j['sensitive'] as Map)['returnBy'] as String?,
@@ -447,6 +452,21 @@ class Profile {
         routines = ((j['sensitive'] as Map)['routines'] as List? ?? const []).map((e) => Routine.fromJson(e as Map<String, dynamic>)).toList(),
         prepTimeMinutes = (j['sensitive'] as Map)['prepTimeMinutes'] as int?,
         onboardingCompleted = j['onboardingCompleted'] as bool? ?? false;
+}
+
+/// Texte de l'accord demandé avant d'enregistrer des besoins d'accessibilité (écrit et versionné côté serveur).
+class NeedsConsentText {
+  final String version;
+  final String title;
+  final String intro;
+  final List<String> points;
+  final String checkbox;
+  NeedsConsentText.fromJson(Map<String, dynamic> j)
+      : version = j['version'] as String,
+        title = j['title'] as String,
+        intro = j['intro'] as String,
+        points = _sl(j['points']),
+        checkbox = j['checkbox'] as String;
 }
 
 class HomeData {

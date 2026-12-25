@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newUser, withWheelchairProfile } from './helpers';
+import { newUser, withWheelchairProfile, needsConsent } from './helpers';
 
 const nextSaturday = () => {
   const d = new Date();
@@ -30,7 +30,7 @@ describe('Planning', () => {
   });
   it('détecte les conflits, y compris avec les routines du profil', async () => {
     const u = await newUser();
-    await u.patch('/api/v1/me/profile', { sensitive: { routines: [{ label: 'Aide humaine', startTime: '08:00', endTime: '09:00', days: [1] }] } });
+    await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { routines: [{ label: 'Aide humaine', startTime: '08:00', endTime: '09:00', days: [1] }] } });
     // Lundi 4 janvier 2027
     await u.post('/api/v1/calendar', { title: 'Cours', category: 'STUDY', startAt: '2027-01-04T07:30:00Z', endAt: '2027-01-04T09:00:00Z' });
     const r = await u.get('/api/v1/calendar?from=2027-01-04T00:00:00Z&to=2027-01-05T00:00:00Z');
@@ -74,7 +74,7 @@ describe('Freedom Planner', () => {
   it('signale une routine fixe pendant la sortie sans la modifier', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
-    await u.patch('/api/v1/me/profile', { sensitive: { routines: [{ label: 'Aide au coucher', startTime: '22:00', endTime: '22:45', days: [6] }] } });
+    await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { routines: [{ label: 'Aide au coucher', startTime: '22:00', endTime: '22:45', days: [6] }] } });
     const r = await u.post('/api/v1/planner/plans', { intent: 'concert samedi prochain soir' });
     const routines = r.body.content.steps.find((s: any) => s.id === 'routines');
     expect(routines.status).toBe('warning');

@@ -9,20 +9,20 @@
     android:background="@drawable/widget_background">
 
     <TextView
-        android:id="@+id/widget_day"
+        android:id="@+id/widget_first"
         style="@style/WidgetButton"
         android:text="@string/widget_day"
-        android:contentDescription="@string/widget_day_desc" />
+        android:contentDescription="@string/widget_day" />
 
     <TextView
-        android:id="@+id/widget_planning"
+        android:id="@+id/widget_second"
         style="@style/WidgetButton"
         android:text="@string/widget_planning"
-        android:contentDescription="@string/widget_planning_desc" />
+        android:contentDescription="@string/widget_planning" />
 
     <TextView
-        android:id="@+id/widget_copilot"
+        android:id="@+id/widget_third"
         style="@style/WidgetButton"
         android:text="@string/widget_copilot"
-        android:contentDescription="@string/widget_copilot_desc" />
+        android:contentDescription="@string/widget_copilot" />
 </LinearLayout>

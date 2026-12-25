@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../notifications/reminders.dart';
 import '../offline/offline_cache.dart';
+import '../settings/app_settings.dart';
 
 enum AuthStatus { unknown, signedOut, signedIn }
 
@@ -36,6 +37,20 @@ class AuthController extends Notifier<AuthState> {
     await _save(r as Map<String, dynamic>);
   }
 
+  /// Mode essai : aucune connexion, aucun compte ; données fictives embarquées dans l'application.
+  Future<void> startDemo() async {
+    if (!EnvPolicy.current.allowsServerOverride) return;
+    await _wipeLocal();
+    await ref.read(settingsProvider.notifier).update(ref.read(settingsProvider).copyWith(demo: true));
+    await ref.read(tokenStorageProvider).write(access: 'essai', refresh: 'essai');
+    state = const AuthState(AuthStatus.signedIn);
+  }
+
+  Future<void> _endDemo() async {
+    final s = ref.read(settingsProvider);
+    if (s.demo) await ref.read(settingsProvider.notifier).update(s.copyWith(demo: false));
+  }
+
   Future<void> register({required String email, required String password, required String displayName, String? inviteCode}) async {
     final r = await ref.read(apiProvider).post('/auth/register', {
       'email': email,
@@ -57,6 +72,7 @@ class AuthController extends Notifier<AuthState> {
     }
     await storage.clear();
     await _wipeLocal();
+    await _endDemo();
     state = const AuthState(AuthStatus.signedOut);
   }
 
@@ -72,6 +88,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> forget() async {
     await ref.read(tokenStorageProvider).clear();
     await _wipeLocal();
+    await _endDemo();
     state = const AuthState(AuthStatus.signedOut);
   }
 }

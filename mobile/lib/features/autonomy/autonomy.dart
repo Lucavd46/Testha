@@ -217,7 +217,8 @@ class AutonomySettingsScreen extends ConsumerWidget {
           child: Text('Taille actuelle : ${s.minTap.round()} dp${s.autonomy && s.touchSize < 64 ? ' (64 dp minimum en mode autonomie)' : ''}.', style: TextStyle(color: p.muted)),
         ),
         const SectionHeader('Mes raccourcis'),
-        Text('Ils s’affichent en haut de l’accueil en mode autonomie. Changez l’ordre avec Monter et Descendre.', style: TextStyle(color: p.muted)),
+        Text('Ils s’affichent en haut de l’accueil en mode autonomie. Les trois premiers sont aussi sur le widget de l’écran d’accueil du téléphone, '
+            'et les quatre premiers s’affichent quand on appuie longuement sur l’icône UNLIMITED. Changez l’ordre avec Monter et Descendre.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
         for (var i = 0; i < s.shortcuts.length; i++)
           if (shortcutCatalog[s.shortcuts[i]] case final sc?)

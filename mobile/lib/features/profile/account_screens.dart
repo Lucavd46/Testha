@@ -9,6 +9,7 @@ import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import 'needs_consent.dart';
 
 const obstacleKindLabels = {
   'ELEVATOR_OUT_OF_ORDER': 'Ascenseur en panne',
@@ -524,6 +525,41 @@ class ConsentsScreen extends ConsumerStatefulWidget {
 
 class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
   bool _busy = false;
+
+  Future<void> _run(Future<bool> Function() action, String done) async {
+    setState(() => _busy = true);
+    try {
+      if (await action() && mounted) showMessage(context, done);
+    } catch (e) {
+      if (mounted) showMessage(context, ApiException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _give() => _run(() => ensureNeedsConsent(context, ref), 'Accord enregistré');
+
+  Future<void> _withdraw() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Retirer votre accord ?'),
+        content: const Text('Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre accompagnement, vos routines du profil, votre Freedom Pass et ses liens de partage. '
+            'Votre compte et votre planning restent.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Garder')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Retirer et effacer')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() async {
+      await ref.read(repositoryProvider).withdrawNeedsConsent();
+      await needsErased(ref);
+      return true;
+    }, 'Accord retiré et informations effacées');
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
@@ -541,6 +577,20 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
               Text(pr.privacyAcceptedAt == null
                   ? 'Date d’acceptation non enregistrée.'
                   : 'Acceptée le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.privacyAcceptedAt!.toLocal())}.'),
+            ]),
+          ),
+          const SizedBox(height: Space.m),
+          GlassCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Besoins d’accessibilité', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: Space.xs),
+              Text(pr.needsConsent
+                  ? 'Accord donné${pr.needsConsentAt == null ? '' : ' le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.needsConsentAt!.toLocal())}'}. Il couvre vos besoins, vos moyens de déplacement, votre accompagnement, vos routines et votre Freedom Pass.'
+                  : 'Aucun accord donné. Il vous sera demandé avant d’enregistrer des besoins, des routines ou un Freedom Pass.'),
+              const SizedBox(height: Space.s),
+              pr.needsConsent
+                  ? OutlinedButton(onPressed: _busy ? null : _withdraw, child: const Text('Retirer mon accord'))
+                  : OutlinedButton(onPressed: _busy ? null : _give, child: const Text('Lire et donner mon accord')),
             ]),
           ),
           const SizedBox(height: Space.m),

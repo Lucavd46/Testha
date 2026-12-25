@@ -4,8 +4,10 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError } from '../../lib/errors';
 import { uid } from '../../lib/auth';
-import { EMPTY_SENSITIVE, getFullProfile, profileUpdateSchema, updateProfile } from './service';
-import { encryptJson, decryptText } from '../../lib/crypto';
+import { getFullProfile, profileUpdateSchema, updateProfile } from './service';
+import { withdrawNeedsConsent } from './consent';
+import { needsConsentText } from './consentText';
+import { decryptText } from '../../lib/crypto';
 
 import { loadPass } from '../pass/routes';
 import { togetherDashboard, togetherHistory, togetherGroupsExport } from '../together/routes';
@@ -26,13 +28,20 @@ profileRouter.delete(
   '/profile/sensitive',
   ah(async (req, res) => {
     const userId = uid(req);
-    // Phase 3 : la carte Freedom Pass décrit des besoins : effacée aussi, et ses partages révoqués.
-    await prisma.$transaction([
-      prisma.profile.update({ where: { userId }, data: { sensitiveEnc: encryptJson(EMPTY_SENSITIVE) } }),
-      prisma.shareLink.updateMany({ where: { userId, kind: 'PASS', revokedAt: null }, data: { revokedAt: new Date(), snapshotEnc: null } }),
-      prisma.freedomPass.deleteMany({ where: { userId } }),
-    ]);
-    res.json(await getFullProfile(uid(req)));
+    // Plus rien à couvrir : l'accord est retiré aussi, la carte Freedom Pass effacée et ses partages révoqués.
+    await withdrawNeedsConsent(userId, { everything: true });
+    res.json(await getFullProfile(userId));
+  }),
+);
+
+/** Texte de l'accord demandé avant d'enregistrer des besoins d'accessibilité, et retrait de cet accord. */
+profileRouter.get('/consents/needs', (_req, res) => { res.json(needsConsentText); });
+profileRouter.delete(
+  '/consents/needs',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    await withdrawNeedsConsent(userId);
+    res.json(await getFullProfile(userId));
   }),
 );
 

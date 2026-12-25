@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addLocalDays, atLocalTime, fmtHm, localWeekday, startOfLocalDay, zoned } from '../src/lib/tz';
 import { expandRoutines, detectConflicts } from '../src/modules/calendar/conflicts';
 import { parseIntent } from '../src/modules/planner/intent';
-import { newUser } from './helpers';
+import { newUser, needsConsent } from './helpers';
 
 describe('Fuseaux horaires — calcul', () => {
   it('heure locale vers instant, dans plusieurs fuseaux', () => {
@@ -71,8 +71,8 @@ describe('Fuseaux horaires — routines et conflits', () => {
 describe('Fuseaux horaires — API', () => {
   it('fuseau du profil validé et appliqué au planning', async () => {
     const u = await newUser();
-    expect((await u.patch('/api/v1/me/profile', { timeZone: 'Mars/Olympus' })).status).toBe(400);
-    const ok = await u.patch('/api/v1/me/profile', {
+    expect((await u.patch('/api/v1/me/profile', { ...needsConsent, timeZone: 'Mars/Olympus' })).status).toBe(400);
+    const ok = await u.patch('/api/v1/me/profile', { ...needsConsent,
       timeZone: 'America/Martinique',
       sensitive: { routines: [{ label: 'Aide au lever', startTime: '08:00', endTime: '09:00', days: [1], fixed: true }] },
     });

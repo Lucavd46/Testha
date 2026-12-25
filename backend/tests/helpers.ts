@@ -1,11 +1,15 @@
 import request from 'supertest';
 import { createApp } from '../src/app';
+import { NEEDS_CONSENT_VERSION } from '../src/modules/profile/consentText';
 import { RULES_VERSION } from '../src/modules/together/rules';
 
 export const app = createApp();
 
 /** Accords demandés à la création d'un profil Together par une personne majeure. */
 export const adultConsent = { acceptPublicProfile: true, birth: { year: 1990, month: 6 }, acceptRules: RULES_VERSION };
+
+/** Accord explicite pour les informations liées au handicap, demandé avant tout enregistrement de besoins. */
+export const needsConsent = { needsConsent: NEEDS_CONSENT_VERSION };
 
 let n = 0;
 export async function newUser(overrides: Record<string, unknown> = {}) {
@@ -33,9 +37,13 @@ export async function newUser(overrides: Record<string, unknown> = {}) {
 }
 export type TestUser = Awaited<ReturnType<typeof newUser>>;
 
+/** Donne l'accord demandé avant d'enregistrer des besoins ou un Freedom Pass. */
+export const grantNeeds = (u: TestUser) => u.patch('/api/v1/me/profile', needsConsent);
+
 /** Profil type : fauteuil électrique, besoins d'entrée/toilettes/porte. */
 export async function withWheelchairProfile(u: TestUser) {
   const r = await u.patch('/api/v1/me/profile', {
+    ...needsConsent,
     city: 'Paris',
     mobilityModes: ['electric_wheelchair'],
     transportPrefs: ['adapted_transport'],

@@ -24,3 +24,7 @@ __pycache__/
 *.pyc
 tools/pilot-data/out/
 tools/pilot-data/cache/
+
+# Projet Firebase (notifications push) : fichier propre à chaque installation, jamais versionné
+mobile/android/app/google-services.json
+*firebase-adminsdk*.json

@@ -24,6 +24,8 @@ const schema = z.object({
   PUBLIC_BASE_URL: z.string().url().optional(),
   /** Bêta privée : si défini, l'inscription exige ce code d'invitation (12 caractères minimum). */
   BETA_INVITE_CODE: z.string().trim().min(12).optional().or(z.literal('').transform(() => undefined)),
+  /** Notifications push (Google FCM) : clé du compte de service, en JSON ou en base64. Vide = aucune notification push. */
+  FCM_SERVICE_ACCOUNT: z.string().optional(),
   /** Production : la connexion à PostgreSQL doit être chiffrée (sslmode), sauf réseau privé déclaré. */
   DATABASE_TLS_OPTIONAL: z.enum(['true', 'false']).default('false'),
 });

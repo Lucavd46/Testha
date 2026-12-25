@@ -11,6 +11,7 @@ import {
 } from './core';
 import { accessStatus, birthSchema, canMeet, confirmAccess, listedUser, safetyGuard, safetyRouter, sameAgeGroup, tooYoung } from './safety';
 import { canManage, groupLifeExport, groupLifeRouter, groupOutingDto, outingRowSelect, visiblePlace, withdrawFromOuting } from './groupLife';
+import { notifyConnection, notifyGroup, notifyProfile } from '../push/service';
 
 export const togetherRouter = Router();
 // Limites par compte authentifié : jamais par adresse IP partagée dans un foyer.
@@ -159,6 +160,7 @@ togetherRouter.post('/invitations', ah(async (req, res) => {
     await tx.togetherConnection.create({ data: { ...key, requestedBy: me.id } });
   });
   res.status(204).end();
+  notifyProfile(userId, profileId);
 }));
 
 togetherRouter.post('/connections/:id/accept', ah(async (req, res) => {
@@ -292,6 +294,7 @@ togetherRouter.post('/connections/:id/messages', ah(async (req, res) => {
     return messageDto(row, me.id);
   });
   res.json(data);
+  notifyConnection(userId, id);
 }));
 
 togetherRouter.post('/connections/:id/read', ah(async (req, res) => {
@@ -552,6 +555,7 @@ togetherRouter.post('/groups/:id/invitations', ah(async (req, res) => {
     await tx.togetherGroupMember.create({ data: { groupId: id, profileId } });
   });
   res.status(204).end();
+  notifyProfile(uid(req), profileId);
 }));
 
 togetherRouter.post('/groups/:id/accept', ah(async (req, res) => {
@@ -622,6 +626,7 @@ togetherRouter.post('/groups/:id/outings', ah(async (req, res) => {
     return tx.togetherGroupOuting.create({ data: { ...key, creatorId: a.own.id, placeId: body.placeId ?? null, title: body.title, location: body.location, startAt }, select: { id: true } });
   });
   res.json(data);
+  notifyGroup(uid(req), id);
 }));
 
 togetherRouter.put('/groups/:id/outings/:outingId/rsvp', ah(async (req, res) => {

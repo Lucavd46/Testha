@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/repository.dart';
 import '../../core/auth/auth_controller.dart';
+import '../../core/notifications/push.dart';
 import '../../core/notifications/together_alerts.dart';
 import '../../core/settings/app_settings.dart';
 import '../../router.dart';
@@ -38,7 +39,8 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
   }
 
   /// [force] : après une action dans Together, même si aucun profil n'existait jusque-là.
-  Future<void> refresh({bool force = false}) async {
+  /// [resuming] : au retour dans l'application. Ce qui est arrivé entre-temps a déjà été annoncé par notification push.
+  Future<void> refresh({bool force = false, bool resuming = false}) async {
     if (ref.read(authProvider).status != AuthStatus.signedIn || (_noProfile && !force)) return;
     final TogetherActivity next;
     try {
@@ -62,7 +64,7 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
     final before = _seen;
     _seen = {for (final i in next.items) i.key: i};
     state = next;
-    if (before != null) {
+    if (before != null && !(resuming && ref.read(pushProvider).active)) {
       await _alert([for (final i in next.items) if (before[i.key] == null || i.at.isAfter(before[i.key]!.at)) i], next.prefs);
     }
   }
@@ -70,6 +72,8 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
   Future<void> _alert(List<TogetherActivityItem> fresh, TogetherPrefs prefs) async {
     if (!ref.read(settingsProvider).togetherAlerts || prefs.isQuietAt(DateTime.now())) return;
     final active = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    // En arrière-plan, la notification push suffit : pas de doublon.
+    if (!active && ref.read(pushProvider).active) return;
     final here = ref.read(routerProvider).state.uri.toString();
     final items = fresh.where((i) => !(active && i.route == here)).toList();
     if (items.isEmpty) return;
@@ -87,7 +91,7 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
 final togetherActivityProvider = NotifierProvider<TogetherActivityController, TogetherActivity?>(TogetherActivityController.new);
 
 /// Rafraîchit l'activité à la connexion, au retour dans l'application, puis chaque minute.
-/// Android peut suspendre l'application en arrière-plan : sans service de push, aucune alerte n'arrive alors.
+/// Android peut suspendre l'application en arrière-plan : seules les notifications push, si elles sont acceptées, arrivent alors.
 class TogetherWatcher extends ConsumerStatefulWidget {
   final Widget child;
   const TogetherWatcher({super.key, required this.child});
@@ -96,10 +100,12 @@ class TogetherWatcher extends ConsumerStatefulWidget {
 }
 
 class _TogetherWatcherState extends ConsumerState<TogetherWatcher> {
-  late final AppLifecycleListener _lifecycle = AppLifecycleListener(onResume: _refresh);
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(onResume: () => _refresh(resuming: true));
   late final Timer _timer = Timer.periodic(const Duration(seconds: 60), (_) => _refresh());
 
-  void _refresh() => unawaited(ref.read(togetherActivityProvider.notifier).refresh());
+  StreamSubscription<void>? _push;
+
+  void _refresh({bool resuming = false}) => unawaited(ref.read(togetherActivityProvider.notifier).refresh(resuming: resuming));
 
   @override
   void initState() {
@@ -107,12 +113,14 @@ class _TogetherWatcherState extends ConsumerState<TogetherWatcher> {
     _lifecycle;
     _timer;
     WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _refresh(); });
+    unawaited(ref.read(pushProvider.notifier).refresh());
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
     _timer.cancel();
+    _push?.cancel();
     super.dispose();
   }
 
@@ -120,6 +128,11 @@ class _TogetherWatcherState extends ConsumerState<TogetherWatcher> {
   Widget build(BuildContext context) {
     ref.listen(authProvider.select((a) => a.status), (_, status) {
       if (status == AuthStatus.signedIn) _refresh();
+    });
+    // Application ouverte : la notification push ne s'affiche pas, elle actualise l'écran sans attendre la minute suivante.
+    ref.listen(pushProvider.select((p) => p.active), (_, active) {
+      _push?.cancel();
+      _push = active ? ref.read(pushGatewayProvider).received.listen((_) => _refresh()) : null;
     });
     return widget.child;
   }

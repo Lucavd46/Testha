@@ -64,6 +64,12 @@ android {
     }
 }
 
+// Notifications push : ce fichier, propre au projet Firebase, n'est pas versionné. Sans lui, l'app
+// se construit et fonctionne normalement ; le réglage « Même quand l'application est fermée » n'apparaît pas.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 flutter {
     source = "../.."
 }

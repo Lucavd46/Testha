@@ -12,9 +12,11 @@ import { demoFilter, OPEN_REPORTS_INCLUDE, placeSummary } from '../places/servic
 import { accessLevel } from '../places/accessibility';
 import { getFullProfile } from '../profile/service';
 import {
-  blockedUsers, duplicateConflict, groupAccess, groupUnavailable, historyLimit, later, member, messageReportSchema, messageSchema,
-  participant, readSchema, reportWithEvidence, serial, snapshot, threadOrder, threadQuery, unreadByConnection, unreadByGroup, type GroupAccess,
+  duplicateConflict, groupAccess, groupUnavailable, historyLimit, later, member, messageReportSchema, messageSchema,
+  readSchema, reportWithEvidence, serial, snapshot, threadOrder, threadQuery, type GroupAccess,
 } from './core';
+import { activityFor, notificationPrefs } from './activity';
+import { notifyGroup } from '../push/service';
 
 export const groupLifeRouter = Router();
 
@@ -168,7 +170,7 @@ groupLifeRouter.get('/groups/:id/messages', ah(async (req, res) => {
 
 groupLifeRouter.post('/groups/:id/messages', ah(async (req, res) => {
   const { clientId, content } = messageSchema.parse(req.body);
-  res.json(await serial(async (tx) => {
+  const sent = await serial(async (tx) => {
     const a = await groupAccess(tx, uid(req), id(req));
     const key = { memberId: a.own.id, clientId };
     const previous = await tx.togetherGroupMessage.findUnique({ where: { memberId_clientId: key }, select: groupMessageSelect });
@@ -178,7 +180,9 @@ groupLifeRouter.post('/groups/:id/messages', ah(async (req, res) => {
     }
     if ((await tx.togetherGroupMessage.count({ where: { groupId: a.group.id } })) >= 2000) throw historyLimit();
     return groupMessageDto(await tx.togetherGroupMessage.create({ data: { ...key, groupId: a.group.id, content }, select: groupMessageSelect }), a);
-  }));
+  });
+  res.json(sent);
+  notifyGroup(uid(req), id(req));
 }));
 
 groupLifeRouter.post('/groups/:id/read', ah(async (req, res) => {
@@ -251,7 +255,7 @@ groupLifeRouter.get('/groups/:id/polls', ah(async (req, res) => {
 
 groupLifeRouter.post('/groups/:id/polls', ah(async (req, res) => {
   const body = pollSchema.parse(req.body);
-  res.json(await serial(async (tx) => {
+  const created = await serial(async (tx) => {
     const a = await groupAccess(tx, uid(req), id(req));
     const key = { groupId: a.group.id, clientId: body.clientId };
     const previous = await tx.togetherPoll.findUnique({ where: { groupId_clientId: key }, select: { ...pollSelect, creatorId: true } });
@@ -274,7 +278,9 @@ groupLifeRouter.post('/groups/:id/polls', ah(async (req, res) => {
       pollId: poll.id, position, label: o.label, startAt: o.startAt ? new Date(o.startAt) : null, placeId: o.placeId ?? null,
     })) });
     return poll;
-  }));
+  });
+  res.json(created);
+  notifyGroup(uid(req), id(req));
 }));
 
 groupLifeRouter.put('/groups/:id/polls/:pollId/vote', ah(async (req, res) => {
@@ -447,6 +453,7 @@ groupLifeRouter.post('/groups/:id/outings/:outingId/rides/:rideId/request', ah(a
     await tx.togetherRideRequest.create({ data: { rideId: ride.id, memberId: a.own.id } });
   });
   res.status(204).end();
+  notifyGroup(uid(req), id(req));
 }));
 
 groupLifeRouter.delete('/groups/:id/outings/:outingId/rides/:rideId/request', ah(async (req, res) => {
@@ -493,16 +500,6 @@ groupLifeRouter.delete('/groups/:id/sharing', ah(async (req, res) => {
 }));
 
 // ── Notifications : préférences et activité ──
-const DEFAULT_PREFS = {
-  messages: true, groupMessages: true, invitations: true, outings: true, polls: true, showDetails: false, quietStart: null as string | null, quietEnd: null as string | null,
-};
-export async function notificationPrefs(tx: Tx, profileId: string) {
-  const row = await tx.togetherNotificationPrefs.findUnique({ where: { profileId } });
-  if (!row) return DEFAULT_PREFS;
-  const { profileId: _omit, ...prefs } = row;
-  return prefs;
-}
-
 groupLifeRouter.get('/notifications', ah(async (req, res) => {
   res.json(await snapshot(async (tx) => notificationPrefs(tx, (await member(tx, uid(req))).id)));
 }));
@@ -523,69 +520,9 @@ export async function togetherPrefsExport(userId: string) {
   });
 }
 
-type Activity = { key: string; kind: string; title: string; count: number; at: Date; connectionId?: string; groupId?: string; outingId?: string };
-
 /** Ce qui attend la personne, selon ses préférences. Aucun extrait de message n'est renvoyé. */
 groupLifeRouter.get('/activity', ah(async (req, res) => {
-  res.json(await snapshot(async (tx) => {
-    const me = await member(tx, uid(req));
-    const [prefs, excluded] = [await notificationPrefs(tx, me.id), await blockedUsers(tx, me.userId)];
-    const items: Activity[] = [];
-    const links = await tx.togetherConnection.findMany({
-      where: participant(me.id),
-      select: { id: true, lowId: true, requestedBy: true, acceptedAt: true, createdAt: true, low: { select: { alias: true, userId: true } }, high: { select: { alias: true, userId: true } } },
-    });
-    const unread = await unreadByConnection(tx, me.id);
-    for (const l of links) {
-      const other = l.lowId === me.id ? l.high : l.low;
-      if (excluded.includes(other.userId)) continue;
-      const u = unread.get(l.id);
-      if (prefs.messages && u) items.push({ key: `message:${l.id}`, kind: 'MESSAGE', title: other.alias, count: u.count, at: u.at, connectionId: l.id });
-      if (prefs.invitations && !l.acceptedAt && l.requestedBy !== me.id) items.push({ key: `contact:${l.id}`, kind: 'CONTACT_INVITE', title: other.alias, count: 1, at: l.createdAt, connectionId: l.id });
-    }
-    const memberships = await tx.togetherGroupMember.findMany({
-      where: { profileId: me.id, group: { members: { none: { joinedAt: { not: null }, profile: { userId: { in: excluded } } } } } },
-      select: { id: true, joinedAt: true, muted: true, createdAt: true, group: { select: { id: true, name: true } } },
-    });
-    const groupUnread = await unreadByGroup(tx, me.id);
-    for (const m of memberships) {
-      const base = { groupId: m.group.id, title: m.group.name };
-      if (!m.joinedAt) {
-        if (prefs.invitations) items.push({ ...base, key: `group:${m.id}`, kind: 'GROUP_INVITE', count: 1, at: m.createdAt });
-        continue;
-      }
-      if (m.muted) continue;
-      const u = groupUnread.get(m.group.id);
-      if (prefs.groupMessages && u) items.push({ ...base, key: `group-message:${m.group.id}`, kind: 'GROUP_MESSAGE', count: u.count, at: u.at });
-    }
-    const active = memberships.filter((m) => m.joinedAt && !m.muted);
-    const memberIds = active.map((m) => m.id);
-    const groupIds = active.map((m) => m.group.id);
-    const groupName = (g: string) => active.find((m) => m.group.id === g)!.group.name;
-    const upcoming = { cancelledAt: null, startAt: { gt: new Date() } };
-    if (prefs.outings && groupIds.length) {
-      const [outings, requests] = await Promise.all([
-        tx.togetherGroupOuting.findMany({
-          where: { groupId: { in: groupIds }, ...upcoming, rsvps: { none: { memberId: { in: memberIds } } } }, select: { id: true, groupId: true, title: true, createdAt: true },
-        }),
-        tx.togetherRideRequest.findMany({
-          where: { state: 'PENDING', ride: { memberId: { in: memberIds }, outing: upcoming } }, select: { id: true, createdAt: true, ride: { select: { groupId: true, outingId: true } } },
-        }),
-      ]);
-      for (const o of outings) items.push({ key: `outing:${o.id}`, kind: 'OUTING', title: o.title, count: 1, at: o.createdAt, groupId: o.groupId, outingId: o.id });
-      for (const r of requests) items.push({ key: `ride:${r.id}`, kind: 'RIDE_REQUEST', title: groupName(r.ride.groupId), count: 1, at: r.createdAt, groupId: r.ride.groupId, outingId: r.ride.outingId });
-    }
-    if (prefs.polls && groupIds.length) {
-      const polls = await tx.togetherPoll.findMany({
-        where: { groupId: { in: groupIds }, closedAt: null, options: { none: { votes: { some: { memberId: { in: memberIds } } } } } },
-        select: { id: true, groupId: true, title: true, createdAt: true },
-      });
-      for (const p of polls) items.push({ key: `poll:${p.id}`, kind: 'POLL', title: p.title, count: 1, at: p.createdAt, groupId: p.groupId });
-    }
-    items.sort((a, b) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key));
-    const unreadMessages = items.filter((i) => i.kind === 'MESSAGE' || i.kind === 'GROUP_MESSAGE').reduce((n, i) => n + i.count, 0);
-    return { items, unreadMessages, prefs };
-  }));
+  res.json(await snapshot(async (tx) => activityFor(tx, await member(tx, uid(req)))));
 }));
 
 /** Contenus V4 d'un groupe pour l'export : ce que la personne peut lire, sans identifiant de compte. */

@@ -65,7 +65,8 @@ class _Body extends ConsumerWidget {
         PlaceHero(category: s.category, photoUrl: d.photoUrls.isNotEmpty ? d.photoUrls.first : null, credit: d.photoCredit, height: 210),
         const SizedBox(height: Space.m),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Semantics(header: true, child: Text(s.name, style: t.headlineMedium))),
+          // « container » : le titre reste un en-tête à part, sans avaler la pastille de provenance.
+          Expanded(child: Semantics(header: true, container: true, child: Text(s.name, style: t.headlineMedium))),
           const SizedBox(width: Space.s),
           Padding(padding: const EdgeInsets.only(top: 8), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: ProvenanceBadge(provenance: s.provenance))),
         ]),

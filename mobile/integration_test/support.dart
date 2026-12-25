@@ -129,6 +129,9 @@ Future<void> shot(WidgetTester tester, String name) async {
   transition();
 }
 
+/// Réponses d'un adulte fictif à la création d'un profil Together : âge déclaré et règles acceptées.
+const togetherConsent = <String, Object?>{'birth': {'year': 1990, 'month': 6}, 'acceptRules': '2026-12-25'};
+
 /// Membre simulé : vrai compte sur la vraie API (aucune interface), pour jouer « l'autre personne ».
 class Peer {
   final String alias;
@@ -143,7 +146,7 @@ class Peer {
     });
     final token = r['accessToken'] as String;
     final me = await testApi('PUT', '/together/me', token: token, body: {
-      'alias': alias, 'interests': ['concerts', 'musique'], 'discoverable': true, 'acceptPublicProfile': true,
+      'alias': alias, 'interests': ['concerts', 'musique'], 'discoverable': true, 'acceptPublicProfile': true, ...togetherConsent,
     });
     return Peer(alias, token, me['id'] as String);
   }

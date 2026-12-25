@@ -29,10 +29,10 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   });
   final peerToken = partner['accessToken'] as String;
   final demo = await testApi('PUT', '/together/me', token: demoToken, body: {
-    'alias': 'Camille E2E', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true,
+    'alias': 'Camille E2E', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true, ...togetherConsent,
   });
   final peer = await testApi('PUT', '/together/me', token: peerToken, body: {
-    'alias': 'Ami E2E', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true,
+    'alias': 'Ami E2E', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true, ...togetherConsent,
   });
   await testApi('POST', '/together/invitations', token: demoToken, body: {'profileId': peer['id']}, expected: 204);
   final dashboard = await testApi('GET', '/together', token: peerToken);

@@ -46,8 +46,13 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
     } catch (e) {
       if (!ref.mounted) return;
       // Sans profil Together (404), on cesse d'interroger le serveur. Hors ligne, on garde le dernier état.
-      if (ApiException.from(e).status == 404) {
+      final status = ApiException.from(e).status;
+      if (status == 404) {
         _noProfile = true;
+        state = null;
+      } else if (status == 403) {
+        // Accès suspendu ou à confirmer : rien d'ancien ne reste affiché, et le retour d'accès n'envoie pas de rafale.
+        _seen = null;
         state = null;
       }
       return;

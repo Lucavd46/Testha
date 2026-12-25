@@ -22,7 +22,10 @@ TogetherGroup _group({int unread = 3}) => TogetherGroup(
     TogetherGroupMember(id: 'm3', profile: TogetherProfile(id: 'x', alias: 'Lina', interests: []), mine: false, isOwner: false, state: 'INVITED'),
   ]);
 
-FakeRepository _repo() => FakeRepository()
+FakeRepository _repo() => populatedTogether();
+
+/// Dépôt rempli, partagé avec l'audit d'accessibilité de la vague 4.
+FakeRepository populatedTogether() => FakeRepository()
   ..togetherData = const TogetherDashboard(me: mine, connections: [
     TogetherConnection(id: 'c1', state: 'FRIEND', profile: sam, unread: 2),
     TogetherConnection(id: 'c2', state: 'INCOMING', profile: TogetherProfile(id: 'y', alias: 'Inès', interests: ['cinema'])),

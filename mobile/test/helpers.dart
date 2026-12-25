@@ -162,8 +162,26 @@ class FakeRepository extends Repository {
   Future<TogetherDashboard> together() async { _togetherNet(); return togetherData; }
 
   @override
-  Future<void> saveTogether(String alias, List<String> interests, bool discoverable) async {
+  Future<CommunityRules> communityRules() async => CommunityRules.fromJson(fixture('community_rules'));
+  List<TogetherSanction> sanctions = [];
+  @override
+  Future<List<TogetherSanction>> togetherSanctions() async => sanctions;
+  @override
+  Future<void> acknowledgeSanction(String id) async {
+    calls.add('acknowledge:$id');
+    togetherData = TogetherDashboard(me: togetherData.me, connections: togetherData.connections, blocks: togetherData.blocks, ageDeclared: togetherData.ageDeclared);
+  }
+  @override
+  Future<void> appealSanction(String id, String message) async => calls.add('appeal:$id:$message');
+  @override
+  Future<void> decideTogetherReport(String id, String decision, {int? days, String? explanation, String? note}) async => calls.add('decide:$id:$decision:$days:$explanation:$note');
+  @override
+  Future<void> decideAppeal(String id, bool overturn, String reply) async => calls.add('decideAppeal:$id:$overturn:$reply');
+
+  @override
+  Future<void> saveTogether(String alias, List<String> interests, bool discoverable, {({int year, int month})? birth, String? rulesVersion}) async {
     calls.add('saveTogether:$alias:$discoverable');
+    calls.add('saveTogetherConsent:${birth?.year}-${birth?.month}:$rulesVersion');
     togetherData = TogetherDashboard(me: TogetherProfile(id: '11111111-1111-4111-8111-111111111111', alias: alias, interests: interests, discoverable: discoverable), connections: togetherData.connections, blocks: togetherData.blocks);
   }
 
@@ -253,7 +271,8 @@ class FakeRepository extends Repository {
   @override
   Future<void> deleteAllConversations() async => calls.add('deleteAllConversations');
   @override
-  Future<List<Map<String, dynamic>>> moderationQueue(String kind) async => [];
+  Future<List<Map<String, dynamic>>> moderationQueue(String kind) async => moderation[kind] ?? [];
+  Map<String, List<Map<String, dynamic>>> moderation = {};
   @override
   Future<Profile> updateProfile(Map<String, dynamic> patch) async {
     calls.add('updateProfile:${patch.keys.join(',')}${patch['sensitive'] is Map ? ':${(patch['sensitive'] as Map).keys.join(',')}' : ''}');

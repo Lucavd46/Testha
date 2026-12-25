@@ -45,7 +45,9 @@ class TimeButton extends StatelessWidget {
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
-  const TimeButton({super.key, required this.label, required this.value, required this.onChanged});
+  /// Nom complet pour le lecteur d'écran quand l'heure est affichée seule.
+  final String? semanticLabel;
+  const TimeButton({super.key, this.semanticLabel, required this.label, required this.value, required this.onChanged});
   @override
   Widget build(BuildContext context) => OutlinedButton(
         onPressed: () async {
@@ -53,7 +55,7 @@ class TimeButton extends StatelessWidget {
           final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: parts[0], minute: parts[1]), initialEntryMode: TimePickerEntryMode.input);
           if (t != null) onChanged('${two(t.hour)}:${two(t.minute)}');
         },
-        child: Text('$label $value'),
+        child: Text('$label $value'.trim(), semanticsLabel: semanticLabel == null ? null : '$value, $semanticLabel'),
       );
 }
 

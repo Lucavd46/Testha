@@ -294,7 +294,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                                       if (context.mounted) showMessage(context, ApiException.from(e).message);
                                     }
                                   },
-                                  child: const Text('Levé'),
+                                  child: actionLabel('Levé', obstacleKindLabels[o['kind']] ?? '${o['kind']}'),
                                 )
                               : null,
                         ),
@@ -466,7 +466,7 @@ class SessionsScreen extends ConsumerWidget {
         builder: (items) => ListView(padding: const EdgeInsets.all(Space.m), children: [
           Text('Chaque appareil connecté à votre compte apparaît ici. Révoquez ceux que vous ne reconnaissez pas.', style: TextStyle(color: p.muted)),
           const SizedBox(height: Space.m),
-          for (final s in items)
+          for (final (i, s) in items.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s),
               child: GlassCard(
@@ -487,7 +487,7 @@ class SessionsScreen extends ConsumerWidget {
                               if (context.mounted) showMessage(context, ApiException.from(e).message);
                             }
                           },
-                          child: const Text('Révoquer'),
+                          child: actionLabel('Révoquer', 'appareil ${i + 1}, ${s.device}, activité du ${fmt.format(s.lastUsedAt.toLocal())}'),
                         ),
                 ),
               ),

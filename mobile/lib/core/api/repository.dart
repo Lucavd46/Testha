@@ -118,7 +118,7 @@ class Repository {
   Future<List<Map<String, dynamic>>> moderationQueue(String kind) async =>
       ((await api.get('/moderation/$kind') as Map)['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
   Future<void> moderate(String kind, String id, bool approve, {String? note}) =>
-      api.post('/moderation/$kind/$id/decision', {'decision': approve ? (kind == 'reports' ? 'resolve' : kind == 'together' ? 'remove' : 'approve') : 'reject', if (note != null && note.isNotEmpty) 'note': note});
+      api.post('/moderation/$kind/$id/decision', {'decision': approve ? (kind == 'reports' ? 'resolve' : 'approve') : 'reject', if (note != null && note.isNotEmpty) 'note': note});
 
   // ── Phase 3 : Freedom Life ──
   Future<Map<String, dynamic>> agendaJson(DateTime from, DateTime to) async =>
@@ -171,8 +171,21 @@ class Repository {
 
   // ── Freedom Together ──
   Future<TogetherDashboard> together() async => TogetherDashboard.fromJson((await api.get('/together') as Map).cast<String, dynamic>());
-  Future<void> saveTogether(String alias, List<String> interests, bool discoverable) =>
-      api.put('/together/me', {'alias': alias, 'interests': interests, 'discoverable': discoverable, 'acceptPublicProfile': true});
+  Future<void> saveTogether(String alias, List<String> interests, bool discoverable, {({int year, int month})? birth, String? rulesVersion}) =>
+      api.put('/together/me', {
+        'alias': alias, 'interests': interests, 'discoverable': discoverable, 'acceptPublicProfile': true,
+        if (birth != null) 'birth': {'year': birth.year, 'month': birth.month},
+        'acceptRules': ?rulesVersion,
+      });
+  Future<CommunityRules> communityRules() async => CommunityRules.fromJson((await api.get('/together/rules') as Map).cast<String, dynamic>());
+  Future<List<TogetherSanction>> togetherSanctions() async =>
+      ((await api.get('/together/sanctions') as Map)['items'] as List).map((v) => TogetherSanction.fromJson((v as Map).cast<String, dynamic>())).toList();
+  Future<void> acknowledgeSanction(String id) => api.post('/together/sanctions/$id/acknowledge');
+  Future<void> appealSanction(String id, String message) => api.post('/together/sanctions/$id/appeal', {'message': message});
+  /// [decision] : warn, restrict, suspend, remove ou reject.
+  Future<void> decideTogetherReport(String id, String decision, {int? days, String? explanation, String? note}) =>
+      api.post('/moderation/together/$id/decision', {'decision': decision, 'days': ?days, 'explanation': ?explanation, 'note': ?note});
+  Future<void> decideAppeal(String id, bool overturn, String reply) => api.post('/moderation/appeals/$id/decision', {'decision': overturn ? 'overturn' : 'uphold', 'reply': reply});
   Future<void> leaveTogether() => api.delete('/together/me');
   Future<TogetherDirectory> discoverTogether({String q = '', String? interest, int offset = 0}) async =>
       TogetherDirectory.fromJson((await api.get('/together/discover', query: {'q': q, 'interest': ?interest, 'offset': offset}) as Map).cast<String, dynamic>());
@@ -346,6 +359,8 @@ final moveSourceProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref
 final conversationsProvider = FutureProvider.autoDispose<List<ConversationInfo>>((ref) => ref.watch(repositoryProvider).conversations());
 
 final togetherProvider = FutureProvider.autoDispose<TogetherDashboard>((ref) => ref.watch(repositoryProvider).together());
+final communityRulesProvider = FutureProvider.autoDispose<CommunityRules>((ref) => ref.watch(repositoryProvider).communityRules());
+final togetherSanctionsProvider = FutureProvider.autoDispose<List<TogetherSanction>>((ref) => ref.watch(repositoryProvider).togetherSanctions());
 final togetherGroupsProvider = FutureProvider.autoDispose<List<TogetherGroup>>((ref) => ref.watch(repositoryProvider).togetherGroups());
 
 final adminGuideProvider = FutureProvider.autoDispose<AdminGuide>((ref) => ref.watch(repositoryProvider).adminGuide());

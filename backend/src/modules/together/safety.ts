@@ -24,7 +24,8 @@ export type Birth = z.infer<typeof birthSchema>;
 
 /**
  * Seuls le mois et l'année sont demandés. L'âge est atteint au premier jour du mois suivant,
- * donc jamais trop tôt. La naissance n'est pas enregistrée : seulement les dates encore à venir.
+ * donc jamais trop tôt. Seules les dates encore à venir sont enregistrées : aucune pour un adulte,
+ * et pour un mineur de quoi déduire son mois de naissance (indispensable pour appliquer la règle).
  */
 export function agePolicy(birth: Birth, now = new Date()) {
   const turns = (age: number) => zoned(birth.year + age, birth.month + 1, 1);

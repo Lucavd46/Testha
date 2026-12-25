@@ -30,6 +30,6 @@ Le test Android E2E de la PR #9 échouait après la création d'un groupe : `set
 - Dans un très petit groupe, les totaux d'un sondage ou d'une sortie peuvent laisser deviner un choix.
 - Chiffrement au repos côté serveur, pas de bout en bout.
 - UNLIMITED ne vérifie ni conducteur, ni véhicule, ni assurance, ni accessibilité d'un trajet.
-- Un profil retiré par la modération peut être recréé : il manque des sanctions de compte et un recours.
-- Avant toute ouverture publique : règles de communauté, protection des mineurs, durée de conservation des signalements, essais avec des personnes concernées.
+- Sanctions, recours, règles, protection des mineurs et conservation : traités en vague 4 ([VAGUE4_MODERATION.md](VAGUE4_MODERATION.md)).
+- Avant toute ouverture publique : équipe de modération, relecture juridique, essais avec des personnes concernées.
 - Aucun essai avec TalkBack, contacteur ou téléphone physique.

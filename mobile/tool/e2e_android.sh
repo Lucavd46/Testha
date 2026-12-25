@@ -53,6 +53,8 @@ run_target() {
 if [ "$SUITE" = together ]; then
   run_target together_journey_test.dart
   run_target together_v4_test.dart notifications
+  # Vague 4 : mesure de modération, règles et réexamen (captures s01 à s05).
+  run_target together_safety_test.dart
   # Petit écran (360 × 640 dp) et taille de texte Android maximale (200 %).
   adb shell wm size 720x1280
   adb shell wm density 320

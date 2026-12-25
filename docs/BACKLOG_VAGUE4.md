@@ -14,7 +14,7 @@ Classé par priorité. Les points marqués **accord** demandent une décision ou
 7. Stockage de justificatifs Freedom Admin : seulement après validation juridique et technique (chiffrement de bout en bout, durée de conservation, hébergement).
 8. Copilot : suggestions qui préparent une action (brouillon de déplacement, sortie proposée) toujours confirmées par la personne ; jamais de modification d'un soin prescrit.
 9. Widget Android configurable (choix des trois raccourcis) et raccourcis d'application (appui long sur l'icône).
-10. Modération Together : sanctions graduées, recours, règles pour les mineurs.
+10. ✅ Modération Together : sanctions graduées, recours, règles pour les mineurs ([VAGUE4_MODERATION.md](VAGUE4_MODERATION.md)). Restent : relecture des règles par luca, au moins deux modérateurs, vérification d'âge éventuelle.
 
 ## P2 — données et qualité
 11. Relecture semestrielle des sources officielles de Freedom Admin (prochaine : juin 2027) ; alerte quand une page source change.

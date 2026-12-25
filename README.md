@@ -67,6 +67,7 @@ npm run import:pilot        # importe backend/data/pilot/nancy.json (Acceslibre 
 npm run import:events       # importe backend/data/pilot/nancy-events.json (sorties DATAtourisme)
 # Les horaires STAN (backend/data/pilot/stan-transit.json.gz) sont lus directement par l'API.
 npm run set-role -- email@exemple.fr MODERATOR   # donne le rôle modérateur
+npm run reset-age -- email@exemple.fr            # Together : âge déclaré par erreur, à redemander
 ```
 
 Sources, licences et limites : [DATA_SOURCES.md](DATA_SOURCES.md). Dans l'app, Explorer sépare **Réels** et **Démo**.

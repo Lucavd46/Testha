@@ -67,6 +67,14 @@ Les 44 paires testées (11 par palette) sont ≥ 4,5:1 ; le plus faible est 6,24
 - Lecteur d'écran : chaque message est annoncé en une phrase (auteur, date, texte), un nouveau message reçu est en région active, les compteurs sont dits « 2 non lus ». Vérifié par l'arbre sémantique, **pas avec TalkBack**.
 - Défaut trouvé par ces tests et corrigé : la pastille de non lus prenait toute la largeur de sa ligne.
 
+## Vague 4 : audit des noms et du focus
+`test/a11y_audit.dart` parcourt l'arbre sémantique, écran par écran, sans regarder les pixels. Défauts trouvés et corrigés :
+- Cartes de lieu, options de sondage et jours du calendrier mensuel : l'action existait pour TalkBack, mais l'élément n'annonçait pas de focus, donc le clavier et le contacteur risquaient de ne pas s'y arrêter.
+- Boutons identiques sur une même page (« Accepter », « Refuser », « Révoquer », « Précision ») : le nom lu précise maintenant la personne, l'appareil ou la rubrique. Le texte affiché ne change pas et reste au début du nom, pour la commande vocale.
+- Écrans de règles, de mesure et de réexamen : une phrase par idée, le motif et la suite possible toujours affichés, 320 dp avec texte 200 %, contraste élevé.
+
+C'est une vérification de l'arbre sémantique de Flutter, **pas un essai avec TalkBack ou un contacteur**.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
 - Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).

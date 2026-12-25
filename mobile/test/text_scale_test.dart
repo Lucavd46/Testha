@@ -10,7 +10,9 @@ void main() {
     // Phase 3
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/pass', '/pass/edit', '/pass/share',
     // Freedom Together
-    '/together', '/together/edit', '/together/discover', '/together/groups', '/together/groups/new', '/together/groups/g/poll', '/together/groups/g/outing'];
+    '/together', '/together/edit', '/together/discover', '/together/groups', '/together/groups/new', '/together/groups/g/poll', '/together/groups/g/outing',
+    // Vague 4
+    '/together/rules', '/together/sanctions', '/together/sanctions/s/appeal'];
   for (final loc in screens) {
     testWidgets('texte 200 % sans débordement : $loc', (tester) async {
       await pumpApp(tester, textScale: 2.0, location: loc, size: const Size(360, 740));

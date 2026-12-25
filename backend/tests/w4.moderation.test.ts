@@ -123,7 +123,9 @@ describe('Vague 4 — sanctions graduées', () => {
     await join(a, 'Alice'); const pb = await join(b, 'Bruno');
     await sanction(a, b, pb, m, { decision: 'warn', explanation: why });
     expect((await a.post(root + '/reports', { profileId: pb, reason: 'SPAM' })).status).toBe(204);
-    const item = (await m.get(mod + '/together')).body.items.find((x: any) => x.reportedAlias === 'Bruno' && x.reason === 'SPAM');
+    // Par identifiant : d'autres « Bruno » peuvent rester dans la file après une exécution précédente.
+    const { id } = await prisma.togetherReport.findFirstOrThrow({ where: { reportedId: b.userId, status: 'OPEN' } });
+    const item = (await m.get(mod + '/together')).body.items.find((x: any) => x.id === id);
     expect(item).toMatchObject({ previous: { WARNING: 1 }, active: null, minorInvolved: false });
     expect(JSON.stringify(item)).not.toContain(b.userId);
     const url = `${mod}/together/${item.id}/decision`;

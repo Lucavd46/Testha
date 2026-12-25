@@ -383,7 +383,7 @@ class _EditorState extends ConsumerState<_Editor> {
 
   List<Widget> _age() => [
     const SectionHeader('Votre âge'),
-    const Text('Together est ouvert à partir de 15 ans. Les 15-17 ans et les adultes ne peuvent pas entrer en contact. Votre date de naissance n’est ni affichée ni enregistrée. Vérifiez bien : cette réponse ne peut pas être modifiée ici.'),
+    const Text('Together est ouvert à partir de 15 ans. Les 15-17 ans et les adultes ne peuvent pas entrer en contact. Votre âge n’est jamais affiché. Si vous avez moins de 18 ans, nous gardons seulement la date à partir de laquelle les règles changent pour vous. Vérifiez bien : cette réponse ne peut pas être modifiée ici.'),
     const SizedBox(height: Space.m),
     DropdownButtonFormField<int>(
       initialValue: _month, isExpanded: true,

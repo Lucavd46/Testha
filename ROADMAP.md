@@ -45,7 +45,7 @@ Détail : [P2_CHANGES.md](P2_CHANGES.md).
 |---|---|
 | Freedom Life : agenda jour/semaine/mois, routines et exceptions, aides et disponibilités déclarées, conflits et résolution, rappels locaux, ICS, partage sélectif, hors ligne, résumé du jour, Copilot | ✅ lot 1 |
 | Freedom Pass : carte de besoins, aperçu, QR temporaire, expiration, révocation | ✅ lot 1 |
-| Freedom Together (communauté) | 🚧 V1 à V4 développées (PR #6 à #10, non fusionnées) : profils, amis, messages, groupes, sorties, sondages, trajets, partage choisi. Push, sanctions de modération et règles de communauté à venir. |
+| Freedom Together (communauté) | 🚧 V1 à V4 développées (PR #6 à #10, non fusionnées) : profils, amis, messages, groupes, sorties, sondages, trajets, partage choisi. Vague 4 : mesures, réexamen, règles, protection des mineurs. Push à venir. |
 | Freedom Admin (démarches, coffre-fort — sans documents médicaux réels avant validation juridique) | ⏸ idem |
 | Horizon 3.0 · extension Lyon | ⏸ idem |
 

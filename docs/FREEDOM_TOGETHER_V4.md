@@ -25,7 +25,7 @@ Le test Android E2E de la PR #9 échouait après la création d'un groupe : `set
 - Accès retiré : le contenu affiché disparaît au premier rechargement (15 s au plus dans une discussion ouverte).
 
 ## Limites connues
-- **Pas de notification push.** L'application interroge l'API chaque minute quand elle est active. Android peut la suspendre en arrière-plan : les nouveautés attendent alors dans Together. Un service de push (FCM ou équivalent) est un service externe, soumis à l'accord de luca.
+- **Notifications push préparées, inactives** (voir [NOTIFICATIONS_PUSH.md](NOTIFICATIONS_PUSH.md)). Sans elles, l'application interroge l'API chaque minute quand elle est active. Android peut la suspendre en arrière-plan : les nouveautés attendent alors dans Together.
 - La discussion se met à jour toutes les 15 secondes, pas en temps réel.
 - Dans un très petit groupe, les totaux d'un sondage ou d'une sortie peuvent laisser deviner un choix.
 - Chiffrement au repos côté serveur, pas de bout en bout.

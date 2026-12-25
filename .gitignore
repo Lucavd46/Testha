@@ -28,3 +28,8 @@ tools/pilot-data/cache/
 # Projet Firebase (notifications push) : fichier propre à chaque installation, jamais versionné
 mobile/android/app/google-services.json
 *firebase-adminsdk*.json
+
+# Horaires TCL : obtenus avec un compte data.grandlyon.com (docs/TRANSPORTS_LYON.md), jamais versionnés
+backend/data/pilot/tcl-transit.json.gz
+GTFS_TCL*.ZIP
+GTFS_TCL*.zip

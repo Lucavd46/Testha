@@ -9,7 +9,7 @@ import '../profile/account_screens.dart';
 
 String _hm(String iso) => DateFormat('HH:mm', 'fr_FR').format(DateTime.parse(iso).toLocal());
 
-/// Trajet du plan : « calculé » (horaires STAN publiés) ou « estimation forfaitaire ».
+/// Trajet du plan : « calculé » (horaires publiés du réseau) ou « estimation forfaitaire ».
 /// Un trajet calculé n'est jamais présenté comme accessible sans source qui le déclare.
 class TravelCard extends StatelessWidget {
   final Map<String, dynamic> travel;
@@ -28,7 +28,7 @@ class TravelCard extends StatelessWidget {
         Row(children: [
           Icon(calculated ? Icons.route_rounded : Icons.timelapse_rounded, color: p.primary),
           const SizedBox(width: Space.s),
-          Expanded(child: Text(calculated ? 'Trajet calculé (horaires STAN)' : 'Durée de trajet estimée', style: t.titleMedium)),
+          Expanded(child: Text(calculated ? 'Trajet calculé (horaires ${(travel['source'] as Map?)?['network'] ?? 'STAN'})' : 'Durée de trajet estimée', style: t.titleMedium)),
         ]),
         const SizedBox(height: Space.xs),
         if (!calculated) ...[

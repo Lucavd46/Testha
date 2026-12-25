@@ -313,7 +313,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
   const returnDeparture = calc?.inbound ? new Date(calc.inbound.departure) : addMin(end, 15);
   const homeArrival = calc?.inbound ? new Date(calc.inbound.arrival) : addMin(returnDeparture, DEFAULT_TRAVEL_MIN);
   if (calc?.outbound) {
-    disclaimers[0] = 'Trajets calculés sur les horaires théoriques réels du réseau STAN (GTFS) : retards, travaux et pannes ne sont pas pris en compte. L’accessibilité du trajet n’est pas confirmée sauf mention contraire.';
+    disclaimers[0] = `Trajets calculés sur les horaires théoriques réels du réseau ${calc.source.network} (GTFS) : retards, travaux et pannes ne sont pas pris en compte. L’accessibilité du trajet n’est pas confirmée sauf mention contraire.`;
   }
 
   const steps: PlanStep[] = [];

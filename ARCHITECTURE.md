@@ -81,4 +81,4 @@ Table des opérations reliée aux schémas Zod exportés par les routes, convert
 ## Choix et limites connues
 
 - Fuseau horaire : le serveur calcule en `Europe/Paris` (variable `TZ`). Un utilisateur dans un autre fuseau verra des textes générés côté serveur (suggestions) dans l'heure de Paris. À traiter avant l'international (Phase 3).
-- Notifications FCM, stockage S3 (photos), Redis : prévus, non implémentés au MVP.
+- Notifications push FCM : prêtes, inactives sans projet Firebase ([docs/NOTIFICATIONS_PUSH.md](docs/NOTIFICATIONS_PUSH.md)). Stockage S3 (photos), Redis : prévus, non implémentés.

@@ -11,7 +11,7 @@
 | Responsable de traitement | **À décider** (nom, statut, contact) |
 | Hébergeur | **À décider.** Aucun serveur en ligne aujourd'hui ; Scaleway Paris préparé |
 | Destinataires | La personne ; les personnes à qui elle envoie un lien ; les membres Together pour ce qu'elle y publie ; les modérateurs pour les signalements |
-| Transfert hors UE | Aucun prévu. L'IA externe est coupée par défaut et demande un accord séparé |
+| Transfert hors UE | Aucun aujourd'hui. Notifications push, si luca les active : Google reçoit un identifiant d'appareil et un texte fixe, après un accord séparé ([détail](NOTIFICATIONS_PUSH.md)). L'IA externe est coupée par défaut et demande un accord séparé |
 
 ## 2. Données et base légale
 
@@ -23,6 +23,7 @@
 | Démarches Freedom Admin (AAH, PCH, RQTH…) | **Oui, révèlent un handicap** | Consentement explicite | **En place**, même accord. À confirmer par luca |
 | Conversations avec le Copilot | Possible | Contrat, ou consentement | **À décider.** Traitement local par défaut |
 | Together : profil, messages, signalements, sanctions | Possible | Contrat et intérêt légitime (sécurité) | Accord aux règles en place, base à confirmer |
+| Identifiant d'appareil pour les notifications push | Possible : l'application s'adresse à des personnes en situation de handicap | Consentement, par appareil | En place, inactif. Contrat Google et transfert à examiner |
 | Mois et année de naissance (Together) | Non | Protection des mineurs | En place, âge seulement déclaré |
 
 ## 3. Nécessité et proportion

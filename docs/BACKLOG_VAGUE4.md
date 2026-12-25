@@ -9,8 +9,8 @@ Classé par priorité. Les points marqués **accord** demandent une décision ou
 4. Vérifier sur un vrai téléphone la réception des rappels d'échéances de Freedom Admin (programmés depuis la vague 3, testés seulement en tests automatiques).
 
 ## P1 — produit
-5. **Accord** : transports TCL à Lyon (GTFS data.grandlyon, Licence Mobilités, compte à créer).
-6. **Accord** : notifications push (FCM, service externe) pour Together et les échéances ; aujourd'hui, notifications locales seulement.
+5. Code prêt, accord donné le 25/12 : transports TCL à Lyon. Reste le compte à créer par luca ([TRANSPORTS_LYON.md](TRANSPORTS_LYON.md)).
+6. Code prêt, accord donné le 25/12 : notifications push pour Together. Reste le projet Firebase à créer par luca ([NOTIFICATIONS_PUSH.md](NOTIFICATIONS_PUSH.md)). Les échéances restent des rappels locaux, sans Google.
 7. Stockage de justificatifs Freedom Admin : seulement après validation juridique et technique (chiffrement de bout en bout, durée de conservation, hébergement).
 8. ✅ (vague 5) Copilot : suggestions qui préparent une action (brouillon de déplacement, sortie proposée) toujours confirmées par la personne ; jamais de modification d'un soin prescrit.
 9. ✅ (vague 5, non essayé sur téléphone) Widget Android configurable (choix des trois raccourcis) et raccourcis d'application (appui long sur l'icône).

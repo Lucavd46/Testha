@@ -16,7 +16,7 @@ Ce document n'est pas un avis juridique. Il liste ce qui a été vérifié et ce
 - IA en mode local uniquement sur la bêta (`AI_PROVIDER=local`) : aucune donnée envoyée à un fournisseur d'IA.
 - Inscription sur code d'invitation : pas d'ouverture au public.
 - Export RGPD, effacement des données sensibles, suppression du compte en cascade.
-- Données hébergées en France (Scaleway Paris), société européenne : pas de transfert hors UE.
+- Données hébergées en France (Scaleway Paris), société européenne : pas de transfert hors UE, sauf si les notifications push sont activées.
 
 ## À faire avant d'inviter des testeurs (décisions de luca)
 
@@ -26,5 +26,6 @@ Ce document n'est pas un avis juridique. Il liste ce qui a été vérifié et ce
 - [ ] Accepter l'avenant de traitement des données (DPA) de Scaleway.
 - [ ] AIPD courte (outil PIA CNIL), à partir du brouillon [AIPD_BROUILLON.md](AIPD_BROUILLON.md).
 - [ ] Liste des testeurs invités et information préalable (bêta, données réelles, possibilité de supprimer le compte).
+- [ ] Si les notifications push sont activées : accepter les conditions de traitement des données de Firebase et le dire dans la politique de confidentialité ([NOTIFICATIONS_PUSH.md](NOTIFICATIONS_PUSH.md)).
 - [ ] Sauvegarde hors ligne de `FIELD_ENCRYPTION_KEY`.
 - [ ] Together : relire les règles de la communauté et l'âge minimum de 15 ans, désigner au moins deux modérateurs, et couvrir les mineurs dans l'AIPD (âge déclaré, dates conservées).

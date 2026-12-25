@@ -2,6 +2,23 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Vague 6 : notifications push et transports de Lyon (25 décembre 2026)
+
+Google et TCL sont **simulés** : aucun compte n'existe encore.
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **311/311**, dont 14 pour le push et 12 pour Lyon ; typecheck sans erreur |
+| Flutter | **487/487**, dont 12 pour le push ; analyse sans problème |
+| APK de production, sans puis avec un fichier Firebase fictif | Construit dans les deux cas ; la configuration n'est présente que dans le second |
+| Trajets STAN avant et après la gestion de plusieurs réseaux | 400 trajets tirés au hasard, résultats identiques |
+| Réseau fictif de 8 000 arrêts et 60 300 courses | Chargement 183 ms, premier trajet du jour 323 ms, suivant 7 ms, « arriver avant » 21 ms, 283 Mo de mémoire |
+| CI GitHub Actions, dont émulateur Android | Voir la pull request |
+
+Défaut trouvé par un test pendant le développement : une notification partait vers une personne qui devait encore confirmer son âge et les règles. Corrigé.
+
+Non testé : réception d'une vraie notification sur un téléphone, vraies données TCL, iOS.
+
 ## Vague 5 : mode essai, accord explicite, brouillons, veille (25 décembre 2026)
 
 Résultats réels dans l'environnement de développement. Détail : [docs/VAGUE5.md](docs/VAGUE5.md).

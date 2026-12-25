@@ -109,7 +109,7 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/assistant/conversations': { tag: 'Freedom Copilot', summary: 'Supprimer tout l’historique', status: 204 },
   'POST /api/v1/assistant/messages': { tag: 'Freedom Copilot', summary: 'Envoyer un message (outils métier typés, mode local par défaut)', body: messageSchema },
   'GET /api/v1/move/source': { tag: 'Freedom Move', summary: 'Source des horaires (validité, licence) et alternatives vérifiées' },
-  'GET /api/v1/move/stops': { tag: 'Freedom Move', summary: 'Rechercher un arrêt STAN' },
+  'GET /api/v1/move/stops': { tag: 'Freedom Move', summary: 'Rechercher un arrêt dans les réseaux disponibles (STAN, TCL…)' },
   'POST /api/v1/move/journeys': { tag: 'Freedom Move', summary: 'Itinéraire calculé sur les horaires théoriques réels (accessibilité jamais supposée)', body: journeySchema },
   'GET /api/v1/move/obstacles': { tag: 'Freedom Move', summary: 'Obstacles publiés dans une zone (et les miens)' },
   'POST /api/v1/move/obstacles': { tag: 'Freedom Move', summary: 'Signaler un obstacle (publié après modération)', body: obstacleSchema, status: 201 },

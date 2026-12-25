@@ -102,6 +102,8 @@ Détail : [P3_CHANGES.md](P3_CHANGES.md).
 
 « Essayer sans compte », sur l'écran de connexion, ouvre l'application avec des données fictives embarquées (absent des versions de production). Accord explicite pour les besoins, brouillons du Copilot, veille des sources, essais de charge et de restauration : [docs/VAGUE5.md](docs/VAGUE5.md).
 
+Notifications push par Google et transports TCL de Lyon : code prêt, inactifs tant que luca n'a pas créé les comptes. Étapes : [docs/NOTIFICATIONS_PUSH.md](docs/NOTIFICATIONS_PUSH.md) et [docs/TRANSPORTS_LYON.md](docs/TRANSPORTS_LYON.md).
+
 ## Assistant IA
 
 Par défaut, le Freedom Copilot fonctionne **en local, sans service externe** (`AI_PROVIDER=local`). Il s'appuie sur des outils typés : lieux, sorties réelles, Freedom Score, brouillons de plans, scénarios, trajets STAN. Il garde le contexte entre les messages, pose des questions quand il manque une information, et applique les garde-fous médicaux. Des adaptateurs `anthropic` et `openai-compatible` existent pour les questions ouvertes ; ils n'ont **pas** été testés contre un service réel (aucune clé fournie). Les données sensibles du profil ne leur sont jamais envoyées.

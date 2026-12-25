@@ -9,7 +9,7 @@ import { buildPlan, planTitle, type PlanContent } from '../planner/engine';
 import { createPlan } from '../planner/routes';
 import { parseIntent } from '../planner/intent';
 import { eventSummary, eventWhere } from '../events/routes';
-import { earliestArrival, latestDepartureBefore, OutOfValidityError, stopById, transitSnapshot, type Journey } from '../move/transit';
+import { earliestArrival, latestDepartureBefore, OutOfValidityError, findStop, type Journey } from '../move/transit';
 import { journeyOptions } from '../move/service';
 import { proposeOrganization } from '../life/organize';
 import { daySummary } from '../life/summary';
@@ -298,19 +298,19 @@ export const proposeScenariosTool = tool({
 
 export const planJourneyTool = tool({
   name: 'plan_journey',
-  description: 'Calculer un trajet en transports en commun (horaires théoriques réels STAN) depuis l’arrêt habituel vers un lieu ou un événement. L’accessibilité n’est jamais supposée.',
+  description: 'Calculer un trajet en transports en commun (horaires théoriques réels du réseau de la personne) depuis l’arrêt habituel vers un lieu ou un événement. L’accessibilité n’est jamais supposée.',
   input: z.object({ placeId: z.string().uuid().optional(), cultureEventId: z.string().uuid().optional(), arriveBy: z.string().datetime({ offset: true }).optional(), departAt: z.string().datetime({ offset: true }).optional() }),
   localOnly: true,
   async run(ctx, input) {
-    const snap = transitSnapshot();
-    const home = snap && ctx.profile.sensitive.homeStopId ? stopById(snap, ctx.profile.sensitive.homeStopId) : null;
-    if (!snap || !home) {
+    const found = findStop(ctx.profile.sensitive.homeStopId);
+    if (!found) {
       return {
         text: 'Pour calculer un trajet réel, choisissez d’abord votre arrêt de départ habituel dans Profil › Déplacements.',
         payload: { type: 'action', label: 'Choisir mon arrêt', route: '/profile/mobility' },
         forModel: { error: 'home_stop_missing' },
       };
     }
+    const { snapshot: snap, stop: home } = found;
     let dest: { lat: number; lon: number; label: string } | null = null;
     if (input.placeId) {
       const p = await prisma.place.findUnique({ where: { id: input.placeId }, select: { name: true, latitude: true, longitude: true } });
@@ -329,7 +329,7 @@ export const planJourneyTool = tool({
         : earliestArrival(snap, origin, dest, input.departAt ? new Date(input.departAt) : ctx.now, opts);
     } catch (e) {
       if (!(e instanceof OutOfValidityError)) throw e;
-      return { text: 'Cette date est hors de la période des horaires publiés par le réseau STAN.', payload: { type: 'journey', journey: null, from: home.name, to: dest.label, reason: 'outside_timetable' }, forModel: { error: 'outside_timetable' } };
+      return { text: `Cette date est hors de la période des horaires publiés par le réseau ${snap.network.short}.`, payload: { type: 'journey', journey: null, from: home.name, to: dest.label, reason: 'outside_timetable' }, forModel: { error: 'outside_timetable' } };
     }
     const tz = ctx.profile.timeZone;
     if (!j) return { text: `Aucun trajet trouvé depuis ${home.name} (marche maximale ${opts.maxWalkMinutes} min).`, payload: { type: 'journey', journey: null, from: home.name, to: dest.label, reason: 'none' }, forModel: { error: 'none' } };

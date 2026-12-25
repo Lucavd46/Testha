@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma';
 import { expandRoutines } from '../src/modules/calendar/conflicts';
 import { checkNeeds, hasEssentialUnmet } from '../src/modules/places/accessibility';
-import { newUser, withWheelchairProfile, needsConsent } from './helpers';
+import { consentingUser as newUser, withWheelchairProfile, needsConsent } from './helpers';
 
 const nextSaturday = () => {
   const d = new Date();

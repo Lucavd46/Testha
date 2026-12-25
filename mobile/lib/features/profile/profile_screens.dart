@@ -359,11 +359,11 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
         const SizedBox(height: Space.s),
         OutlinedButton.icon(
           icon: const Icon(Icons.cleaning_services_rounded),
-          label: const Text('Effacer mes besoins et mon Freedom Pass'),
+          label: const Text('Effacer mes besoins, soins et démarches'),
           onPressed: _busy
               ? null
               : () async {
-                  if (!await _confirm('Effacer vos besoins et votre Freedom Pass ?', 'Seront effacés : vos besoins, vos moyens de déplacement, vos routines du profil et votre Freedom Pass. Votre accord est retiré. Votre compte et votre planning restent.', 'Effacer')) return;
+                  if (!await _confirm('Effacer vos besoins, soins et démarches ?', 'Seront effacés : vos besoins, vos moyens de déplacement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning et vos démarches. Votre accord est retiré. Votre compte et le reste de votre planning sont gardés.', 'Effacer')) return;
                   try {
                     await repo.clearSensitive();
                     await needsErased(ref);

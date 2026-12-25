@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addLocalDays, atLocalTime, fmtHm, localWeekday, startOfLocalDay, zoned } from '../src/lib/tz';
 import { expandRoutines, detectConflicts } from '../src/modules/calendar/conflicts';
 import { parseIntent } from '../src/modules/planner/intent';
-import { newUser, needsConsent } from './helpers';
+import { consentingUser as newUser, needsConsent } from './helpers';
 
 describe('Fuseaux horaires — calcul', () => {
   it('heure locale vers instant, dans plusieurs fuseaux', () => {

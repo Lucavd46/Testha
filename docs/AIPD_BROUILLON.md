@@ -19,8 +19,8 @@
 |---|---|---|---|
 | Compte (e-mail, prénom ou pseudo) | Non | Contrat | En place |
 | Besoins, déplacements, accompagnement, routines du profil, Freedom Pass | **Oui, handicap** | Consentement explicite | **En place depuis la vague 5** : séparé, daté, versionné, retirable, exigé par le serveur |
-| Soins et passages d'aides dans le planning | **Oui** | Consentement explicite | **À décider** : pas couvert par l'accord actuel |
-| Démarches Freedom Admin (AAH, PCH, RQTH…) | **Oui, révèlent un handicap** | Consentement explicite | **À décider** : pas couvert par l'accord actuel |
+| Soins et passages d'aides dans le planning | **Oui** | Consentement explicite | **En place**, même accord. À confirmer par luca |
+| Démarches Freedom Admin (AAH, PCH, RQTH…) | **Oui, révèlent un handicap** | Consentement explicite | **En place**, même accord. À confirmer par luca |
 | Conversations avec le Copilot | Possible | Contrat, ou consentement | **À décider.** Traitement local par défaut |
 | Together : profil, messages, signalements, sanctions | Possible | Contrat et intérêt légitime (sécurité) | Accord aux règles en place, base à confirmer |
 | Mois et année de naissance (Together) | Non | Protection des mineurs | En place, âge seulement déclaré |
@@ -47,5 +47,6 @@
 ## 5. Avis à recueillir
 
 - [ ] Juriste ou délégué à la protection des données : bases légales, texte de l'accord, hébergement de données de santé.
+- [ ] Un seul accord pour besoins, soins et démarches est-il assez précis, ou en faut-il plusieurs ?
 - [ ] Quelques personnes concernées : le texte de l'accord est-il compris ?
 - [ ] Décision de luca sur l'acceptabilité des risques restants.

@@ -284,8 +284,39 @@ class DemoData {
     };
     p['needsConsent'] = <String, dynamic>{'granted': false, 'version': null, 'acceptedAt': null, 'withdrawnAt': _stamp()};
     _get['/pass'] = <String, dynamic>{'content': <String, dynamic>{}, 'updatedAt': null, 'warnings': <dynamic>[]};
-    _m('/pass/shares')['items'] = <dynamic>[];
+    for (final path in ['/pass/shares', '/life/helpers', '/life/shares', '/admin/cases']) {
+      _m(path)['items'] = <dynamic>[];
+    }
+    _m('/life/routines')['items'] = [for (final r in _items('/life/routines')) if (!_revealsCare(r)) r];
+    _eraseCare();
     return p;
+  }
+
+  static bool _revealsCare(Map i) => i['category'] == 'CARE' || i['category'] == 'HUMAN_AID' || i['prescribed'] == true || i['helperId'] != null;
+
+  /// Soins et aides retirés du planning, des résumés et des rappels d'essai, avec ce qui en dépend.
+  void _eraseCare() {
+    final erased = {for (final i in _agenda['items'] as List) if (_revealsCare(i as Map)) i['id']};
+    bool keep(Object? i) => !erased.contains((i as Map)['id']) && !erased.contains(i['parentId']);
+    final items = [for (final i in _agenda['items'] as List) if (keep(i)) i];
+    _agenda['items'] = items;
+    _agenda['conflicts'] = [for (final c in _agenda['conflicts'] as List) if (keep((c as Map)['a']) && keep(c['b'])) c];
+    _agenda['issues'] = [for (final i in _agenda['issues'] as List) if (!erased.contains((i as Map)['itemId'])) i];
+    _reminders['reminders'] = [for (final r in _reminders['reminders'] as List) if (!erased.contains((r as Map)['itemId']) && r['kind'] != 'admin') r];
+    for (final d in _dayByDate.values) {
+      final left = [for (final i in d['items'] as List) if (keep(i)) i];
+      final main = left.where((i) => (i as Map)['kind'] != 'prep').length;
+      d
+        ..['items'] = left
+        ..['lines'] = ['$main élément(s) dans votre planning.']
+        ..['conflicts'] = <dynamic>[]
+        ..['issues'] = <dynamic>[]
+        ..['counts'] = {'items': main, 'care': 0, 'helperVisits': 0, 'conflicts': 0, 'issues': 0};
+    }
+    final briefing = _m('/copilot/briefing');
+    for (final k in ['lines', 'suggestions']) {
+      briefing[k] = [for (final l in briefing[k] as List) if ((l as Map)['module'] != 'admin') l];
+    }
   }
 
   DemoJson _patchProfile(DemoJson patch) {

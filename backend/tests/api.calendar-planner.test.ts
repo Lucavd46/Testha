@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newUser, withWheelchairProfile, needsConsent } from './helpers';
+import { consentingUser as newUser, withWheelchairProfile, needsConsent } from './helpers';
 
 const nextSaturday = () => {
   const d = new Date();

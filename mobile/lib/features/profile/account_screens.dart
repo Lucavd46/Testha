@@ -544,8 +544,8 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Retirer votre accord ?'),
-        content: const Text('Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre accompagnement, vos routines du profil, votre Freedom Pass et ses liens de partage. '
-            'Votre compte et votre planning restent.'),
+        content: const Text('Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre accompagnement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning, vos démarches et vos liens de partage. '
+            'Votre compte et le reste de votre planning sont gardés.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Garder')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Retirer et effacer')),
@@ -582,11 +582,11 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
           const SizedBox(height: Space.m),
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Besoins d’accessibilité', style: Theme.of(context).textTheme.titleMedium),
+              Text('Besoins, soins et démarches', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: Space.xs),
               Text(pr.needsConsent
-                  ? 'Accord donné${pr.needsConsentAt == null ? '' : ' le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.needsConsentAt!.toLocal())}'}. Il couvre vos besoins, vos moyens de déplacement, votre accompagnement, vos routines et votre Freedom Pass.'
-                  : 'Aucun accord donné. Il vous sera demandé avant d’enregistrer des besoins, des routines ou un Freedom Pass.'),
+                  ? 'Accord donné${pr.needsConsentAt == null ? '' : ' le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.needsConsentAt!.toLocal())}'}. Il couvre vos besoins, vos moyens de déplacement, votre accompagnement, vos routines, votre Freedom Pass, vos soins, vos aides et vos démarches.'
+                  : 'Aucun accord donné. Il vous sera demandé avant d’enregistrer des besoins, un Freedom Pass, un soin, une aide ou une démarche.'),
               const SizedBox(height: Space.s),
               pr.needsConsent
                   ? OutlinedButton(onPressed: _busy ? null : _withdraw, child: const Text('Retirer mon accord'))

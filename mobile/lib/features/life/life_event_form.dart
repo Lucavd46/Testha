@@ -5,6 +5,7 @@ import '../../core/api/repository.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
+import '../profile/needs_consent.dart';
 import 'life_providers.dart';
 import 'life_screen.dart' show confirmPrescribed;
 import 'life_widgets.dart';
@@ -64,6 +65,15 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
       'reminderMinutes': ?_reminders,
     };
     try {
+      if (revealsCare(body) && !await ensureNeedsConsent(context, ref)) {
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _error = consentMissing;
+          });
+        }
+        return;
+      }
       final repo = ref.read(repositoryProvider);
       widget.existing == null ? await repo.createEvent(body) : await repo.updateEvent(widget.existing!.id, body, confirmPrescribed: confirm);
       if (mounted) Navigator.pop(context, true);

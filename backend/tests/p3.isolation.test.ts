@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { zoned } from '../src/lib/tz';
-import { app, newUser, grantNeeds } from './helpers';
+import { app, consentingUser as newUser, grantNeeds } from './helpers';
 
 const at = (h: number) => zoned(2027, 1, 4, h, 0, 'Europe/Paris');
 

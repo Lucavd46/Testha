@@ -8,16 +8,16 @@ import type { Sensitive } from './service';
  * et se retire aussi simplement qu'il se donne : le retrait efface les informations concernées.
  * Changer le texte impose de changer la version : l'accord est alors redemandé.
  */
-export const NEEDS_CONSENT_VERSION = '2026-12-25';
+export const NEEDS_CONSENT_VERSION = '2026-12-25-2';
 
 export const needsConsentText = {
   version: NEEDS_CONSENT_VERSION,
-  title: 'Votre accord pour vos besoins d’accessibilité',
-  intro: 'Vos besoins, vos moyens de déplacement, votre accompagnement et vos routines peuvent révéler un handicap. La loi les protège comme des données de santé : nous avons besoin de votre accord.',
+  title: 'Votre accord pour vos besoins, vos soins et vos démarches',
+  intro: 'Vos besoins, vos déplacements, vos soins, vos aides et vos démarches (AAH, PCH…) peuvent révéler un handicap. La loi les protège comme des données de santé : nous avons besoin de votre accord.',
   points: [
-    'À quoi ils servent : trouver des lieux et des trajets adaptés, préparer vos sorties et votre Freedom Pass.',
-    'Qui les voit : vous seul, et les personnes à qui vous envoyez votre Freedom Pass. Ils sont chiffrés, jamais vendus, jamais utilisés pour de la publicité.',
-    'Vous pouvez retirer votre accord quand vous voulez, dans Profil puis Consentements. Ces informations et votre Freedom Pass sont alors effacés.',
+    'À quoi ils servent : trouver des lieux et des trajets adaptés, préparer vos sorties et votre Freedom Pass, organiser vos soins et vos aides, suivre vos démarches.',
+    'Qui les voit : vous seul, et les personnes à qui vous envoyez votre Freedom Pass ou votre planning. Ils sont chiffrés, jamais vendus, jamais utilisés pour de la publicité.',
+    'Vous pouvez retirer votre accord quand vous voulez, dans Profil puis Consentements. Ces informations, votre Freedom Pass, vos soins, vos aides et vos démarches sont alors effacés.',
     'Sans votre accord, l’application fonctionne, avec des suggestions moins adaptées.',
   ],
   checkbox: 'J’accepte qu’UNLIMITED utilise ces informations pour adapter l’application à mes besoins',
@@ -32,5 +32,9 @@ export function writesNeeds(input: { mobilityModes?: unknown[]; transportPrefs?:
   return filled(input.mobilityModes ?? []) || filled(input.transportPrefs ?? []) || COVERED.some((k) => filled(input.sensitive?.[k]));
 }
 
+/** Élément de planning ou routine qui révèle un soin ou une aide humaine. */
+export const revealsCare = (i: { category: string; prescribed?: boolean | null; helperId?: string | null }) =>
+  i.category === 'CARE' || i.category === 'HUMAN_AID' || !!i.prescribed || !!i.helperId;
+
 export const consentRequired = () =>
-  new HttpError(403, 'needs_consent_required', 'Votre accord est nécessaire avant d’enregistrer vos besoins d’accessibilité (Profil, Consentements).');
+  new HttpError(403, 'needs_consent_required', 'Votre accord est nécessaire avant d’enregistrer vos besoins, vos soins, vos aides ou vos démarches (Profil, Consentements).');

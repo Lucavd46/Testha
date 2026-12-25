@@ -5,6 +5,8 @@ import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
+import { assertNeedsConsent } from '../profile/consent';
+import { revealsCare } from '../profile/consentText';
 import { addLocalDays, startOfLocalDay } from '../../lib/tz';
 import { ALWAYS_FIXED, detectConflicts, expandRoutines, overlaps, type Slot } from './conflicts';
 import { expandLifeRoutines } from '../life/recurrence';
@@ -84,6 +86,7 @@ calendarRouter.post(
     const body = eventSchema.parse(req.body);
     const userId = uid(req);
     await assertOwnHelper(userId, body.helperId);
+    if (revealsCare(body)) await assertNeedsConsent(userId);
     const reminderMinutes = body.reminderMinutes ?? (await getFullProfile(userId)).sensitive.life.defaultReminderMinutes;
     const event = await prisma.calendarEvent.create({
       data: { ...body, reminderMinutes, userId, isFixed: fixedFor(body.category, body.isFixed) || !!body.prescribed },
@@ -102,6 +105,7 @@ calendarRouter.patch(
     const { id: _i, userId: _u, planId: _p, createdAt: _c, updatedAt: _up, source: _s, externalUid: _e, ...editable } = existing;
     const merged = eventSchema.parse({ ...editable, ...req.body });
     await assertOwnHelper(userId, merged.helperId);
+    if (revealsCare(merged)) await assertNeedsConsent(userId);
     const timeChanged = merged.startAt.getTime() !== existing.startAt.getTime() || merged.endAt.getTime() !== existing.endAt.getTime();
     if (existing.prescribed && (timeChanged || merged.prescribed === false) && req.query.confirm !== PRESCRIBED_CONFIRM) {
       throw new HttpError(409, 'prescribed_confirmation_required', 'Ce soin est indiqué comme prescrit : confirmez que le changement d’horaire a été convenu avec les soignants.');

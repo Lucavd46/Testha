@@ -8,11 +8,12 @@ Rien n'est en ligne, aucune dépense, aucun nouveau service externe pour l'appli
 - Les actions courantes (favori, planning, messages, vote, démarche, accord) restent en mémoire et disparaissent à la fermeture. Le reste est refusé avec un message clair.
 - À régénérer après un changement d'API : `TZ=Europe/Paris node tools/demo/capture.mjs`.
 
-## Accord pour les besoins d'accessibilité
+## Accord pour les besoins, les soins et les démarches
 - Texte unique côté serveur (`profile/consentText.ts`), daté et versionné : changer la version redemande l'accord.
-- Couvre : besoins, moyens de déplacement, accompagnement, routines du profil, Freedom Pass. Sans accord, l'API répond 403 `needs_consent_required`.
-- Retrait dans Profil puis Consentements : efface ces informations, le Freedom Pass, ses liens et la copie hors ligne du téléphone.
-- **Ne couvre pas** les soins et aides du planning ni les démarches Freedom Admin : décision de luca, avec un avis juridique.
+- Couvre : besoins, moyens de déplacement, accompagnement, routines du profil, Freedom Pass, soins et aides humaines du planning, démarches Freedom Admin. Sans accord, l'API répond 403 `needs_consent_required`.
+- Retrait dans Profil puis Consentements : efface ces informations, le Freedom Pass, les soins, les aides, les démarches, les liens de partage (sauf l'abonnement au calendrier, qui ne montre plus que le reste), la copie hors ligne et les rappels programmés sur le téléphone.
+- L'extension aux soins et aux démarches est un choix de prudence, réversible, **à confirmer par luca** et à faire relire par un juriste.
+- **Ne couvre pas** ce qu'une personne écrit librement : titre d'un rendez-vous ordinaire, conversation avec le Copilot, messages Together.
 - Les comptes créés avant doivent donner leur accord avant de modifier leurs besoins.
 
 ## Brouillons du Copilot

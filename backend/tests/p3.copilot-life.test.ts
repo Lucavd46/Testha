@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma';
 import { zoned } from '../src/lib/tz';
 import { toolSchemasForModel } from '../src/modules/assistant/tools';
-import { newUser, type TestUser, needsConsent } from './helpers';
+import { consentingUser as newUser, type TestUser, needsConsent } from './helpers';
 
 const TZ = 'Europe/Paris';
 const at = (h: number, m = 0) => zoned(2027, 1, 4, h, m, TZ);

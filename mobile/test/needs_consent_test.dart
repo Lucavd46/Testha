@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unlimited/features/profile/needs_consent.dart';
 import 'a11y_audit.dart';
 import 'helpers.dart';
 
@@ -74,6 +75,13 @@ void main() {
     expect(h.repo.calls.where((c) => c.startsWith('updateProfile')), hasLength(2), reason: 'accord, puis besoins');
   });
 
+  test('ce qui révèle un soin ou une aide demande l’accord, pas le reste', () {
+    expect(revealsCare({'category': 'CARE'}), isTrue);
+    expect(revealsCare({'category': 'HUMAN_AID'}), isTrue);
+    expect(revealsCare({'category': 'PERSONAL', 'helperId': 'x'}), isTrue);
+    expect(revealsCare({'category': 'PERSONAL', 'prescribed': false, 'helperId': null}), isFalse);
+  });
+
   testWidgets('Consentements : date affichée, retrait après confirmation, puis nouvel accord possible', (tester) async {
     final h = await pumpApp(tester, location: '/profile/consents');
     await tester.pumpAndSettle();
@@ -82,7 +90,7 @@ void main() {
     await _tap(tester, find.text('Garder'));
     expect(h.repo.calls, isNot(contains('withdrawNeedsConsent')));
     await _tap(tester, find.text('Retirer mon accord'));
-    expect(find.textContaining('votre Freedom Pass et ses liens de partage'), findsOneWidget);
+    expect(find.textContaining('vos soins et aides du planning, vos démarches'), findsOneWidget);
     await _tap(tester, find.text('Retirer et effacer'));
     expect(h.repo.calls, contains('withdrawNeedsConsent'));
     expect(find.text('Lire et donner mon accord'), findsOneWidget);

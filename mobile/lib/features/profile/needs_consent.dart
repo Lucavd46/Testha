@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/models.dart';
 import '../../core/api/repository.dart';
+import '../../core/notifications/reminders.dart';
 import '../../core/offline/offline_cache.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
@@ -60,6 +61,11 @@ bool _filled(Object? v) => v is List ? v.isNotEmpty : v != null && v != false;
 bool writesNeeds(Map<String, dynamic> patch) =>
     _filled(patch['mobilityModes']) || _filled(patch['transportPrefs']) || _covered.any((k) => _filled((patch['sensitive'] as Map?)?[k]));
 
+/// Élément de planning ou routine qui révèle un soin ou une aide humaine (même règle que le serveur).
+bool revealsCare(Map<String, dynamic> item) => item['category'] == 'CARE' || item['category'] == 'HUMAN_AID' || item['prescribed'] == true || item['helperId'] != null;
+
+const consentMissing = 'Rien n’a été enregistré : votre accord est nécessaire pour vos soins, vos aides et vos démarches.';
+
 /// Demande l'accord s'il manque. Vrai si l'enregistrement peut continuer.
 Future<bool> ensureNeedsConsent(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
@@ -72,12 +78,22 @@ Future<bool> ensureNeedsConsent(BuildContext context, WidgetRef ref) async {
   return true;
 }
 
-/// Après un effacement : la copie hors ligne du Freedom Pass ne doit pas survivre sur le téléphone.
+/// Après un effacement : ni copie hors ligne, ni rappel déjà programmé d'un soin ne doit survivre sur le téléphone.
 Future<void> needsErased(WidgetRef ref) async {
+  final repo = ref.read(repositoryProvider);
+  final scheduler = ref.read(reminderSchedulerProvider);
   await ref.read(offlineCacheProvider).clear();
   ref.invalidate(profileProvider);
   ref.invalidate(homeProvider);
   ref.invalidate(passProvider);
+  ref.invalidate(agendaProvider);
+  ref.invalidate(daySummaryProvider);
+  ref.invalidate(routinesProvider);
+  ref.invalidate(helpersProvider);
+  ref.invalidate(lifeSharesProvider);
+  ref.invalidate(adminCasesProvider);
+  ref.invalidate(briefingProvider);
+  await syncReminders(repo, scheduler);
 }
 
 class _ConsentSheet extends StatefulWidget {

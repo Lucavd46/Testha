@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newUser, type TestUser } from './helpers';
+import { consentingUser as newUser, type TestUser } from './helpers';
 import { prisma } from '../src/lib/prisma';
 import { zoned } from '../src/lib/tz';
 

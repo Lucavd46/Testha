@@ -61,6 +61,43 @@ describe('Accord explicite pour les besoins d’accessibilité', () => {
     expect((await grantNeeds(u)).body.needsConsent).toMatchObject({ granted: true, withdrawnAt: null });
   });
 
+  it('soins, aides et démarches : refusés sans accord, le reste du planning reste libre', async () => {
+    const u = await newUser();
+    const slot = { startAt: '2027-01-04T09:00:00.000Z', endAt: '2027-01-04T10:00:00.000Z' };
+    const routine = { title: 'Kiné', category: 'CARE', freq: 'DAILY', startTime: '09:00', durationMinutes: 30, startsOn: '2027-01-01' };
+    const refused = [
+      await u.post('/api/v1/calendar', { title: 'Kiné', category: 'CARE', ...slot }),
+      await u.post('/api/v1/calendar', { title: 'Repas', category: 'HUMAN_AID', ...slot }),
+      await u.post('/api/v1/life/routines', routine),
+      await u.post('/api/v1/life/helpers', { name: 'Nadia', role: 'CAREGIVER' }),
+      await u.post('/api/v1/admin/cases', { kind: 'AAH' }),
+    ];
+    expect(refused.map((r) => [r.status, r.body.error?.code])).toEqual(refused.map(() => [403, 'needs_consent_required']));
+    const free = await u.post('/api/v1/calendar', { title: 'Cinéma', category: 'PERSONAL', ...slot });
+    expect(free.status).toBe(201);
+    // Un élément ordinaire ne peut pas devenir un soin sans accord.
+    expect((await u.patch(`/api/v1/calendar/${free.body.id}`, { category: 'CARE' })).status).toBe(403);
+    expect((await u.get('/api/v1/admin/cases')).status).toBe(200);
+
+    await grantNeeds(u);
+    const helper = await u.post('/api/v1/life/helpers', { name: 'Nadia', role: 'CAREGIVER' });
+    expect(helper.status).toBe(201);
+    for (const r of [
+      await u.post('/api/v1/calendar', { title: 'Kiné', category: 'CARE', ...slot }),
+      await u.post('/api/v1/calendar', { title: 'Courses avec Nadia', category: 'PERSONAL', helperId: helper.body.id, ...slot }),
+      await u.post('/api/v1/life/routines', routine),
+      await u.post('/api/v1/life/routines', { ...routine, title: 'Lecture', category: 'PERSONAL' }),
+      await u.post('/api/v1/admin/cases', { kind: 'AAH' }),
+    ]) expect(r.status).toBe(201);
+
+    // Retrait : tout ce qui révèle un soin, une aide ou une démarche disparaît ; le reste demeure.
+    expect((await u.del(consent)).status).toBe(200);
+    const where = { userId: u.userId };
+    expect((await prisma.calendarEvent.findMany({ where })).map((e) => e.title)).toEqual(['Cinéma']);
+    expect((await prisma.lifeRoutine.findMany({ where })).map((r) => r.title)).toEqual(['Lecture']);
+    expect([await prisma.helper.count({ where }), await prisma.adminCase.count({ where })]).toEqual([0, 0]);
+  });
+
   it('« Effacer mes besoins » retire aussi l’accord ; sans accord préalable, aucune date de retrait n’est inventée', async () => {
     const u = await newUser();
     expect((await u.del(profile + '/sensitive')).body.needsConsent.withdrawnAt).toBeNull();

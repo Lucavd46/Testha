@@ -53,3 +53,11 @@ export async function withWheelchairProfile(u: TestUser) {
   if (r.status !== 200) throw new Error(JSON.stringify(r.body));
   return r.body;
 }
+
+/** Compte ayant donné son accord : pour les tests de soins, d'aides et de démarches. */
+export async function consentingUser(overrides: Record<string, unknown> = {}) {
+  const u = await newUser(overrides);
+  const r = await grantNeeds(u);
+  if (r.status !== 200) throw new Error(`accord refusé ${r.status}`);
+  return u;
+}

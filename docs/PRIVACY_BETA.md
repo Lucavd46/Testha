@@ -5,7 +5,7 @@ Ce document n'est pas un avis juridique. Il liste ce qui a été vérifié et ce
 ## Constats
 
 1. **Les besoins d'accessibilité sont des données de santé.** Selon la CNIL, une donnée de santé « comprend toute information concernant une maladie, un handicap, ou un risque de maladie » ([CNIL, parasport](https://www.cnil.fr/fr/parasport-collecte-de-donnees-situation-de-handicap)). UNLIMITED stocke des besoins d'accessibilité, un mode de déplacement (ex. fauteuil électrique), un accompagnement et des routines : catégorie particulière (RGPD art. 9).
-2. **Base légale : consentement explicite.** Pour une application hors parcours de soins, « l'accord exprès de la personne doit être recueilli », et pas via une case d'acceptation des CGU ([CNIL, applications mobiles en santé](https://cnil.fr/fr/applications-mobiles-en-sante-et-protection-des-donnees-personnelles-les-questions-se-poser)). Depuis la vague 5, l'app recueille un consentement distinct et explicite pour les besoins d'accessibilité, au moment où ils sont saisis, retirable. Il ne couvre pas encore les soins du planning ni les démarches Freedom Admin.
+2. **Base légale : consentement explicite.** Pour une application hors parcours de soins, « l'accord exprès de la personne doit être recueilli », et pas via une case d'acceptation des CGU ([CNIL, applications mobiles en santé](https://cnil.fr/fr/applications-mobiles-en-sante-et-protection-des-donnees-personnelles-les-questions-se-poser)). Depuis la vague 5, l'app recueille un consentement distinct et explicite pour les besoins d'accessibilité, au moment où ils sont saisis, retirable. Il couvre aussi les soins et aides du planning et les démarches Freedom Admin.
 3. **Hébergement HDS : a priori non requis** pour la bêta. Il est obligatoire si les données sont recueillies « à l'occasion d'activités de prévention, de diagnostic, de soins ou de suivi social et médico-social » et confiées à un tiers (même page CNIL). UNLIMITED est une application d'autonomie grand public, sans professionnel de santé ni établissement médico-social. À faire confirmer par un juriste, surtout si un partenariat avec un établissement ou une MDPH est envisagé (Scaleway propose des offres certifiées HDS si besoin).
 4. **AIPD recommandée** : données de santé de personnes potentiellement vulnérables. Une analyse d'impact courte (outil PIA de la CNIL) avant d'ouvrir la bêta est la pratique attendue.
 
@@ -21,7 +21,7 @@ Ce document n'est pas un avis juridique. Il liste ce qui a été vérifié et ce
 ## À faire avant d'inviter des testeurs (décisions de luca)
 
 - [x] Consentement explicite et distinct pour les besoins d'accessibilité (vague 5). Texte à faire relire.
-- [ ] Décider si l'accord doit aussi couvrir les soins du planning et les démarches Freedom Admin.
+- [ ] Confirmer que l'accord couvre aussi les soins du planning et les démarches Freedom Admin (fait par prudence, réversible).
 - [ ] Politique de confidentialité de la bêta : responsable de traitement, finalités, durée (fin de bêta + suppression), droits, contact.
 - [ ] Accepter l'avenant de traitement des données (DPA) de Scaleway.
 - [ ] AIPD courte (outil PIA CNIL), à partir du brouillon [AIPD_BROUILLON.md](AIPD_BROUILLON.md).

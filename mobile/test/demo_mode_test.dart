@@ -139,6 +139,14 @@ void main() {
       expect(p.needsConsent, isFalse);
       expect([...p.accessNeeds, ...p.mobilityModes, ...p.routines], isEmpty);
       expect((await repo.pass()).updatedAt, isNull);
+      expect([...await repo.adminCases(), ...await repo.helpers()], isEmpty);
+      final now = DateTime.now();
+      final from = DateTime(now.year, now.month, now.day - now.weekday + 1);
+      final left = Agenda.fromJson(await repo.agendaJson(from, from.add(const Duration(days: 7)))).items;
+      expect(left, isNotEmpty);
+      expect(left.where((i) => i.prescribed || i.category == 'CARE' || i.category == 'HUMAN_AID' || i.helperId != null), isEmpty);
+      expect((await repo.reminders(from, from.add(const Duration(days: 7)))).items.where((r) => r.title.contains('Kiné') || r.title.contains('Aide au lever')), isEmpty);
+      expect((await repo.dayJson()).toString(), isNot(contains('Kiné')));
       final text = await repo.needsConsentText();
       expect((await repo.updateProfile({'needsConsent': text.version})).needsConsent, isTrue);
     });

@@ -13,6 +13,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../life/life_providers.dart' show syncReminders;
 import '../together/widgets.dart' show showOptions, confirmTogether;
+import '../profile/needs_consent.dart';
 
 /// Freedom Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI).
 /// Privé, jamais partagé ; aucun document stocké ; actions principales en bas de l'écran.
@@ -73,6 +74,10 @@ class AdminScreen extends ConsumerWidget {
     );
     if (kind == null || !context.mounted) return;
     try {
+      if (!await ensureNeedsConsent(context, ref)) {
+        if (context.mounted) showMessage(context, consentMissing);
+        return;
+      }
       final c = await ref.read(repositoryProvider).createAdminCase({'kind': kind});
       ref.invalidate(adminCasesProvider);
       if (context.mounted) context.push('/admin/cases/${c.id}');

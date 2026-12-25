@@ -67,6 +67,37 @@ Finder _buttonWithText(String text) => find.ancestor(of: find.text(text), matchi
 
 void main() {
   group('Freedom Admin', () {
+    testWidgets('sans accord : refuser ne crée rien, accepter crée la démarche', (tester) async {
+      final repo = Wave3Repository()..needsConsent = false;
+      final h = await pumpApp(tester, location: '/admin', repoOverride: repo);
+      Future<void> start() async {
+        await tester.tap(find.text('Suivre une démarche'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('AAH').last);
+        await tester.pumpAndSettle();
+      }
+
+      await start();
+      await reveal(tester, find.text('Ne pas accepter'));
+      await tester.tap(find.text('Ne pas accepter'));
+      await tester.pumpAndSettle();
+      expect(_location(h), '/admin');
+      expect(repo.needsConsent, isFalse);
+      expect(find.textContaining('vos soins, vos aides et vos démarches'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(find.text('Suivre une démarche'))).removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await start();
+      await tester.ensureVisible(find.byKey(const Key('needs-consent')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('needs-consent')));
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text('Accepter et enregistrer'));
+      await tester.tap(find.text('Accepter et enregistrer'));
+      await tester.pumpAndSettle();
+      expect(repo.needsConsent, isTrue);
+      expect(_location(h), startsWith('/admin/cases/'));
+    });
+
     testWidgets('liste : démarche suivie, prochaine échéance, action principale en bas', (tester) async {
       final h = await pumpApp(tester, location: '/admin', repoOverride: Wave3Repository());
       expect(find.text('Mes démarches'), findsOneWidget);

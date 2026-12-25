@@ -8,14 +8,14 @@ Résultats réels dans l'environnement de développement. Détail : [docs/VAGUE5
 
 | Suite | Résultat |
 |---|---|
-| Backend (vitest + PostgreSQL 16) | **280/280**, puis 4/4 pour la veille des sources ajoutée ensuite ; typecheck sans erreur |
-| Flutter | 472 tests : 469 réussis au premier passage, 3 échecs corrigés puis relancés avec succès ; analyse sans problème |
+| Backend (vitest + PostgreSQL 16) | **285/285** ; typecheck sans erreur |
+| Flutter | **474/474** ; analyse sans problème |
 | Mode essai compilé pour le web, dans Chromium | Connexion, accueil, Ma journée, Consentements, Planning affichés ; **0 requête** vers l'API |
 | Veille des pages officielles, sur GitHub | 6 sources sur 6 lues, dates inchangées |
 | Restauration de sauvegarde, base locale | 55 tables et 1 035 lignes identiques ; 820 valeurs chiffrées lisibles avec la bonne clé, aucune avec une autre |
 | CI GitHub Actions, dont émulateur Android | Voir la pull request 13 |
 
-Les 3 échecs : deux écrans devenus plus longs (le test cherche maintenant plus bas) et une comparaison de listes mal écrite dans un nouveau test. Aucun test retiré.
+Échecs pendant le développement : deux écrans devenus plus longs (le test cherche maintenant plus bas) et une comparaison de listes mal écrite dans un nouveau test. Quand l'accord a été étendu aux soins et aux démarches, 23 tests du serveur ont échoué comme prévu : leurs comptes donnent maintenant l'accord. Aucun test retiré.
 
 **Essai de charge** (API compilée en mode production, une seule instance, 4 cœurs partagés avec la base et l'outil d'essai, donc indicatif) :
 

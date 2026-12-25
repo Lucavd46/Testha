@@ -1,0 +1,489 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show rootBundle;
+
+/// « Mode essai » : l'application complète sans aucun serveur, avec des données fictives embarquées.
+///
+/// Sert à essayer l'app (TalkBack, contacteur, grands textes, widget, rappels) avant toute mise en ligne.
+/// Cet adaptateur remplace la couche réseau de Dio : aucune requête ne quitte l'appareil. Les lectures viennent
+/// de réponses réelles de l'API enregistrées par `tools/demo/capture.mjs` ; les actions courantes modifient une
+/// copie en mémoire, perdue à la fermeture. Toute autre action répond clairement qu'elle n'est pas disponible.
+class DemoServer implements HttpClientAdapter {
+  DemoServer({Future<String> Function()? load, DateTime Function()? now})
+      : _load = load ?? (() => rootBundle.loadString('assets/demo/snapshot.json')),
+        _now = now ?? DateTime.now;
+
+  final Future<String> Function() _load;
+  final DateTime Function() _now;
+  Future<DemoData>? _data;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final data = await (_data ??= _load().then((raw) => DemoData(jsonDecode(raw) as Map<String, dynamic>, _now)));
+    final uri = Uri.parse(options.path);
+    final query = {...uri.queryParameters, for (final e in options.queryParameters.entries) e.key: '${e.value}'};
+    final body = options.data is Map ? (options.data as Map).cast<String, dynamic>() : const <String, dynamic>{};
+    final (status, json) = data.handle(options.method.toUpperCase(), uri.path, query, body);
+    // Un corps vide n'est pas du JSON : même réponse que l'API (204 sans contenu).
+    return ResponseBody.fromString(json == null ? '' : jsonEncode(json), status, headers: {
+      if (json != null) Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+typedef DemoReply = (int status, Object? json);
+typedef DemoJson = Map<String, dynamic>;
+
+final _isoDateTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$');
+final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+const _days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const _months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+final _frenchDate = RegExp('(${_days.join('|')}) (\\d{1,2})(?:er)? (${_months.join('|')})', caseSensitive: false);
+
+String _date(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// État du mode essai : réponses enregistrées, décalées d'un nombre entier de semaines jusqu'à aujourd'hui
+/// (les jours de la semaine et les heures locales sont conservés).
+class DemoData {
+  DemoData(DemoJson snapshot, this._now) {
+    _monday = DateTime.parse(snapshot['monday'] as String);
+    final today = _now();
+    final days = DateTime.utc(today.year, today.month, today.day).difference(DateTime.utc(_monday.year, _monday.month, _monday.day)).inDays;
+    _weeks = days < 0 ? 0 : days ~/ 7;
+    final get = snapshot['get'] as DemoJson;
+    // Faits datés (guide officiel, source de transport, version des règles) : jamais décalés.
+    const facts = {'/admin/guide', '/move/source', '/together/rules'};
+    _get = {for (final e in get.entries) e.key: facts.contains(e.key) ? e.value : _shift(e.value)};
+    _agenda = _shift(snapshot['agenda']) as DemoJson;
+    _dayByDate = {for (final e in (snapshot['days'] as DemoJson).entries) _shift(e.key) as String: _shift(e.value) as DemoJson};
+    _reminders = _shift(snapshot['reminders']) as DemoJson;
+    _chat = (_shift(snapshot['chat']) as List).cast<DemoJson>();
+  }
+
+  final DateTime Function() _now;
+  late final DateTime _monday;
+  late final int _weeks;
+  late final Map<String, dynamic> _get;
+  late final DemoJson _agenda;
+  late final Map<String, DemoJson> _dayByDate;
+  late final DemoJson _reminders;
+  late final List<DemoJson> _chat;
+  int _seq = 0;
+
+  String _id() => 'essai-${++_seq}';
+  String _stamp() => _now().toUtc().toIso8601String();
+
+  DateTime _move(DateTime d) => DateTime(d.year, d.month, d.day + _weeks * 7, d.hour, d.minute, d.second, d.millisecond);
+
+  Object? _shift(Object? v) {
+    if (v is String) {
+      if (_isoDateTime.hasMatch(v)) return _move(DateTime.parse(v).toLocal()).toUtc().toIso8601String();
+      if (_isoDate.hasMatch(v)) return _date(_move(DateTime.parse(v)));
+      return v.replaceAllMapped(_frenchDate, (m) {
+        final month = _months.indexOf(m[3]!.toLowerCase()) + 1;
+        // L'année n'est pas écrite : la plus proche de la semaine enregistrée.
+        final year = month < _monday.month - 6 ? _monday.year + 1 : _monday.year;
+        final d = _move(DateTime(year, month, int.parse(m[2]!)));
+        final day = _days[d.weekday - 1];
+        final upper = m[1]![0] == m[1]![0].toUpperCase();
+        return '${upper ? day[0].toUpperCase() + day.substring(1) : day} ${d.day == 1 ? '1er' : d.day} ${_months[d.month - 1]}';
+      });
+    }
+    if (v is List) return [for (final e in v) _shift(e)];
+    if (v is Map) {
+      return <String, dynamic>{
+        // « guide » : faits officiels recopiés dans une démarche, avec leurs dates de vérification.
+        for (final e in v.entries) e.key as String: e.key == 'guide' ? e.value : _shift(e.value),
+      };
+    }
+    return v;
+  }
+
+  static const DemoReply _noContent = (204, null);
+  static DemoReply _error(int status, String code, String message) => (status, {'error': {'code': code, 'message': message}});
+  static DemoReply _unavailable() => _error(409, 'demo_unavailable', 'Cette action n’est pas disponible en mode essai : il n’y a pas de serveur.');
+
+  DemoReply handle(String method, String path, Map<String, String> query, DemoJson body) =>
+      (method == 'GET' ? _read(path, query) : _write(method, path, body)) ?? _unavailable();
+
+  DemoJson _m(String path) => (_get[path] as Map).cast<String, dynamic>();
+  List<DemoJson> _items(String path) => (_m(path)['items'] as List).cast<DemoJson>();
+  DemoJson? _find(Iterable<DemoJson> list, String id) => list.where((e) => e['id'] == id).firstOrNull;
+
+  // ── Lectures ──
+  DemoReply? _read(String path, Map<String, String> q) {
+    switch (path) {
+      case '/auth/config':
+        return (200, {'inviteRequired': false});
+      case '/home':
+        return (200, _home());
+      case '/places':
+        return (200, _places(q));
+      case '/life/agenda':
+        return (200, _agendaRange(DateTime.parse(q['from']!), DateTime.parse(q['to']!)));
+      case '/life/day':
+        return (200, _day(q['date'] ?? _date(_now())));
+      case '/life/reminders':
+        final from = DateTime.parse(q['from']!), to = DateTime.parse(q['to']!);
+        return (200, {
+          ..._reminders,
+          'reminders': [for (final r in _reminders['reminders'] as List) if (_within(DateTime.parse((r as Map)['at'] as String), from, to)) r],
+        });
+      case '/calendar':
+        return (200, {'events': const [], 'routines': const [], 'occurrences': const [], 'conflicts': const [], 'timeZone': 'Europe/Paris'});
+      case '/copilot/briefing':
+        final date = q['date'] ?? _date(_now());
+        final b = _m(path);
+        return (200, {
+          ...b,
+          'date': date,
+          'lines': [
+            for (final l in _day(date)['lines'] as List) {'module': 'life', 'text': l},
+            for (final l in b['lines'] as List) if ((l as Map)['module'] != 'life') l,
+          ],
+          'suggestions': [
+            for (final s in b['suggestions'] as List)
+              if ((s as Map)['module'] != 'life' && s['module'] != 'night') {...s, 'actions': [for (final a in s['actions'] as List) ?_draftOn(date, a as Map)]},
+          ],
+        });
+      case '/me/export':
+        return (200, {'mode': 'essai', 'donnees': 'fictives', 'profile': _get['/me/profile']});
+    }
+    return _get.containsKey(path) ? (200, _get[path]) : _error(404, 'not_found', 'Contenu absent du mode essai.');
+  }
+
+  /// Le brouillon enregistré valait pour le jour de la capture : on le replace dans le premier moment libre du jour demandé.
+  DemoJson? _draftOn(String date, Map action) {
+    final draft = action['draft'] as Map?;
+    if (draft == null) return {...action};
+    final free = (_day(date)['freeWindows'] as List).cast<Map>().where((w) => DateTime.parse(w['endAt'] as String).isAfter(_now().add(const Duration(minutes: 45)))).firstOrNull;
+    if (free == null) return null;
+    final from = DateTime.parse(free['startAt'] as String);
+    const quarter = 15 * 60000;
+    final after = from.isAfter(_now()) ? from : _now();
+    final start = DateTime.fromMillisecondsSinceEpoch((after.millisecondsSinceEpoch / quarter).ceil() * quarter);
+    String two(int n) => '$n'.padLeft(2, '0');
+    return {
+      'label': 'Préparer 30 min à ${two(start.hour)}:${two(start.minute)}',
+      'route': '/calendar?date=$date',
+      'draft': {...draft, 'startAt': start.toUtc().toIso8601String(), 'endAt': start.add(const Duration(minutes: 30)).toUtc().toIso8601String()},
+    };
+  }
+
+  static bool _within(DateTime t, DateTime from, DateTime to) => !t.isBefore(from) && t.isBefore(to);
+  static bool _overlaps(Map i, DateTime from, DateTime to) => DateTime.parse(i['startAt'] as String).isBefore(to) && DateTime.parse(i['endAt'] as String).isAfter(from);
+
+  DemoJson _agendaRange(DateTime from, DateTime to) {
+    final items = [for (final i in _agenda['items'] as List) if (_overlaps(i as Map, from, to)) i];
+    final ids = {for (final i in items) i['id']};
+    return {
+      ..._agenda,
+      'items': items,
+      'conflicts': [for (final c in _agenda['conflicts'] as List) if (ids.contains(((c as Map)['a'] as Map)['id']) || ids.contains((c['b'] as Map)['id'])) c],
+      'issues': [for (final i in _agenda['issues'] as List) if (ids.contains((i as Map)['itemId'])) i],
+    };
+  }
+
+  DemoJson _day(String date) =>
+      _dayByDate[date] ??
+      {
+        'date': date, 'timeZone': 'Europe/Paris', 'lines': const ['Pas de données d’essai pour ce jour.'], 'items': const [], 'conflicts': const [], 'issues': const [], 'freeWindows': const [],
+        'counts': {'items': 0, 'care': 0, 'helperVisits': 0, 'conflicts': 0, 'issues': 0},
+      };
+
+  DemoJson _home() {
+    final now = _now();
+    final start = DateTime(now.year, now.month, now.day);
+    final today = _agendaRange(start, DateTime(now.year, now.month, now.day + 1))['items'] as List;
+    final name = _m('/me/profile')['displayName'];
+    return {
+      ..._m('/home'),
+      'greeting': '${now.hour < 5 || now.hour >= 18 ? 'Bonsoir' : 'Bonjour'} $name',
+      'date': _stamp(),
+      'today': [for (final i in today) if ((i as Map)['kind'] != 'prep') {...i, 'routine': i['kind'] != 'event'}],
+      'favoritesCount': _items('/favorites').length,
+    };
+  }
+
+  DemoJson _places(Map<String, String> q) {
+    // Aucun lieu réel en mode essai : les lieux fictifs ne sont servis que sous l'étiquette « Démo ».
+    final text = (q['q'] ?? '').toLowerCase();
+    final all = q['dataset'] == 'real'
+        ? const <DemoJson>[]
+        : [
+            for (final p in _items('/places'))
+              if ((text.isEmpty || '${p['name']} ${p['city']} ${p['address']}'.toLowerCase().contains(text)) &&
+                  (q['category'] == null || p['category'] == q['category']) &&
+                  (q['city'] == null || p['city'] == q['city']) &&
+                  (q['matchMyNeeds'] != 'true' || !(p['needs'] as List).any((n) => (n as Map)['result'] == 'unmet')) &&
+                  _inBounds(p, q))
+                p,
+          ];
+    final offset = int.tryParse(q['offset'] ?? '') ?? 0;
+    final limit = int.tryParse(q['limit'] ?? '') ?? 30;
+    return {..._m('/places'), 'items': all.skip(offset).take(limit).toList(), 'total': all.length};
+  }
+
+  static bool _inBounds(DemoJson p, Map<String, String> q) {
+    if (q['minLat'] == null) return true;
+    final lat = (p['latitude'] as num), lng = (p['longitude'] as num);
+    return lat >= num.parse(q['minLat']!) && lat <= num.parse(q['maxLat']!) && lng >= num.parse(q['minLng']!) && lng <= num.parse(q['maxLng']!);
+  }
+
+  // ── Actions, en mémoire ──
+  DemoReply? _write(String method, String path, DemoJson body) {
+    final s = path.split('/').skip(1).toList();
+    switch (s) {
+      case ['auth', 'logout']:
+        return _noContent;
+      case ['me', 'profile'] when method == 'PATCH':
+        return (200, _patchProfile(body));
+      case ['me', 'consents', 'needs'] || ['me', 'profile', 'sensitive'] when method == 'DELETE':
+        return (200, _withdrawConsent());
+      case ['favorites', final id]:
+        return _favorite(id, method == 'PUT');
+      case ['calendar'] when method == 'POST':
+        _addEvent(_id(), body);
+        return (201, {'ok': true});
+      case ['calendar', final id] when method == 'DELETE' || method == 'PATCH':
+        return _changeEvent(id, method == 'PATCH' ? body : null);
+      case ['planner', 'plans'] when method == 'POST':
+        return (201, _items('/planner/plans').first);
+      case ['planner', 'plans', final id, final action]:
+        return _plan(id, (p) => p['status'] = action == 'confirm' ? 'CONFIRMED' : 'CANCELLED', when: action == 'confirm' || action == 'cancel');
+      case ['planner', 'plans', final id, 'checklist', final item]:
+        return _plan(id, (p) => _find((p['checklist'] as List).cast(), item)?['done'] = body['done']);
+      case ['assistant', 'messages']:
+        return (201, _answer(body['message'] as String));
+      case ['admin', 'cases', final id, 'checklist']:
+        return _checkAdmin(id, body);
+      case ['admin', 'deadlines', final id] when method == 'PATCH':
+        return _adminDeadline(id, body['done'] == true);
+      case ['copilot', 'settings']:
+        final cur = _m('/copilot/settings');
+        cur['permissions'] = {...(cur['permissions'] as Map), ...?(body['permissions'] as Map?)};
+        if (body['memoryOn'] != null) cur['memoryOn'] = body['memoryOn'];
+        return (200, cur);
+      case ['together', ...final rest]:
+        return _together(method, rest, body);
+    }
+    return null;
+  }
+
+  /// Retrait de l'accord : comme sur le serveur, les informations couvertes sont effacées.
+  DemoJson _withdrawConsent() {
+    final p = _m('/me/profile');
+    p['mobilityModes'] = <dynamic>[];
+    p['transportPrefs'] = <dynamic>[];
+    p['sensitive'] = <String, dynamic>{
+      ...(p['sensitive'] as Map), 'accessNeeds': <dynamic>[], 'essentialNeeds': null, 'minDoorWidthCm': null, 'needsCompanion': false, 'companionNotes': null, 'routines': <dynamic>[],
+    };
+    p['needsConsent'] = <String, dynamic>{'granted': false, 'version': null, 'acceptedAt': null, 'withdrawnAt': _stamp()};
+    _get['/pass'] = <String, dynamic>{'content': <String, dynamic>{}, 'updatedAt': null, 'warnings': <dynamic>[]};
+    for (final path in ['/pass/shares', '/life/helpers', '/life/shares', '/admin/cases']) {
+      _m(path)['items'] = <dynamic>[];
+    }
+    _m('/life/routines')['items'] = [for (final r in _items('/life/routines')) if (!_revealsCare(r)) r];
+    _eraseCare();
+    return p;
+  }
+
+  static bool _revealsCare(Map i) => i['category'] == 'CARE' || i['category'] == 'HUMAN_AID' || i['prescribed'] == true || i['helperId'] != null;
+
+  /// Soins et aides retirés du planning, des résumés et des rappels d'essai, avec ce qui en dépend.
+  void _eraseCare() {
+    final erased = {for (final i in _agenda['items'] as List) if (_revealsCare(i as Map)) i['id']};
+    bool keep(Object? i) => !erased.contains((i as Map)['id']) && !erased.contains(i['parentId']);
+    final items = [for (final i in _agenda['items'] as List) if (keep(i)) i];
+    _agenda['items'] = items;
+    _agenda['conflicts'] = [for (final c in _agenda['conflicts'] as List) if (keep((c as Map)['a']) && keep(c['b'])) c];
+    _agenda['issues'] = [for (final i in _agenda['issues'] as List) if (!erased.contains((i as Map)['itemId'])) i];
+    _reminders['reminders'] = [for (final r in _reminders['reminders'] as List) if (!erased.contains((r as Map)['itemId']) && r['kind'] != 'admin') r];
+    for (final d in _dayByDate.values) {
+      final left = [for (final i in d['items'] as List) if (keep(i)) i];
+      final main = left.where((i) => (i as Map)['kind'] != 'prep').length;
+      d
+        ..['items'] = left
+        ..['lines'] = ['$main élément(s) dans votre planning.']
+        ..['conflicts'] = <dynamic>[]
+        ..['issues'] = <dynamic>[]
+        ..['counts'] = {'items': main, 'care': 0, 'helperVisits': 0, 'conflicts': 0, 'issues': 0};
+    }
+    final briefing = _m('/copilot/briefing');
+    for (final k in ['lines', 'suggestions']) {
+      briefing[k] = [for (final l in briefing[k] as List) if ((l as Map)['module'] != 'admin') l];
+    }
+  }
+
+  DemoJson _patchProfile(DemoJson patch) {
+    final p = _m('/me/profile');
+    final body = {
+      ...patch,
+      if (patch['needsConsent'] != null) 'needsConsent': <String, dynamic>{'granted': true, 'version': patch['needsConsent'], 'acceptedAt': _stamp(), 'withdrawnAt': null},
+    };
+    for (final e in body.entries) {
+      p[e.key] = e.value is Map && p[e.key] is Map ? <String, dynamic>{...(p[e.key] as Map), ...(e.value as Map)} : e.value;
+    }
+    _get['/me/profile'] = p;
+    return p;
+  }
+
+  DemoReply? _favorite(String id, bool on) {
+    final place = _find(_items('/places'), id);
+    if (place == null) return null;
+    final favorites = _items('/favorites')..removeWhere((p) => p['id'] == id);
+    _m('/favorites')['items'] = [if (on) place, ...favorites];
+    (_get['/places/$id'] as Map)['isFavorite'] = on;
+    return _noContent;
+  }
+
+  void _addEvent(String id, DemoJson body) {
+    final start = DateTime.parse(body['startAt'] as String);
+    final item = <String, dynamic>{
+      'id': id, 'kind': 'event', 'title': body['title'], 'category': body['category'], 'startAt': body['startAt'], 'endAt': body['endAt'],
+      'isFixed': body['isFixed'] ?? false, 'prescribed': body['prescribed'] ?? false, 'helperId': body['helperId'],
+      'helperName': _find(_items('/life/helpers'), '${body['helperId']}')?['name'], 'prepMinutes': body['prepMinutes'] ?? 0,
+      'reminderMinutes': body['reminderMinutes'] ?? const [60], 'location': body['location'], 'notes': body['notes'], 'planId': null,
+    };
+    final items = [...(_agenda['items'] as List), item]..sort((a, b) => ((a as Map)['startAt'] as String).compareTo((b as Map)['startAt'] as String));
+    _agenda['items'] = items;
+    for (final m in (item['reminderMinutes'] as List).cast<int>()) {
+      (_reminders['reminders'] as List).add({
+        'id': '$id:$m', 'itemId': id, 'at': start.subtract(Duration(minutes: m)).toUtc().toIso8601String(), 'startAt': body['startAt'], 'title': 'Bientôt : ${body['title']}',
+        'publicText': 'Rappel UNLIMITED', 'minutesBefore': m, 'kind': 'start', 'quiet': false, 'important': false,
+      });
+    }
+  }
+
+  DemoReply? _changeEvent(String id, DemoJson? patch) {
+    final items = (_agenda['items'] as List).cast<DemoJson>();
+    final cur = _find(items, id);
+    if (cur == null) return null;
+    _agenda['items'] = [for (final i in items) if (i['id'] != id && i['parentId'] != id) i];
+    _agenda['conflicts'] = [for (final c in (_agenda['conflicts'] as List).cast<DemoJson>()) if ((c['a'] as Map)['id'] != id && (c['b'] as Map)['id'] != id) c];
+    _reminders['reminders'] = [for (final r in (_reminders['reminders'] as List).cast<DemoJson>()) if (r['itemId'] != id) r];
+    if (patch != null) _addEvent(id, {...cur, ...patch});
+    return patch == null ? _noContent : (200, {'ok': true});
+  }
+
+  DemoReply? _plan(String id, void Function(DemoJson) change, {bool when = true}) {
+    if (!when || !_get.containsKey('/planner/plans/$id')) return null;
+    final p = _m('/planner/plans/$id');
+    change(p);
+    _m('/planner/plans')['items'] = [p];
+    _m('/home')['upcomingPlans'] = [
+      if (p['status'] != 'CANCELLED') {'id': p['id'], 'title': p['title'], 'date': p['date'], 'status': p['status']},
+    ];
+    return (200, p);
+  }
+
+  DemoJson _answer(String message) {
+    final m = message.toLowerCase();
+    final known = _chat.where((c) => (c['keys'] as List).any((k) => m.contains(k as String))).firstOrNull;
+    if (known != null) return known['response'] as DemoJson;
+    return {
+      'conversationId': _id(),
+      'reply': {
+        'id': _id(), 'role': 'assistant', 'createdAt': _stamp(), 'payload': null,
+        'content': 'En mode essai, je ne connais que ces demandes : ${_chat.map((c) => '« ${c['message']} »').join(', ')}. Le vrai Copilot répond une fois l’app reliée à un serveur.',
+      },
+      'engine': 'local', 'tool': null, 'privacy': null,
+    };
+  }
+
+  DemoReply? _checkAdmin(String id, DemoJson body) {
+    if (!_get.containsKey('/admin/cases/$id')) return null;
+    final c = _m('/admin/cases/$id');
+    final list = (c['checklist'] as List).cast<DemoJson>();
+    for (final i in list) {
+      if (i['key'] == body['key']) i['done'] = body['done'];
+    }
+    c['checklistProgress'] = {
+      'done': list.where((i) => i['done'] == true).length,
+      'required': list.where((i) => i['required'] == true).length,
+      'requiredDone': list.where((i) => i['required'] == true && i['done'] == true).length,
+    };
+    return (200, c);
+  }
+
+  DemoReply? _adminDeadline(String id, bool done) {
+    for (final e in _get.entries.where((e) => e.key.startsWith('/admin/cases/'))) {
+      final d = _find(((e.value as Map)['deadlines'] as List).cast(), id);
+      if (d == null) continue;
+      d['doneAt'] = done ? _stamp() : null;
+      return (200, d);
+    }
+    return null;
+  }
+
+  DemoReply? _together(String method, List<String> s, DemoJson body) {
+    final me = _m('/together')['me'] as Map;
+    DemoJson message() => {'id': _id(), 'mine': true, 'author': me['alias'], 'content': body['content'], 'createdAt': _stamp(), 'canDelete': true};
+    switch (s) {
+      case ['connections', final id, 'accept']:
+        final c = _find((_m('/together')['connections'] as List).cast(), id);
+        if (c == null) return null;
+        c['state'] = 'FRIEND';
+        _get.putIfAbsent('/together/connections/$id/thread', () => <String, dynamic>{'peer': c['profile'], 'messages': <dynamic>[], 'nextCursor': null, 'outings': <dynamic>[]});
+        return _noContent;
+      case ['connections' || 'groups', final id, 'messages'] when method == 'POST':
+        final path = s[0] == 'groups' ? '/together/groups/$id/messages' : '/together/connections/$id/thread';
+        if (!_get.containsKey(path)) return null;
+        final m = message();
+        _m(path)['messages'] = [m, ...(_m(path)['messages'] as List)];
+        return (200, {'id': m['id']});
+      case ['connections' || 'groups', final id, 'messages', final mid] when method == 'DELETE':
+        final path = s[0] == 'groups' ? '/together/groups/$id/messages' : '/together/connections/$id/thread';
+        _m(path)['messages'] = [for (final m in _m(path)['messages'] as List) if ((m as Map)['id'] != mid) m];
+        return _noContent;
+      case ['connections', final id, 'read']:
+        _find((_m('/together')['connections'] as List).cast(), id)?['unread'] = 0;
+        return _noContent;
+      case ['groups', final id, 'read']:
+        _find(_items('/together/groups'), id)?['unread'] = 0;
+        _m('/together/groups/$id')['unread'] = 0;
+        return _noContent;
+      case ['groups', final id, 'polls', final pid, 'vote']:
+        final poll = _find(_items('/together/groups/$id/polls'), pid);
+        if (poll == null) return null;
+        final chosen = (body['optionIds'] as List).toSet();
+        for (final o in (poll['options'] as List).cast<DemoJson>()) {
+          final mine = chosen.contains(o['id']);
+          o['votes'] = (o['votes'] as int) + (mine ? 1 : 0) - (o['mine'] == true ? 1 : 0);
+          o['mine'] = mine;
+        }
+        poll['voters'] = chosen.isEmpty ? 0 : 1;
+        return _noContent;
+      case ['groups', final id, 'outings', final oid, 'rsvp']:
+        final path = '/together/groups/$id/outings/$oid';
+        if (!_get.containsKey(path)) return null;
+        for (final o in [_m(path), _find((_m('/together/groups/$id')['outings'] as List).cast(), oid)!]) {
+          o['myDecision'] = body['decision'] == 'CLEAR' ? null : body['decision'];
+          o['going'] = body['decision'] == 'GOING' ? 1 : 0;
+          o['notGoing'] = body['decision'] == 'NOT_GOING' ? 1 : 0;
+        }
+        return _noContent;
+      case ['groups', final id, 'outings', final oid, 'tasks', final tid] when method == 'PUT':
+        final t = _find((_m('/together/groups/$id/outings/$oid')['tasks'] as List).cast(), tid);
+        if (t == null) return null;
+        switch (body['action']) {
+          case 'claim':
+            t.addAll({'assignee': me['alias'], 'mine': true});
+          case 'release':
+            t.addAll({'assignee': null, 'mine': false, 'done': false});
+          case 'done':
+            t.addAll({'assignee': me['alias'], 'mine': true, 'done': true});
+          case 'undone':
+            t['done'] = false;
+        }
+        return _noContent;
+      case ['notifications']:
+        return (200, _get['/together/notifications'] = {..._m('/together/notifications'), ...body});
+    }
+    return null;
+  }
+}

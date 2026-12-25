@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newUser } from './helpers';
+import { consentingUser as newUser } from './helpers';
 import { prisma } from '../src/lib/prisma';
 import { addMonths, autoDeadlines } from '../src/modules/admin/deadlines';
 import { GUIDE } from '../src/modules/admin/guide';

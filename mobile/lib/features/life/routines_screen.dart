@@ -9,6 +9,7 @@ import '../../design/widgets/common.dart';
 import 'life_providers.dart';
 import 'life_screen.dart' show confirmPrescribed, isoDate;
 import 'life_widgets.dart';
+import '../profile/needs_consent.dart';
 
 /// Routines récurrentes : soins, aides humaines, routines personnelles, avec exceptions.
 class RoutinesScreen extends ConsumerWidget {
@@ -109,6 +110,15 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
       'reminderMinutes': _reminders,
     };
     try {
+      if (revealsCare(body) && !await ensureNeedsConsent(context, ref)) {
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _error = consentMissing;
+          });
+        }
+        return;
+      }
       await ref.read(repositoryProvider).saveRoutine(body, id: widget.existing?.id, confirmPrescribed: confirm);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {

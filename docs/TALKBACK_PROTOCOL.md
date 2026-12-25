@@ -6,7 +6,7 @@
 
 1. Galaxy A56, One UI à jour. Noter la version d'Android, de One UI et de TalkBack (Réglages → À propos du téléphone).
 2. Installer l'APK ARM64 le plus récent (noter son nom et sa date), en autorisant les sources inconnues pour le gestionnaire de fichiers.
-3. Démarrer l'API sur un ordinateur du même réseau (`docker compose up`, puis `npm run import:pilot` pour les données réelles de Nancy). Sur l'écran de connexion, saisir `http://<IP-de-l-ordinateur>:3000` dans « Serveur ».
+3. **Sans ordinateur** : sur l'écran de connexion, toucher « Essayer sans compte ». Les données sont fictives et rien n'est envoyé. Les lignes de la grille sur la connexion, les lieux réels et les liens de partage demandent un serveur : dans ce cas, démarrer l'API sur un ordinateur du même réseau (`docker compose up`, puis `npm run import:pilot` pour les données réelles de Nancy). Sur l'écran de connexion, saisir `http://<IP-de-l-ordinateur>:3000` dans « Serveur ».
 4. Compte de démonstration : `demo@unlimited.app` / `DemoUnlimited2026`.
 5. Activer TalkBack (Réglages → Accessibilité → TalkBack), vitesse de parole par défaut. Prévoir un second passage avec :
    - **Taille de police** au maximum et **Zoom de l'écran** au maximum ;
@@ -53,6 +53,9 @@ Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, 
 | 30 | Mode autonomie : raccourcis et commande vocale | Grands boutons lus avec leur action. Le micro annonce son début et sa fin. |
 | 31 | Calendrier mensuel | Chaque case annonce le jour et le nombre d'éléments, une seule fois. |
 | 32 | Troisième passage, **contacteur ou clavier** : Explorer, Together, sondage, calendrier | Le cadre de sélection s'arrête sur chaque carte, option et jour, sans piège. |
+| 33 | Profil, Consentements : retirer puis redonner l'accord pour les besoins | La boîte de confirmation dit ce qui est effacé. La case est lue non cochée. Le bouton d'accord est annoncé désactivé tant qu'elle ne l'est pas. |
+| 34 | Ma journée : « Préparer 30 min à … » | Le formulaire s'ouvre avec « Préparé par le Copilot ». Rien n'est ajouté si on le ferme. |
+| 35 | Widget et appui long sur l'icône | Les raccourcis lus sont ceux de « Mes raccourcis », dans le même ordre. |
 
 ## Mesures à relever
 

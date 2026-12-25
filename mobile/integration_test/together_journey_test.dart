@@ -33,7 +33,7 @@ void main() {
     await hold(tester, 1);
     await shot(tester, 't01b-inscription');
     await tapText(tester, 'Créer mon compte');
-    await waitFor(tester, find.text('Étape 1 sur 6'));
+    await waitFor(tester, find.text('Étape 1 sur 4'));
     await tapText(tester, 'Passer');
     await waitFor(tester, find.text('Planning'));
     final token = (await testApi('POST', '/auth/login', body: {'email': email, 'password': password}))['accessToken'] as String;

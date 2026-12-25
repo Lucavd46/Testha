@@ -33,6 +33,9 @@ class AppSettings {
   final int touchSize;
   final List<String> shortcuts;
 
+  /// Mode essai : données fictives embarquées, aucun serveur (jamais proposé en production).
+  final bool demo;
+
   /// Taille effective : au moins 64 dp en mode autonomie.
   double get minTap => (autonomy && touchSize < 64 ? 64 : touchSize).toDouble();
 
@@ -49,6 +52,7 @@ class AppSettings {
     this.autonomy = false,
     this.touchSize = 48,
     this.shortcuts = kDefaultShortcuts,
+    this.demo = false,
   });
 
   static const defaults = AppSettings(
@@ -75,6 +79,7 @@ class AppSettings {
     bool? autonomy,
     int? touchSize,
     List<String>? shortcuts,
+    bool? demo,
   }) =>
       AppSettings(
         apiUrl: apiUrl ?? this.apiUrl,
@@ -89,6 +94,7 @@ class AppSettings {
         autonomy: autonomy ?? this.autonomy,
         touchSize: touchSize ?? this.touchSize,
         shortcuts: shortcuts ?? this.shortcuts,
+        demo: demo ?? this.demo,
       );
 }
 
@@ -116,6 +122,7 @@ class SettingsController extends Notifier<AppSettings> {
       autonomy: p.getBool('autonomy') ?? false,
       touchSize: kTouchSizes.contains(p.getInt('touchSize')) ? p.getInt('touchSize')! : 48,
       shortcuts: p.getStringList('shortcuts') ?? kDefaultShortcuts,
+      demo: EnvPolicy.current.allowsServerOverride && (p.getBool('demo') ?? false),
     );
   }
 
@@ -133,6 +140,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _p.setBool('autonomy', s.autonomy);
     await _p.setInt('touchSize', s.touchSize);
     await _p.setStringList('shortcuts', s.shortcuts);
+    await _p.setBool('demo', s.demo);
   }
 
   /// Déplace un raccourci d'un cran (boutons Monter / Descendre).

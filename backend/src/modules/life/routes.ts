@@ -6,6 +6,8 @@ import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { addLocalDays, fromLocalDateStr, LOCAL_DATE_RE, localDateStr, zoned, isValidTimeZone } from '../../lib/tz';
 import { getFullProfile } from '../profile/service';
+import { assertNeedsConsent } from '../profile/consent';
+import { revealsCare } from '../profile/consentText';
 import { assertOwnHelper } from '../calendar/routes';
 import { ALWAYS_FIXED, overlaps } from '../calendar/conflicts';
 import { agendaFor, loadAgendaItems, type AgendaItem } from './agenda';
@@ -157,6 +159,7 @@ lifeRouter.post(
     const userId = uid(req);
     const body = routineSchema.parse(req.body);
     await assertOwnHelper(userId, body.helperId);
+    if (revealsCare(body)) await assertNeedsConsent(userId);
     if ((await prisma.lifeRoutine.count({ where: { userId } })) >= 100) throw new HttpError(409, 'too_many_routines', 'Limite de 100 routines atteinte');
     const reminderMinutes = body.reminderMinutes ?? (await getFullProfile(userId)).sensitive.life.defaultReminderMinutes;
     const r = await prisma.lifeRoutine.create({
@@ -177,6 +180,7 @@ lifeRouter.patch(
     const { id: _i, userId: _u, createdAt: _c, updatedAt: _up, ...editable } = existing;
     const merged = routineSchema.parse({ ...editable, ...req.body });
     await assertOwnHelper(userId, merged.helperId);
+    if (revealsCare(merged)) await assertNeedsConsent(userId);
     const scheduleChanged = ['freq', 'interval', 'startTime', 'durationMinutes', 'startsOn', 'endsOn'].some((k) => JSON.stringify((merged as Record<string, unknown>)[k]) !== JSON.stringify((existing as Record<string, unknown>)[k])) || merged.byWeekday.join() !== existing.byWeekday.join() || merged.byMonthDay !== existing.byMonthDay;
     if (existing.prescribed && (scheduleChanged || !merged.prescribed) && req.query.confirm !== 'prescribed') {
       throw new HttpError(409, 'prescribed_confirmation_required', 'Ce soin est indiqué comme prescrit : confirmez que le changement a été convenu avec les soignants.');
@@ -264,6 +268,7 @@ lifeRouter.post(
   ah(async (req, res) => {
     const userId = uid(req);
     const { availabilities, ...body } = helperSchema.parse(req.body);
+    await assertNeedsConsent(userId);
     if ((await prisma.helper.count({ where: { userId } })) >= 30) throw new HttpError(409, 'too_many_helpers', 'Limite de 30 personnes atteinte');
     const h = await prisma.helper.create({ data: { ...body, userId, availabilities: { create: availabilities } }, include: helperInclude });
     res.status(201).json(h);
@@ -277,6 +282,7 @@ lifeRouter.patch(
     const userId = uid(req);
     const existing = await prisma.helper.findFirst({ where: { id: hid, userId }, include: { availabilities: true } });
     if (!existing) throw notFound('Personne');
+    await assertNeedsConsent(userId);
     const { availabilities, ...body } = helperSchema.parse({
       name: existing.name,
       role: existing.role,
@@ -310,6 +316,7 @@ lifeRouter.post(
     const body = absenceSchema.parse(req.body);
     const h = await prisma.helper.findFirst({ where: { id: hid, userId: uid(req) }, select: { id: true } });
     if (!h) throw notFound('Personne');
+    await assertNeedsConsent(uid(req));
     res.status(201).json(await prisma.helperAbsence.create({ data: { helperId: hid, startAt: body.startAt, endAt: body.endAt, note: body.note ?? null } }));
   }),
 );

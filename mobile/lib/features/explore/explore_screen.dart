@@ -25,7 +25,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   bool _matchNeeds = false;
   String _q = '';
   /// Données réelles (Acceslibre, OpenStreetMap) ou fictives (démo) : jamais mélangées.
-  String _dataset = 'real';
+  /// Le mode essai n'a que des lieux fictifs : il s'ouvre donc sur « Démo ».
+  late String _dataset = ref.read(settingsProvider).demo ? 'demo' : 'real';
   late bool _map = ref.read(settingsProvider).exploreMapFirst;
   bool _legend = false;
   PlaceSummary? _selected;

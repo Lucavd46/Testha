@@ -162,11 +162,27 @@ class CopilotMemoryItem {
   factory CopilotMemoryItem.fromJson(Json j) => CopilotMemoryItem(id: j['id'] as String, content: j['content'] as String, kind: j['kind'] as String);
 }
 
+/// Élément de planning préparé par le Copilot. Il pré-remplit un formulaire : rien n'est écrit sans « Enregistrer ».
+class CopilotDraft {
+  /// Présent : déplacer cet élément existant. Absent : nouvel élément.
+  final String? eventId;
+  final String title;
+  final String? category, location;
+  final DateTime startAt, endAt;
+  CopilotDraft.fromJson(Json j)
+      : eventId = j['eventId'] as String?,
+        title = j['title'] as String,
+        category = j['category'] as String?,
+        location = j['location'] as String?,
+        startAt = DateTime.parse(j['startAt'] as String).toLocal(),
+        endAt = DateTime.parse(j['endAt'] as String).toLocal();
+}
+
 class BriefingSuggestion {
   final String module, kind, text;
   final int priority;
   final List<String> alternatives;
-  final List<({String label, String route})> actions;
+  final List<({String label, String route, CopilotDraft? draft})> actions;
   const BriefingSuggestion({required this.module, required this.kind, required this.text, required this.priority, required this.alternatives, required this.actions});
   factory BriefingSuggestion.fromJson(Json j) => BriefingSuggestion(
         module: j['module'] as String,
@@ -174,7 +190,7 @@ class BriefingSuggestion {
         text: j['text'] as String,
         priority: j['priority'] as int,
         alternatives: ((j['alternatives'] as List?) ?? const []).cast<String>(),
-        actions: (j['actions'] as List).map((e) => (label: (e as Map)['label'] as String, route: e['route'] as String)).toList(),
+        actions: (j['actions'] as List).map((e) => (label: (e as Map)['label'] as String, route: e['route'] as String, draft: e['draft'] == null ? null : CopilotDraft.fromJson((e['draft'] as Map).cast()))).toList(),
       );
 }
 

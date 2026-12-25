@@ -284,6 +284,8 @@ class Repository {
   Future<Profile> profile() async => Profile.fromJson(await api.get('/me/profile') as Map<String, dynamic>);
   Future<Profile> updateProfile(Map<String, dynamic> patch) async => Profile.fromJson(await api.patch('/me/profile', patch) as Map<String, dynamic>);
   Future<Profile> clearSensitive() async => Profile.fromJson(await api.delete('/me/profile/sensitive') as Map<String, dynamic>);
+  Future<NeedsConsentText> needsConsentText() async => NeedsConsentText.fromJson(await api.get('/me/consents/needs') as Map<String, dynamic>);
+  Future<Profile> withdrawNeedsConsent() async => Profile.fromJson(await api.delete('/me/consents/needs') as Map<String, dynamic>);
   Future<Map<String, dynamic>> exportData() async => (await api.get('/me/export') as Map).cast<String, dynamic>();
   Future<void> deleteAccount(String password) => api.delete('/me', {'password': password});
 
@@ -348,6 +350,7 @@ final favoritesProvider = FutureProvider.autoDispose<List<PlaceSummary>>((ref) =
 final plansProvider = FutureProvider.autoDispose<List<Plan>>((ref) => ref.watch(repositoryProvider).plans());
 final planProvider = FutureProvider.autoDispose.family<Plan, String>((ref, id) => ref.watch(repositoryProvider).plan(id));
 final profileProvider = FutureProvider.autoDispose<Profile>((ref) => ref.watch(repositoryProvider).profile());
+final needsConsentTextProvider = FutureProvider.autoDispose<NeedsConsentText>((ref) => ref.watch(repositoryProvider).needsConsentText());
 final calendarProvider = FutureProvider.autoDispose.family<CalendarRange, DateTime>((ref, weekStart) =>
     ref.watch(repositoryProvider).calendar(weekStart, weekStart.add(const Duration(days: 7))));
 

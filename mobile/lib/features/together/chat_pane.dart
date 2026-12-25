@@ -250,10 +250,16 @@ class ChatPaneState extends ConsumerState<ChatPane> {
     if (mounted && reply != null) _setText(_text.text.trim().isEmpty ? reply : '${_text.text.trimRight()} $reply');
   }
 
+  static String _excerpt(String text) {
+    final line = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return line.characters.length <= 30 ? line : '${line.characters.take(30)}…';
+  }
+
   Widget _bubble(ChatMessage m, {required bool newest}) {
     final p = context.palette;
     final options = IconButton(
-      tooltip: m.mine ? 'Options de mon message' : 'Options du message de ${m.author}',
+      // Le début du message distingue deux boutons voisins à l'oreille (TalkBack) et à la voix (Voice Access).
+      tooltip: '${m.mine ? 'Options de mon message' : 'Options du message de ${m.author}'} : ${_excerpt(m.content)}',
       onPressed: _busy ? null : () => _options(m),
       icon: Icon(Icons.more_vert_rounded, color: p.muted),
     );

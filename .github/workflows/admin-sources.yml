@@ -1,0 +1,35 @@
+name: Veille des pages officielles (Freedom Admin)
+
+# Compare la date de vérification publiée par Service-Public, la CNSA et Mon Parcours Handicap à celle que
+# nous avons relue. En cas d'écart, l'exécution échoue : GitHub prévient les personnes qui suivent le dépôt.
+# Lecture de pages publiques seulement : rien n'est publié, modifié ni envoyé.
+on:
+  schedule:
+    - cron: '17 6 * * 1' # chaque lundi matin ; actif seulement sur la branche par défaut
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/admin-sources.yml'
+      - 'backend/src/modules/admin/sourceCheck.ts'
+      - 'backend/src/scripts/checkAdminSources.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Sur un push, simple compte rendu : l'alerte est réservée à l'exécution planifiée ou manuelle.
+      - run: npm run check:sources ${{ github.event_name == 'push' && '-- --report' || '' }}

@@ -1,0 +1,215 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unlimited/app.dart';
+import 'package:unlimited/core/api/api_client.dart';
+import 'package:unlimited/core/api/repository.dart';
+import 'package:unlimited/core/auth/token_storage.dart';
+import 'package:unlimited/core/demo/demo_server.dart';
+import 'package:unlimited/core/notifications/reminders.dart';
+import 'package:unlimited/core/notifications/together_alerts.dart';
+import 'package:unlimited/core/offline/offline_cache.dart';
+import 'package:unlimited/core/settings/app_settings.dart';
+import 'package:unlimited/router.dart';
+import 'a11y_audit.dart';
+
+final _raw = File('assets/demo/snapshot.json').readAsStringSync();
+final _snapshot = jsonDecode(_raw) as Map<String, dynamic>;
+final _monday = DateTime.parse(_snapshot['monday'] as String);
+
+/// Application réelle (vrai dépôt, vrai client Dio) : seule la couche réseau est celle du mode essai.
+ProviderContainer _container(SharedPreferences sp, {DateTime? now, MemoryTokenStorage? tokens}) => ProviderContainer(retry: (_, _) => null, overrides: [
+      sharedPrefsProvider.overrideWithValue(sp),
+      tokenStorageProvider.overrideWithValue(tokens ?? MemoryTokenStorage()),
+      offlineCacheProvider.overrideWithValue(MemoryOfflineCache()),
+      reminderSchedulerProvider.overrideWithValue(RecordingReminderScheduler()),
+      togetherAlertsProvider.overrideWithValue(RecordingTogetherAlerts()),
+      serverWarmupProvider.overrideWith((ref) async => false),
+      demoServerProvider.overrideWithValue(DemoServer(load: () async => _raw, now: now == null ? null : () => now)),
+    ]);
+
+Future<Repository> _repo({DateTime? now}) async {
+  SharedPreferences.setMockInitialValues({'demo': true});
+  final c = _container(await SharedPreferences.getInstance(), now: now);
+  addTearDown(c.dispose);
+  return c.read(repositoryProvider);
+}
+
+Future<ProviderContainer> _pump(WidgetTester tester, {bool demo = true}) async {
+  SharedPreferences.setMockInitialValues({'demo': demo});
+  final tokens = MemoryTokenStorage();
+  if (demo) await tokens.write(access: 'essai', refresh: 'essai');
+  final c = _container(await SharedPreferences.getInstance(), tokens: tokens);
+  addTearDown(c.dispose);
+  tester.view.physicalSize = const Size(824, 1830);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const UnlimitedApp()));
+  await tester.pumpAndSettle();
+  return c;
+}
+
+void main() {
+  test('les données embarquées sont toutes fictives', () {
+    final places = ((_snapshot['get'] as Map)['/places'] as Map)['items'] as List;
+    expect(places, isNotEmpty);
+    expect(places.every((p) => (p as Map)['isDemo'] == true), isTrue);
+    expect(_raw, isNot(contains('@gmail')));
+  });
+
+  group('dates', () {
+    test('dix semaines plus tard : même jour de semaine, même heure, faits officiels inchangés', () async {
+      final now = DateTime(_monday.year, _monday.month, _monday.day + 70, 10); // un lundi
+      final repo = await _repo(now: now);
+      final agenda = await repo.agendaJson(DateTime(now.year, now.month, now.day), DateTime(now.year, now.month, now.day + 1));
+      final kine = (agenda['items'] as List).cast<Map>().singleWhere((i) => i['title'] == 'Kiné');
+      final at = DateTime.parse(kine['startAt'] as String).toLocal();
+      final recorded = ((_snapshot['agenda'] as Map)['items'] as List).cast<Map>().firstWhere((i) => i['title'] == 'Kiné')['startAt'] as String;
+      expect((at.weekday, at.hour, at.day), (DateTime.monday, DateTime.parse(recorded).toLocal().hour, now.day));
+      final day = await repo.dayJson();
+      expect((day['lines'] as List).first, startsWith('Lundi ${now.day == 1 ? '1er' : now.day} '));
+      final guide = (_snapshot['get'] as Map)['/admin/guide'];
+      expect((await repo.api.get('/admin/guide')), guide);
+      expect((await repo.home()).greeting, startsWith('Bonjour'));
+    });
+
+    test('rappels : seulement dans l’intervalle demandé', () async {
+      final now = DateTime(_monday.year, _monday.month, _monday.day, 6);
+      final repo = await _repo(now: now);
+      final r = await repo.reminders(now, now.add(const Duration(days: 7)));
+      expect(r.items, isNotEmpty);
+      expect(r.items.every((i) => i.at.isAfter(now) && i.at.isBefore(now.add(const Duration(days: 7)))), isTrue);
+    });
+  });
+
+  group('actions en mémoire', () {
+    test('rendez-vous créé, visible, rappelé, puis supprimé', () async {
+      final repo = await _repo();
+      final start = DateTime.now().add(const Duration(days: 2));
+      await repo.createEvent({'title': 'Dentiste', 'category': 'APPOINTMENT', 'startAt': start.toUtc().toIso8601String(), 'endAt': start.add(const Duration(hours: 1)).toUtc().toIso8601String(), 'reminderMinutes': [30]});
+      Future<List<Map>> find() async => ((await repo.agendaJson(start, start.add(const Duration(hours: 1))))['items'] as List).cast<Map>().where((i) => i['title'] == 'Dentiste').toList();
+      final created = (await find()).single;
+      final reminders = (await repo.reminders(DateTime.now(), DateTime.now().add(const Duration(days: 7)))).items;
+      expect(reminders.where((r) => r.title.contains('Dentiste')), hasLength(1));
+      await repo.deleteEvent(created['id'] as String);
+      expect(await find(), isEmpty);
+    });
+
+    test('favori, plan, message, vote, invitation, démarche', () async {
+      final repo = await _repo();
+      final place = (await repo.places(const PlaceQuery(dataset: 'demo'))).first;
+      await repo.setFavorite(place.id, true);
+      expect((await repo.place(place.id)).isFavorite, isTrue);
+      expect((await repo.favorites()).single.id, place.id);
+      await repo.setFavorite(place.id, false);
+      expect(await repo.favorites(), isEmpty);
+      expect(await repo.places(const PlaceQuery()), isEmpty, reason: 'aucun lieu fictif sous l’étiquette « Réels »');
+
+      final plan = (await repo.plans()).single;
+      expect((await repo.confirmPlan(plan.id, acknowledgeWarnings: true)).status, 'CONFIRMED');
+      expect((await repo.plan(plan.id)).status, 'CONFIRMED');
+
+      final me = await repo.together();
+      final friend = me.connections.singleWhere((c) => c.state == 'FRIEND');
+      await repo.sendTogetherMessage(friend.id, 'x', 'Bonjour');
+      expect((await repo.threadTogether(friend.id)).messages.first.content, 'Bonjour');
+      final invited = me.connections.singleWhere((c) => c.state == 'INCOMING');
+      await repo.acceptTogether(invited.id);
+      expect((await repo.threadTogether(invited.id)).messages, isEmpty);
+
+      final group = (await repo.togetherGroups()).single;
+      final poll = (await repo.togetherPolls(group.id)).single;
+      await repo.voteTogetherPoll(group.id, poll.id, [poll.options.first.id]);
+      await repo.voteTogetherPoll(group.id, poll.id, [poll.options.last.id]);
+      final voted = (await repo.togetherPolls(group.id)).single;
+      expect(voted.options.map((o) => o.votes), [0, 1]);
+
+      final c = (await repo.adminCases()).single;
+      final key = (await repo.adminCase(c.id)).checklist.first.key;
+      expect((await repo.setAdminChecklist(c.id, key, true)).checklist.first.done, isTrue);
+    });
+
+    test('besoins : le retrait de l’accord efface, comme sur le serveur', () async {
+      final repo = await _repo();
+      expect((await repo.profile()).needsConsent, isTrue);
+      final p = await repo.withdrawNeedsConsent();
+      expect(p.needsConsent, isFalse);
+      expect([...p.accessNeeds, ...p.mobilityModes, ...p.routines], isEmpty);
+      expect((await repo.pass()).updatedAt, isNull);
+      expect([...await repo.adminCases(), ...await repo.helpers()], isEmpty);
+      final now = DateTime.now();
+      final from = DateTime(now.year, now.month, now.day - now.weekday + 1);
+      final left = Agenda.fromJson(await repo.agendaJson(from, from.add(const Duration(days: 7)))).items;
+      expect(left, isNotEmpty);
+      expect(left.where((i) => i.prescribed || i.category == 'CARE' || i.category == 'HUMAN_AID' || i.helperId != null), isEmpty);
+      expect((await repo.reminders(from, from.add(const Duration(days: 7)))).items.where((r) => r.title.contains('Kiné') || r.title.contains('Aide au lever')), isEmpty);
+      expect((await repo.dayJson()).toString(), isNot(contains('Kiné')));
+      final text = await repo.needsConsentText();
+      expect((await repo.updateProfile({'needsConsent': text.version})).needsConsent, isTrue);
+    });
+
+    test('brouillon du Copilot : placé le jour demandé, dans un moment libre', () async {
+      final now = DateTime(2027, 2, 10, 8, 5);
+      final b = await (await _repo(now: now)).briefing();
+      final drafts = b.suggestions.expand((s) => s.actions).map((a) => a.draft).nonNulls.toList();
+      expect(drafts, isNotEmpty);
+      for (final d in drafts) {
+        expect((d.startAt.year, d.startAt.month, d.startAt.day), (2027, 2, 10));
+        expect(d.startAt.isBefore(now), isFalse);
+        expect(d.endAt.difference(d.startAt), const Duration(minutes: 30));
+      }
+    });
+
+    test('le reste est refusé clairement, jamais simulé en silence', () async {
+      final repo = await _repo();
+      await expectLater(repo.blockTogether('x'), throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('mode essai'))));
+      await expectLater(repo.createPassShare(['access'], minutes: 60), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'demo_unavailable')));
+      expect((await repo.sendMessage('Raconte-moi une blague')).reply.content, contains('En mode essai'));
+      expect((await repo.sendMessage('Trouve-moi un restaurant')).reply.payload?['type'], 'places');
+    });
+  });
+
+  testWidgets('« Essayer sans compte » ouvre l’accueil, « Quitter » ramène à la connexion', (tester) async {
+    final c = await _pump(tester, demo: false);
+    final button = find.text('Essayer sans compte');
+    await tester.scrollUntilVisible(button, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mode essai :'), findsOneWidget);
+    expect(find.textContaining('Alex (essai)'), findsOneWidget);
+    await tester.tap(find.text('Quitter le mode essai'));
+    await tester.pumpAndSettle();
+    expect(find.text('Se connecter'), findsOneWidget);
+    expect(c.read(settingsProvider).demo, isFalse);
+  });
+
+  final group1 = ((_snapshot['get'] as Map)['/together/groups'] as Map)['items'] as List;
+  final gid = (group1.first as Map)['id'];
+  String first(String prefix) => ((_snapshot['get'] as Map).keys.cast<String>()).firstWhere((k) => k.startsWith(prefix) && k.length > prefix.length);
+  final routes = <String>[
+    '/home', '/explore', '/explore?tab=events', '/assistant', '/assistant/briefing', '/assistant/settings', '/calendar', '/planner', '/favorites', '/events',
+    first('/places/'), '/plans/${first('/planner/plans/').split('/').last}',
+    '/profile', '/profile/needs', '/profile/display', '/profile/autonomy', '/profile/privacy', '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region',
+    '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/pass', '/pass/edit', '/pass/share',
+    '/together', '/together/edit', '/together/discover', '/together/rules', '/together/sanctions', '/together/groups', '/together/groups/$gid', '/together/groups/$gid/chat',
+    first('/together/groups/$gid/outings/'), '/together/groups/$gid/sharing', '/together/thread/${first('/together/connections/').split('/')[3]}', '/together/notifications',
+    '/admin', first('/admin/cases/'),
+  ];
+  for (final route in routes) {
+    testWidgets('écran utilisable en mode essai : $route', (tester) async {
+      final handle = tester.ensureSemantics();
+      final c = await _pump(tester);
+      c.read(routerProvider).go(route);
+      await tester.pumpAndSettle();
+      expect(find.text('Réessayer'), findsNothing);
+      expect(find.textContaining('mode essai.'), findsNothing);
+      expect(find.textContaining('Page Not Found'), findsNothing);
+      expect(ambiguousNames(tester), isEmpty);
+      expect(unreachable(tester), isEmpty);
+      handle.dispose();
+    });
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { app, newUser } from './helpers';
+import { app, newUser, needsConsent } from './helpers';
 import { prisma } from '../src/lib/prisma';
 import { sha256 } from '../src/lib/crypto';
 
@@ -48,7 +48,7 @@ describe('Authentification', () => {
 describe('Profil fonctionnel', () => {
   it('chiffre les besoins sensibles en base', async () => {
     const u = await newUser();
-    const r = await u.patch('/api/v1/me/profile', {
+    const r = await u.patch('/api/v1/me/profile', { ...needsConsent,
       sensitive: { accessNeeds: ['accessible_toilet'], companionNotes: 'note-tres-privee', routines: [{ label: 'Aide matin', startTime: '08:00', endTime: '09:00', days: [1, 2] }] },
       interests: ['concerts'],
     });
@@ -62,8 +62,8 @@ describe('Profil fonctionnel', () => {
   });
   it('mise à jour partielle et effacement ciblé', async () => {
     const u = await newUser();
-    await u.patch('/api/v1/me/profile', { sensitive: { accessNeeds: ['elevator'], prepTimeMinutes: 40 } });
-    const r = await u.patch('/api/v1/me/profile', { sensitive: { needsCompanion: true } });
+    await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { accessNeeds: ['elevator'], prepTimeMinutes: 40 } });
+    const r = await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { needsCompanion: true } });
     expect(r.body.sensitive).toMatchObject({ accessNeeds: ['elevator'], prepTimeMinutes: 40, needsCompanion: true });
     const cleared = await u.del('/api/v1/me/profile/sensitive');
     expect(cleared.body.sensitive).toMatchObject({ accessNeeds: [], prepTimeMinutes: null, needsCompanion: false, routines: [] });

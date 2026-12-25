@@ -184,7 +184,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const SizedBox(height: Space.s),
         OutlinedButton(onPressed: _busy ? null : () => context.go('/register'), child: const Text('Créer un compte')),
         const SizedBox(height: Space.l),
-        if (EnvPolicy.current.allowsServerOverride) const _ServerSetting(),
+        if (EnvPolicy.current.allowsServerOverride) ...[
+          OutlinedButton.icon(
+            icon: const Icon(Icons.science_rounded),
+            label: const Text('Essayer sans compte'),
+            onPressed: _busy ? null : () => ref.read(authProvider.notifier).startDemo(),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s),
+            child: Text('Fonctionne sans serveur ni connexion, avec des données fictives. Rien n’est enregistré.', style: TextStyle(color: context.palette.muted)),
+          ),
+          const _ServerSetting(),
+        ],
       ],
     );
   }

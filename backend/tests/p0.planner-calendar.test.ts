@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma';
 import { expandRoutines } from '../src/modules/calendar/conflicts';
 import { checkNeeds, hasEssentialUnmet } from '../src/modules/places/accessibility';
-import { newUser, withWheelchairProfile } from './helpers';
+import { consentingUser as newUser, withWheelchairProfile, needsConsent } from './helpers';
 
 const nextSaturday = () => {
   const d = new Date();
@@ -126,7 +126,7 @@ describe('P0 — planning', () => {
   it('apply-slot refuse un créneau qui tombe sur une routine du profil', async () => {
     const u = await newUser();
     // Mercredi 6 janvier 2027
-    await u.patch('/api/v1/me/profile', { sensitive: { routines: [{ label: 'Repas aidé', startTime: '12:00', endTime: '13:00', days: [3], fixed: true }] } });
+    await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { routines: [{ label: 'Repas aidé', startTime: '12:00', endTime: '13:00', days: [3], fixed: true }] } });
     const e = await u.post('/api/v1/calendar', { title: 'Appel', category: 'PERSONAL', startAt: '2027-01-06T08:00:00Z', endAt: '2027-01-06T08:30:00Z' });
     const r = await u.post(`/api/v1/calendar/${e.body.id}/apply-slot`, { startAt: '2027-01-06T11:15:00Z', endAt: '2027-01-06T11:45:00Z' });
     expect(r.status).toBe(409);
@@ -135,7 +135,7 @@ describe('P0 — planning', () => {
   it('une routine de nuit commencée la veille apparaît le lendemain matin', async () => {
     const u = await newUser();
     // Samedi 9 janvier 2027, 23:00 → dimanche 07:00 (heure de Paris)
-    await u.patch('/api/v1/me/profile', { sensitive: { routines: [{ label: 'Veille de nuit', startTime: '23:00', endTime: '07:00', days: [6], fixed: true }] } });
+    await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { routines: [{ label: 'Veille de nuit', startTime: '23:00', endTime: '07:00', days: [6], fixed: true }] } });
     const r = await u.get('/api/v1/calendar?from=2027-01-10T00:00:00%2B01:00&to=2027-01-10T12:00:00%2B01:00');
     expect(r.body.routines).toHaveLength(1);
     expect(new Date(r.body.routines[0].endAt).toISOString()).toBe('2027-01-10T06:00:00.000Z');

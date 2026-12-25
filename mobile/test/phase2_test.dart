@@ -121,11 +121,12 @@ void main() {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/profile/consents');
       expect(find.textContaining('reste toujours locale'), findsOneWidget);
-      expect(find.textContaining('sur l’appareil'), findsOneWidget);
       await expectAccessibleScreen(tester);
       await tester.tap(find.byKey(const Key('ai-consent')));
       await tester.pumpAndSettle();
       expect(h.repo.calls.last, 'updateProfile:aiExternalConsent');
+      await tester.scrollUntilVisible(find.textContaining('sur l’appareil'), 200);
+      expect(find.textContaining('sur l’appareil'), findsOneWidget);
       handle.dispose();
     });
     testWidgets('fuseau horaire : choix enregistré', (tester) async {

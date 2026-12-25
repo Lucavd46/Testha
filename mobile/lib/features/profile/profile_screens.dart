@@ -12,7 +12,9 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../home/demo_mode_card.dart';
 import 'profile_widgets.dart';
+import 'needs_consent.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -29,6 +31,7 @@ class ProfileScreen extends ConsumerWidget {
         builder: (pr) => ListView(
           padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
           children: [
+            if (ref.watch(settingsProvider).demo) const Padding(padding: EdgeInsets.only(bottom: Space.s), child: DemoModeCard()),
             GlassCard(
               child: Row(children: [
                 CircleAvatar(
@@ -149,7 +152,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await ref.read(repositoryProvider).updateProfile({
+      final patch = <String, dynamic>{
         'city': _city.text.trim().isEmpty ? null : _city.text.trim(),
         'mobilityModes': _mobility.toList(),
         'transportPrefs': _transport.toList(),
@@ -164,7 +167,12 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
           'companionNotes': _companionNotes.text.trim().isEmpty ? null : _companionNotes.text.trim(),
           'routines': _routines.map((r) => r.toJson()).toList(),
         },
-      });
+      };
+      if (writesNeeds(patch) && !await ensureNeedsConsent(context, ref)) {
+        if (mounted) showMessage(context, 'Rien n’a été enregistré : votre accord est nécessaire pour vos besoins et vos routines.');
+        return;
+      }
+      await ref.read(repositoryProvider).updateProfile(patch);
       ref.invalidate(profileProvider);
       ref.invalidate(homeProvider);
       if (mounted) {
@@ -185,7 +193,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Besoins et routines')),
       bottomNavigationBar: SafeArea(
-        child: Padding(padding: const EdgeInsets.all(Space.m), child: FilledButton(onPressed: _saving || _loaded == null ? null : _save, child: const Text('Enregistrer'))),
+        child: Padding(padding: const EdgeInsets.all(Space.m), child: FilledButton(onPressed: _saving || !profile.hasValue ? null : _save, child: const Text('Enregistrer'))),
       ),
       body: AsyncView<Profile>(
         value: profile,
@@ -351,14 +359,14 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
         const SizedBox(height: Space.s),
         OutlinedButton.icon(
           icon: const Icon(Icons.cleaning_services_rounded),
-          label: const Text('Effacer mes besoins et routines'),
+          label: const Text('Effacer mes besoins, soins et démarches'),
           onPressed: _busy
               ? null
               : () async {
-                  if (!await _confirm('Effacer vos besoins et routines ?', 'Votre compte est conservé. Les suggestions seront moins personnalisées.', 'Effacer')) return;
+                  if (!await _confirm('Effacer vos besoins, soins et démarches ?', 'Seront effacés : vos besoins, vos moyens de déplacement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning et vos démarches. Votre accord est retiré. Votre compte et le reste de votre planning sont gardés.', 'Effacer')) return;
                   try {
                     await repo.clearSensitive();
-                    ref.invalidate(profileProvider);
+                    await needsErased(ref);
                     if (context.mounted) showMessage(context, 'Informations effacées');
                   } catch (e) {
                     if (context.mounted) showMessage(context, ApiException.from(e).message);

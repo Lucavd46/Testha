@@ -8,6 +8,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'life_providers.dart';
 import 'life_widgets.dart';
+import '../profile/needs_consent.dart';
 
 /// Aides humaines et accompagnateurs, avec leurs disponibilités DÉCLARÉES et leurs absences.
 class HelpersScreen extends ConsumerWidget {
@@ -75,6 +76,15 @@ class _HelperFormState extends ConsumerState<HelperForm> {
     if (_slots.any((s) => s.startTime.compareTo(s.endTime) >= 0)) return setState(() => _error = 'Chaque disponibilité doit finir après son début.');
     setState(() => _busy = true);
     try {
+      if (!await ensureNeedsConsent(context, ref)) {
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _error = consentMissing;
+          });
+        }
+        return;
+      }
       await ref.read(repositoryProvider).saveHelper({
         'name': _name.text.trim(),
         'role': _role,

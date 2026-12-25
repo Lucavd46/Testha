@@ -5,6 +5,7 @@ import { ah, HttpError } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { decryptJson, encryptJson } from '../../lib/crypto';
 import { getFullProfile } from '../profile/service';
+import { assertNeedsConsent } from '../profile/consent';
 import { createShare, listShares, publicBase, revokeShare } from '../share/service';
 import { EMPTY_PASS, passContentSchema, renderPass, SECTIONS, sensitiveWarnings, type PassContent, type SectionKey } from './content';
 
@@ -28,6 +29,7 @@ passRouter.put(
   ah(async (req, res) => {
     const userId = uid(req);
     const content = passContentSchema.parse(req.body);
+    await assertNeedsConsent(userId);
     const enc = encryptJson(content);
     const row = await prisma.freedomPass.upsert({ where: { userId }, create: { userId, contentEnc: enc }, update: { contentEnc: enc } });
     res.json({ content, updatedAt: row.updatedAt, warnings: sensitiveWarnings(content) });

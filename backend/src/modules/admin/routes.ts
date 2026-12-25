@@ -4,6 +4,7 @@ import { prisma, type Tx } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { LOCAL_DATE_RE, localDateStr } from '../../lib/tz';
+import { assertNeedsConsent } from '../profile/consent';
 import { DOCUMENT_STORAGE, GUIDE, guideFor } from './guide';
 import { autoDeadlines } from './deadlines';
 import { draftLetter, LETTER_TEMPLATES } from './letters';
@@ -14,6 +15,12 @@ import { draftLetter, LETTER_TEMPLATES } from './letters';
  * et aucun document n'est stocké.
  */
 export const adminRouter = Router();
+
+// Une démarche révèle un handicap : rien ne s'enregistre sans accord. Lire et effacer restent toujours possibles.
+adminRouter.use(ah(async (req, _res, next) => {
+  if (!['GET', 'HEAD', 'DELETE'].includes(req.method)) await assertNeedsConsent(uid(req));
+  next();
+}));
 
 const KINDS = ['MDPH', 'AAH', 'PCH', 'RQTH', 'CMI', 'OTHER'] as const;
 const STATUSES = ['TO_PREPARE', 'SUBMITTED', 'IN_REVIEW', 'DECIDED', 'APPEAL', 'CLOSED'] as const;

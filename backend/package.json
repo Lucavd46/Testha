@@ -14,6 +14,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "set-role": "tsx src/scripts/setRole.ts",
     "reset-age": "tsx src/scripts/resetAge.ts",
+    "check:sources": "tsx src/scripts/checkAdminSources.ts",
     "import:pilot": "tsx src/importers/pilot.ts",
     "import:events": "tsx src/importers/events.ts"
   },

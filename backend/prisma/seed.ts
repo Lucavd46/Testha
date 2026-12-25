@@ -7,6 +7,7 @@ import 'dotenv/config';
 import { PrismaClient, type AccessKey, type InfoStatus, type PlaceCategory } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
+import { NEEDS_CONSENT_VERSION } from '../src/modules/profile/consentText';
 
 const prisma = new PrismaClient();
 
@@ -213,6 +214,8 @@ async function main() {
           interests: ['concerts', 'restaurants', 'cinema'],
           interactionPrefs: { reduceMotion: false, largeText: false, highContrast: false, voiceFirst: false, theme: 'system' },
           onboardingCompleted: true,
+          needsConsentVersion: NEEDS_CONSENT_VERSION,
+          needsConsentAt: new Date(),
           sensitiveEnc: encrypt({
             accessNeeds: ['step_free_entrance', 'accessible_toilet', 'wide_door', 'pmr_seating'],
             minDoorWidthCm: 85,

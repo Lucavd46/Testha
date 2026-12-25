@@ -3,7 +3,7 @@ import { prisma } from '../src/lib/prisma';
 import { buildPlan } from '../src/modules/planner/engine';
 import { getFullProfile } from '../src/modules/profile/service';
 import { earliestArrival, searchStops, transitSnapshot } from '../src/modules/move/transit';
-import { newUser } from './helpers';
+import { newUser, needsConsent } from './helpers';
 
 /**
  * Freedom Move — horaires réels STAN (GTFS publié, valable du 28/10/2026 au 24/02/2027).
@@ -78,7 +78,7 @@ describe('Profil de mobilité et Freedom Planner', () => {
 
   it('sans arrêt habituel : durée forfaitaire annoncée comme telle', async () => {
     const u = await newUser();
-    await u.patch('/api/v1/me/profile', { transportPrefs: ['public_transport'], mobilityModes: ['manual_wheelchair'] });
+    await u.patch('/api/v1/me/profile', { ...needsConsent, transportPrefs: ['public_transport'], mobilityModes: ['manual_wheelchair'] });
     const profile = await getFullProfile(u.userId);
     const c = await buildPlan(u.userId, 'restaurant lundi 19h', profile, { forcePlaceId: placeId, now: new Date('2027-01-08T10:00:00+01:00'), intent: undefined });
     expect(c.travel?.method).toBe('fixed_estimate');
@@ -88,7 +88,7 @@ describe('Profil de mobilité et Freedom Planner', () => {
 
   it('avec arrêt habituel : aller et retour calculés, heure limite vérifiée', async () => {
     const u = await newUser();
-    await u.patch('/api/v1/me/profile', {
+    await u.patch('/api/v1/me/profile', { ...needsConsent,
       city: 'Vandœuvre-lès-Nancy',
       transportPrefs: ['public_transport'],
       mobilityModes: ['manual_wheelchair'],

@@ -46,7 +46,7 @@ export async function daySummary(userId: string, date: string | undefined, now =
     timeZone: tz,
     lines,
     items: a.items.map(strip),
-    conflicts: a.conflicts.map((c) => ({ kind: c.kind, message: c.message })),
+    conflicts: a.conflicts.map((c) => ({ kind: c.kind, message: c.message, resolution: c.resolution })),
     issues: a.issues,
     freeWindows: windows,
     counts: { items: main.length, care: care.length, helperVisits: helperVisits.length, conflicts: a.conflicts.length, issues: a.issues.length },

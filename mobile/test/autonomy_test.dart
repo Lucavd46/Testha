@@ -119,6 +119,7 @@ void main() {
       await tester.tap(find.byTooltip('Monter Ma journée'));
       await tester.pumpAndSettle();
       expect(h.container.read(settingsProvider).shortcuts.first, 'day');
+      await reveal(tester, find.byTooltip('Retirer Sortir à plusieurs'));
       await tester.tap(find.byTooltip('Retirer Sortir à plusieurs'));
       await tester.pumpAndSettle();
       expect(h.container.read(settingsProvider).shortcuts, isNot(contains('together')));

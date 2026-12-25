@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { prisma } from '../src/lib/prisma';
 import { zoned } from '../src/lib/tz';
-import { app, newUser, type TestUser } from './helpers';
+import { app, consentingUser as newUser, type TestUser } from './helpers';
 
 const TZ = 'Europe/Paris';
 // Lundi 4 janvier 2027 (dans le futur par rapport aux tests) : toutes les heures sont celles de Paris.

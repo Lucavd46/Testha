@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newUser, type TestUser } from './helpers';
+import { consentingUser as newUser, type TestUser } from './helpers';
 import { prisma } from '../src/lib/prisma';
 import { zoned } from '../src/lib/tz';
 
@@ -61,6 +61,42 @@ describe('Freedom Copilot 3.0 — permissions', () => {
     // Rien n'a été modifié.
     const after = await prisma.lifeRoutine.findUniqueOrThrow({ where: { id: r.body.id } });
     expect(after.startTime).toBe('09:00');
+  });
+
+  it('brouillons : préparés pour le formulaire, jamais écrits, jamais pour un soin', async () => {
+    const u = await newUser();
+    await u.post('/api/v1/life/routines', care);
+    const at = (h: number, m = 0) => zoned(2027, 1, 4, h, m, 'Europe/Paris').toISOString();
+    const fixed = await u.post('/api/v1/calendar', { title: 'Cours', category: 'STUDY', isFixed: true, startAt: at(14), endAt: at(15) });
+    const free = await u.post('/api/v1/calendar', { title: 'Lecture', category: 'PERSONAL', startAt: at(14, 30), endAt: at(15, 30) });
+    expect([fixed.status, free.status]).toEqual([201, 201]);
+    // Chevauche la kiné prescrite : c'est la visite, élément libre, qui peut bouger.
+    await u.post('/api/v1/calendar', { title: 'Visite', category: 'PERSONAL', startAt: at(9, 30), endAt: at(10, 30) });
+    const b = await u.get(`/api/v1/copilot/briefing?date=${DAY}`);
+    const drafts = b.body.suggestions.flatMap((s: { actions: Array<{ draft?: { eventId?: string; title: string; startAt: string } }> }) => s.actions.flatMap((a) => a.draft ?? []));
+    expect(drafts.map((d: { title: string }) => d.title).sort()).toEqual(['Lecture', 'Visite']);
+    expect(drafts.find((d: { title: string }) => d.title === 'Lecture').eventId).toBe(free.body.id);
+    const stored = await prisma.calendarEvent.findUniqueOrThrow({ where: { id: free.body.id } });
+    expect(stored.startAt.toISOString()).toBe(at(14, 30));
+    expect(await prisma.calendarEvent.count({ where: { userId: u.userId } })).toBe(3);
+  });
+
+  it('brouillons : sortie acceptée absente du planning, démarche au titre neutre', async () => {
+    const u = await newUser();
+    await groupOutingFor(u, 'Brunch');
+    await u.post('/api/v1/admin/cases', { kind: 'AAH', status: 'TO_PREPARE' });
+    const c = (await u.get('/api/v1/admin/cases')).body.items[0];
+    await u.post(`/api/v1/admin/cases/${c.id}/deadlines`, { label: 'Envoyer le dossier', dueOn: DAY });
+    await u.patch('/api/v1/copilot/settings', { permissions: { together: true, admin: true } });
+    const get = async () => (await u.get(`/api/v1/copilot/briefing?date=${DAY}`)).body.suggestions.flatMap((s: { actions: Array<{ draft?: { title: string; startAt: string; endAt: string } }> }) => s.actions.flatMap((a) => a.draft ?? []));
+    const drafts = await get();
+    expect(drafts.map((d: { title: string }) => d.title)).toContain('Brunch');
+    const admin = drafts.find((d: { title: string }) => d.title === 'Temps pour une démarche');
+    expect(new Date(admin.endAt).getTime() - new Date(admin.startAt).getTime()).toBe(30 * 60_000);
+    // Une fois ajoutée par la personne, la sortie n'est plus proposée.
+    const brunch = drafts.find((d: { title: string }) => d.title === 'Brunch');
+    await u.post('/api/v1/calendar', { title: brunch.title, category: 'PERSONAL', startAt: brunch.startAt, endAt: brunch.endAt });
+    expect((await get()).map((d: { title: string }) => d.title)).not.toContain('Brunch');
   });
 
   it('Admin autorisé : échéances dans le résumé, sans numéro de dossier', async () => {

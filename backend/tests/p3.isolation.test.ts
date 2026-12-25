@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { zoned } from '../src/lib/tz';
-import { app, newUser } from './helpers';
+import { app, consentingUser as newUser, grantNeeds } from './helpers';
 
 const at = (h: number) => zoned(2027, 1, 4, h, 0, 'Europe/Paris');
 
@@ -11,6 +11,7 @@ describe('Phase 3 — isolation des comptes', () => {
     const b = await newUser();
     const routine = (await a.post('/api/v1/life/routines', { title: 'Soin A', category: 'CARE', freq: 'DAILY', startTime: '09:00', durationMinutes: 30, startsOn: '2027-01-01' })).body;
     const helper = (await a.post('/api/v1/life/helpers', { name: 'Aide de A', role: 'HOME_AIDE' })).body;
+    await grantNeeds(a);
     await a.put('/api/v1/pass', { identity: { firstName: 'Alice' }, access: { needs: ['elevator'] } });
     const pass = (await a.post('/api/v1/pass/shares', { sections: ['access'] })).body;
     const sched = (await a.post('/api/v1/life/shares', { kind: 'SCHEDULE', categories: ['CARE'] })).body;
@@ -55,6 +56,7 @@ describe('Phase 3 — isolation des comptes', () => {
   it('suppression du compte : liens publics invalidés, données effacées, export complet avant', async () => {
     const a = await newUser();
     await a.post('/api/v1/life/helpers', { name: 'Nadia', role: 'HOME_AIDE' });
+    await grantNeeds(a);
     await a.put('/api/v1/pass', { access: { needs: ['elevator'] } });
     const pass = (await a.post('/api/v1/pass/shares', { sections: ['access'] })).body;
     const exp = await a.get('/api/v1/me/export');

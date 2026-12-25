@@ -13,6 +13,7 @@ import '../../design/widgets/common.dart';
 import '../life/life_providers.dart';
 import '../life/share_schedule_screen.dart' show ShareTile;
 import 'pass_labels.dart';
+import '../profile/needs_consent.dart';
 
 /// Freedom Pass : ma carte de besoins, consultable hors ligne, partageable par QR code temporaire.
 class PassScreen extends ConsumerWidget {
@@ -200,6 +201,10 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
       _error = null;
     });
     try {
+      if (!await ensureNeedsConsent(context, ref)) {
+        if (mounted) setState(() => _error = 'Rien n’a été enregistré : votre accord est nécessaire pour créer un Freedom Pass.');
+        return;
+      }
       final r = await ref.read(repositoryProvider).savePass(c);
       ref.invalidate(passProvider);
       setState(() => _warnings = r.warnings);

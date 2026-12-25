@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { prisma } from '../src/lib/prisma';
-import { app, newUser, withWheelchairProfile } from './helpers';
+import { app, newUser, withWheelchairProfile, grantNeeds } from './helpers';
 
 const content = {
   identity: { firstName: 'Camille' },
@@ -29,6 +29,7 @@ describe('Freedom Pass — carte de besoins', () => {
 
   it('enregistrée chiffrée ; aperçu limité aux rubriques choisies', async () => {
     const u = await newUser();
+    await grantNeeds(u);
     const p = await u.put('/api/v1/pass', content);
     expect(p.status).toBe(200);
     expect(p.body.warnings).toEqual([]);
@@ -46,6 +47,7 @@ describe('Freedom Pass — carte de besoins', () => {
 
   it('texte ressemblant à une donnée de santé : signalé, partage refusé sans confirmation explicite', async () => {
     const u = await newUser();
+    await grantNeeds(u);
     const p = await u.put('/api/v1/pass', { ...content, communication: { prefs: [], details: "J'ai une sclérose en plaques, je fatigue vite" } });
     expect(p.body.warnings).toEqual([{ section: 'communication', field: 'details', categories: ['health'] }]);
     const prev = await u.post('/api/v1/pass/preview', { sections: ['communication'] });
@@ -62,6 +64,7 @@ describe('Freedom Pass — carte de besoins', () => {
 
   it('QR temporaire : contenu figé, page publique échappée, expiration par défaut 30 min, révocation immédiate', async () => {
     const u = await newUser();
+    await grantNeeds(u);
     await u.put('/api/v1/pass', content);
     expect((await u.post('/api/v1/pass/shares', { sections: ['identity'], expiresInMinutes: 2 })).status).toBe(400);
     const before = Date.now();
@@ -97,6 +100,7 @@ describe('Freedom Pass — carte de besoins', () => {
 
   it('expiration : 410 et contenu figé effacé ; suppression de la carte révoque tout', async () => {
     const u = await newUser();
+    await grantNeeds(u);
     await u.put('/api/v1/pass', content);
     const s = await u.post('/api/v1/pass/shares', { sections: ['access'] });
     await prisma.shareLink.update({ where: { id: s.body.id }, data: { expiresAt: new Date(Date.now() - 1) } });
@@ -112,6 +116,7 @@ describe('Freedom Pass — carte de besoins', () => {
 
   it('effacer les informations sensibles efface aussi la carte et révoque ses partages', async () => {
     const u = await newUser();
+    await grantNeeds(u);
     await u.put('/api/v1/pass', content);
     const s = await u.post('/api/v1/pass/shares', { sections: ['access'] });
     expect((await u.del('/api/v1/me/profile/sensitive')).status).toBe(200);

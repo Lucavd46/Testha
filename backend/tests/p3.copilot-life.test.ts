@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma';
 import { zoned } from '../src/lib/tz';
 import { toolSchemasForModel } from '../src/modules/assistant/tools';
-import { newUser, type TestUser } from './helpers';
+import { consentingUser as newUser, type TestUser, needsConsent } from './helpers';
 
 const TZ = 'Europe/Paris';
 const at = (h: number, m = 0) => zoned(2027, 1, 4, h, m, TZ);
@@ -47,7 +47,7 @@ describe('Freedom Copilot × Freedom Life', () => {
 
   it('accompagnement nécessaire : selon les disponibilités déclarées, jamais supposées', async () => {
     const u = await newUser();
-    await u.patch('/api/v1/me/profile', { sensitive: { needsCompanion: true } });
+    await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { needsCompanion: true } });
     const noHelper = await say(u, 'Quand puis-je aller au musée le 4 janvier ?');
     expect(noHelper.reply.payload.proposals.every((p: any) => p.companion === 'none_available')).toBe(true);
     await u.post('/api/v1/life/helpers', { name: 'Léa', role: 'COMPANION', availabilities: [{ weekday: 1, startTime: '14:00', endTime: '18:00' }] });

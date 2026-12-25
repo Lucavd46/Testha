@@ -97,6 +97,10 @@ model Profile {
   sensitiveEnc        String?
   /// Consentement explicite à l'utilisation d'un fournisseur IA externe (désactivé par défaut).
   aiExternalConsent   Boolean  @default(false)
+  /// Accord explicite pour les informations liées au handicap (article 9 du RGPD) : version du texte et date.
+  needsConsentVersion     String?
+  needsConsentAt          DateTime?
+  needsConsentWithdrawnAt DateTime?
   onboardingCompleted Boolean  @default(false)
   updatedAt           DateTime @updatedAt
 }

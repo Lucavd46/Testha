@@ -19,11 +19,18 @@ class MainActivity : FlutterActivity() {
         pendingRoute = intent?.getStringExtra(ShortcutsWidgetProvider.EXTRA_ROUTE)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.unlimited/launch").apply {
             setMethodCallHandler { call, result ->
-                if (call.method == "takeRoute") {
-                    result.success(pendingRoute)
-                    pendingRoute = null
-                } else {
-                    result.notImplemented()
+                when (call.method) {
+                    "takeRoute" -> {
+                        result.success(pendingRoute)
+                        pendingRoute = null
+                    }
+                    // Raccourcis choisis dans l'application : widget et appui long sur l'icône.
+                    "setShortcuts" -> {
+                        val items = (call.arguments as? List<*>).orEmpty().mapNotNull { Shortcut.from(it as? Map<*, *>) }
+                        ShortcutStore.save(this@MainActivity, items)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
                 }
             }
         }

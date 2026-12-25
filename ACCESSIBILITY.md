@@ -75,6 +75,13 @@ Les 44 paires testées (11 par palette) sont ≥ 4,5:1 ; le plus faible est 6,24
 
 C'est une vérification de l'arbre sémantique de Flutter, **pas un essai avec TalkBack ou un contacteur**.
 
+## Vague 5
+
+- Discussion : chaque bouton « Options du message » porte un extrait du message ; plusieurs boutons avaient le même nom.
+- Besoins et routines : « Enregistrer » restait désactivé si seul un champ de texte était modifié. Corrigé.
+- Accord : case non cochée, texte en phrases courtes, refus aussi visible que l'acceptation.
+- Le mode essai permet de dérouler le protocole TalkBack sans serveur.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
 - Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).

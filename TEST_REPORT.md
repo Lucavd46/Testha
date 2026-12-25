@@ -2,6 +2,34 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Vague 5 : mode essai, accord explicite, brouillons, veille (25 décembre 2026)
+
+Résultats réels dans l'environnement de développement. Détail : [docs/VAGUE5.md](docs/VAGUE5.md).
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **280/280**, puis 4/4 pour la veille des sources ajoutée ensuite ; typecheck sans erreur |
+| Flutter | 472 tests : 469 réussis au premier passage, 3 échecs corrigés puis relancés avec succès ; analyse sans problème |
+| Mode essai compilé pour le web, dans Chromium | Connexion, accueil, Ma journée, Consentements, Planning affichés ; **0 requête** vers l'API |
+| Veille des pages officielles, sur GitHub | 6 sources sur 6 lues, dates inchangées |
+| Restauration de sauvegarde, base locale | 55 tables et 1 035 lignes identiques ; 820 valeurs chiffrées lisibles avec la bonne clé, aucune avec une autre |
+| CI GitHub Actions, dont émulateur Android | Voir la pull request 13 |
+
+Les 3 échecs : deux écrans devenus plus longs (le test cherche maintenant plus bas) et une comparaison de listes mal écrite dans un nouveau test. Aucun test retiré.
+
+**Essai de charge** (API compilée en mode production, une seule instance, 4 cœurs partagés avec la base et l'outil d'essai, donc indicatif) :
+
+| Personnes simultanées | Requêtes/s | Médiane | 95 % sous | 99 % sous | Erreurs |
+|---|---|---|---|---|---|
+| 20 | 88 | 8 ms | 15 ms | 43 ms | 0 |
+| 100 | 409 | 23 ms | 69 ms | 137 ms | 0 |
+
+Point à surveiller : dans un premier essai, les ajouts s'accumulaient au même horaire dans dix comptes partagés. Avec 100 personnes, 95 % des réponses passaient alors sous 2,7 s seulement. L'outil supprime maintenant ce qu'il ajoute. Un planning avec des centaines d'éléments superposés resterait lent.
+
+APK ARM64 `unlimited-v7-essai-arm64-v8a.apk` : compilé depuis `c08bfa5`, signé avec la clé bêta, signature vérifiée. Installé sur aucun téléphone.
+
+Non testé : téléphone physique, TalkBack, widget et appui long sur un vrai écran d'accueil, iOS, charge et restauration chez un hébergeur.
+
 ## Vague 4 : modération et accessibilité (25 décembre 2026)
 
 Résultats réels dans l'environnement de développement. Détail : [docs/VAGUE4_MODERATION.md](docs/VAGUE4_MODERATION.md).

@@ -35,7 +35,11 @@ async function person(token, until) {
     () => call('résumé Copilot', token, 'GET', '/copilot/briefing'),
     () => call('lieux', token, 'GET', '/places?dataset=demo&limit=30'),
     () => call('profil', token, 'GET', '/me/profile'),
-    () => call('ajout au planning', token, 'POST', '/calendar', { title: 'Essai', category: 'PERSONAL', startAt: day(3).toISOString(), endAt: new Date(day(3).getTime() + 3600_000).toISOString() }),
+    // Ajout puis suppression : sinon les comptes partagés accumulent des centaines de conflits irréalistes.
+    async () => {
+      const e = await call('ajout au planning', token, 'POST', '/calendar', { title: 'Essai', category: 'PERSONAL', startAt: day(3).toISOString(), endAt: new Date(day(3).getTime() + 3600_000).toISOString() });
+      if (e?.id) await call('suppression', token, 'DELETE', `/calendar/${e.id}`);
+    },
   ];
   for (let i = Math.floor(Math.random() * steps.length); performance.now() < until; i++) {
     await steps[i % steps.length]();

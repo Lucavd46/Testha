@@ -98,6 +98,10 @@ cd mobile && flutter analyze && flutter test
 
 Détail : [P3_CHANGES.md](P3_CHANGES.md).
 
+## Vague 5 : essayer sans serveur
+
+« Essayer sans compte », sur l'écran de connexion, ouvre l'application avec des données fictives embarquées (absent des versions de production). Accord explicite pour les besoins, brouillons du Copilot, veille des sources, essais de charge et de restauration : [docs/VAGUE5.md](docs/VAGUE5.md).
+
 ## Assistant IA
 
 Par défaut, le Freedom Copilot fonctionne **en local, sans service externe** (`AI_PROVIDER=local`). Il s'appuie sur des outils typés : lieux, sorties réelles, Freedom Score, brouillons de plans, scénarios, trajets STAN. Il garde le contexte entre les messages, pose des questions quand il manque une information, et applique les garde-fous médicaux. Des adaptateurs `anthropic` et `openai-compatible` existent pour les questions ouvertes ; ils n'ont **pas** été testés contre un service réel (aucune clé fournie). Les données sensibles du profil ne leur sont jamais envoyées.

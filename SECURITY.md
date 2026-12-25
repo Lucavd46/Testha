@@ -107,6 +107,14 @@ Couvert par `backend/tests/w3.admin.test.ts`, `backend/tests/w3.copilot3.test.ts
 - **Export et suppression** : démarches, échéances, historique, réglages et mémoire du Copilot sont dans l'export RGPD et supprimés avec le compte.
 - **Aucun service externe** ajouté. Les sources officielles sont de simples liens.
 
+## Vague 5 : accord explicite et mode essai (2026-12-25)
+
+- Les besoins d'accessibilité et le Freedom Pass demandent un accord distinct, vérifié par le serveur et non seulement par l'écran. Le retrait efface tout ce qu'il couvre.
+- Le mode essai n'ouvre aucune connexion à l'API et n'existe pas dans les versions de production.
+- Un brouillon du Copilot est une proposition de lecture : le serveur n'écrit rien avant l'enregistrement par la personne.
+- `checkDecrypt.ts` n'affiche que des nombres, jamais un contenu.
+- Reste à faire : couverture des soins et des démarches par un accord, relecture juridique ([docs/AIPD_BROUILLON.md](docs/AIPD_BROUILLON.md)).
+
 ## Vague 4 : modération de Together (2026-12-25)
 Couvert par `backend/tests/w4.moderation.test.ts`. Détail : [docs/VAGUE4_MODERATION.md](docs/VAGUE4_MODERATION.md).
 

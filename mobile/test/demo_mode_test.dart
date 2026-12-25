@@ -132,6 +132,29 @@ void main() {
       expect((await repo.setAdminChecklist(c.id, key, true)).checklist.first.done, isTrue);
     });
 
+    test('besoins : le retrait de l’accord efface, comme sur le serveur', () async {
+      final repo = await _repo();
+      expect((await repo.profile()).needsConsent, isTrue);
+      final p = await repo.withdrawNeedsConsent();
+      expect(p.needsConsent, isFalse);
+      expect([...p.accessNeeds, ...p.mobilityModes, ...p.routines], isEmpty);
+      expect((await repo.pass()).updatedAt, isNull);
+      final text = await repo.needsConsentText();
+      expect((await repo.updateProfile({'needsConsent': text.version})).needsConsent, isTrue);
+    });
+
+    test('brouillon du Copilot : placé le jour demandé, dans un moment libre', () async {
+      final now = DateTime(2027, 2, 10, 8, 5);
+      final b = await (await _repo(now: now)).briefing();
+      final drafts = b.suggestions.expand((s) => s.actions).map((a) => a.draft).nonNulls.toList();
+      expect(drafts, isNotEmpty);
+      for (final d in drafts) {
+        expect((d.startAt.year, d.startAt.month, d.startAt.day), (2027, 2, 10));
+        expect(d.startAt.isBefore(now), isFalse);
+        expect(d.endAt.difference(d.startAt), const Duration(minutes: 30));
+      }
+    });
+
     test('le reste est refusé clairement, jamais simulé en silence', () async {
       final repo = await _repo();
       await expectLater(repo.blockTogether('x'), throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('mode essai'))));

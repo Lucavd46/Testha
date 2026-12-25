@@ -357,6 +357,8 @@ class FakeRepository extends Repository {
   @override
   Future<void> createEvent(Map<String, dynamic> body) async => calls.add('createEvent:${body['title']}:${body['prepMinutes']}:${body['helperId']}');
   @override
+  Future<void> updateEvent(String id, Map<String, dynamic> body, {bool confirmPrescribed = false}) async => calls.add('updateEvent:$id:${body['startAt']}');
+  @override
   Future<List<LifeRoutine>> routines() async => (fixture('routines')['items'] as List).map((e) => LifeRoutine.fromJson((e as Map).cast<String, dynamic>())).toList();
   @override
   Future<void> saveRoutine(Map<String, dynamic> body, {String? id, bool confirmPrescribed = false}) async => calls.add('saveRoutine:${body['title']}:${body['freq']}:${body['byWeekday']}');

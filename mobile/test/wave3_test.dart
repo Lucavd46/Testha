@@ -177,6 +177,40 @@ void main() {
       expect(_location(h), '/calendar');
     });
 
+    testWidgets('brouillon du Copilot : formulaire pré-rempli, rien n’est écrit sans « Enregistrer »', (tester) async {
+      final h = await pumpApp(tester, location: '/assistant/briefing', repoOverride: Wave3Repository());
+      Future<void> open(String label) async {
+        await reveal(tester, _buttonWithText(label));
+        await tester.tap(_buttonWithText(label));
+        await tester.pumpAndSettle();
+      }
+
+      await open('Préparer 30 min à 10:30');
+      expect(find.text('Nouvel élément'), findsOneWidget);
+      expect(find.text('Temps pour une démarche'), findsOneWidget);
+      expect(find.textContaining('Rien n’est enregistré tant que'), findsOneWidget);
+      Navigator.pop(tester.element(find.text('Nouvel élément')));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls.where((c) => c.startsWith('createEvent')), isEmpty);
+
+      await open('Préparer 30 min à 10:30');
+      await reveal(tester, find.text('Enregistrer'));
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls, contains('createEvent:Temps pour une démarche:0:null'));
+
+      // Déplacement : l'élément existant est relu, l'horaire proposé pré-rempli.
+      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      await open('Préparer le déplacement à 10:00');
+      expect(find.text('Modifier'), findsOneWidget);
+      expect(find.text('Café avec Sam'), findsOneWidget);
+      await reveal(tester, find.text('Enregistrer'));
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      expect(h.repo.calls, contains('updateEvent:31218d15-d123-45dc-8966-299f442d0dda:2027-01-04T09:00:00.000Z'));
+    });
+
     testWidgets('Copilot : accès direct au résumé et aux réglages', (tester) async {
       final h = await pumpApp(tester, location: '/assistant', repoOverride: Wave3Repository());
       expect(find.byTooltip('Résumé de ma journée'), findsOneWidget);

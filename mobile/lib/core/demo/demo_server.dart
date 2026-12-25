@@ -145,12 +145,33 @@ class DemoData {
             for (final l in _day(date)['lines'] as List) {'module': 'life', 'text': l},
             for (final l in b['lines'] as List) if ((l as Map)['module'] != 'life') l,
           ],
-          'suggestions': [for (final s in b['suggestions'] as List) if ((s as Map)['module'] != 'life' && s['module'] != 'night') s],
+          'suggestions': [
+            for (final s in b['suggestions'] as List)
+              if ((s as Map)['module'] != 'life' && s['module'] != 'night') {...s, 'actions': [for (final a in s['actions'] as List) ?_draftOn(date, a as Map)]},
+          ],
         });
       case '/me/export':
         return (200, {'mode': 'essai', 'donnees': 'fictives', 'profile': _get['/me/profile']});
     }
     return _get.containsKey(path) ? (200, _get[path]) : _error(404, 'not_found', 'Contenu absent du mode essai.');
+  }
+
+  /// Le brouillon enregistré valait pour le jour de la capture : on le replace dans le premier moment libre du jour demandé.
+  DemoJson? _draftOn(String date, Map action) {
+    final draft = action['draft'] as Map?;
+    if (draft == null) return {...action};
+    final free = (_day(date)['freeWindows'] as List).cast<Map>().where((w) => DateTime.parse(w['endAt'] as String).isAfter(_now().add(const Duration(minutes: 45)))).firstOrNull;
+    if (free == null) return null;
+    final from = DateTime.parse(free['startAt'] as String);
+    const quarter = 15 * 60000;
+    final after = from.isAfter(_now()) ? from : _now();
+    final start = DateTime.fromMillisecondsSinceEpoch((after.millisecondsSinceEpoch / quarter).ceil() * quarter);
+    String two(int n) => '$n'.padLeft(2, '0');
+    return {
+      'label': 'Préparer 30 min à ${two(start.hour)}:${two(start.minute)}',
+      'route': '/calendar?date=$date',
+      'draft': {...draft, 'startAt': start.toUtc().toIso8601String(), 'endAt': start.add(const Duration(minutes: 30)).toUtc().toIso8601String()},
+    };
   }
 
   static bool _within(DateTime t, DateTime from, DateTime to) => !t.isBefore(from) && t.isBefore(to);

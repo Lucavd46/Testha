@@ -7,6 +7,8 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../admin/admin_screens.dart' show BottomActionBar, frDate;
+import '../life/life_event_form.dart';
+import '../life/life_providers.dart';
 import '../together/widgets.dart' show confirmTogether;
 
 /// Freedom Copilot 3.0 : ce que le Copilot peut lire, ce qu'il retient, et le résumé de la journée.
@@ -40,6 +42,37 @@ void openCopilotRoute(BuildContext context, String route) {
   } else {
     context.push(route);
   }
+}
+
+/// Ouvre le formulaire pré-rempli par le Copilot ; la personne vérifie, modifie, puis enregistre ou ferme.
+Future<void> openCopilotDraft(BuildContext context, WidgetRef ref, CopilotDraft draft) async {
+  final day = DateTime(draft.startAt.year, draft.startAt.month, draft.startAt.day);
+  AgendaItem? existing;
+  if (draft.eventId != null) {
+    try {
+      final agenda = Agenda.fromJson(await ref.read(repositoryProvider).agendaJson(day, DateTime(day.year, day.month, day.day + 1)));
+      existing = agenda.items.where((i) => i.kind == 'event' && i.id == draft.eventId).firstOrNull;
+    } catch (e) {
+      if (context.mounted) showMessage(context, ApiException.from(e).message);
+      return;
+    }
+    if (!context.mounted) return;
+    if (existing == null || existing.isFixed || existing.prescribed) {
+      ref.invalidate(briefingProvider);
+      return showMessage(context, 'Votre planning a changé : cette proposition n’est plus valable.');
+    }
+  }
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => LifeEventForm(day: day, existing: existing, draft: draft),
+  );
+  if (saved != true || !context.mounted) return;
+  ref.invalidate(briefingProvider);
+  ref.invalidate(agendaProvider);
+  ref.invalidate(homeProvider);
+  showMessage(context, 'Planning enregistré');
 }
 
 class CopilotSettingsScreen extends ConsumerStatefulWidget {
@@ -267,7 +300,7 @@ class BriefingScreen extends ConsumerWidget {
                       for (final a in s.actions)
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(minimumSize: Size(0, context.u.primaryTap)),
-                          onPressed: () => openCopilotRoute(context, a.route),
+                          onPressed: () => a.draft == null ? openCopilotRoute(context, a.route) : openCopilotDraft(context, ref, a.draft!),
                           child: Text(a.label),
                         ),
                     ]),

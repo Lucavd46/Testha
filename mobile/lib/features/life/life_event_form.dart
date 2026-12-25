@@ -13,18 +13,23 @@ import 'life_widgets.dart';
 class LifeEventForm extends ConsumerStatefulWidget {
   final DateTime day;
   final AgendaItem? existing;
-  const LifeEventForm({super.key, required this.day, this.existing});
+  /// Proposition du Copilot : pré-remplit le formulaire, sans rien enregistrer.
+  final CopilotDraft? draft;
+  const LifeEventForm({super.key, required this.day, this.existing, this.draft});
   @override
   ConsumerState<LifeEventForm> createState() => _LifeEventFormState();
 }
 
 class _LifeEventFormState extends ConsumerState<LifeEventForm> {
-  late final _title = TextEditingController(text: widget.existing?.title ?? '');
-  late final _location = TextEditingController(text: widget.existing?.location ?? '');
-  late String _category = widget.existing?.category ?? 'PERSONAL';
-  late DateTime _date = widget.existing?.startAt ?? widget.day;
-  late TimeOfDay _start = widget.existing != null ? TimeOfDay.fromDateTime(widget.existing!.startAt) : const TimeOfDay(hour: 10, minute: 0);
-  late TimeOfDay _end = widget.existing != null ? TimeOfDay.fromDateTime(widget.existing!.endAt) : const TimeOfDay(hour: 11, minute: 0);
+  late final _title = TextEditingController(text: widget.existing?.title ?? widget.draft?.title ?? '');
+  late final _location = TextEditingController(text: widget.existing?.location ?? widget.draft?.location ?? '');
+  late String _category = widget.existing?.category ?? widget.draft?.category ?? 'PERSONAL';
+  // Les horaires proposés passent avant ceux de l'élément : c'est tout l'objet d'un déplacement préparé.
+  late final DateTime? _from = widget.draft?.startAt ?? widget.existing?.startAt;
+  late final DateTime? _to = widget.draft?.endAt ?? widget.existing?.endAt;
+  late DateTime _date = _from ?? widget.day;
+  late TimeOfDay _start = _from != null ? TimeOfDay.fromDateTime(_from) : const TimeOfDay(hour: 10, minute: 0);
+  late TimeOfDay _end = _to != null ? TimeOfDay.fromDateTime(_to) : const TimeOfDay(hour: 11, minute: 0);
   late bool _fixed = widget.existing?.isFixed ?? false;
   late bool _prescribed = widget.existing?.prescribed ?? false;
   late String? _helperId = widget.existing?.helperId;
@@ -105,6 +110,10 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Semantics(header: true, child: Text(widget.existing == null ? 'Nouvel élément' : 'Modifier', style: Theme.of(context).textTheme.titleLarge)),
+          if (widget.draft != null) ...[
+            const SizedBox(height: Space.xs),
+            Text('Préparé par le Copilot. Rien n’est enregistré tant que vous n’avez pas touché Enregistrer.', style: TextStyle(color: context.palette.muted)),
+          ],
           const SizedBox(height: Space.m),
           TextField(controller: _title, decoration: const InputDecoration(labelText: 'Titre')),
           const SizedBox(height: Space.m),

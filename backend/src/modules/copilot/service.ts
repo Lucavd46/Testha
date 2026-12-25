@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { EventCategory } from '@prisma/client';
 import { isLocked } from '../together/safety';
 import { prisma } from '../../lib/prisma';
 import { addLocalDays, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
@@ -13,7 +14,8 @@ import { frDate } from '../admin/deadlines';
  *  - chaque module n'est lu que si la personne l'a autorisé (Together, Admin et Pass : désactivés par défaut) ;
  *  - la mémoire ne contient que ce que la personne a demandé de retenir, et se modifie ou s'efface à tout moment ;
  *  - toute action proposée est un bouton que la personne touche elle-même : rien n'est modifié automatiquement,
- *    et un soin prescrit n'est jamais déplacé.
+ *    et un soin prescrit n'est jamais déplacé ;
+ *  - une action peut être préparée (brouillon), jamais enregistrée : seul le formulaire validé par la personne écrit.
  */
 export const MODULES = ['life', 'planner', 'night', 'move', 'together', 'admin', 'pass'] as const;
 export type CopilotModule = (typeof MODULES)[number];
@@ -57,11 +59,26 @@ export async function listMemories(userId: string) {
   return prisma.copilotMemory.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
 }
 
+/** Élément de planning préparé par le Copilot : il pré-remplit un formulaire, la personne enregistre elle-même. */
+export interface CopilotDraft {
+  /** Présent = déplacer cet élément existant ; absent = nouvel élément */
+  eventId?: string;
+  title: string;
+  category?: EventCategory;
+  location?: string;
+  startAt: Date;
+  endAt: Date;
+}
+
 export interface CopilotAction {
   label: string;
   /** Écran à ouvrir dans l'application : aucune action n'est exécutée sans toucher le bouton */
   route: string;
+  /** Rien n'est écrit par le serveur : l'application ouvre le formulaire pré-rempli */
+  draft?: CopilotDraft;
 }
+
+const QUARTER = 15 * 60_000;
 
 export interface Suggestion {
   module: CopilotModule;
@@ -88,20 +105,27 @@ export async function briefing(userId: string, date: string | undefined, now = n
   const suggestions: Suggestion[] = [];
   const used: CopilotModule[] = [];
 
+  let freeSlots: Array<{ startAt: Date; endAt: Date }> = [];
   let lifeItems: Array<{ title: string; startAt: Date; endAt: Date; prescribed: boolean }> = [];
   if (permissions.life) {
     used.push('life');
     const d = await daySummary(userId, day, now);
     for (const l of d.lines) lines.push({ module: 'life', text: l });
     lifeItems = d.items.filter((i) => i.kind !== 'prep').map((i) => ({ title: i.title, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed }));
+    freeSlots = d.freeWindows;
     for (const c of d.conflicts) {
+      // L'agenda ne propose de créneau que pour un élément déplaçable : ni soin, ni aide humaine, ni élément fixe.
+      const r = c.resolution;
+      const move: CopilotAction[] = r?.target.type === 'event'
+        ? [{ label: `Préparer le déplacement à ${fmtHm(r.startAt, tz)}`, route: `/calendar?date=${day}`, draft: { eventId: r.target.id, title: r.title, startAt: r.startAt, endAt: r.endAt } }]
+        : [];
       suggestions.push({
         module: 'life',
         kind: 'conflict',
         priority: 1,
         text: c.message,
         alternatives: ['Décaler l’activité libre à un autre moment libre de la journée', 'Garder les deux et prévenir la personne concernée', 'Demander au Copilot « organise ma journée »'],
-        actions: [{ label: 'Voir le planning', route: `/calendar?date=${day}` }],
+        actions: [...move, { label: 'Voir le planning', route: `/calendar?date=${day}` }],
       });
     }
     if (d.counts.care > 0) {
@@ -121,12 +145,12 @@ export async function briefing(userId: string, date: string | undefined, now = n
       const [group, duo] = await Promise.all([
         prisma.togetherGroupOuting.findMany({
           where: { cancelledAt: null, startAt: { gte: dayStart, lt: dayEnd }, rsvps: { some: { decision: 'GOING', member: { profileId: me.id, joinedAt: { not: null } } } } },
-          select: { id: true, title: true, startAt: true, groupId: true },
+          select: { id: true, title: true, location: true, startAt: true, groupId: true },
           orderBy: { startAt: 'asc' },
         }),
         prisma.togetherOuting.findMany({
           where: { status: 'ACCEPTED', startAt: { gte: dayStart, lt: dayEnd }, connection: { OR: [{ lowId: me.id }, { highId: me.id }], acceptedAt: { not: null } } },
-          select: { id: true, title: true, startAt: true },
+          select: { id: true, title: true, location: true, startAt: true },
           orderBy: { startAt: 'asc' },
         }),
       ]);
@@ -147,6 +171,14 @@ export async function briefing(userId: string, date: string | undefined, now = n
               : ['Proposer un autre horaire au groupe', 'Décaler « ' + clash.title + ' » à un moment libre', 'Arriver plus tard à la sortie'],
             actions: [{ label: 'Ouvrir la sortie', route: o.route }, { label: 'Voir le planning', route: `/calendar?date=${day}` }],
           });
+        } else if (permissions.life && o.startAt > now) {
+          suggestions.push({
+            module: 'together',
+            kind: 'together',
+            priority: 2,
+            text: `« ${o.title} » (${fmtHm(o.startAt, tz)}) n’est pas dans votre planning. Durée supposée : 2 h, à ajuster.`,
+            actions: [{ label: 'Préparer l’ajout au planning', route: `/calendar?date=${day}`, draft: { title: o.title, category: 'OUTING', location: o.location ?? undefined, startAt: o.startAt, endAt: end } }],
+          });
         }
       }
       const pending = await prisma.togetherConnection.count({ where: { acceptedAt: null, requestedBy: { not: me.id }, OR: [{ lowId: me.id }, { highId: me.id }] } });
@@ -160,8 +192,15 @@ export async function briefing(userId: string, date: string | undefined, now = n
     if (dl.length) {
       const overdue = dl.filter((d) => d.overdue);
       lines.push({ module: 'admin', text: `Démarches : ${dl.length} échéance(s) dans les 30 jours${overdue.length ? `, dont ${overdue.length} dépassée(s)` : ''}. Prochaine : ${dl[0].case.title} — ${frDate(dl[0].dueOn)}.` });
-      for (const d of dl.slice(0, 3)) {
-        suggestions.push({ module: 'admin', kind: 'deadline', priority: d.overdue ? 1 : 2, text: `${d.case.title} : ${d.label} (${d.overdue ? 'dépassée, ' : ''}${frDate(d.dueOn)}).`, actions: [{ label: 'Ouvrir la démarche', route: `/admin/cases/${d.case.id}` }] });
+      // Une demi-heure dans le premier moment libre du jour, pour l'échéance la plus proche. Titre neutre :
+      // un planning peut être partagé, la nature de la démarche n'y est pas écrite.
+      const free = freeSlots[0];
+      const start = free && new Date(Math.ceil(free.startAt.getTime() / QUARTER) * QUARTER);
+      const reserve: CopilotAction[] = start && day >= localDateStr(now, tz)
+        ? [{ label: `Préparer 30 min à ${fmtHm(start, tz)}`, route: `/calendar?date=${day}`, draft: { title: 'Temps pour une démarche', category: 'PERSONAL', startAt: start, endAt: new Date(start.getTime() + 2 * QUARTER) } }]
+        : [];
+      for (const [i, d] of dl.slice(0, 3).entries()) {
+        suggestions.push({ module: 'admin', kind: 'deadline', priority: d.overdue ? 1 : 2, text: `${d.case.title} : ${d.label} (${d.overdue ? 'dépassée, ' : ''}${frDate(d.dueOn)}).`, actions: [{ label: 'Ouvrir la démarche', route: `/admin/cases/${d.case.id}` }, ...(i === 0 ? reserve : [])] });
       }
     }
   }

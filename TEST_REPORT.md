@@ -26,7 +26,7 @@ Résultats réels dans l'environnement de développement. Détail : [docs/VAGUE5
 
 Point à surveiller : dans un premier essai, les ajouts s'accumulaient au même horaire dans dix comptes partagés. Avec 100 personnes, 95 % des réponses passaient alors sous 2,7 s seulement. L'outil supprime maintenant ce qu'il ajoute. Un planning avec des centaines d'éléments superposés resterait lent.
 
-APK ARM64 `unlimited-v7-essai-arm64-v8a.apk` : compilé depuis `c08bfa5`, signé avec la clé bêta, signature vérifiée. Installé sur aucun téléphone.
+APK ARM64 `unlimited-v7b-essai-arm64-v8a.apk` : compilé depuis `72dbd8e`, signé avec la clé bêta, signature vérifiée. Installé sur aucun téléphone.
 
 Non testé : téléphone physique, TalkBack, widget et appui long sur un vrai écran d'accueil, iOS, charge et restauration chez un hébergeur.
 

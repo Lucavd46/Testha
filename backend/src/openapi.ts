@@ -9,6 +9,7 @@ import { messageReportSchema as togetherMessageReportSchema, messageSchema as to
 import {
   groupPreferencesSchema, groupSettingsSchema, notificationPrefsSchema, outingPlaceSchema, pollSchema, rideAnswerSchema, rideSchema, sharingSchema, taskActionSchema, taskSchema, voteSchema,
 } from './modules/together/groupLife';
+import { pushDeviceSchema } from './modules/push/routes';
 import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
 import { eventSchema, rangeSchema } from './modules/calendar/routes';
@@ -75,6 +76,9 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/me/profile/sensitive': { tag: 'Profil', summary: 'Effacer toutes les informations sensibles et retirer l’accord qui les couvrait' },
   'GET /api/v1/me/consents/needs': { tag: 'Profil', summary: 'Texte et version de l’accord pour les besoins d’accessibilité' },
   'DELETE /api/v1/me/consents/needs': { tag: 'Profil', summary: 'Retirer cet accord : besoins, déplacements, routines du profil et Freedom Pass effacés' },
+  'GET /api/v1/me/push': { tag: 'Compte', summary: 'Notifications push : disponibles sur ce serveur ? actives pour cette session ?' },
+  'PUT /api/v1/me/push': { tag: 'Compte', summary: 'Accepter les notifications push sur cet appareil (passent par Google, sans contenu personnel)', body: pushDeviceSchema, status: 204 },
+  'DELETE /api/v1/me/push': { tag: 'Compte', summary: 'Arrêter les notifications push sur cet appareil', status: 204 },
   'GET /api/v1/me/export': { tag: 'Profil', summary: 'Export RGPD de toutes les données personnelles' },
   'DELETE /api/v1/me': { tag: 'Profil', summary: 'Supprimer définitivement le compte (mot de passe requis)', status: 204 },
   'GET /api/v1/home': { tag: 'Accueil', summary: 'Tableau de bord personnalisé' },
@@ -105,7 +109,7 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/assistant/conversations': { tag: 'Freedom Copilot', summary: 'Supprimer tout l’historique', status: 204 },
   'POST /api/v1/assistant/messages': { tag: 'Freedom Copilot', summary: 'Envoyer un message (outils métier typés, mode local par défaut)', body: messageSchema },
   'GET /api/v1/move/source': { tag: 'Freedom Move', summary: 'Source des horaires (validité, licence) et alternatives vérifiées' },
-  'GET /api/v1/move/stops': { tag: 'Freedom Move', summary: 'Rechercher un arrêt STAN' },
+  'GET /api/v1/move/stops': { tag: 'Freedom Move', summary: 'Rechercher un arrêt dans les réseaux disponibles (STAN, TCL…)' },
   'POST /api/v1/move/journeys': { tag: 'Freedom Move', summary: 'Itinéraire calculé sur les horaires théoriques réels (accessibilité jamais supposée)', body: journeySchema },
   'GET /api/v1/move/obstacles': { tag: 'Freedom Move', summary: 'Obstacles publiés dans une zone (et les miens)' },
   'POST /api/v1/move/obstacles': { tag: 'Freedom Move', summary: 'Signaler un obstacle (publié après modération)', body: obstacleSchema, status: 201 },

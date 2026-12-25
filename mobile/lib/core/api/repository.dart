@@ -281,6 +281,10 @@ class Repository {
   Future<TogetherPrefs> saveTogetherPrefs(TogetherPrefs prefs) async =>
       TogetherPrefs.fromJson((await api.put('/together/notifications', prefs.toJson()) as Map).cast<String, dynamic>());
 
+  Future<PushState> pushState() async => PushState.fromJson((await api.get('/me/push') as Map).cast<String, dynamic>());
+  Future<void> acceptPush(String fid) => api.put('/me/push', {'fid': fid, 'acceptGoogle': true});
+  Future<void> stopPush() => api.delete('/me/push');
+
   Future<Profile> profile() async => Profile.fromJson(await api.get('/me/profile') as Map<String, dynamic>);
   Future<Profile> updateProfile(Map<String, dynamic> patch) async => Profile.fromJson(await api.patch('/me/profile', patch) as Map<String, dynamic>);
   Future<Profile> clearSensitive() async => Profile.fromJson(await api.delete('/me/profile/sensitive') as Map<String, dynamic>);

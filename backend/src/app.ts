@@ -24,6 +24,7 @@ import { lifeRouter } from './modules/life/routes';
 import { passRouter } from './modules/pass/routes';
 import { togetherRouter } from './modules/together/routes';
 import { adminRouter } from './modules/admin/routes';
+import { pushRouter } from './modules/push/routes';
 import { copilotRouter } from './modules/copilot/routes';
 import { publicApiRouter, publicPagesRouter } from './modules/share/public';
 
@@ -60,6 +61,7 @@ export function createApp() {
   api.use('/public', publicApiRouter);
   api.use(requireAuth);
   api.use('/me', sessionRouter);
+  api.use('/me', pushRouter);
   api.use('/me', profileRouter);
   api.use('/home', homeRouter);
   api.use('/places', placesRouter);

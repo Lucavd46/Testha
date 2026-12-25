@@ -72,7 +72,8 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - **Planning partagé** : catégories choisies, niveau de détail occupé/libre par défaut, jamais les notes, lieux seulement sur demande.
 - **Soins prescrits** : les déplacer ou les supprimer exige une confirmation explicite (`?confirm=prescribed`). Ni la résolution de conflits ni le Copilot ne les déplacent.
 - **Isolation des comptes** testée (`p3.isolation`) : un autre compte voit des listes vides, reçoit 404 pour modifier, supprimer ou révoquer, et 400 pour associer une aide qui ne lui appartient pas. Supprimer le compte invalide ses liens publics.
-- **Rappels** : programmés localement sur l'appareil, aucun service de notification tiers (pas de FCM). Le texte de l'écran verrouillé reste générique tant que la personne ne l'a pas changé.
+- **Rappels** : programmés localement sur l'appareil, sans service tiers. Le texte de l'écran verrouillé reste générique tant que la personne ne l'a pas changé.
+- **Notifications push** (facultatives, inactives sans configuration) : accord séparé par appareil, texte fixe sans donnée personnelle, identifiant d'appareil chiffré et lié à la session, clé Google hors du dépôt. Détail : [docs/NOTIFICATIONS_PUSH.md](docs/NOTIFICATIONS_PUSH.md).
 - **Coffre-fort documentaire** : non activé (aucun document médical réel stocké avant validation juridique et sécurité).
 ## Déploiement bêta (2026-12-20)
 - Hébergement recommandé : Scaleway Paris (API serverless + PostgreSQL serverless), voir [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

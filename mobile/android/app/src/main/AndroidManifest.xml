@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Saisie vocale facultative du Copilot (reconnaissance demandée sur l'appareil). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <!-- Freedom Life : rappels locaux (aucune notification envoyée par le serveur). Pas d'alarme exacte : rappels « inexacts » économes. -->
+    <!-- Rappels locaux (Freedom Life) et notifications Together. Pas d'alarme exacte : rappels « inexacts » économes. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
@@ -47,6 +47,11 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/shortcuts_widget_info" />
         </receiver>
+        <!-- Notifications push : rien n'est enregistré chez Google avant l'accord de la personne (Notifications Together). -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="together" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

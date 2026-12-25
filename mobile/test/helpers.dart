@@ -11,6 +11,7 @@ import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/auth/token_storage.dart';
+import 'package:unlimited/core/notifications/push.dart';
 import 'package:unlimited/core/notifications/reminders.dart';
 import 'package:unlimited/core/notifications/together_alerts.dart';
 import 'package:unlimited/core/offline/offline_cache.dart';
@@ -47,6 +48,18 @@ class FakeRepository extends Repository {
   bool failHome = false;
   TogetherThread? threadData;
   bool failNextTogetherMessage = false;
+  PushState pushOnServer = const PushState();
+  bool failPush = false;
+
+  @override
+  Future<PushState> pushState() async => pushOnServer;
+  @override
+  Future<void> acceptPush(String fid) async {
+    if (failPush) throw ApiException(null, 'offline', 'Connexion interrompue');
+    calls.add('acceptPush:$fid');
+  }
+  @override
+  Future<void> stopPush() async => calls.add('stopPush');
   final togetherMessageKeys = <String>[];
 
   @override
@@ -430,7 +443,8 @@ class Harness {
   final MemoryOfflineCache cache;
   final RecordingReminderScheduler reminders;
   final RecordingTogetherAlerts alerts;
-  Harness(this.repo, this.container, this.cache, this.reminders, this.alerts);
+  final RecordingPushGateway push;
+  Harness(this.repo, this.container, this.cache, this.reminders, this.alerts, this.push);
   GoRouter get router => container.read(routerProvider);
 }
 
@@ -446,6 +460,7 @@ Future<Harness> pumpApp(
   bool serverUp = true,
   bool inviteRequired = false,
   FakeRepository? repoOverride,
+  bool pushSupported = false,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -455,6 +470,7 @@ Future<Harness> pumpApp(
   final cache = MemoryOfflineCache();
   final scheduler = RecordingReminderScheduler();
   final alerts = RecordingTogetherAlerts();
+  final push = RecordingPushGateway(isSupported: pushSupported);
   final container = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
@@ -464,6 +480,7 @@ Future<Harness> pumpApp(
       offlineCacheProvider.overrideWithValue(cache),
       reminderSchedulerProvider.overrideWithValue(scheduler),
       togetherAlertsProvider.overrideWithValue(alerts),
+      pushGatewayProvider.overrideWithValue(push),
       serverWarmupProvider.overrideWith((ref) async => serverUp),
       authConfigProvider.overrideWith((ref) async => inviteRequired),
     ],
@@ -481,7 +498,7 @@ Future<Harness> pumpApp(
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
   }
-  return Harness(repo, container, cache, scheduler, alerts);
+  return Harness(repo, container, cache, scheduler, alerts, push);
 }
 
 /// Vérifie les recommandations d'accessibilité natives Android/iOS et WCAG fournies par Flutter.

@@ -29,6 +29,7 @@ export async function createSession(userId: string, deviceLabel?: string, family
 
 export async function revokeFamily(familyId: string, reason: string, tx: Tx = prisma) {
   await tx.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: reason } });
+  await tx.pushDevice.deleteMany({ where: { sessionId: familyId } });
 }
 
 export async function revokeAllForUser(userId: string, reason: string, tx: Tx = prisma) {

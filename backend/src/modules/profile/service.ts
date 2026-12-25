@@ -1,5 +1,5 @@
 import { HttpError } from '../../lib/errors';
-import { stopById, transitSnapshot } from '../move/transit';
+import { findStop } from '../move/transit';
 import { isValidTimeZone } from '../../lib/tz';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -67,7 +67,7 @@ export const sensitiveSchema = z.object({
   routines: z.array(routineSchema).max(30).default([]),
   /** Temps de préparation avant une sortie, en minutes */
   prepTimeMinutes: z.number().int().min(0).max(240).nullable().default(null),
-  /** Freedom Move : arrêt de départ habituel (identifiant GTFS STAN), plutôt qu'une adresse. */
+  /** Freedom Move : arrêt de départ habituel (identifiant GTFS ; préfixé « tcl: » à Lyon), plutôt qu'une adresse. */
   homeStopId: z.string().max(40).nullable().default(null),
   /** Distance maximale acceptée à pied / en fauteuil jusqu'à un arrêt, en minutes. */
   maxWalkMinutes: z.number().int().min(2).max(30).default(10),
@@ -149,8 +149,7 @@ export type FullProfile = Awaited<ReturnType<typeof getFullProfile>>;
 export async function updateProfile(userId: string, input: z.infer<typeof profileUpdateSchema>) {
   const stopId = input.sensitive?.homeStopId;
   if (stopId) {
-    const snap = transitSnapshot();
-    if (!snap || !stopById(snap, stopId)) throw new HttpError(400, 'unknown_stop', 'Arrêt inconnu');
+    if (!findStop(stopId)) throw new HttpError(400, 'unknown_stop', 'Arrêt inconnu');
   }
   const current = await getFullProfile(userId);
   if (!input.needsConsent && !current.needsConsent.granted && writesNeeds(input)) throw consentRequired();

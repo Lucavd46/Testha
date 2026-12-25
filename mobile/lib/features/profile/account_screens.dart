@@ -29,14 +29,14 @@ const obstacleStatusLabels = {
 };
 
 String stopAccessLabel(String a) => switch (a) {
-      'declared_accessible_gtfs' => 'Accessibilité déclarée (STAN)',
+      'declared_accessible_gtfs' => 'Accessibilité déclarée par le réseau',
       'declared_accessible_osm' => 'Déclaré accessible (OpenStreetMap)',
       'declared_limited_osm' => 'Accessibilité limitée (OpenStreetMap)',
       'declared_not_accessible' => 'Déclaré non accessible',
       _ => 'Accessibilité non renseignée',
     };
 
-/// Recherche d'un arrêt STAN (horaires réels publiés).
+/// Recherche d'un arrêt dans les réseaux du serveur (horaires réels publiés).
 Future<TransitStop?> pickStop(BuildContext context, WidgetRef ref) => showModalBottomSheet<TransitStop>(
       context: context,
       isScrollControlled: true,
@@ -91,7 +91,7 @@ class _StopPickerState extends ConsumerState<_StopPicker> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.7,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Choisir un arrêt STAN', style: Theme.of(context).textTheme.titleLarge),
+          Text('Choisir un arrêt', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: Space.s),
           TextField(
             key: const Key('stop-search'),
@@ -109,7 +109,7 @@ class _StopPickerState extends ConsumerState<_StopPicker> {
                   minVerticalPadding: 12,
                   leading: Icon(Icons.directions_bus_rounded, color: p.primary),
                   title: Text(s.name),
-                  subtitle: Text(stopAccessLabel(s.accessibility)),
+                  subtitle: Text([?s.network, stopAccessLabel(s.accessibility)].join(' · ')),
                   onTap: () => Navigator.pop(context, s),
                 ),
             ]),
@@ -188,7 +188,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
           _init(pr);
           final stopLabel = _homeStopName ?? (_homeStopId == pr.homeStopId ? home?.homeStopName : null) ?? _homeStopId;
           return ListView(padding: const EdgeInsets.all(Space.m), children: [
-            Text('Ces réglages sont privés et chiffrés. Ils servent à calculer vos trajets sur les horaires publiés du réseau STAN.', style: TextStyle(color: p.muted)),
+            Text('Ces réglages sont privés et chiffrés. Ils servent à calculer vos trajets sur les horaires publiés de votre réseau.', style: TextStyle(color: p.muted)),
             const SectionHeader('Arrêt proche de chez vous'),
             GlassCard(
               padding: EdgeInsets.zero,
@@ -326,14 +326,15 @@ class _SourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final t = data['transit'] as Map?;
+    final networks = ((data['networks'] as List?) ?? [?data['transit']]).cast<Map>();
     final alts = (data['alternatives'] as List? ?? []).cast<Map>();
     String d(String? iso) => iso == null ? '?' : DateFormat('d MMM yyyy', 'fr_FR').format(DateTime.parse(iso));
     return GlassCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (t == null)
-          Text('Horaires indisponibles sur ce serveur : les durées de trajet restent des estimations forfaitaires.', style: TextStyle(color: p.danger))
-        else ...[
+        if (networks.isEmpty)
+          Text('Horaires indisponibles sur ce serveur : les durées de trajet restent des estimations forfaitaires.', style: TextStyle(color: p.danger)),
+        for (final (i, t) in networks.indexed) ...[
+          if (i > 0) const SizedBox(height: Space.m),
           Text('${t['name']} · ${t['agency']}', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: Space.xs),
           Text('Horaires théoriques valables du ${d(t['validFrom'] as String?)} au ${d(t['validTo'] as String?)}. Licence : ${t['licence']}.'),
@@ -410,7 +411,7 @@ class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.place_rounded, color: p.primary),
             title: Text(_stop?.name ?? (widget.placeName != null ? 'Près de ${widget.placeName}' : 'Choisir un arrêt')),
-            subtitle: Text(_stop == null && widget.placeName != null ? 'Ou choisir un arrêt précis' : 'Arrêt STAN concerné'),
+            subtitle: Text(_stop == null && widget.placeName != null ? 'Ou choisir un arrêt précis' : 'Arrêt concerné'),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () async {
               final s = await pickStop(context, ref);

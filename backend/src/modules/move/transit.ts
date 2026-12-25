@@ -1,11 +1,12 @@
 /**
  * Freedom Move — calcul d'itinéraires en transports en commun à partir des horaires théoriques
- * réels du réseau STAN (GTFS Fluo Grand Est, Licence Ouverte), par l'algorithme Connection Scan.
+ * réels des réseaux connus (networks.ts : STAN à Nancy, TCL à Lyon), par l'algorithme Connection Scan.
+ * Un réseau n'existe dans l'application que si son instantané est présent dans data/pilot.
  *
  * Ce module ne fabrique rien :
  *  - les horaires sont ceux du GTFS publié (théoriques : ni retards, ni travaux, ni pannes) ;
  *  - l'accessibilité d'un arrêt n'est indiquée que si le GTFS ou OpenStreetMap la déclare ;
- *    sinon elle est « non renseignée ». Le GTFS STAN ne renseigne pas l'accessibilité des véhicules ;
+ *    sinon elle est « non renseignée » (le GTFS STAN, par exemple, ne dit rien des véhicules) ;
  *  - la marche (ou le roulage) jusqu'aux arrêts est une ESTIMATION (distance à vol d'oiseau × 1,3
  *    à une vitesse prudente selon le mode de déplacement), toujours présentée comme telle ;
  *  - hors de la période de validité du GTFS, aucun horaire n'est proposé.
@@ -14,6 +15,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { DEFAULT_TZ, localParts, zoned } from '../../lib/tz';
+import { NETWORKS, networkAt, type Network } from './networks';
 
 interface RawStop {
   id: string;
@@ -25,7 +27,7 @@ interface RawStop {
   osmWheelchair: 'yes' | 'no' | 'limited' | null;
   osmId: number | null;
 }
-interface RawSnapshot {
+export interface RawSnapshot {
   source: {
     name: string;
     agency: string;
@@ -33,7 +35,7 @@ interface RawSnapshot {
     agencyPhone: string | null;
     licence: string;
     url: string;
-    feedVersion: string;
+    feedVersion: string | null;
     validFrom: string;
     validTo: string;
     sha256: string;
@@ -60,6 +62,8 @@ export interface TransitStop {
   lon: number;
   accessibility: StopAccessibility;
   accessibilitySource: string | null;
+  /** Nom court du réseau (« STAN », « TCL »). */
+  network: string;
 }
 
 interface Footpath {
@@ -77,6 +81,7 @@ interface DayConnections {
 }
 
 export interface Snapshot {
+  network: Network;
   raw: RawSnapshot;
   stops: TransitStop[];
   footpaths: Footpath[][];
@@ -89,6 +94,7 @@ export interface Snapshot {
 }
 
 const WALK_DETOUR = 1.3; // détour moyen par rapport à la ligne droite (hypothèse documentée)
+const MAX_CACHED_CONNECTIONS = 2_000_000;
 const FOOTPATH_MAX_M = 150; // correspondance à pied entre arrêts proches (ligne droite)
 
 /** Vitesses prudentes (km/h) par mode de déplacement : hypothèses, affichées comme telles. */
@@ -116,19 +122,19 @@ export function walkSeconds(meters: number, speedKmh: number) {
   return Math.round(((meters * WALK_DETOUR) / ((speedKmh * 1000) / 3600)) / 10) * 10;
 }
 
-function stopAccessibility(s: RawStop): [StopAccessibility, string | null] {
-  if (s.gtfsWheelchair === 'yes') return ['declared_accessible_gtfs', 'GTFS STAN'];
-  if (s.gtfsWheelchair === 'no') return ['declared_not_accessible', 'GTFS STAN'];
+function stopAccessibility(s: RawStop, network: string): [StopAccessibility, string | null] {
+  if (s.gtfsWheelchair === 'yes') return ['declared_accessible_gtfs', `GTFS ${network}`];
+  if (s.gtfsWheelchair === 'no') return ['declared_not_accessible', `GTFS ${network}`];
   if (s.osmWheelchair === 'yes') return ['declared_accessible_osm', `OpenStreetMap (nœud ${s.osmId})`];
   if (s.osmWheelchair === 'limited') return ['declared_limited_osm', `OpenStreetMap (nœud ${s.osmId})`];
   if (s.osmWheelchair === 'no') return ['declared_not_accessible', `OpenStreetMap (nœud ${s.osmId})`];
   return ['unknown', null];
 }
 
-export function buildSnapshot(raw: RawSnapshot): Snapshot {
+export function buildSnapshot(raw: RawSnapshot, network: Network = NETWORKS[0]): Snapshot {
   const stops = raw.stops.map((s) => {
-    const [accessibility, accessibilitySource] = stopAccessibility(s);
-    return { id: s.id, name: s.name, lat: s.lat, lon: s.lon, accessibility, accessibilitySource };
+    const [accessibility, accessibilitySource] = stopAccessibility(s, network.short);
+    return { id: network.idPrefix + s.id, name: s.name, lat: s.lat, lon: s.lon, accessibility, accessibilitySource, network: network.short };
   });
   const footpaths: Footpath[][] = stops.map(() => []);
   const seen = new Set<string>();
@@ -142,16 +148,26 @@ export function buildSnapshot(raw: RawSnapshot): Snapshot {
     const d = distanceM(stops[a].lat, stops[a].lon, stops[b].lat, stops[b].lon);
     addFp(a, b, Math.max(min, walkSeconds(d, SPEED_KMH.walking_aid)));
   }
-  for (let i = 0; i < stops.length; i++) {
-    for (let j = i + 1; j < stops.length; j++) {
-      const d = distanceM(stops[i].lat, stops[i].lon, stops[j].lat, stops[j].lon);
-      if (d <= FOOTPATH_MAX_M) {
-        const sec = walkSeconds(d, SPEED_KMH.walking_aid);
-        addFp(i, j, sec);
-        addFp(j, i, sec);
+  // Correspondances à pied : seuls les arrêts des cases voisines (≈ 220 m) sont comparés, pour les grands réseaux.
+  const CELL = 0.002;
+  const cells = new Map<string, number[]>();
+  const cell = (x: { lat: number; lon: number }) => [Math.floor(x.lat / CELL), Math.floor((x.lon * Math.cos((x.lat * Math.PI) / 180)) / CELL)];
+  stops.forEach((st, i) => {
+    const [y, x] = cell(st);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (const j of cells.get(`${y + dy}:${x + dx}`) ?? []) {
+          const d = distanceM(stops[j].lat, stops[j].lon, st.lat, st.lon);
+          if (d > FOOTPATH_MAX_M) continue;
+          const sec = walkSeconds(d, SPEED_KMH.walking_aid);
+          addFp(i, j, sec);
+          addFp(j, i, sec);
+        }
       }
     }
-  }
+    const k = `${y}:${x}`;
+    cells.set(k, [...(cells.get(k) ?? []), i]);
+  });
   const tripStops: number[][] = [];
   const tripArr: number[][] = [];
   const tripDep: number[][] = [];
@@ -173,6 +189,7 @@ export function buildSnapshot(raw: RawSnapshot): Snapshot {
     tripDep.push(dep);
   }
   return {
+    network,
     raw,
     stops,
     footpaths,
@@ -184,18 +201,50 @@ export function buildSnapshot(raw: RawSnapshot): Snapshot {
   };
 }
 
-let loaded: Snapshot | null | undefined;
-export function transitSnapshot(): Snapshot | null {
-  if (loaded !== undefined) return loaded;
-  const file = [
+let loaded: Snapshot[] | undefined;
+/** Réseaux dont les horaires sont présents sur ce serveur, dans l'ordre de networks.ts. */
+export function transitSnapshots(): Snapshot[] {
+  if (loaded) return loaded;
+  const dirs = [
     path.join(__dirname, '..', '..', '..', 'data'),
     path.join(__dirname, '..', '..', '..', '..', 'data'),
     path.join(process.cwd(), 'data'),
-  ]
-    .map((d) => path.join(d, 'pilot', 'stan-transit.json.gz'))
-    .find((f) => existsSync(f));
-  loaded = file ? buildSnapshot(JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as RawSnapshot) : null;
+  ];
+  loaded = NETWORKS.flatMap((n) => {
+    const file = dirs.map((d) => path.join(d, 'pilot', n.file)).find((f) => existsSync(f));
+    return file ? [buildSnapshot(JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as RawSnapshot, n)] : [];
+  });
   return loaded;
+}
+/** Réservé aux tests : remplace les réseaux chargés (sans argument : recharge les fichiers). */
+export function setTransitSnapshots(list?: Snapshot[]) {
+  loaded = list;
+}
+
+export const transitSnapshot = (id = 'stan'): Snapshot | null => transitSnapshots().find((s) => s.network.id === id) ?? null;
+
+/** Réseau qui dessert ce point ; à défaut, le premier chargé (le calcul répondra alors « aucun trajet »). */
+export function snapshotAt(p: { lat: number; lon: number }): Snapshot | null {
+  const id = networkAt(p)?.id;
+  return transitSnapshots().find((s) => s.network.id === id) ?? transitSnapshots()[0] ?? null;
+}
+
+/** Arrêt par identifiant, tous réseaux confondus. */
+export function findStop(id: string | null | undefined): { snapshot: Snapshot; stop: TransitStop } | null {
+  if (!id) return null;
+  for (const snapshot of transitSnapshots()) {
+    const stop = stopById(snapshot, id);
+    if (stop) return { snapshot, stop };
+  }
+  return null;
+}
+
+/** Recherche dans tous les réseaux, les meilleurs résultats de chacun d'abord. */
+export function searchAllStops(q: string, limit = 12) {
+  const lists = transitSnapshots().map((s) => searchStops(s, q, limit));
+  const out: ReturnType<typeof searchStops> = [];
+  for (let i = 0; out.length < limit && lists.some((l) => l[i]); i++) out.push(...lists.flatMap((l) => (l[i] ? [l[i]] : [])));
+  return out.slice(0, limit);
 }
 
 const ymd = (y: number, m: number, d: number) => `${y}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`;
@@ -211,40 +260,44 @@ function connectionsFor(s: Snapshot, date: string): DayConnections {
   const cached = s.dayCache.get(date);
   if (cached) return cached;
   const prev = prevYmd(date);
-  const list: [number, number, number, number, number][] = [];
+  const runs: [number, number][] = [];
+  let size = 0;
   s.raw.trips.forEach((t, ti) => {
     const svc = s.serviceDates[t[1]];
-    const shifts: number[] = [];
-    if (svc.has(date)) shifts.push(0);
+    const n = s.tripStops[ti].length - 1;
+    if (svc.has(date)) runs.push([ti, 0]);
     // Trajets de la veille après minuit (horaires GTFS ≥ 24:00:00).
-    if (svc.has(prev) && s.tripDep[ti][s.tripDep[ti].length - 1] >= 86400) shifts.push(-86400);
-    for (const sh of shifts) {
-      const st = s.tripStops[ti];
-      for (let k = 0; k < st.length - 1; k++) {
-        const dep = s.tripDep[ti][k] + sh;
-        if (dep < 0) continue;
-        list.push([dep, s.tripArr[ti][k + 1] + sh, st[k], st[k + 1], ti]);
-      }
+    if (svc.has(prev) && s.tripDep[ti][n] >= 86400) runs.push([ti, -86400]);
+  });
+  for (const [ti, sh] of runs) for (let k = 0; k < s.tripStops[ti].length - 1; k++) if (s.tripDep[ti][k] + sh >= 0) size++;
+  // Tableaux typés de bout en bout : un grand réseau compte plusieurs centaines de milliers de tronçons par jour.
+  const make = () => ({ dep: new Int32Array(size), arr: new Int32Array(size), from: new Int32Array(size), to: new Int32Array(size), trip: new Int32Array(size) });
+  const u = make();
+  let i = 0;
+  for (const [ti, sh] of runs) {
+    const st = s.tripStops[ti];
+    for (let k = 0; k < st.length - 1; k++) {
+      const dep = s.tripDep[ti][k] + sh;
+      if (dep < 0) continue;
+      u.dep[i] = dep;
+      u.arr[i] = s.tripArr[ti][k + 1] + sh;
+      u.from[i] = st[k];
+      u.to[i] = st[k + 1];
+      u.trip[i++] = ti;
     }
+  }
+  const order = new Uint32Array(size).map((_, k) => k).sort((a, b) => u.dep[a] - u.dep[b] || u.arr[a] - u.arr[b] || a - b);
+  const c: DayConnections = { ...make(), count: size };
+  order.forEach((from, k) => {
+    c.dep[k] = u.dep[from];
+    c.arr[k] = u.arr[from];
+    c.from[k] = u.from[from];
+    c.to[k] = u.to[from];
+    c.trip[k] = u.trip[from];
   });
-  list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const n = list.length;
-  const c: DayConnections = {
-    dep: new Int32Array(n),
-    arr: new Int32Array(n),
-    from: new Int32Array(n),
-    to: new Int32Array(n),
-    trip: new Int32Array(n),
-    count: n,
-  };
-  list.forEach((x, i) => {
-    c.dep[i] = x[0];
-    c.arr[i] = x[1];
-    c.from[i] = x[2];
-    c.to[i] = x[3];
-    c.trip[i] = x[4];
-  });
-  if (s.dayCache.size > 8) s.dayCache.clear();
+  // Mémoire bornée : au plus 9 jours, et moins pour un grand réseau (≈ 20 octets par tronçon).
+  const kept = [...s.dayCache.values()].reduce((n, d) => n + d.count, 0);
+  if (s.dayCache.size > 8 || kept + size > MAX_CACHED_CONNECTIONS) s.dayCache.clear();
   s.dayCache.set(date, c);
   return c;
 }
@@ -255,13 +308,17 @@ export interface Point {
   label: string;
 }
 
+export type Mode = 'tram' | 'metro' | 'bus' | 'funicular' | 'other';
+/** Types de ligne GTFS (route_type). 11 : trolleybus. */
+const MODES: Record<number, Mode> = { 0: 'tram', 1: 'metro', 3: 'bus', 7: 'funicular', 11: 'bus' };
+
 export type Leg =
   | { kind: 'walk'; from: string; to: string; departure: string; arrival: string; minutes: number; distanceM: number; estimated: true }
   | {
       kind: 'ride';
       line: string;
       lineColor: string | null;
-      mode: 'tram' | 'bus' | 'other';
+      mode: Mode;
       headsign: string;
       from: TransitStop;
       to: TransitStop;
@@ -420,7 +477,7 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
       kind: 'ride',
       line: route.short,
       lineColor: route.color,
-      mode: route.type === 0 ? 'tram' : route.type === 3 ? 'bus' : 'other',
+      mode: MODES[route.type] ?? 'other',
       headsign: s.raw.headsigns[t[2]],
       from: s.stops[fromStop],
       to: s.stops[cur],
@@ -512,6 +569,7 @@ export function stopById(s: Snapshot, id: string) {
 export function transitSource(s: Snapshot) {
   const src = s.raw.source;
   return {
+    network: s.network.short,
     name: src.name,
     agency: src.agency,
     agencyUrl: src.agencyUrl,

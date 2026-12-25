@@ -2,16 +2,17 @@ import { prisma } from '../../lib/prisma';
 import type { FullProfile } from '../profile/service';
 import {
   earliestArrival,
+  findStop,
   latestDepartureBefore,
   OutOfValidityError,
   SPEED_KMH,
-  stopById,
-  transitSnapshot,
+  transitSnapshots,
   transitSource,
   type Journey,
   type JourneyOptions,
   type Point,
 } from './transit';
+import { alternativesAt, type Alternative } from './networks';
 
 /**
  * Freedom Move : estimation de trajet pour le Freedom Planner et le Copilot.
@@ -20,28 +21,6 @@ import {
  *  - « fixed_estimate » : durée forfaitaire (aucun calcul possible : pas d'arrêt de départ, hors zone…) ;
  *  - l'accessibilité du trajet est un champ séparé : jamais « confirmée » sans source déclarative.
  */
-
-/** Alternatives vérifiées (source citée). Revérifiées le 2026-12-19. */
-export const MOBILITY_ALTERNATIVES = [
-  {
-    id: 'handistan',
-    name: 'Handistan — transport adapté du réseau STAN',
-    phone: '03 83 51 05 43',
-    url: 'https://www.reseau-stan.com/se-deplacer/accessibilite/un-reseau-amenage',
-    details: "Service de transport adapté sur toute la Métropole du Grand Nancy, au tarif des transports en commun. Accès sur constitution d'un dossier ; horaires et délais de réservation à demander au service.",
-    source: 'Guide « Se déplacer à Nancy et dans le Grand Nancy 2025-2026 », Destination Nancy',
-    sourceUrl: 'https://www.nancy-tourisme.fr/app/uploads/nancy/2025/07/Se-deplacer-a-Nancy-et-dans-le-Grand-Nancy-2025-2026.pdf',
-  },
-  {
-    id: 'stan_info',
-    name: 'Information voyageurs STAN',
-    phone: '03 83 30 08 08',
-    url: 'https://www.reseau-stan.com/',
-    details: 'Pour vérifier le jour même les perturbations, travaux et l’état des équipements.',
-    source: 'Données GTFS STAN (agency.txt)',
-    sourceUrl: null,
-  },
-] as const;
 
 export function journeyOptions(profile: Pick<FullProfile, 'mobilityModes' | 'sensitive' | 'timeZone'>): JourneyOptions & { speedSource: string } {
   const modes = profile.mobilityModes.length ? profile.mobilityModes : ['walking'];
@@ -67,14 +46,14 @@ export type TravelEstimate =
       homeStop: { id: string; name: string };
       source: ReturnType<typeof transitSource>;
       assumptions: string[];
-      alternatives: typeof MOBILITY_ALTERNATIVES;
+      alternatives: Alternative[];
       obstacles: { id: string; kind: string; description: string | null; createdAt: Date }[];
     }
   | {
       method: 'fixed_estimate';
       minutes: number;
       reason: string;
-      alternatives: typeof MOBILITY_ALTERNATIVES;
+      alternatives: Alternative[];
     };
 
 /**
@@ -89,18 +68,19 @@ export async function estimateTravel(
   returnDeadline: Date | null,
   fixedMinutes: number,
 ): Promise<TravelEstimate> {
-  const fixed = (reason: string): TravelEstimate => ({ method: 'fixed_estimate', minutes: fixedMinutes, reason, alternatives: MOBILITY_ALTERNATIVES });
-  const snap = transitSnapshot();
-  if (!snap) return fixed('Horaires de transport non disponibles sur ce serveur.');
+  const home = findStop(profile.sensitive.homeStopId);
+  // Numéros utiles là où se passe la sortie ; à défaut de position, ceux du réseau habituel.
+  const alternatives = dest.lat != null && dest.lon != null ? alternativesAt({ lat: dest.lat, lon: dest.lon }) : (home?.snapshot.network.alternatives ?? []);
+  const fixed = (reason: string): TravelEstimate => ({ method: 'fixed_estimate', minutes: fixedMinutes, reason, alternatives });
+  if (!transitSnapshots().length) return fixed('Horaires de transport non disponibles sur ce serveur.');
   if (!profile.transportPrefs.includes('public_transport') && profile.transportPrefs.length) {
     return fixed('Les transports en commun ne font pas partie de vos préférences : durée forfaitaire.');
   }
-  const homeId = profile.sensitive.homeStopId;
-  const home = homeId ? stopById(snap, homeId) : null;
   if (!home) return fixed('Choisissez votre arrêt de départ habituel (Profil › Déplacements) pour calculer un trajet réel.');
   if (dest.lat == null || dest.lon == null) return fixed("Coordonnées du lieu inconnues : calcul d'itinéraire impossible.");
+  const { snapshot: snap, stop } = home;
   const opts = journeyOptions(profile);
-  const origin: Point = { lat: home.lat, lon: home.lon, label: home.name };
+  const origin: Point = { lat: stop.lat, lon: stop.lon, label: stop.name };
   const target: Point = { lat: dest.lat, lon: dest.lon, label: dest.name };
   let outbound: Journey | null = null;
   try {
@@ -112,7 +92,7 @@ export async function estimateTravel(
   const { validFrom, validTo } = transitSource(snap);
   const fmt = (x: string) => `${x.slice(6, 8)}/${x.slice(4, 6)}/${x.slice(0, 4)}`;
   if (!outbound) {
-    let reason = `Aucun trajet en transports en commun trouvé depuis ${home.name} (marche maximale ${opts.maxWalkMinutes} min).`;
+    let reason = `Aucun trajet en transports en commun trouvé depuis ${stop.name} (marche maximale ${opts.maxWalkMinutes} min).`;
     try {
       earliestArrival(snap, origin, target, arriveBy, opts);
     } catch (e) {
@@ -144,14 +124,14 @@ export async function estimateTravel(
     outbound,
     inbound,
     inboundReason,
-    homeStop: { id: home.id, name: home.name },
+    homeStop: { id: stop.id, name: stop.name },
     source: transitSource(snap),
     assumptions: [
       `Marche ou fauteuil : ${opts.speedSource}, distance à vol d'oiseau × 1,3.`,
       `Marge de correspondance : ${Math.round(opts.transferBufferS / 60)} min.`,
       'Horaires théoriques : vérifiez les perturbations le jour même.',
     ],
-    alternatives: MOBILITY_ALTERNATIVES,
+    alternatives,
     obstacles,
   };
 }

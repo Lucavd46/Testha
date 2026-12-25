@@ -5,22 +5,25 @@ import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { assertPlaceVisible } from '../places/service';
-import { earliestArrival, latestDepartureBefore, OutOfValidityError, searchStops, stopById, transitSnapshot, transitSource, type Point } from './transit';
-import { journeyOptions, MOBILITY_ALTERNATIVES, obstaclesNear } from './service';
+import { earliestArrival, findStop, latestDepartureBefore, OutOfValidityError, searchAllStops, snapshotAt, transitSnapshots, transitSource, type Point } from './transit';
+import { journeyOptions, obstaclesNear } from './service';
+import { alternativesAt, NETWORKS } from './networks';
 
 export const moveRouter = Router();
 
-function snap() {
-  const s = transitSnapshot();
-  if (!s) throw new HttpError(503, 'transit_unavailable', 'Horaires de transport non disponibles');
-  return s;
-}
+const unavailable = () => new HttpError(503, 'transit_unavailable', 'Horaires de transport non disponibles');
 
 moveRouter.get(
   '/source',
-  ah(async (_req, res) => {
-    const s = transitSnapshot();
-    res.json({ transit: s ? transitSource(s) : null, alternatives: MOBILITY_ALTERNATIVES });
+  ah(async (req, res) => {
+    const all = transitSnapshots();
+    // `transit` : le réseau de la personne (arrêt habituel), sinon le premier. `networks` : tous ceux du serveur.
+    const mine = findStop((await getFullProfile(uid(req))).sensitive.homeStopId)?.snapshot ?? all[0];
+    res.json({
+      transit: mine ? transitSource(mine) : null,
+      networks: all.map(transitSource),
+      alternatives: NETWORKS.flatMap((n) => n.alternatives),
+    });
   }),
 );
 
@@ -28,7 +31,8 @@ moveRouter.get(
   '/stops',
   ah(async (req, res) => {
     const { q } = z.object({ q: z.string().trim().min(2).max(60) }).parse(req.query);
-    res.json({ items: searchStops(snap(), q, 12) });
+    if (!transitSnapshots().length) throw unavailable();
+    res.json({ items: searchAllStops(q) });
   }),
 );
 
@@ -40,14 +44,13 @@ export const pointSchema = z.union([
 ]);
 
 async function resolvePoint(userId: string, p: z.infer<typeof pointSchema>, homeStopId: string | null): Promise<Point> {
-  const s = snap();
   if ('home' in p) {
-    const st = homeStopId ? stopById(s, homeStopId) : null;
+    const st = findStop(homeStopId)?.stop;
     if (!st) throw new HttpError(400, 'home_stop_missing', 'Choisissez votre arrêt de départ habituel dans votre profil');
     return { lat: st.lat, lon: st.lon, label: st.name };
   }
   if ('stopId' in p) {
-    const st = stopById(s, p.stopId);
+    const st = findStop(p.stopId)?.stop;
     if (!st) throw notFound('Arrêt');
     return { lat: st.lat, lon: st.lon, label: st.name };
   }
@@ -79,7 +82,8 @@ moveRouter.post(
     const from = await resolvePoint(userId, body.from, profile.sensitive.homeStopId);
     const to = await resolvePoint(userId, body.to, profile.sensitive.homeStopId);
     const opts = journeyOptions(profile);
-    const s = snap();
+    const s = snapshotAt(from);
+    if (!s) throw unavailable();
     try {
       const journey = body.departAt
         ? earliestArrival(s, from, to, body.departAt, opts)
@@ -91,7 +95,7 @@ moveRouter.post(
         obstacles,
         assumptions: [`Marche ou fauteuil : ${opts.speedSource}, distance à vol d'oiseau × 1,3.`, `Marge de correspondance : ${Math.round(opts.transferBufferS / 60)} min.`],
         source: transitSource(s),
-        alternatives: MOBILITY_ALTERNATIVES,
+        alternatives: alternativesAt(to),
       });
     } catch (e) {
       if (e instanceof OutOfValidityError) {
@@ -120,7 +124,7 @@ moveRouter.post(
     const b = obstacleSchema.parse(req.body);
     let { lat, lon } = b;
     if (b.stopId) {
-      const st = stopById(snap(), b.stopId);
+      const st = findStop(b.stopId)?.stop;
       if (!st) throw notFound('Arrêt');
       lat = st.lat;
       lon = st.lon;

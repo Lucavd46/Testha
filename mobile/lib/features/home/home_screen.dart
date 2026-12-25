@@ -120,10 +120,10 @@ class HomeScreen extends ConsumerWidget {
               leading: Icon(Icons.directions_bus_rounded, color: p.primary),
               title: Text(data.homeStopName == null ? 'Choisir mon arrêt de départ' : 'Départ : ${data.homeStopName}'),
               subtitle: Text(data.homeStopName == null
-                  ? 'Pour des trajets calculés sur les horaires STAN au lieu d’estimations'
+                  ? 'Pour des trajets calculés sur les horaires publiés au lieu d’estimations'
                   : data.returnBy == null
-                      ? 'Trajets calculés sur les horaires STAN publiés'
-                      : 'Retour avant ${data.returnBy} · horaires STAN publiés'),
+                      ? 'Trajets calculés sur les horaires publiés'
+                      : 'Retour avant ${data.returnBy} · horaires publiés'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/profile/mobility'),
             ),

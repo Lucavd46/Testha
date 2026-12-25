@@ -9,7 +9,7 @@ import { loadSlots } from '../calendar/routes';
 import { detectConflicts } from '../calendar/conflicts';
 import type { PlaceCategory } from '@prisma/client';
 import { eventSummary, eventVisibility } from '../events/routes';
-import { stopById, transitSnapshot } from '../move/transit';
+import { findStop } from '../move/transit';
 
 export const homeRouter = Router();
 
@@ -63,8 +63,7 @@ homeRouter.get(
         take: 6,
       }),
     ]);
-    const snap = transitSnapshot();
-    const homeStop = snap && profile.sensitive.homeStopId ? stopById(snap, profile.sensitive.homeStopId) : null;
+    const homeStop = findStop(profile.sensitive.homeStopId)?.stop ?? null;
     // Ce qui rend les recommandations plus justes : jamais obligatoire.
     const setup = [
       { id: 'needs', label: 'Besoins d’accessibilité', done: profile.sensitive.accessNeeds.length > 0, route: '/profile/needs' },

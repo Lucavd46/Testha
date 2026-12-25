@@ -106,6 +106,14 @@ void main() {
       expect(find.textContaining('Handistan'), findsWidgets);
       handle.dispose();
     });
+    testWidgets('déplacements : plusieurs réseaux affichés, chacun avec sa licence (Lyon fictif)', (tester) async {
+      final repo = _TwoNetworks();
+      await pumpApp(tester, location: '/profile/mobility', repoOverride: repo);
+      final scroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(find.textContaining('Licence : Licence Mobilités'), 200, scrollable: scroll);
+      expect(find.textContaining('Réseau fictif de test'), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('GTFS STAN'), -200, scrollable: scroll);
+    });
     testWidgets('sessions : appareil courant non révocable, déconnexion des autres', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/profile/sessions');
@@ -236,4 +244,13 @@ void main() {
       handle.dispose();
     });
   });
+}
+
+class _TwoNetworks extends FakeRepository {
+  @override
+  Future<Map<String, dynamic>> moveSource() async {
+    final base = fixture('move_source');
+    final stan = base['transit'] as Map<String, dynamic>;
+    return {...base, 'networks': [stan, {...stan, 'network': 'TCL', 'name': 'GTFS TCL', 'agency': 'Réseau fictif de test', 'licence': 'Licence Mobilités'}]};
+  }
 }

@@ -597,17 +597,20 @@ class EventPage {
         hasMore = j['hasMore'] as bool? ?? false;
 }
 
-/// Freedom Move : arrêt du réseau STAN. L'accessibilité n'est affichée que si une source la déclare.
+/// Freedom Move : arrêt d'un réseau connu du serveur (STAN, TCL…). L'accessibilité n'est affichée que si une source la déclare.
 class TransitStop {
   final String id;
   final String name;
   final String accessibility; // declared_accessible_gtfs | declared_accessible_osm | declared_limited_osm | declared_not_accessible | unknown
   final String? accessibilitySource;
+  /// Nom court du réseau, absent des anciens serveurs.
+  final String? network;
   TransitStop.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
         name = j['name'] as String,
         accessibility = j['accessibility'] as String? ?? 'unknown',
-        accessibilitySource = j['accessibilitySource'] as String?;
+        accessibilitySource = j['accessibilitySource'] as String?,
+        network = j['network'] as String?;
 }
 
 class SessionInfo {

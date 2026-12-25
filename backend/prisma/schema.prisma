@@ -52,6 +52,7 @@ model User {
   adminCases        AdminCase[]
   copilotSettings   CopilotSettings?
   copilotMemories   CopilotMemory[]
+  pushDevices       PushDevice[]
 }
 
 enum UserRole {
@@ -77,6 +78,23 @@ model RefreshToken {
 
   @@index([userId])
   @@index([familyId])
+}
+
+/// Appareil où la personne a accepté les notifications push (Google FCM). Lié à une session : se déconnecter le retire.
+/// L'identifiant d'installation Google est chiffré ; seule son empreinte sert à le retrouver.
+model PushDevice {
+  id         String   @id @default(uuid())
+  userId     String
+  sessionId  String
+  fidHash    String   @unique
+  fidEnc     String
+  /// Dernière notification envoyée : évite d'annoncer deux fois la même nouveauté.
+  notifiedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
 }
 
 /// Profil fonctionnel : décrit des besoins et préférences, jamais un diagnostic.

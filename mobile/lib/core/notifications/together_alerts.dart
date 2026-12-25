@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Notifications Together affichées par l'appareil lui-même.
 ///
-/// Aucun service de push externe : l'application interroge l'API UNLIMITED tant qu'elle est active,
-/// puis affiche ici un texte générique, sauf si la personne a choisi d'afficher les détails.
+/// L'application interroge l'API UNLIMITED tant qu'elle est active, puis affiche ici un texte générique,
+/// sauf si la personne a choisi d'afficher les détails. Application fermée : voir push.dart.
 abstract class TogetherAlerts {
   Future<bool> ensurePermission();
   Future<void> show(String key, {required String title, required String body, required bool details});
 }
+
+const _channelId = 'together';
+const _channelName = 'Freedom Together';
+const _channelDescription = 'Messages, invitations et sorties de vos groupes privés';
 
 class LocalTogetherAlerts implements TogetherAlerts {
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -25,6 +29,8 @@ class LocalTogetherAlerts implements TogetherAlerts {
   Future<bool> ensurePermission() async {
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    // Canal créé d'avance : les notifications push l'utilisent, même si aucune alerte locale n'a encore été affichée.
+    await android?.createNotificationChannel(const AndroidNotificationChannel(_channelId, _channelName, description: _channelDescription));
     return await android?.requestNotificationsPermission() ?? true;
   }
 
@@ -38,8 +44,8 @@ class LocalTogetherAlerts implements TogetherAlerts {
       body: body,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'together', 'Freedom Together',
-          channelDescription: 'Messages, invitations et sorties de vos groupes privés',
+          _channelId, _channelName,
+          channelDescription: _channelDescription,
           importance: Importance.defaultImportance,
           visibility: details ? NotificationVisibility.public : NotificationVisibility.private,
           category: AndroidNotificationCategory.social,

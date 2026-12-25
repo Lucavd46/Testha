@@ -433,3 +433,10 @@ class TogetherActivity {
     items: _l(j['items'], TogetherActivityItem.fromJson), unreadMessages: (j['unreadMessages'] as num).toInt(), prefs: TogetherPrefs.fromJson(_m(j['prefs'])),
   );
 }
+
+/// Notifications push. [available] : le serveur et l'application savent envoyer des notifications push. [active] : acceptées sur cet appareil.
+class PushState {
+  final bool available, active;
+  const PushState({this.available = false, this.active = false});
+  factory PushState.fromJson(Map<String, dynamic> j) => PushState(available: j['available'] == true, active: j['active'] == true);
+}

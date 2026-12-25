@@ -1,15 +1,27 @@
 #!/usr/bin/env python3
-"""Compacte un GTFS (STAN, Fluo Grand Est, Licence Ouverte) en un instantané JSON gzip
-lisible par l'API (backend/src/modules/move/transit.ts).
+"""Compacte un GTFS en un instantané JSON gzip lisible par l'API (backend/src/modules/move/transit.ts).
 
-Usage : python3 -I build_transit.py <gtfs.zip> <osm-stops.json|-> <sortie.json.gz>
+Usage : python3 -I build_transit.py <gtfs.zip> <osm-stops.json|-> <sortie.json.gz> [stan|tcl]
+
+Réseaux : stan (Nancy, par défaut) ou tcl (Lyon). Pour TCL, le fichier se télécharge avec un compte
+data.grandlyon.com et l'instantané ne doit pas être versionné : voir docs/TRANSPORTS_LYON.md.
 
 Rien n'est inventé : l'accessibilité vient uniquement de wheelchair_boarding (GTFS) et des
-balises wheelchair=* d'OpenStreetMap ; absente → null (« non renseignée »).
+balises wheelchair=* d'OpenStreetMap ; absente → null (« non renseignée »). Un passage sans horaire
+publié est ignoré, jamais estimé.
 """
 import csv, gzip, io, json, math, sys, zipfile, hashlib, datetime
 
-def rows(z, name):
+NETWORKS = {
+    'stan': {'name': 'GTFS STAN (Fluo Grand Est)', 'licence': 'Licence Ouverte / Etalab 2.0',
+             'url': 'https://www.data.gouv.fr/api/1/datasets/r/6fa33c41-dc16-4328-a010-8ce2fcac10f0'},
+    'tcl': {'name': 'GTFS TCL (SYTRAL Mobilités)', 'licence': 'Licence Mobilités',
+            'url': 'https://www.data.gouv.fr/datasets/horaires-theoriques-du-reseau-transports-en-commun-lyonnais'},
+}
+
+def rows(z, name, optional=False):
+    if optional and name not in z.namelist():
+        return
     with z.open(name) as f:
         yield from csv.DictReader(io.TextIOWrapper(f, encoding='utf-8-sig', newline=''))
 
@@ -24,10 +36,14 @@ def dist_m(a, b, c, d):
     x = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.asin(math.sqrt(x))
 
-def main(zip_path, osm_path, out_path):
+def main(zip_path, osm_path, out_path, network='stan'):
+    if network not in NETWORKS:
+        sys.exit(f'Réseau inconnu : {network} (attendu : {", ".join(NETWORKS)})')
     raw = open(zip_path, 'rb').read()
     z = zipfile.ZipFile(io.BytesIO(raw))
-    feed = next(rows(z, 'feed_info.txt'))
+    if any(True for _ in rows(z, 'frequencies.txt', True)):
+        sys.exit('frequencies.txt non pris en charge : des passages manqueraient sans le dire')
+    feed = next(rows(z, 'feed_info.txt', True), {})  # facultatif dans la norme GTFS
     agency = next(rows(z, 'agency.txt'))
     # Arrêts physiques (location_type 0/vide) seulement.
     stops, sidx = [], {}
@@ -59,11 +75,11 @@ def main(zip_path, osm_path, out_path):
     routes, ridx = [], {}
     for r in rows(z, 'routes.txt'):
         ridx[r['route_id']] = len(routes)
-        routes.append({'id': r['route_id'], 'short': r['route_short_name'], 'long': r['route_long_name'],
+        routes.append({'id': r['route_id'], 'short': r.get('route_short_name') or r.get('route_long_name') or '', 'long': r.get('route_long_name') or '',
                        'type': int(r['route_type']), 'color': r.get('route_color') or None})
     # Services : liste explicite des dates actives (calendar + exceptions).
     active = {}
-    for r in rows(z, 'calendar.txt'):
+    for r in rows(z, 'calendar.txt', True):
         d0 = datetime.date(int(r['start_date'][:4]), int(r['start_date'][4:6]), int(r['start_date'][6:]))
         d1 = datetime.date(int(r['end_date'][:4]), int(r['end_date'][4:6]), int(r['end_date'][6:]))
         days = [r[k] == '1' for k in ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')]
@@ -73,7 +89,7 @@ def main(zip_path, osm_path, out_path):
             if days[d.weekday()]:
                 s.add(d.strftime('%Y%m%d'))
             d += datetime.timedelta(days=1)
-    for r in rows(z, 'calendar_dates.txt'):
+    for r in rows(z, 'calendar_dates.txt', True):
         s = active.setdefault(r['service_id'], set())
         (s.add if r['exception_type'] == '1' else s.discard)(r['date'])
     services, svidx = [], {}
@@ -84,9 +100,12 @@ def main(zip_path, osm_path, out_path):
     for r in rows(z, 'trips.txt'):
         trips_meta[r['trip_id']] = (ridx[r['route_id']], svidx.get(r['service_id']), r.get('trip_headsign') or '',
                                     {'1': 'yes', '2': 'no'}.get(r.get('wheelchair_accessible') or ''))
-    st = {}
+    st, untimed = {}, 0
     for r in rows(z, 'stop_times.txt'):
         if r['stop_id'] not in sidx:
+            continue
+        if not r['arrival_time'].strip() or not r['departure_time'].strip():
+            untimed += 1
             continue
         st.setdefault(r['trip_id'], []).append((int(r['stop_sequence']), sidx[r['stop_id']], secs(r['arrival_time']), secs(r['departure_time'])))
     # Trajets : [route, service, headsign, wheelchair, pattern, t0, deltas...]
@@ -113,15 +132,23 @@ def main(zip_path, osm_path, out_path):
             prev = s[3]
         trips.append([meta[0], meta[1], hidx[h], meta[3], pidx[pat], times])
     transfers = []
-    for r in rows(z, 'transfers.txt'):
+    for r in rows(z, 'transfers.txt', True):
+        if r.get('transfer_type') == '3':
+            continue  # correspondance déclarée impossible
         if r['from_stop_id'] in sidx and r['to_stop_id'] in sidx and r['from_stop_id'] != r['to_stop_id']:
-            transfers.append([sidx[r['from_stop_id']], sidx[r['to_stop_id']], int(r['min_transfer_time'] or 0)])
+            transfers.append([sidx[r['from_stop_id']], sidx[r['to_stop_id']], int(r.get('min_transfer_time') or 0)])
+    # Période annoncée par le fichier, sinon celle où quelque chose circule.
+    used = sorted({d for sv in {t[1] for t in trips} for d in services[sv]})
+    if not used:
+        sys.exit('Aucune course datée dans ce fichier')
+    net = NETWORKS[network]
     out = {
-        'source': {'name': 'GTFS STAN (Fluo Grand Est)', 'agency': agency['agency_name'], 'agencyUrl': agency['agency_url'],
+        'source': {'name': net['name'], 'agency': agency['agency_name'], 'agencyUrl': agency['agency_url'],
                    'agencyPhone': agency.get('agency_phone') or None,
-                   'licence': 'Licence Ouverte / Etalab 2.0',
-                   'url': 'https://www.data.gouv.fr/api/1/datasets/r/6fa33c41-dc16-4328-a010-8ce2fcac10f0',
-                   'feedVersion': feed.get('feed_version'), 'validFrom': feed['feed_start_date'], 'validTo': feed['feed_end_date'],
+                   'licence': net['licence'],
+                   'url': net['url'],
+                   'feedVersion': feed.get('feed_version') or None, 'validFrom': feed.get('feed_start_date') or used[0],
+                   'validTo': feed.get('feed_end_date') or used[-1],
                    'sha256': hashlib.sha256(raw).hexdigest(), 'osmMatchedStops': osm_matched,
                    'gtfsWheelchairStops': sum(1 for s in stops if s['gtfsWheelchair']),
                    'gtfsWheelchairTrips': sum(1 for t in trips if t[3])},
@@ -130,7 +157,11 @@ def main(zip_path, osm_path, out_path):
     }
     with gzip.open(out_path, 'wt', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in out.items() if k != 'source'}), json.dumps(out['source']))
+    print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in out.items() if k != 'source'}), json.dumps(out['source'], ensure_ascii=False))
+    if untimed:
+        print(f'{untimed} passage(s) sans horaire publié, ignoré(s)')
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    if len(sys.argv) not in (4, 5):
+        sys.exit(__doc__)
+    main(*sys.argv[1:5])

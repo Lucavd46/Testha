@@ -144,7 +144,7 @@ L'API Commons répond souvent 429 (« too many requests », avec `Retry-After`) 
   - une réutilisation compatible avec la politique de mobilité de l'autorité organisatrice (art. 5.2) ;
   - une possible **contrepartie financière** au-delà de certains seuils (art. 4.3).
 - L'ancienne URL de téléchargement direct (`download.data.grandlyon.com/.../GTFS_TCL.ZIP`, référencée sur transport.data.gouv.fr avec une validité 2022) n'est pas utilisée : contourner le compte n'est pas acceptable.
-- **Décision à prendre par Luca** : créer un compte et accepter cette licence (coût éventuel, obligations de partage), ou attendre une autre source. D'ici là, l'app présente le transport lyonnais comme « à venir ». Le workflow l'indique par une ligne `::notice::` et ne récupère ni GTFS ni arrêts OSM pour Lyon.
+- **Décision de luca (25/12/2026)** : d'accord pour préparer TCL. Le code et l'import sont prêts ; le compte reste à créer par luca ([docs/TRANSPORTS_LYON.md](docs/TRANSPORTS_LYON.md)). D'ici là, l'app présente le transport lyonnais comme « à venir ». Le workflow l'indique par une ligne `::notice::` et ne récupère ni GTFS ni arrêts OSM pour Lyon.
 
 ### Lancer la récupération et construire les instantanés
 
@@ -168,6 +168,6 @@ L'API Commons répond souvent 429 (« too many requests », avec `Retry-After`) 
 - Première extraction réelle en CI, relecture humaine, puis livraison de `lyon.json` et `lyon-events.json`.
 - Vérifier les champs du jeu « toilettes » de la Ville de Lyon à partir du journal, et ajuster la lecture si besoin.
 - Ajouter les jeux « toilettes publiques » des autres communes de la Métropole, après vérification de la licence de chacun.
-- Transports : décision de Luca sur le GTFS TCL (compte et Licence Mobilités).
+- Transports : compte data.grandlyon.com à créer par luca, puis import du vrai GTFS TCL.
 - App : la recherche par ville, le planificateur, le Copilot et « Freedom Move » (GTFS STAN seulement) n'ont pas été vérifiés avec des lieux lyonnais. Ce chantier relève du mobile et du backend applicatif, pas de cette chaîne de données.
 - Décision ODbL déjà en attente pour Nancy : elle s'applique de la même façon à Lyon.

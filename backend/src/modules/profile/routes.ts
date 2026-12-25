@@ -86,13 +86,15 @@ profileRouter.get(
       mySanctions(prisma, userId),
     ]);
     // Vague 3 : Freedom Admin et Copilot 3.0.
-    const [adminCases, copilotSettings, copilotMemory] = await Promise.all([
+    const [adminCases, copilotSettings, copilotMemory, pushDevices] = await Promise.all([
       prisma.adminCase.findMany({ where: { userId }, include: { deadlines: true, history: true } }),
       prisma.copilotSettings.findUnique({ where: { userId } }),
       prisma.copilotMemory.findMany({ where: { userId } }),
+      // Notifications push : date de l'accord par appareil, sans l'identifiant technique.
+      prisma.pushDevice.findMany({ where: { userId }, select: { sessionId: true, createdAt: true } }),
     ]);
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory, pushDevices });
   }),
 );
 

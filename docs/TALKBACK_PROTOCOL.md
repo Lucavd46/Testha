@@ -5,7 +5,7 @@
 ## Préparation (15 min)
 
 1. Galaxy A56, One UI à jour. Noter la version d'Android, de One UI et de TalkBack (Réglages → À propos du téléphone).
-2. Installer `unlimited-v2-p1-arm64-v8a.apk`, en autorisant les sources inconnues pour le gestionnaire de fichiers.
+2. Installer l'APK ARM64 le plus récent (noter son nom et sa date), en autorisant les sources inconnues pour le gestionnaire de fichiers.
 3. Démarrer l'API sur un ordinateur du même réseau (`docker compose up`, puis `npm run import:pilot` pour les données réelles de Nancy). Sur l'écran de connexion, saisir `http://<IP-de-l-ordinateur>:3000` dans « Serveur ».
 4. Compte de démonstration : `demo@unlimited.app` / `DemoUnlimited2026`.
 5. Activer TalkBack (Réglages → Accessibilité → TalkBack), vitesse de parole par défaut. Prévoir un second passage avec :
@@ -43,6 +43,16 @@ Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, 
 | 20 | Profil → Affichage : thème Sombre | Le changement est immédiat et le focus est conservé. |
 | 21 | Second passage : police et zoom au maximum | Aucun texte coupé, aucun bouton inaccessible, y compris la barre Annuler / Valider et l'aperçu de carte. |
 | 22 | Second passage : contraste élevé | Contours nets visibles sur les cartes et les pastilles. |
+| 23 | Freedom Together : créer son profil | Mois, année, règles et accord sont lus séparément. La raison de la question sur l'âge est lue avant les champs. |
+| 24 | Together : invitations de deux personnes | Chaque bouton nomme la personne (« Accepter Sam »). |
+| 25 | Discussion de groupe | Chaque message est lu en une phrase. Un nouveau message est annoncé sans déplacer le focus. |
+| 26 | Sondage : voter | Chaque option est lue avec son nombre de voix et son état coché, une seule fois. |
+| 27 | Together : mesure de modération (compte de test) | Le titre, l'effet, la date de fin et le motif sont lus dans cet ordre, puis « Demander un réexamen ». |
+| 28 | Demande de réexamen | L'aide du champ est lue. Le bouton inactif est annoncé comme tel. « Demande envoyée » est annoncé. |
+| 29 | Freedom Admin : liste, démarche, échéance | Les titres permettent de sauter de partie en partie. Statut et date sont lus en texte. |
+| 30 | Mode autonomie : raccourcis et commande vocale | Grands boutons lus avec leur action. Le micro annonce son début et sa fin. |
+| 31 | Calendrier mensuel | Chaque case annonce le jour et le nombre d'éléments, une seule fois. |
+| 32 | Troisième passage, **contacteur ou clavier** : Explorer, Together, sondage, calendrier | Le cadre de sélection s'arrête sur chaque carte, option et jour, sans piège. |
 
 ## Mesures à relever
 

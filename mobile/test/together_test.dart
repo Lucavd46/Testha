@@ -15,28 +15,52 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Renseigne le mois et l'année de naissance dans le formulaire de profil Together.
+Future<void> enterBirth(WidgetTester tester, String month, String year) async {
+  await reveal(tester, find.byType(DropdownButtonFormField<int>));
+  await tester.tap(find.byType(DropdownButtonFormField<int>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(month).last);
+  await tester.pumpAndSettle();
+  final field = find.widgetWithText(TextField, 'Année de naissance');
+  await reveal(tester, field);
+  await tester.enterText(field, year);
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('profil distinct : consentement requis, annuaire désactivé par défaut', (tester) async {
+  testWidgets('profil distinct : âge, règles et consentement requis, annuaire désactivé par défaut', (tester) async {
     final h = await pumpApp(tester, location: '/together');
     expect(find.text('Créer mon profil Together'), findsOneWidget);
     await reveal(tester, find.text('Créer mon profil Together'));
     await tester.tap(find.text('Créer mon profil Together'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Alex');
+    final save = find.widgetWithText(FilledButton, 'Enregistrer mon profil');
+    Future<void> check(Key key) async {
+      await reveal(tester, find.byKey(key));
+      expect(tester.widget<CheckboxListTile>(find.byKey(key)).value, isFalse);
+      await tester.tap(find.byKey(key));
+      await tester.pumpAndSettle();
+    }
+    Future<void> expectSave(bool enabled) async {
+      await reveal(tester, save);
+      expect(tester.widget<FilledButton>(save).onPressed != null, enabled);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+    }
+    await enterBirth(tester, 'Juin', '1990');
     await reveal(tester, find.byType(SwitchListTile));
     expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isFalse);
-    await reveal(tester, find.byType(CheckboxListTile));
-    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isFalse);
-    final save = find.widgetWithText(FilledButton, 'Enregistrer mon profil');
-    await reveal(tester, save);
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
-    await reveal(tester, find.byType(CheckboxListTile));
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pumpAndSettle();
+    await expectSave(false);
+    await check(const Key('accept-rules'));
+    await expectSave(false);
+    await check(const Key('accept-profile'));
     await reveal(tester, save);
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(h.repo.calls, contains('saveTogether:Alex:false'));
+    expect(h.repo.calls, contains('saveTogetherConsent:1990-6:2026-12-25'));
     expect(h.repo.togetherData.me?.discoverable, isFalse);
   });
 

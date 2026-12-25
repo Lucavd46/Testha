@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isLocked } from '../together/safety';
 import { prisma } from '../../lib/prisma';
 import { addLocalDays, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
 import { daySummary } from '../life/summary';
@@ -115,7 +116,8 @@ export async function briefing(userId: string, date: string | undefined, now = n
   if (permissions.together) {
     used.push('together');
     const me = await prisma.togetherProfile.findUnique({ where: { userId }, select: { id: true } });
-    if (me) {
+    // Accès suspendu par la modération : le Copilot ne contourne pas la suspension.
+    if (me && !(await isLocked(prisma, userId))) {
       const [group, duo] = await Promise.all([
         prisma.togetherGroupOuting.findMany({
           where: { cancelledAt: null, startAt: { gte: dayStart, lt: dayEnd }, rsvps: { some: { decision: 'GOING', member: { profileId: me.id, joinedAt: { not: null } } } } },

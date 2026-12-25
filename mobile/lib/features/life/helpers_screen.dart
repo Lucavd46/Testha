@@ -149,9 +149,9 @@ class _HelperFormState extends ConsumerState<HelperForm> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].startTime, onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: v, endTime: _slots[i].endTime)))),
-                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].endTime, onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: _slots[i].startTime, endTime: v)))),
-                IconButton(tooltip: 'Retirer cette disponibilité', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _slots.removeAt(i))),
+                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].startTime, semanticLabel: 'début, ${weekdayLong[_slots[i].weekday]}, disponibilité ${i + 1}', onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: v, endTime: _slots[i].endTime)))),
+                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].endTime, semanticLabel: 'fin, ${weekdayLong[_slots[i].weekday]}, disponibilité ${i + 1}', onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: _slots[i].startTime, endTime: v)))),
+                IconButton(tooltip: 'Retirer la disponibilité ${i + 1}, ${weekdayLong[_slots[i].weekday]}', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _slots.removeAt(i))),
               ]),
             ),
           if (widget.existing != null) ...[
@@ -164,7 +164,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
                 title: Text('Du ${dayLabel(a.startAt)} au ${dayLabel(a.endAt.subtract(const Duration(minutes: 1)))}'),
                 subtitle: a.note == null ? null : Text(a.note!),
                 trailing: IconButton(
-                  tooltip: 'Retirer cette absence',
+                  tooltip: 'Retirer l’absence du ${dayLabel(a.startAt)}',
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () async {
                     await ref.read(repositoryProvider).deleteAbsence(widget.existing!.id, a.id);

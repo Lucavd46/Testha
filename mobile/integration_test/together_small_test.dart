@@ -25,7 +25,7 @@ void main() {
     });
     final token = account['accessToken'] as String;
     final myId = (await testApi('PUT', '/together/me', token: token, body: {
-      'alias': 'Camille', 'interests': ['concerts', 'cinema'], 'discoverable': false, 'acceptPublicProfile': true,
+      'alias': 'Camille', 'interests': ['concerts', 'cinema'], 'discoverable': false, 'acceptPublicProfile': true, ...togetherConsent,
     }))['id'] as String;
     await testApi('PATCH', '/me/profile', token: token, body: {'onboardingCompleted': true});
     final lina = await Peer.create('Lina');

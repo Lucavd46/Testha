@@ -329,7 +329,7 @@ class _PlanBodyState extends State<_PlanBody> {
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(plan.place!.eventTitle ?? plan.place!.name, style: t.titleLarge)),
+                Expanded(child: Semantics(container: true, child: Text(plan.place!.eventTitle ?? plan.place!.name, style: t.titleLarge))),
                 if (plan.place!.isDemo) const DemoBadge(),
               ]),
               if (plan.place!.eventTitle != null) Text(plan.place!.name, style: t.titleSmall),

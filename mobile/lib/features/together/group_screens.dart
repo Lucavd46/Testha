@@ -258,7 +258,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
         OutlinedButton.icon(
           key: ValueKey('open-outing-${o.id}'),
           onPressed: busy ? null : () => _open('/together/groups/${widget.id}/outings/${o.id}'),
-          icon: const Icon(Icons.checklist_rounded), label: const Text('Organiser et trajets'),
+          icon: const Icon(Icons.checklist_rounded), label: actionLabel('Organiser et trajets', o.title),
         ),
       ])),
     );
@@ -444,12 +444,12 @@ class RsvpPanel extends StatelessWidget {
       )),
       if (o.open) ...[
         const SizedBox(height: Space.s),
-        if (!going) FilledButton.icon(onPressed: busy ? null : () => onDecision('GOING', 'Participation enregistrée'), icon: const Icon(Icons.check_rounded), label: const Text('Je participe')),
+        if (!going) FilledButton.icon(onPressed: busy ? null : () => onDecision('GOING', 'Participation enregistrée'), icon: const Icon(Icons.check_rounded), label: actionLabel('Je participe', o.title)),
         if (o.myDecision == null) ...[
           const SizedBox(height: Space.s),
-          OutlinedButton(onPressed: busy ? null : () => onDecision('NOT_GOING', 'Réponse enregistrée'), child: const Text('Je ne participe pas')),
+          OutlinedButton(onPressed: busy ? null : () => onDecision('NOT_GOING', 'Réponse enregistrée'), child: actionLabel('Je ne participe pas', o.title)),
         ] else
-          TextButton(onPressed: busy ? null : () => onDecision('CLEAR', 'Réponse retirée'), child: const Text('Retirer ma réponse')),
+          TextButton(onPressed: busy ? null : () => onDecision('CLEAR', 'Réponse retirée'), child: actionLabel('Retirer ma réponse', o.title)),
       ],
     ]);
   }

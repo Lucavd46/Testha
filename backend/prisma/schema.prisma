@@ -45,6 +45,10 @@ model User {
   togetherReports    TogetherReport[] @relation("togetherReporter")
   togetherReported  TogetherReport[] @relation("togetherReported")
   togetherModerated TogetherReport[] @relation("togetherModerator")
+  togetherEligibility TogetherEligibility?
+  togetherSanctions  TogetherSanction[] @relation("togetherSanctioned")
+  togetherSanctionsDecided TogetherSanction[] @relation("togetherSanctionModerator")
+  togetherAppealsDecided TogetherAppeal[] @relation("togetherAppealModerator")
   adminCases        AdminCase[]
   copilotSettings   CopilotSettings?
   copilotMemories   CopilotMemory[]
@@ -759,6 +763,7 @@ enum TogetherReportReason {
   HARASSMENT
   INAPPROPRIATE_ALIAS
   SPAM
+  MINOR_SAFETY
   OTHER
 }
 
@@ -784,9 +789,78 @@ model TogetherReport {
   reporter       User @relation("togetherReporter", fields: [reporterId], references: [id], onDelete: Cascade)
   reported       User @relation("togetherReported", fields: [reportedId], references: [id], onDelete: Cascade)
   moderator      User? @relation("togetherModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+  sanction       TogetherSanction?
 
   @@index([reporterId, reportedId])
   @@index([reportedId])
+  @@index([status, createdAt])
+}
+
+/// Conditions d'accès à Together, liées au compte (conservées si le profil est supprimé puis recréé).
+/// Minimisation : le jour de naissance n'est jamais demandé et une personne majeure n'a aucune date ici.
+/// Pour un mineur, ces dates permettent de déduire le mois et l'année de naissance : donnée personnelle à protéger.
+model TogetherEligibility {
+  userId          String    @id
+  /// Moins de 15 ans à la déclaration : premier jour où Together devient accessible.
+  eligibleFrom    DateTime?
+  /// Mineur à la déclaration : premier jour où la personne est traitée comme majeure.
+  adultFrom       DateTime?
+  rulesVersion    String?
+  rulesAcceptedAt DateTime?
+  declaredAt      DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Du moins grave au plus grave.
+enum TogetherSanctionKind {
+  WARNING
+  RESTRICTION
+  SUSPENSION
+  EXCLUSION
+}
+
+/// Mesure de modération liée au compte : supprimer ou recréer un profil ne l'efface pas.
+model TogetherSanction {
+  id             String               @id @default(uuid())
+  userId         String
+  reportId       String?              @unique
+  kind           TogetherSanctionKind
+  reason         TogetherReportReason
+  /// Explication adressée à la personne (chiffrée). Ne contient jamais l'identité de l'auteur du signalement.
+  explanationEnc String?
+  moderatorId    String?
+  createdAt      DateTime             @default(now())
+  /// Nul : avertissement ou exclusion sans date de fin.
+  endsAt         DateTime?
+  acknowledgedAt DateTime?
+  liftedAt       DateTime?
+  user           User                 @relation("togetherSanctioned", fields: [userId], references: [id], onDelete: Cascade)
+  report         TogetherReport?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  moderator      User?                @relation("togetherSanctionModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+  appeal         TogetherAppeal?
+
+  @@index([userId, createdAt])
+}
+
+enum TogetherAppealStatus {
+  OPEN
+  UPHELD
+  OVERTURNED
+}
+
+/// Un recours par mesure. Message et réponse chiffrés.
+model TogetherAppeal {
+  id          String               @id @default(uuid())
+  sanctionId  String               @unique
+  messageEnc  String
+  status      TogetherAppealStatus @default(OPEN)
+  replyEnc    String?
+  moderatorId String?
+  createdAt   DateTime             @default(now())
+  decidedAt   DateTime?
+  sanction    TogetherSanction     @relation(fields: [sanctionId], references: [id], onDelete: Cascade)
+  moderator   User?                @relation("togetherAppealModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+
   @@index([status, createdAt])
 }
 

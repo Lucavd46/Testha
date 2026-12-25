@@ -2,6 +2,23 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Vague 4 : modération et accessibilité (25 décembre 2026)
+
+Résultats réels dans l'environnement de développement. Détail : [docs/VAGUE4_MODERATION.md](docs/VAGUE4_MODERATION.md).
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **274/274** (38 fichiers), typecheck sans erreur |
+| Flutter (widgets, design, accessibilité) | **413/413**, analyse sans problème |
+| Parcours API signalement → suspension → réexamen → annulation, serveur compilé et base neuve | Réussi en local |
+| CI GitHub Actions, dont émulateur Android | Voir la pull request de la vague 4 |
+
+Nouveaux tests : `w4.moderation.test.ts` (13), `wave4_moderation_test.dart`, `wave4_accessibility_test.dart`, parcours émulateur `together_safety_test.dart` (captures s01 à s05).
+
+Un échec pendant le développement : un test de modération retrouvait un signalement par pseudo et prenait celui d'une exécution précédente dans la même base. Il cherche maintenant par identifiant ; la règle vérifiée n'a pas changé. Aucun test n'a été retiré ni assoupli. Les parcours existants fournissent désormais l'âge et l'accord aux règles, devenus obligatoires.
+
+Non testé : téléphone physique, TalkBack, Voice Access, contacteur, iOS.
+
 ## Vague 3 : Admin, Copilot 3.0, autonomie, Lyon (24 décembre 2026)
 
 Résultats réels, PR #11 (non fusionnée). Détail : [docs/VAGUE3_ADMIN_COPILOT.md](docs/VAGUE3_ADMIN_COPILOT.md).

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
-import { decryptText } from '../../lib/crypto';
+import { togetherModerationRouter } from './together';
 
 /**
  * Modération des contributions et signalements (V2).
@@ -139,37 +139,5 @@ moderationRouter.post(
   }),
 );
 
-// ── Signalements Freedom Together ──
-export const togetherDecisionSchema = z.object({
-  decision: z.enum(['remove', 'reject']),
-  note: z.string().trim().max(500).optional(),
-}).strict();
-
-moderationRouter.get('/together', ah(async (req, res) => {
-  const items = await prisma.togetherReport.findMany({
-    where: { status: 'OPEN', reporterId: { not: uid(req) }, reportedId: { not: uid(req) } }, orderBy: { createdAt: 'asc' }, take: 100,
-    select: { id: true, reason: true, reportedAlias: true, createdAt: true, evidenceEnc: true,
-      reported: { select: { togetherProfile: { select: { alias: true } } } } },
-  });
-  res.set('Cache-Control', 'no-store');
-  res.json({ items: items.map(({ reported, evidenceEnc, ...r }) => ({ ...r, currentAlias: reported.togetherProfile?.alias ?? null, evidence: decryptText(evidenceEnc) })) });
-}));
-
-moderationRouter.post('/together/:id/decision', ah(async (req, res) => {
-  const id = z.string().uuid().parse(req.params.id);
-  const { decision, note } = togetherDecisionSchema.parse(req.body);
-  const moderatorId = uid(req);
-  await prisma.$transaction(async (tx) => {
-    const report = await tx.togetherReport.findUnique({ where: { id } });
-    if (!report) throw notFound('Signalement');
-    if ([report.reporterId, report.reportedId].includes(moderatorId)) throw new HttpError(403, 'self_moderation', 'Impossible de modérer son propre signalement');
-    const changed = await tx.togetherReport.updateMany({
-      where: { id, status: 'OPEN' },
-      data: { status: decision === 'remove' ? 'RESOLVED' : 'REJECTED', moderatorId, moderationNote: note ?? null, moderatedAt: new Date() },
-    });
-    if (!changed.count) throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
-    // Retire uniquement le profil communautaire et ses relations, pas le compte ni ses données privées.
-    if (decision === 'remove') await tx.togetherProfile.deleteMany({ where: { userId: report.reportedId } });
-  });
-  res.status(204).end();
-}));
+// ── Freedom Together : signalements, mesures graduées et recours ──
+moderationRouter.use(togetherModerationRouter);

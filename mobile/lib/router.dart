@@ -25,6 +25,7 @@ import 'features/together/notifications_screen.dart';
 import 'features/together/outing_detail.dart';
 import 'features/together/outing_form.dart';
 import 'features/together/poll_screens.dart';
+import 'features/together/safety_screens.dart';
 import 'features/together/sharing_screen.dart';
 import 'features/moderation/moderation_screen.dart';
 import 'features/night/night_screens.dart';
@@ -91,6 +92,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together', builder: (_, _) => const TogetherScreen()),
       GoRoute(path: '/together/edit', builder: (_, _) => const TogetherEditorScreen()),
       GoRoute(path: '/together/discover', builder: (_, _) => const TogetherDiscoverScreen()),
+      GoRoute(path: '/together/rules', builder: (_, _) => const CommunityRulesScreen()),
+      GoRoute(path: '/together/sanctions', builder: (_, _) => const TogetherSanctionsScreen()),
+      GoRoute(path: '/together/sanctions/:id/appeal', builder: (_, s) => TogetherAppealScreen(sanctionId: s.pathParameters['id']!)),
       GoRoute(path: '/together/groups', builder: (_, _) => const TogetherGroupsScreen()),
       GoRoute(path: '/together/groups/new', builder: (_, _) => const TogetherGroupFormScreen()),
       GoRoute(path: '/together/groups/:id', builder: (_, s) => TogetherGroupScreen(id: s.pathParameters['id']!, section: s.uri.queryParameters['section'] ?? 'outings')),

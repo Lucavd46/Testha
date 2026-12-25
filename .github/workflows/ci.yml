@@ -131,6 +131,14 @@ jobs:
           node dist/src/importers/events.js
           nohup node dist/src/server.js > ../api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/health && break; sleep 1; done
+      # Compte jetable de la base éphémère : le rôle est attribué hors application, comme en réel.
+      - name: Compte de modération pour le parcours E2E
+        if: matrix.suite == 'together'
+        working-directory: backend
+        run: |
+          curl -sf -o /dev/null -X POST http://localhost:3000/api/v1/auth/register -H 'content-type: application/json' \
+            -d '{"email":"moderation-e2e@test.invalid","password":"TestUnlimited2026","displayName":"Moderation E2E","acceptPrivacy":true}'
+          node dist/src/scripts/setRole.js moderation-e2e@test.invalid MODERATOR
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

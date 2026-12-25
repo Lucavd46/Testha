@@ -44,11 +44,66 @@ class TogetherDashboard {
   final TogetherProfile? me;
   final List<TogetherConnection> connections;
   final List<TogetherBlock> blocks;
-  const TogetherDashboard({this.me, this.connections = const [], this.blocks = const []});
+  /// Mesure de modération en cours, ou décision pas encore lue.
+  final TogetherSanction? sanction;
+  /// Âge déjà déclaré : il n'est demandé qu'une fois.
+  final bool ageDeclared;
+  final bool minor;
+  final bool tooYoung;
+  /// Profil antérieur aux règles en vigueur : à confirmer avant de continuer.
+  final bool mustConfirm;
+  const TogetherDashboard({this.me, this.connections = const [], this.blocks = const [], this.sanction, this.ageDeclared = false, this.minor = false, this.tooYoung = false, this.mustConfirm = false});
+  /// Accès fermé par la modération : seuls le motif, le recours et l'effacement restent proposés.
+  bool get locked => sanction != null && sanction!.active && const {'SUSPENSION', 'EXCLUSION'}.contains(sanction!.kind);
   factory TogetherDashboard.fromJson(Map<String, dynamic> j) => TogetherDashboard(
     me: j['me'] == null ? null : TogetherProfile.fromJson((j['me'] as Map).cast<String, dynamic>()),
     connections: (j['connections'] as List).map((v) => TogetherConnection.fromJson((v as Map).cast<String, dynamic>())).toList(),
     blocks: (j['blocks'] as List).map((v) => TogetherBlock.fromJson((v as Map).cast<String, dynamic>())).toList(),
+    sanction: j['sanction'] == null ? null : TogetherSanction.fromJson(_m(j['sanction'])),
+    ageDeclared: j['ageDeclared'] == true, minor: j['minor'] == true, tooYoung: j['tooYoung'] == true, mustConfirm: j['mustConfirm'] == true,
+  );
+}
+
+/// Mesure de modération reçue. L'auteur du signalement et le modérateur ne sont jamais transmis.
+class TogetherSanction {
+  final String id;
+  final String kind; // WARNING | RESTRICTION | SUSPENSION | EXCLUSION
+  final String reason;
+  final String? explanation;
+  final DateTime createdAt;
+  final DateTime? endsAt;
+  final String state; // ACTIVE | ENDED | LIFTED
+  final bool acknowledged;
+  final bool canAppeal;
+  final TogetherAppeal? appeal;
+  const TogetherSanction({required this.id, required this.kind, required this.reason, this.explanation, required this.createdAt, this.endsAt, this.state = 'ACTIVE', this.acknowledged = false, this.canAppeal = false, this.appeal});
+  bool get active => state == 'ACTIVE';
+  factory TogetherSanction.fromJson(Map<String, dynamic> j) => TogetherSanction(
+    id: j['id'] as String, kind: j['kind'] as String, reason: j['reason'] as String, explanation: j['explanation'] as String?,
+    createdAt: _t(j['createdAt']), endsAt: j['endsAt'] == null ? null : _t(j['endsAt']), state: j['state'] as String,
+    acknowledged: j['acknowledged'] == true, canAppeal: j['canAppeal'] == true,
+    appeal: j['appeal'] == null ? null : TogetherAppeal.fromJson(_m(j['appeal'])),
+  );
+}
+
+class TogetherAppeal {
+  final String status; // OPEN | UPHELD | OVERTURNED
+  final String message;
+  final String? reply;
+  const TogetherAppeal({required this.status, required this.message, this.reply});
+  factory TogetherAppeal.fromJson(Map<String, dynamic> j) => TogetherAppeal(status: j['status'] as String, message: j['message'] as String, reply: j['reply'] as String?);
+}
+
+/// Règles de la communauté, servies par l'API avec leur version.
+class CommunityRules {
+  final String version;
+  final String title;
+  final String intro;
+  final List<({String title, List<String> items})> sections;
+  const CommunityRules({required this.version, required this.title, required this.intro, required this.sections});
+  factory CommunityRules.fromJson(Map<String, dynamic> j) => CommunityRules(
+    version: j['version'] as String, title: j['title'] as String, intro: j['intro'] as String,
+    sections: _l(j['sections'], (s) => (title: s['title'] as String, items: (s['items'] as List).cast<String>())),
   );
 }
 

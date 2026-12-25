@@ -26,3 +26,4 @@ Ce document n'est pas un avis juridique. Il liste ce qui a été vérifié et ce
 - [ ] AIPD courte (outil PIA CNIL).
 - [ ] Liste des testeurs invités et information préalable (bêta, données réelles, possibilité de supprimer le compte).
 - [ ] Sauvegarde hors ligne de `FIELD_ENCRYPTION_KEY`.
+- [ ] Together : relire les règles de la communauté et l'âge minimum de 15 ans, désigner au moins deux modérateurs, et couvrir les mineurs dans l'AIPD (âge déclaré, dates conservées).

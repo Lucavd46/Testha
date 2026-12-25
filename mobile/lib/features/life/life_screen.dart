@@ -380,7 +380,8 @@ class _ItemTile extends ConsumerWidget {
     return ListTile(
       leading: Icon(e.prescribed ? Icons.medical_services_rounded : eventCategoryIcons[e.category] ?? Icons.event_rounded, color: e.isFixed ? p.accent : p.primary),
       title: Text(e.title),
-      subtitle: Text(tags.join(' · ')),
+      // Le jour est écrit dans l'en-tête de la liste ; à l'oreille, chaque ligne doit le dire aussi.
+      subtitle: Text(tags.join(' · '), semanticsLabel: '${dayLabel(e.startAt)}, ${tags.join(', ')}'),
       onTap: () => _open(context, ref),
     );
   }
@@ -503,14 +504,15 @@ class _MonthGrid extends StatelessWidget {
                       final inMonth = day.month == anchor.month;
                       final today = DateUtils.isSameDay(day, DateTime.now());
                       final care = items.where((i) => i.prescribed || i.category == 'CARE').length;
-                      return Semantics(
+                      // Fusion plutôt qu'exclusion : la case garde son focus pour le clavier et le contacteur.
+                      return MergeSemantics(
+                        child: Semantics(
                         button: true,
                         label: '${dayLabel(day)}, ${items.isEmpty ? 'rien de prévu' : '${items.length} élément(s)${care > 0 ? ', dont $care soin(s)' : ''}'}',
-                        excludeSemantics: true,
                         child: InkWell(
                           onTap: () => onPick(day),
                           borderRadius: BorderRadius.circular(12),
-                          child: Container(
+                          child: ExcludeSemantics(child: Container(
                             height: 56,
                             margin: const EdgeInsets.all(2),
                             decoration: BoxDecoration(
@@ -532,9 +534,9 @@ class _MonthGrid extends StatelessWidget {
                                   ),
                               ],
                             ),
-                          ),
+                          )),
                         ),
-                      );
+                      ));
                     },
                   ),
                 ),

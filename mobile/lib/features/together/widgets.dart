@@ -151,6 +151,14 @@ Future<bool> confirmTogether(BuildContext context, String title, String body) as
       ),
     ) ?? false;
 
+/// Motif d'un signalement ou d'une mesure, tel qu'il est écrit partout dans l'application.
+const reportReasonLabels = {
+  'HARASSMENT': 'Harcèlement', 'INAPPROPRIATE_ALIAS': 'Pseudo inapproprié', 'SPAM': 'Spam', 'MINOR_SAFETY': 'Protection des mineurs', 'OTHER': 'Autre',
+};
+const sanctionLabels = {
+  'WARNING': 'Avertissement', 'RESTRICTION': 'Écriture suspendue', 'SUSPENSION': 'Accès suspendu', 'EXCLUSION': 'Exclusion',
+};
+
 typedef TogetherOption<T> = ({IconData icon, String label, T value, bool danger});
 
 /// Menu d'options en bas de l'écran : grandes lignes (56 dp ou plus), atteignables à une main, sans geste obligatoire.
@@ -196,6 +204,7 @@ Future<String?> askReportReason(BuildContext context, {bool message = false}) =>
         (icon: Icons.report_rounded, label: 'Harcèlement', value: 'HARASSMENT', danger: false),
         if (!message) (icon: Icons.badge_outlined, label: 'Pseudo inapproprié', value: 'INAPPROPRIATE_ALIAS', danger: false),
         (icon: Icons.mark_email_unread_outlined, label: 'Spam', value: 'SPAM', danger: false),
+        (icon: Icons.child_care_rounded, label: 'Un mineur est en danger ou ment sur son âge', value: 'MINOR_SAFETY', danger: false),
         (icon: Icons.more_horiz_rounded, label: 'Autre', value: 'OTHER', danger: false),
       ],
     );

@@ -26,7 +26,7 @@ void main() {
     }))['accessToken'] as String;
     Future<Map<String, dynamic>> mine(String method, String path, {Map<String, Object?>? body, int expected = 200}) =>
         testApi(method, '/together$path', token: token, body: body, expected: expected);
-    final myId = (await mine('PUT', '/me', body: {'alias': 'Camille', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true}))['id'] as String;
+    final myId = (await mine('PUT', '/me', body: {'alias': 'Camille', 'interests': ['concerts'], 'discoverable': false, 'acceptPublicProfile': true, ...togetherConsent}))['id'] as String;
     await testApi('PATCH', '/me/profile', token: token, body: {'onboardingCompleted': true});
     final samir = await Peer.create('Samir');
     final lina = await Peer.create('Lina');

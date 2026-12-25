@@ -117,7 +117,7 @@ export async function unreadByGroup(tx: Tx, me: string) {
 }
 
 /** Transmet à la modération un seul message, choisi explicitement ; extrait chiffré. */
-export async function reportWithEvidence(tx: Tx, reporterId: string, other: { userId: string; alias: string }, reason: 'HARASSMENT' | 'SPAM' | 'OTHER', content: string) {
+export async function reportWithEvidence(tx: Tx, reporterId: string, other: { userId: string; alias: string }, reason: 'HARASSMENT' | 'SPAM' | 'MINOR_SAFETY' | 'OTHER', content: string) {
   const existing = await tx.togetherReport.findFirst({
     where: { reporterId, reportedId: other.userId, status: 'OPEN' }, select: { id: true, evidenceEnc: true },
   });
@@ -132,7 +132,7 @@ export const messageSchema = z.object({
   content: z.string().trim().min(1).max(1000),
 }).strict();
 export const messageReportSchema = z.object({
-  reason: z.enum(['HARASSMENT', 'SPAM', 'OTHER']),
+  reason: z.enum(['HARASSMENT', 'SPAM', 'MINOR_SAFETY', 'OTHER']),
   shareMessage: z.literal(true, { message: 'Confirmez le partage de ce message avec la modération' }),
 }).strict();
 export const threadQuery = z.object({ before: z.string().uuid().optional() });

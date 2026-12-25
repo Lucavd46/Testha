@@ -119,13 +119,13 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
         ]),
         if (open && free && !t.done) ...[
           const SizedBox(height: Space.s),
-          FilledButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'claim'), 'Merci, vous vous en occupez'), child: const Text('Je m’en occupe')),
+          FilledButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'claim'), 'Merci, vous vous en occupez'), child: actionLabel('Je m’en occupe', t.label)),
         ],
         if (open && t.mine) ...[
           const SizedBox(height: Space.s),
-          if (!t.done) FilledButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'done'), 'Tâche terminée'), child: const Text('C’est fait')),
-          if (t.done) OutlinedButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'undone'), 'Tâche rouverte'), child: const Text('Finalement, pas encore fait')),
-          if (!t.done) TextButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'release'), 'Tâche libérée'), child: const Text('Laisser quelqu’un d’autre s’en occuper')),
+          if (!t.done) FilledButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'done'), 'Tâche terminée'), child: actionLabel('C’est fait', t.label)),
+          if (t.done) OutlinedButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'undone'), 'Tâche rouverte'), child: actionLabel('Finalement, pas encore fait', t.label)),
+          if (!t.done) TextButton(onPressed: busy ? null : () => _act((r) => r.updateTogetherTask(_g, _o, t.id, 'release'), 'Tâche libérée'), child: actionLabel('Laisser quelqu’un d’autre s’en occuper', t.label)),
         ],
       ])),
     );
@@ -177,16 +177,16 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
           'PENDING' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SizedBox(height: Space.s),
             const Text('Votre demande attend une réponse.', style: TextStyle(fontWeight: FontWeight.w700)),
-            if (open) TextButton(onPressed: busy ? null : () => _act((x) => x.cancelTogetherRideRequest(_g, _o, r.id), 'Demande retirée'), child: const Text('Retirer ma demande')),
+            if (open) TextButton(onPressed: busy ? null : () => _act((x) => x.cancelTogetherRideRequest(_g, _o, r.id), 'Demande retirée'), child: actionLabel('Retirer ma demande', r.alias)),
           ]),
           'ACCEPTED' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SizedBox(height: Space.s),
             Text('Accord donné par ${r.alias}.', style: TextStyle(color: p.verified, fontWeight: FontWeight.w700)),
-            if (open) TextButton(onPressed: busy ? null : () => _act((x) => x.cancelTogetherRideRequest(_g, _o, r.id), 'Vous n’êtes plus sur ce trajet'), child: const Text('Me retirer du trajet')),
+            if (open) TextButton(onPressed: busy ? null : () => _act((x) => x.cancelTogetherRideRequest(_g, _o, r.id), 'Vous n’êtes plus sur ce trajet'), child: actionLabel('Me retirer du trajet', r.alias)),
           ]),
           'DECLINED' => const Padding(padding: EdgeInsets.only(top: Space.s), child: Text('Votre demande n’a pas été retenue.')),
           _ => !open || r.seatsLeft == 0 ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: Space.s),
-              child: FilledButton(onPressed: busy ? null : () => _act((x) => x.requestTogetherRide(_g, _o, r.id), 'Demande envoyée'), child: Text(ask))),
+              child: FilledButton(onPressed: busy ? null : () => _act((x) => x.requestTogetherRide(_g, _o, r.id), 'Demande envoyée'), child: actionLabel(ask, r.alias))),
         },
         for (final q in r.requests) Padding(padding: const EdgeInsets.only(top: Space.m), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('${q.alias} : ${switch (q.state) { 'ACCEPTED' => 'accepté', 'DECLINED' => 'refusé', _ => 'en attente de votre réponse' }}', style: const TextStyle(fontWeight: FontWeight.w700)),

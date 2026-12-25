@@ -51,9 +51,19 @@ void main() {
     await tapText(tester, 'Créer mon profil Together');
     await fill(tester, 'Pseudo', 'Camille');
     await tapText(tester, 'Concerts');
-    await reveal(tester, find.byType(CheckboxListTile));
-    await tester.tap(find.byType(Checkbox));
+    // Âge demandé une seule fois, puis règles et visibilité acceptées séparément.
+    await reveal(tester, find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await waitFor(tester, find.text('Juin'));
     await hold(tester, 1);
+    await tester.tap(find.text('Juin').last);
+    await hold(tester, 1);
+    await fill(tester, 'Année de naissance', '1990');
+    for (final key in const [Key('accept-rules'), Key('accept-profile')]) {
+      await reveal(tester, find.byKey(key));
+      await tester.tap(find.descendant(of: find.byKey(key), matching: find.byType(Checkbox)));
+      await hold(tester, 1);
+    }
     await shot(tester, 't02b-profil-consentement');
     await reveal(tester, find.text('Enregistrer mon profil'));
     await tester.tap(find.text('Enregistrer mon profil'));

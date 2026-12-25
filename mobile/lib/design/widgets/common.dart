@@ -32,7 +32,11 @@ class GlassCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         focusColor: p.focus.withValues(alpha: 0.2),
-        child: Padding(padding: padding, child: child),
+        // Le nom est posé dans l'InkWell : celui-ci garde son rôle, son action et surtout son focus
+        // (clavier, contacteur). Autour, « excludeSemantics » les effaçait.
+        child: semanticLabel == null
+            ? Padding(padding: padding, child: child)
+            : Semantics(label: semanticLabel, button: onTap != null, excludeSemantics: true, child: Padding(padding: padding, child: child)),
       ),
     );
     // Surface opaque tonale (Horizon) ; contour net de 2 px en contraste élevé (u.glass faux).
@@ -47,10 +51,7 @@ class GlassCard extends StatelessWidget {
       ),
       child: content,
     );
-    if (semanticLabel != null) {
-      content = Semantics(label: semanticLabel, button: onTap != null, excludeSemantics: true, onTap: onTap, child: content);
-    }
-    return content;
+    return semanticLabel == null ? content : MergeSemantics(child: content);
   }
 }
 
@@ -199,6 +200,11 @@ class EmptyState extends StatelessWidget {
         ]),
       );
 }
+
+/// Texte d'un bouton répété dans une liste (« Inviter », « Retirer »…). À l'écran il reste court ;
+/// TalkBack et Voice Access reçoivent aussi l'élément concerné. Le nom commence toujours par le
+/// texte visible, pour que la commande vocale fonctionne avec ce qui est écrit (WCAG 2.5.3).
+Text actionLabel(String visible, String subject) => Text(visible, semanticsLabel: '$visible : $subject');
 
 void showMessage(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)

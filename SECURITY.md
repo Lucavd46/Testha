@@ -43,6 +43,8 @@ Privacy by design, collecte minimale, aucune donnée de diagnostic, jamais de ci
 | Freedom Pass | `FreedomPass.contentEnc` | AES-256-GCM | Seulement les rubriques choisies, à la personne qui scanne le QR, jusqu'à expiration ou révocation |
 | Partages (planning, ICS, carte) | `ShareLink` | Empreinte SHA-256 du jeton ; libellé et contenu figé chiffrés ; contenu effacé à l'expiration ou à la révocation | Lecture par le détenteur du lien uniquement |
 | Cache hors ligne et rappels (téléphone) | `flutter_secure_storage`, alarmes Android | Chiffré par le système ; titre générique sur l'écran verrouillé par défaut | Non ; effacés à la déconnexion |
+| Accès à Together (majorité à venir pour un mineur, règles acceptées) | `TogetherEligibility` | Clair (nécessaire aux filtres) ; aucune date pour un adulte | Non |
+| Mesures et demandes de réexamen | `TogetherSanction`, `TogetherAppeal` | Textes en AES-256-GCM (type, motif et dates en clair) | Non |
 | Compteur d'appels IA | `AiUsage` | Nombre par jour, sans contenu | Non |
 
 Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ces tables.
@@ -91,7 +93,7 @@ Chaque point ci-dessous est couvert par `backend/tests/p8.together-v4.test.ts` o
 - **Sur l'appareil** : aucun message Together n'est écrit sur le disque ; brouillons en mémoire, effacés à la déconnexion.
 - **Export et suppression** : l'export contient ce que la personne peut lire et ses réglages ; supprimer le profil ou le compte efface tout en cascade.
 - **Débit** : 600 lectures et 120 écritures par compte et par 15 minutes.
-- **Reste à traiter** : sanctions de compte et recours de modération ; pseudo des personnes bloquées conservé en clair dans la liste de blocage ; durée de conservation des signalements.
+- **Reste à traiter** : pseudo des personnes bloquées conservé en clair dans la liste de blocage. (Sanctions, recours et conservation : voir vague 4.)
 
 ## Vague 3 : Freedom Admin, Copilot 3.0, widget (2026-12-24)
 Couvert par `backend/tests/w3.admin.test.ts`, `backend/tests/w3.copilot3.test.ts` et `mobile/test/launch_widget_test.dart`.
@@ -104,3 +106,13 @@ Couvert par `backend/tests/w3.admin.test.ts`, `backend/tests/w3.copilot3.test.ts
 - **Widget Android** : n'affiche aucune donnée. L'activité principale étant exportée, l'écran demandé de l'extérieur est vérifié par liste blanche (raccourcis seulement) et ouvert uniquement après connexion.
 - **Export et suppression** : démarches, échéances, historique, réglages et mémoire du Copilot sont dans l'export RGPD et supprimés avec le compte.
 - **Aucun service externe** ajouté. Les sources officielles sont de simples liens.
+
+## Vague 4 : modération de Together (2026-12-25)
+Couvert par `backend/tests/w4.moderation.test.ts`. Détail : [docs/VAGUE4_MODERATION.md](docs/VAGUE4_MODERATION.md).
+
+- **Mesures liées au compte** : vérifiées côté serveur sur toutes les routes Together, y compris l'activité et le Copilot. Un profil exclu ne peut pas être recréé.
+- **Confidentialité** : la personne visée ne reçoit ni l'identité du déclarant, ni celle du modérateur, ni la note interne. Explications, demandes et réponses chiffrées (AES-256-GCM).
+- **Conflits d'intérêts** : personne ne traite un signalement ou un recours qui le concerne ; l'auteur d'une mesure ne la réexamine pas si un autre modérateur existe.
+- **Mineurs** : séparation avec les adultes vérifiée à chaque invitation, acceptation et entrée dans un groupe. Âge déclaré, non vérifié. Les dates gardées pour un mineur permettent de déduire son mois de naissance.
+- **Conservation** : extraits signalés effacés 183 jours après la décision, sauf réexamen en cours.
+- **Export** : âge déclaré et mesures inclus dans l'export du compte. **Suppression du compte** : tout est effacé, mesures comprises, ce qui permet de contourner une mesure par une réinscription.

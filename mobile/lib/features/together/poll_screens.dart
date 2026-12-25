@@ -49,17 +49,17 @@ class PollList extends StatelessWidget {
     final votes = '${o.votes} vote${o.votes > 1 ? 's' : ''}';
     return Padding(
       padding: const EdgeInsets.only(top: Space.s),
-      child: Semantics(
-        button: true, enabled: !poll.closed && !busy, checked: o.mine, excludeSemantics: true,
+      // Fusion plutôt qu'exclusion : l'InkWell garde ainsi son focus pour le clavier et le contacteur.
+      child: MergeSemantics(child: Semantics(
+        button: true, enabled: !poll.closed && !busy, checked: o.mine,
         label: '${pollOptionLabel(o)}, $votes', hint: poll.closed ? null : (o.mine ? 'Retirer mon vote' : 'Voter'),
-        onTap: poll.closed || busy ? null : () => _tap(poll, o),
         child: Material(
           color: o.mine ? Color.alphaBlend(p.primary.withValues(alpha: 0.12), p.surface) : p.surfaceHigh,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.button), side: BorderSide(color: o.mine ? p.primary : p.outline, width: o.mine ? 2 : 1)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: poll.closed || busy ? null : () => _tap(poll, o),
-            child: ConstrainedBox(
+            child: ExcludeSemantics(child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: kPrimaryTap),
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -76,10 +76,10 @@ class PollList extends StatelessWidget {
                   ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: share, minHeight: 6, color: p.accent, backgroundColor: p.outline.withValues(alpha: 0.3))),
                 ]),
               ),
-            ),
+            )),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -111,8 +111,8 @@ class PollList extends StatelessWidget {
             child: FilledButton.icon(onPressed: busy ? null : () => onPlan(_draft(w, poll.kind)), icon: const Icon(Icons.celebration_rounded), label: Text('Créer la sortie : ${pollOptionLabel(w)}')),
           ),
         if (poll.canManage) ...[
-          if (!poll.closed) Padding(padding: const EdgeInsets.only(top: Space.s), child: OutlinedButton(onPressed: busy ? null : () => onClose(poll), child: const Text('Terminer le sondage'))),
-          TextButton(onPressed: busy ? null : () => onDelete(poll), child: const Text('Supprimer le sondage')),
+          if (!poll.closed) Padding(padding: const EdgeInsets.only(top: Space.s), child: OutlinedButton(onPressed: busy ? null : () => onClose(poll), child: actionLabel('Terminer le sondage', poll.title))),
+          TextButton(onPressed: busy ? null : () => onDelete(poll), child: actionLabel('Supprimer le sondage', poll.title)),
         ],
       ])),
     );

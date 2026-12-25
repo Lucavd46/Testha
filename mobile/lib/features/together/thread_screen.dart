@@ -106,22 +106,22 @@ class _TogetherThreadState extends ConsumerState<TogetherThreadScreen> with Busy
         ]),
         const SizedBox(height: Space.s),
         if (future && outing.status == 'PENDING' && !outing.mine) ...[
-          FilledButton(onPressed: busy ? null : () => _act((r) => r.decideTogetherOuting(widget.connectionId, outing.id, 'accept'), 'Sortie acceptée'), child: const Text('Accepter la sortie')),
+          FilledButton(onPressed: busy ? null : () => _act((r) => r.decideTogetherOuting(widget.connectionId, outing.id, 'accept'), 'Sortie acceptée'), child: actionLabel('Accepter la sortie', outing.title)),
           const SizedBox(height: Space.xs),
-          OutlinedButton(onPressed: busy ? null : () => _act((r) => r.decideTogetherOuting(widget.connectionId, outing.id, 'decline'), 'Sortie refusée'), child: const Text('Refuser la sortie')),
+          OutlinedButton(onPressed: busy ? null : () => _act((r) => r.decideTogetherOuting(widget.connectionId, outing.id, 'decline'), 'Sortie refusée'), child: actionLabel('Refuser la sortie', outing.title)),
         ],
         if (future && (outing.status == 'ACCEPTED' || (outing.mine && outing.status == 'PENDING')))
           OutlinedButton(onPressed: busy ? null : () async {
             if (await confirmTogether(context, 'Annuler cette sortie ?', 'Votre ami·e verra que la proposition est annulée. Aucune réservation ne sera modifiée.') && mounted) {
               await _act((r) => r.decideTogetherOuting(widget.connectionId, outing.id, 'cancel'), 'Sortie annulée');
             }
-          }, child: const Text('Annuler la sortie')),
+          }, child: actionLabel('Annuler la sortie', outing.title)),
         if (outing.mine && (!future || ['DECLINED', 'CANCELLED', 'EXPIRED'].contains(outing.status)))
           TextButton(onPressed: busy ? null : () async {
             if (await confirmTogether(context, 'Supprimer cette proposition ?', 'Elle disparaîtra pour vous deux.') && mounted) {
               await _act((r) => r.deleteTogetherOuting(widget.connectionId, outing.id), 'Proposition supprimée');
             }
-          }, child: const Text('Supprimer la proposition')),
+          }, child: actionLabel('Supprimer la proposition', outing.title)),
       ])),
     );
   }

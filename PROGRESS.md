@@ -55,6 +55,12 @@ _Dernière mise à jour : 19 décembre 2026_
 - [ ] Validation par luca, essais TalkBack et téléphone physique
 - Détail : [docs/FREEDOM_TOGETHER_V4.md](docs/FREEDOM_TOGETHER_V4.md)
 
+## Vague 4 (à partir du 25/12/2026)
+- [x] Modération Together : mesures graduées, réexamen, règles, 15 ans minimum, séparation mineurs et adultes
+- [x] Audit automatique des noms et du focus, défauts corrigés
+- [ ] Relecture des règles par luca, essais TalkBack et téléphone physique
+- Détail : [docs/VAGUE4_MODERATION.md](docs/VAGUE4_MODERATION.md)
+
 ## À faire ensuite (priorité)
 1. Installer l'APK sur un appareil, tester avec TalkBack et un contacteur.
 2. Tests utilisateurs avec des personnes concernées.

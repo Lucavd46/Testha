@@ -1,7 +1,11 @@
 import request from 'supertest';
 import { createApp } from '../src/app';
+import { RULES_VERSION } from '../src/modules/together/rules';
 
 export const app = createApp();
+
+/** Accords demandés à la création d'un profil Together par une personne majeure. */
+export const adultConsent = { acceptPublicProfile: true, birth: { year: 1990, month: 6 }, acceptRules: RULES_VERSION };
 
 let n = 0;
 export async function newUser(overrides: Record<string, unknown> = {}) {

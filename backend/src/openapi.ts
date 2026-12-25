@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
 import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
-import { decisionSchema, togetherDecisionSchema } from './modules/moderation/routes';
+import { decisionSchema } from './modules/moderation/routes';
+import { appealDecisionSchema, togetherDecisionSchema } from './modules/moderation/together';
+import { appealSchema } from './modules/together/safety';
 import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherOutingSchema, togetherOutingDecisionSchema, togetherGroupSchema, togetherGroupOutingSchema, togetherRsvpSchema } from './modules/together/routes';
 import { messageReportSchema as togetherMessageReportSchema, messageSchema as togetherMessageSchema, readSchema as togetherReadSchema, threadQuery as togetherThreadQuery } from './modules/together/core';
 import {
@@ -200,8 +202,14 @@ export const OPERATIONS: Record<string, Op> = {
   'PUT /api/v1/together/groups/{id}/outings/{outingId}/rides/{rideId}/requests/{requestId}': { tag: 'Freedom Together', summary: 'Accepter ou refuser une demande sur mon trajet', body: rideAnswerSchema, status: 204 },
   'PUT /api/v1/together/groups/{id}/sharing': { tag: 'Freedom Together', summary: 'Choisir ce que je partage avec ce groupe (accord explicite)', body: sharingSchema, status: 204 },
   'DELETE /api/v1/together/groups/{id}/sharing': { tag: 'Freedom Together', summary: 'Retirer tout ce que je partage avec ce groupe', status: 204 },
-  'GET /api/v1/moderation/together': { tag: 'Modération', summary: 'File des signalements communautaires', moderator: true },
-  'POST /api/v1/moderation/together/{id}/decision': { tag: 'Modération', summary: 'Retirer le profil Together signalé ou refuser le signalement', body: togetherDecisionSchema, moderator: true, status: 204 },
+  'GET /api/v1/together/rules': { tag: 'Freedom Together', summary: 'Règles de la communauté et leur version' },
+  'GET /api/v1/together/sanctions': { tag: 'Freedom Together', summary: 'Mes mesures de modération : motif, durée et recours' },
+  'POST /api/v1/together/sanctions/{id}/acknowledge': { tag: 'Freedom Together', summary: 'Indiquer que j’ai lu une mesure', status: 204 },
+  'POST /api/v1/together/sanctions/{id}/appeal': { tag: 'Freedom Together', summary: 'Demander le réexamen d’une mesure (une fois, sous 183 jours)', body: appealSchema, status: 204 },
+  'GET /api/v1/moderation/together': { tag: 'Modération', summary: 'File des signalements communautaires (mineurs en premier) avec les mesures précédentes', moderator: true },
+  'GET /api/v1/moderation/appeals': { tag: 'Modération', summary: 'Demandes de réexamen à traiter', moderator: true },
+  'POST /api/v1/moderation/appeals/{id}/decision': { tag: 'Modération', summary: 'Maintenir ou annuler une mesure, par une autre personne que son auteur si possible', body: appealDecisionSchema, moderator: true, status: 204 },
+  'POST /api/v1/moderation/together/{id}/decision': { tag: 'Modération', summary: 'Avertir, suspendre l’écriture ou l’accès, exclure, ou refuser le signalement', body: togetherDecisionSchema, moderator: true, status: 204 },
   // ── Phase 3 : partages publics (sans connexion, jeton révocable) ──
   'GET /api/v1/public/pass/{token}': { tag: 'Partages publics', summary: 'Freedom Pass partagé (JSON) ; 410 si expiré ou révoqué', public: true },
   'GET /api/v1/public/schedule/{token}': { tag: 'Partages publics', summary: 'Planning partagé filtré (JSON) ; 410 si expiré ou révoqué', public: true },

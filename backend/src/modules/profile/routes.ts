@@ -9,6 +9,7 @@ import { encryptJson, decryptText } from '../../lib/crypto';
 
 import { loadPass } from '../pass/routes';
 import { togetherDashboard, togetherHistory, togetherGroupsExport } from '../together/routes';
+import { mySanctions } from '../together/safety';
 import { togetherPrefsExport } from '../together/groupLife';
 
 export const profileRouter = Router();
@@ -64,11 +65,16 @@ profileRouter.get(
       loadPass(userId),
     ]);
     const [together, togetherReports, togetherThreads, togetherGroups, togetherNotifications] = await Promise.all([
-      togetherDashboard(userId),
+      togetherDashboard(userId, { full: true }),
       prisma.togetherReport.findMany({ where: { reporterId: userId }, select: { id: true, reportedAlias: true, reason: true, status: true, createdAt: true, moderatedAt: true, evidenceEnc: true } }),
       togetherHistory(userId),
       togetherGroupsExport(userId),
       togetherPrefsExport(userId),
+    ]);
+    // Vague 4 : âge déclaré (dates à venir seulement), règles acceptées, mesures de modération reçues.
+    const [togetherEligibility, togetherSanctions] = await Promise.all([
+      prisma.togetherEligibility.findUnique({ where: { userId }, omit: { userId: true } }),
+      mySanctions(prisma, userId),
     ]);
     // Vague 3 : Freedom Admin et Copilot 3.0.
     const [adminCases, copilotSettings, copilotMemory] = await Promise.all([
@@ -77,7 +83,7 @@ profileRouter.get(
       prisma.copilotMemory.findMany({ where: { userId } }),
     ]);
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), adminCases, copilotSettings, copilotMemory });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory });
   }),
 );
 

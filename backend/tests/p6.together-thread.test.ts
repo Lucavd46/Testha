@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { app, newUser, type TestUser } from './helpers';
+import { adultConsent, app, newUser, type TestUser } from './helpers';
 import { prisma } from '../src/lib/prisma';
 
 const root = '/api/v1/together';
 async function join(u: TestUser, alias: string) {
-  const r = await u.put(root + '/me', { alias, interests: ['concerts'], acceptPublicProfile: true });
+  const r = await u.put(root + '/me', { alias, interests: ['concerts'], ...adultConsent });
   expect(r.status).toBe(200);
   return r.body.id as string;
 }

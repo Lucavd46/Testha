@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { app, newUser, withWheelchairProfile, type TestUser } from './helpers';
+import { adultConsent, app, newUser, withWheelchairProfile, type TestUser } from './helpers';
 import { prisma } from '../src/lib/prisma';
 
 const root = '/api/v1/together';
@@ -9,7 +9,7 @@ type M = TestUser & { pid: string };
 const tomorrow = (days = 1) => new Date(Date.now() + days * 86400_000).toISOString();
 async function join(alias: string): Promise<M> {
   const u = await newUser();
-  const r = await u.put(root + '/me', { alias, interests: ['concerts'], acceptPublicProfile: true });
+  const r = await u.put(root + '/me', { alias, interests: ['concerts'], ...adultConsent });
   expect(r.status).toBe(200);
   return { ...u, pid: r.body.id };
 }

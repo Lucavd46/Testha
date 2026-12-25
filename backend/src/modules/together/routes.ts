@@ -9,6 +9,7 @@ import {
   messageDto, messageReportSchema, messageSchema, messageSelect, pair, participant, readSchema, reportWithEvidence, serial, snapshot,
   target, threadOrder, threadQuery, unavailable, unreadByConnection, unreadByGroup, type GroupAccess,
 } from './core';
+import { accessStatus, birthSchema, canMeet, confirmAccess, listedUser, safetyGuard, safetyRouter, sameAgeGroup, tooYoung } from './safety';
 import { canManage, groupLifeExport, groupLifeRouter, groupOutingDto, outingRowSelect, visiblePlace, withdrawFromOuting } from './groupLife';
 
 export const togetherRouter = Router();
@@ -25,6 +26,9 @@ const limiter = (limit: number, reads: boolean) => rateLimit({
 });
 togetherRouter.use(limiter(600, true), limiter(120, false));
 togetherRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+// Âge, règles et sanctions : vérifiés ici pour toutes les routes, y compris celles ajoutées plus tard.
+togetherRouter.use(safetyGuard);
+togetherRouter.use(safetyRouter);
 
 export const togetherInterests = ['concerts', 'restaurants', 'cinema', 'culture', 'sport', 'shopping', 'voyage', 'jeux', 'musique'] as const;
 export const togetherProfileSchema = z.object({
@@ -32,6 +36,10 @@ export const togetherProfileSchema = z.object({
   interests: z.array(z.enum(togetherInterests)).max(9).default([]),
   discoverable: z.boolean().default(false),
   acceptPublicProfile: z.literal(true, { message: 'Votre accord explicite est requis' }),
+  /** Première fois seulement. Utilisé pour vérifier l'âge minimum, jamais enregistré tel quel. */
+  birth: birthSchema.optional(),
+  /** Version des règles lue (GET /together/rules). */
+  acceptRules: z.string().max(20).optional(),
 }).strict();
 export const togetherDiscoverSchema = z.object({
   q: z.string().trim().max(32).optional(),
@@ -40,7 +48,7 @@ export const togetherDiscoverSchema = z.object({
 });
 export const togetherTargetSchema = z.object({ profileId: z.string().uuid() }).strict();
 export const togetherReportSchema = togetherTargetSchema.extend({
-  reason: z.enum(['HARASSMENT', 'INAPPROPRIATE_ALIAS', 'SPAM', 'OTHER']),
+  reason: z.enum(['HARASSMENT', 'INAPPROPRIATE_ALIAS', 'SPAM', 'MINOR_SAFETY', 'OTHER']),
 }).strict();
 
 // Seules ces propriétés sont autorisées à sortir de l'API sociale. Aucun lien explicite
@@ -48,7 +56,7 @@ export const togetherReportSchema = togetherTargetSchema.extend({
 const publicSelect = { id: true, alias: true, interests: true } as const;
 const privateSelect = { ...publicSelect, discoverable: true } as const;
 
-export async function togetherDashboard(userId: string) {
+export async function togetherDashboard(userId: string, { full = false } = {}) {
   return serial(async (tx) => {
     const [me, blocks, excluded] = await Promise.all([
       tx.togetherProfile.findUnique({ where: { userId }, select: privateSelect }),
@@ -59,7 +67,9 @@ export async function togetherDashboard(userId: string) {
       }),
       blockedUsers(tx, userId),
     ]);
-    const links = me ? await tx.togetherConnection.findMany({
+    const access = await accessStatus(tx, userId, me !== null);
+    // Accès suspendu : contacts masqués dans l'application, mais présents dans l'export des données.
+    const links = me && (full || !access.locked) ? await tx.togetherConnection.findMany({
       where: participant(me.id),
       orderBy: { createdAt: 'desc' },
       include: { low: { select: { ...publicSelect, userId: true } }, high: { select: { ...publicSelect, userId: true } } },
@@ -73,19 +83,23 @@ export async function togetherDashboard(userId: string) {
       return [{ id: link.id, state: link.acceptedAt ? 'FRIEND' : link.requestedBy === me!.id ? 'OUTGOING' : 'INCOMING',
         profile: { id, alias, interests }, unread: unread.get(link.id)?.count ?? 0 }];
     });
-    return { me, connections, blocks: blocks.map((b) => ({ id: b.id, alias: b.blockedAlias })) };
+    return { me, connections, blocks: blocks.map((b) => ({ id: b.id, alias: b.blockedAlias })), ...access.fields };
   });
 }
 
 togetherRouter.get('/', ah(async (req, res) => res.json(await togetherDashboard(uid(req)))));
 
 togetherRouter.put('/me', ah(async (req, res) => {
-  const { alias, interests, discoverable } = togetherProfileSchema.parse(req.body);
+  const { alias, interests, discoverable, birth, acceptRules } = togetherProfileSchema.parse(req.body);
   const userId = uid(req);
   const data = { alias, interests: [...new Set(interests)], discoverable };
-  const me = await serial((tx) => tx.togetherProfile.upsert({
-    where: { userId }, create: { userId, ...data }, update: data, select: privateSelect,
-  }));
+  const me = await serial(async (tx) => {
+    const access = await confirmAccess(tx, userId, { birth, acceptRules });
+    if (access.refused) return null; // Refus enregistré : l'erreur part après la transaction.
+    if (access.minor && discoverable) throw new HttpError(403, 'together_minor_directory', 'L’annuaire est réservé aux adultes. Invitez vos amis avec votre code.');
+    return tx.togetherProfile.upsert({ where: { userId }, create: { userId, ...data }, update: data, select: privateSelect });
+  });
+  if (!me) throw tooYoung();
   res.json(me);
 }));
 
@@ -100,6 +114,7 @@ togetherRouter.get('/discover', ah(async (req, res) => {
   const userId = uid(req);
   const result = await serial(async (tx) => {
     const me = await member(tx, userId);
+    if ((await accessStatus(tx, userId, true)).fields.minor) throw new HttpError(403, 'together_minor_directory', 'L’annuaire est réservé aux adultes. Invitez vos amis avec votre code.');
     const [excluded, links] = await Promise.all([
       blockedUsers(tx, userId),
       tx.togetherConnection.findMany({ where: participant(me.id), select: { lowId: true, highId: true } }),
@@ -110,6 +125,7 @@ togetherRouter.get('/discover', ah(async (req, res) => {
         discoverable: true,
         id: { notIn: omit },
         userId: { notIn: excluded },
+        user: { is: listedUser() },
         ...(q ? { alias: { contains: q, mode: 'insensitive' as const } } : {}),
         ...(interest ? { interests: { has: interest } } : {}),
       },
@@ -129,6 +145,8 @@ togetherRouter.post('/invitations', ah(async (req, res) => {
     const me = await member(tx, userId);
     // Le code UUID n'est connu que si le membre le partage ou apparaît dans l'annuaire.
     const other = await target(tx, userId, profileId);
+    // Même réponse qu'un code inconnu : rien n'indique un âge ou une suspension.
+    if (!await canMeet(tx, userId, other.userId)) throw unavailable();
     const key = pair(me.id, other.id);
     const existing = await tx.togetherConnection.findUnique({ where: { lowId_highId: key } });
     if (existing) return; // Demande croisée : jamais d'acceptation implicite.
@@ -154,7 +172,8 @@ togetherRouter.post('/connections/:id/accept', ah(async (req, res) => {
     });
     if (!link || link.requestedBy === me.id) throw unavailable();
     const other = link.lowId === me.id ? link.highId : link.lowId;
-    await target(tx, userId, other);
+    const peer = await target(tx, userId, other);
+    if (!await canMeet(tx, userId, peer.userId)) throw unavailable();
     if (!link.acceptedAt) await tx.togetherConnection.update({ where: { id }, data: { acceptedAt: new Date() } });
   });
   res.status(204).end();
@@ -528,6 +547,7 @@ togetherRouter.post('/groups/:id/invitations', ah(async (req, res) => {
     const excluded = await blockedUsers(tx, other.userId);
     if (a.group.members.some(m => excluded.includes(m.profile.userId))) throw groupUnavailable();
     if (a.group.members.some(m => m.profileId === profileId)) return;
+    if (!await canMeet(tx, uid(req), other.userId) || !await sameAgeGroup(tx, [other.userId, ...a.group.members.filter(m => m.joinedAt).map(m => m.profile.userId)])) throw groupUnavailable();
     if (a.group.members.length >= 20 || await tx.togetherGroupMember.count({ where: { profileId } }) >= 20) throw groupLimit();
     await tx.togetherGroupMember.create({ data: { groupId: id, profileId } });
   });
@@ -543,6 +563,7 @@ togetherRouter.post('/groups/:id/accept', ah(async (req, res) => {
     if (!link?.acceptedAt) throw groupUnavailable();
     const excluded = await blockedUsers(tx, uid(req));
     if (a.group.members.some(m => excluded.includes(m.profile.userId))) throw groupUnavailable();
+    if (!await sameAgeGroup(tx, [uid(req), ...a.group.members.filter(m => m.joinedAt).map(m => m.profile.userId)])) throw groupUnavailable();
     await tx.togetherGroupMember.update({ where: { id: a.own.id }, data: { joinedAt: new Date() } });
   });
   res.status(204).end();

@@ -10,7 +10,8 @@ import { createPlan } from '../planner/routes';
 import { parseIntent } from '../planner/intent';
 import { eventSummary, eventWhere } from '../events/routes';
 import { earliestArrival, latestDepartureBefore, OutOfValidityError, findStop, type Journey } from '../move/transit';
-import { journeyOptions } from '../move/service';
+import { journeyOptions, obstaclesNear } from '../move/service';
+import { usesWheelchair } from '../places/accessibility';
 import { proposeOrganization } from '../life/organize';
 import { daySummary } from '../life/summary';
 
@@ -85,13 +86,20 @@ export const searchPlacesTool = tool({
     limit: z.number().int().min(1).max(8).default(5),
   }),
   async run(ctx, input) {
+    // En fauteuil sans besoin coché : l'entrée sans marche est exigée pour cette recherche, et c'est dit.
+    const mine = ctx.profile.sensitive;
+    const assumed = usesWheelchair(ctx.profile.mobilityModes) && !mine.accessNeeds.includes('step_free_entrance');
+    const needs = assumed
+      ? { ...mine, accessNeeds: [...mine.accessNeeds, 'step_free_entrance' as const], essentialNeeds: mine.essentialNeeds && [...mine.essentialNeeds, 'step_free_entrance' as const] }
+      : mine;
+    const note = assumed ? ['Vous êtes en fauteuil : j’ai exigé une entrée sans marche. Largeur de porte, toilettes et ascenseur ne sont vérifiés que si vous les ajoutez dans Profil › Besoins et routines.'] : [];
     const { items } = await searchPlaces(
       { q: input.query, categories: input.categories as PlaceCategory[] | undefined, city: input.city, excludeUnmet: true, limit: input.limit },
-      ctx.profile.sensitive,
+      needs,
     );
     if (!items.length) {
       return {
-        text: `Je n'ai trouvé aucun lieu correspondant${input.city ? ` à ${input.city}` : ''} qui ne contredise pas vos besoins déclarés.`,
+        text: [`Je n'ai trouvé aucun lieu correspondant${input.city ? ` à ${input.city}` : ''} qui ne contredise pas vos besoins déclarés.`, ...note].join('\n'),
         payload: { type: 'places', places: [] },
         forModel: { places: [] },
       };
@@ -99,7 +107,8 @@ export const searchPlacesTool = tool({
     const places = items.map((p) => ({ id: p.id, name: p.name, accessLevel: p.accessLevel, city: p.city, isDemo: p.isDemo, compatibility: p.freedomScore.compatibility }));
     return {
       text: [
-        `Voici ${items.length > 1 ? `${items.length} lieux` : 'un lieu'}${input.city ? ` à ${input.city}` : ''}, classés selon vos besoins :`,
+        `Voici ${items.length > 1 ? `${items.length} lieux` : 'un lieu'}${input.city ? ` à ${input.city}` : ''}${needs.accessNeeds.length ? ', classés selon vos besoins' : '. Aucun besoin dans votre profil : rien n’est vérifié pour vous'} :`,
+        ...note,
         ...items.map((p, i) => {
           const unknown = p.needs.filter((n) => n.result === 'unknown').length;
           return `${i + 1}. ${p.name} — ${LEVEL[p.accessLevel]}${unknown ? `, ${unknown} point(s) à confirmer` : ''}${p.isDemo ? ' (démo)' : ''}`;
@@ -172,6 +181,7 @@ export const searchEventsTool = tool({
       text: [
         `${total} événement(s) trouvé(s)${total > rows.length ? `, voici les ${rows.length} premiers` : ''} (source : DATAtourisme) :`,
         ...rows.map((e, i) => `${i + 1}. ${e.title} — ${when(e)}${e.venueName ? `, ${e.venueName}` : ''}${e.city ? ` (${e.city})` : ''}`),
+        ...(rows.some((e) => e.accessibilityText || e.accessibilityLabels.length) ? [] : ['Accessibilité et places PMR : non communiquées par la source, à demander à l’organisateur.']),
         'Disponibilité des billets non vérifiée : seul le lien officiel publié fait foi.',
       ].join('\n'),
       payload: { type: 'events', events: rows.map((e) => ({ ...eventSummary(e), startDate: e.startDate.toISOString() })), total },
@@ -275,7 +285,7 @@ export const proposeScenariosTool = tool({
       feasibility: c.feasibility,
       departure: c.window?.departure ?? null,
       homeArrival: c.window?.homeArrival ?? null,
-      travel: c.travel?.method === 'calculated' && c.travel.outbound ? 'trajet calculé (horaires STAN)' : 'durée forfaitaire',
+      travel: c.travel?.method === 'calculated' && c.travel.outbound ? `trajet calculé (horaires ${c.travel.source.network})` : 'durée forfaitaire',
       accessLevel: options[i].accessLevel,
       compatible: options[i].compatible,
     }));
@@ -336,8 +346,9 @@ export const planJourneyTool = tool({
     const steps = j.legs.map((l) =>
       l.kind === 'ride' ? `Ligne ${l.line} (${l.headsign}) : ${l.from.name} ${fmtHm(new Date(l.departure), tz)} → ${l.to.name} ${fmtHm(new Date(l.arrival), tz)}` : l.kind === 'walk' ? `${l.minutes} min à pied/fauteuil (estimé) vers ${l.to}` : `Correspondance vers ${l.to} (${l.minutes} min)`,
     );
+    const obstacles = await obstaclesNear([origin, dest, ...j.legs.flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
     return {
-      text: [`Trajet calculé de ${home.name} à ${dest.label} : départ ${fmtHm(new Date(j.departure), tz)}, arrivée ${fmtHm(new Date(j.arrival), tz)} (${j.durationMinutes} min).`, ...steps.map((s) => `• ${s}`), ...j.accessibilityNotes.slice(0, 2)].join('\n'),
+      text: [`Trajet calculé de ${home.name} à ${dest.label} : départ ${fmtHm(new Date(j.departure), tz)}, arrivée ${fmtHm(new Date(j.arrival), tz)} (${j.durationMinutes} min).`, ...steps.map((s) => `• ${s}`), ...j.accessibilityNotes.slice(0, 2), ...(obstacles.length ? [`Attention : ${obstacles.length} obstacle(s) signalé(s) près de ce trajet, à voir dans l’écran Déplacements ou dans un plan.`] : [])].join('\n'),
       payload: { type: 'journey', journey: j, from: home.name, to: dest.label },
       forModel: { note: 'Trajet affiché localement.' },
     };

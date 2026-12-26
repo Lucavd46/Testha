@@ -7,7 +7,7 @@ const recent = new Date('2026-11-01T00:00:00Z');
 const attr = (key: string, value: string, status: 'VERIFIED' | 'DECLARED', extra: object = {}) =>
   ({ key, value, status, verifiedAt: status === 'VERIFIED' ? recent : null, source: 't', collectedAt: recent, contested: false, updatedAt: recent, ...extra }) as any;
 const score = (attrs: any[], accessNeeds: string[], essentialNeeds: string[] | null = null) =>
-  freedomScore(attrs, checkNeeds(attrs, { accessNeeds, minDoorWidthCm: 80, essentialNeeds } as any, now), now);
+  freedomScore(attrs, checkNeeds(attrs, { accessNeeds, minDoorWidthCm: null, essentialNeeds } as any, now), now);
 
 describe('Freedom Score', () => {
   it('un besoin indispensable non satisfait n’est jamais compensé', () => {

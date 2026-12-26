@@ -43,7 +43,8 @@ const DAY = 86400_000;
 export function effective(a: Attr | undefined, now = new Date(), openReports: ReportType[] = []): Effective {
   if (!a || a.status === 'UNKNOWN' || a.value == null || a.value === '') return { status: 'unknown', value: null, reason: 'missing', downgraded: false };
   if (a.contested) return { status: 'unknown', value: null, reason: 'contested', downgraded: false };
-  if (a.key === 'ELEVATOR' && openReports.includes('ELEVATOR_OUT_OF_ORDER')) return { status: 'unknown', value: null, reason: 'reported_issue', downgraded: false };
+  // Une panne signalée ne fait pas disparaître un « pas d'ascenseur » : elle ne retire que ce qui était favorable.
+  if (a.key === 'ELEVATOR' && a.value !== 'no' && openReports.includes('ELEVATOR_OUT_OF_ORDER')) return { status: 'unknown', value: null, reason: 'reported_issue', downgraded: false };
   if (a.status === 'VERIFIED') {
     if (!a.verifiedAt) return { status: 'declared', value: a.value, reason: null, downgraded: true };
     if (now.getTime() - a.verifiedAt.getTime() > STALE_AFTER_DAYS * DAY) return { status: 'declared', value: a.value, reason: null, downgraded: true };
@@ -54,6 +55,30 @@ export function effective(a: Attr | undefined, now = new Date(), openReports: Re
   return { status: 'declared', value: a.value, reason: null, downgraded: false };
 }
 
+/**
+ * Information utilisable du lieu, entrée et nombre de marches confrontés l'un à l'autre :
+ *  - des marches renseignées et rien de sûr sur l'entrée : l'entrée n'est pas de plain-pied ;
+ *  - « de plain-pied » ET des marches : contradiction, donc inconnu ;
+ *  - zéro marche ne prouve pas une entrée de plain-pied (seuil, pente) : rien n'est déduit.
+ */
+export function effectiveOf(attrs: Attr[], key: AccessKey, now = new Date(), openReports: ReportType[] = []): Effective {
+  const e = effective(attrs.find((a) => a.key === key), now, openReports);
+  if (key !== 'ENTRANCE_STEP_FREE' || e.value === 'no' || e.reason === 'contested') return e;
+  const steps = effective(attrs.find((a) => a.key === 'STEPS_COUNT'), now, openReports);
+  if (steps.status === 'unknown' || !(Number(steps.value) > 0)) return e;
+  if (e.value === 'yes') return { status: 'unknown', value: null, reason: 'contested', downgraded: false };
+  return e.status === 'unknown' ? { ...steps, value: 'no' } : e;
+}
+
+/** Modes de déplacement pour lesquels une marche ou un arrêt non accessible arrête la sortie. */
+export const WHEELCHAIR_MODES = ['manual_wheelchair', 'electric_wheelchair', 'scooter'];
+export const usesWheelchair = (modes: string[]) => modes.some((m) => WHEELCHAIR_MODES.includes(m));
+/** Marches et arrêts non accessibles à éviter : en fauteuil, ou besoin déclaré d'entrée sans marche ou d'ascenseur. */
+export const needsStepFree = (p: { mobilityModes: string[]; sensitive: { accessNeeds: string[] } }) =>
+  usesWheelchair(p.mobilityModes) || p.sensitive.accessNeeds.some((n) => n === 'step_free_entrance' || n === 'elevator');
+/** « Je suis en fauteuil… » dit dans une envie ou au Copilot. */
+export const saysWheelchair = (text: string) => /\b(fauteuils?|pmr)\b/i.test(text);
+
 export function isStale(a: Attr, now = new Date()) {
   return effective(a, now).downgraded || effective(a, now).reason === 'outdated';
 }
@@ -63,9 +88,8 @@ export function isStale(a: Attr, now = new Date()) {
  * Un signalement « information inexacte » ouvert empêche le niveau « vérifié ».
  */
 export function accessLevel(attrs: Attr[], now = new Date(), openReports: ReportType[] = []): AccessLevel {
-  const by = new Map(attrs.map((a) => [a.key, a]));
-  const entrance = effective(by.get('ENTRANCE_STEP_FREE'), now, openReports);
-  const toilet = effective(by.get('ACCESSIBLE_TOILET'), now, openReports);
+  const entrance = effectiveOf(attrs, 'ENTRANCE_STEP_FREE', now, openReports);
+  const toilet = effectiveOf(attrs, 'ACCESSIBLE_TOILET', now, openReports);
   if (entrance.status === 'unknown') return 'unknown';
   if (entrance.value === 'no') return 'not_accessible';
   if (entrance.value === 'yes' && toilet.status !== 'unknown' && toilet.value === 'yes') {
@@ -119,12 +143,17 @@ export function checkNeeds(
   now = new Date(),
   openReports: ReportType[] = [],
 ): NeedCheck[] {
-  const by = new Map(attrs.map((a) => [a.key, a]));
   const essential = essentialSet(sensitive);
-  return sensitive.accessNeeds.map((need): NeedCheck => {
+  // Une largeur minimale saisie compte même si « Portes larges » n'est pas coché : le fauteuil ne passerait pas.
+  const needs: string[] = [...sensitive.accessNeeds];
+  if (sensitive.minDoorWidthCm != null && !needs.includes('wide_door')) {
+    needs.push('wide_door');
+    essential.add('wide_door');
+  }
+  return needs.map((need): NeedCheck => {
     const base = { need, label: NEED_LABELS[need] ?? need, essential: essential.has(need) };
     if (need === 'wide_door') {
-      const e = effective(by.get('DOOR_WIDTH_CM'), now, openReports);
+      const e = effectiveOf(attrs, 'DOOR_WIDTH_CM', now, openReports);
       const width = e.status !== 'unknown' ? Number(e.value) : NaN;
       const min = sensitive.minDoorWidthCm ?? 80;
       return {
@@ -137,7 +166,7 @@ export function checkNeeds(
     }
     const key = NEED_KEY[need];
     if (!key) return { ...base, result: 'unknown', status: null, reason: 'missing' }; // non couvert : jamais supposé
-    const e = effective(by.get(key), now, openReports);
+    const e = effectiveOf(attrs, key, now, openReports);
     // « partiel » n'est jamais compté comme satisfait.
     const result = e.status === 'unknown' ? 'unknown' : e.value === 'yes' ? 'met' : e.value === 'no' ? 'unmet' : 'unknown';
     return { ...base, result, status: toInfo(e), reason: e.reason };
@@ -173,7 +202,7 @@ export function serializeAttributes(attrs: Attr[], now = new Date(), openReports
   const by = new Map(attrs.map((a) => [a.key, a]));
   return (Object.keys(ACCESS_KEY_LABELS) as AccessKey[]).map((key) => {
     const a = by.get(key);
-    const e = effective(a, now, openReports);
+    const e = effectiveOf(attrs, key, now, openReports);
     return {
       key,
       label: ACCESS_KEY_LABELS[key],

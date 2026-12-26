@@ -12,7 +12,8 @@ import {
   type JourneyOptions,
   type Point,
 } from './transit';
-import { alternativesAt, type Alternative } from './networks';
+import { needsStepFree } from '../places/accessibility';
+import { alternativesAt, networkAt, type Alternative } from './networks';
 
 /**
  * Freedom Move : estimation de trajet pour le Freedom Planner et le Copilot.
@@ -27,10 +28,13 @@ export function journeyOptions(profile: Pick<FullProfile, 'mobilityModes' | 'sen
   // Le mode le plus lent l'emporte (prudence).
   const speed = Math.min(...modes.map((m) => SPEED_KMH[m] ?? SPEED_KMH.other));
   const slow = modes.some((m) => m !== 'walking');
+  // 4 min est la valeur d'origine du profil, pas un choix : trop court en fauteuil ou avec une aide à la marche.
+  const chosen = profile.sensitive.transferBufferMinutes;
   return {
     speedKmh: speed,
     maxWalkMinutes: profile.sensitive.maxWalkMinutes ?? 10,
-    transferBufferS: (profile.sensitive.transferBufferMinutes ?? (slow ? 6 : 4)) * 60,
+    transferBufferS: (chosen == null || chosen === 4 ? (slow ? 6 : 4) : chosen) * 60,
+    avoidInaccessible: needsStepFree(profile),
     tz: profile.timeZone,
     speedSource: `vitesse prudente supposée de ${String(speed).replace('.', ',')} km/h`,
   };
@@ -40,21 +44,29 @@ export type TravelEstimate =
   | {
       method: 'calculated';
       outbound: Journey | null;
-      /** Dernier retour possible avant l'heure limite, ou trajet de retour après l'activité. */
+      /** Premier retour utilisable après l'activité, arrivant avant l'heure limite s'il y en a une. */
       inbound: Journey | null;
       inboundReason: string | null;
+      /** Aucun autre retour raisonnable après celui-ci. */
+      lastReturn: boolean;
       homeStop: { id: string; name: string };
       source: ReturnType<typeof transitSource>;
       assumptions: string[];
       alternatives: Alternative[];
-      obstacles: { id: string; kind: string; description: string | null; createdAt: Date }[];
+      obstacles: Obstacle[];
     }
   | {
       method: 'fixed_estimate';
       minutes: number;
       reason: string;
       alternatives: Alternative[];
+      /** Obstacles publiés près du lieu : ils comptent aussi en taxi ou en transport adapté. */
+      obstacles: Obstacle[];
     };
+type Obstacle = { id: string; kind: string; description: string | null; createdAt: Date };
+
+/** Au-delà, attendre un départ n'est plus un retour de sortie. */
+const MAX_WAIT_MS = 90 * 60_000;
 
 /**
  * Estimation aller / retour entre l'arrêt habituel et un lieu.
@@ -71,15 +83,27 @@ export async function estimateTravel(
   const home = findStop(profile.sensitive.homeStopId);
   // Numéros utiles là où se passe la sortie ; à défaut de position, ceux du réseau habituel.
   const alternatives = dest.lat != null && dest.lon != null ? alternativesAt({ lat: dest.lat, lon: dest.lon }) : (home?.snapshot.network.alternatives ?? []);
-  const fixed = (reason: string): TravelEstimate => ({ method: 'fixed_estimate', minutes: fixedMinutes, reason, alternatives });
+  const fixed = async (reason: string): Promise<TravelEstimate> => ({
+    method: 'fixed_estimate',
+    minutes: fixedMinutes,
+    reason,
+    alternatives,
+    obstacles: dest.lat != null && dest.lon != null ? await obstaclesNear([{ lat: dest.lat, lon: dest.lon }]) : [],
+  });
   if (!transitSnapshots().length) return fixed('Horaires de transport non disponibles sur ce serveur.');
   if (!profile.transportPrefs.includes('public_transport') && profile.transportPrefs.length) {
     return fixed('Les transports en commun ne font pas partie de vos préférences : durée forfaitaire.');
   }
+  const zone = dest.lat != null && dest.lon != null ? networkAt({ lat: dest.lat, lon: dest.lon }) : null;
+  if (zone && !transitSnapshots().some((s) => s.network.id === zone.id)) {
+    return fixed(`Horaires du réseau ${zone.short} non disponibles dans UNLIMITED pour l’instant : aucun trajet calculé.`);
+  }
   if (!home) return fixed('Choisissez votre arrêt de départ habituel (Profil › Déplacements) pour calculer un trajet réel.');
   if (dest.lat == null || dest.lon == null) return fixed("Coordonnées du lieu inconnues : calcul d'itinéraire impossible.");
   const { snapshot: snap, stop } = home;
-  const opts = journeyOptions(profile);
+  if (zone && zone.id !== snap.network.id) return fixed(`Ce lieu est hors du réseau ${snap.network.short} de votre arrêt habituel : aucun trajet calculé.`);
+  const base = journeyOptions(profile);
+  const opts = { ...base, boardingBufferS: base.transferBufferS };
   const origin: Point = { lat: stop.lat, lon: stop.lon, label: stop.name };
   const target: Point = { lat: dest.lat, lon: dest.lon, label: dest.name };
   let outbound: Journey | null = null;
@@ -102,28 +126,40 @@ export async function estimateTravel(
   }
   let inbound: Journey | null = null;
   let inboundReason: string | null = null;
+  let lastReturn = false;
   try {
-    if (returnDeadline) {
-      inbound = latestDepartureBefore(snap, target, origin, leaveAfter, returnDeadline, opts);
-      if (!inbound) inboundReason = `Aucun retour en transports en commun ne permet d'être rentré avant l'heure limite.`;
+    // Rentrer dès que possible après la fin, jamais « au dernier moment avant l'heure limite ».
+    inbound = earliestArrival(snap, target, origin, leaveAfter, opts);
+    const late = (j: Journey) => !!returnDeadline && new Date(j.arrival) > returnDeadline;
+    if (!inbound) inboundReason = 'Aucun retour en transports en commun trouvé après la fin.';
+    else if (new Date(inbound.departure).getTime() - leaveAfter.getTime() > MAX_WAIT_MS) {
+      // Un retour qui part le lendemain matin n'est pas un retour de soirée.
+      inboundReason = `Plus de transport en commun utilisable après la fin (prochain départ à ${new Date(inbound.departure).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: profile.timeZone })}).`;
+      inbound = null;
+    } else if (late(inbound)) {
+      inboundReason = "Aucun retour en transports en commun ne permet d'être rentré avant l'heure limite.";
+      inbound = null;
     } else {
-      inbound = earliestArrival(snap, target, origin, leaveAfter, opts);
-      // Un retour qui arrive le lendemain matin n'est pas un retour de soirée.
-      if (inbound && new Date(inbound.departure).getTime() - leaveAfter.getTime() > 90 * 60000) {
-        inboundReason = `Plus de transport en commun utilisable après la fin (prochain départ à ${new Date(inbound.departure).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: profile.timeZone })}).`;
-        inbound = null;
-      } else if (!inbound) inboundReason = 'Aucun retour en transports en commun trouvé après la fin.';
+      const [first, ride] = inbound.legs;
+      if (ride?.kind === 'ride' && first.kind === 'walk') {
+        // Et si ce départ est manqué d'une minute ?
+        const missed = new Date(new Date(ride.departure).getTime() + 60_000 - first.minutes * 60_000);
+        const next = earliestArrival(snap, target, origin, missed, base);
+        // Un arrêt non accessible n'est pas une solution de secours.
+        lastReturn = !next || late(next) || (next.declaredInaccessible.length > 0 && !inbound.declaredInaccessible.length) || new Date(next.departure).getTime() - missed.getTime() > MAX_WAIT_MS;
+      }
     }
   } catch (e) {
     if (!(e instanceof OutOfValidityError)) throw e;
     inboundReason = 'Retour hors de la période des horaires publiés.';
   }
-  const obstacles = await obstaclesNear([origin, target, ...(outbound?.legs ?? []).flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
+  const obstacles = await obstaclesNear([origin, target, ...[...outbound.legs, ...(inbound?.legs ?? [])].flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
   return {
     method: 'calculated',
     outbound,
     inbound,
     inboundReason,
+    lastReturn,
     homeStop: { id: stop.id, name: stop.name },
     source: transitSource(snap),
     assumptions: [

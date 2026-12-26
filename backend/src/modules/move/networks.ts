@@ -15,6 +15,8 @@ export interface Alternative {
 export interface Network {
   id: string;
   short: string;
+  /** Ville principale : sert à dire « horaires non disponibles » à qui y habite. */
+  city: string;
   file: string;
   /** Évite toute collision d'identifiants d'arrêts entre réseaux. Vide pour STAN : profils déjà enregistrés. */
   idPrefix: string;
@@ -29,6 +31,7 @@ export const NETWORKS: Network[] = [
   {
     id: 'stan',
     short: 'STAN',
+    city: 'Nancy',
     file: 'stan-transit.json.gz',
     idPrefix: '',
     center: { lat: 48.6921, lon: 6.1844 },
@@ -57,6 +60,7 @@ export const NETWORKS: Network[] = [
   {
     id: 'tcl',
     short: 'TCL',
+    city: 'Lyon',
     file: 'tcl-transit.json.gz',
     idPrefix: 'tcl:',
     center: { lat: 45.7578, lon: 4.8351 },

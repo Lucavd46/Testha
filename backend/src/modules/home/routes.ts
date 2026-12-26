@@ -1,4 +1,4 @@
-import { addLocalDays, localHour, startOfLocalDay } from '../../lib/tz';
+import { addLocalDays, fmtHm, localHour, startOfLocalDay } from '../../lib/tz';
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { ah } from '../../lib/errors';
@@ -6,10 +6,13 @@ import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { searchPlaces } from '../places/service';
 import { loadSlots } from '../calendar/routes';
-import { detectConflicts } from '../calendar/conflicts';
+import { detectConflicts, isImmovable, overlaps } from '../calendar/conflicts';
 import type { PlaceCategory } from '@prisma/client';
 import { eventSummary, eventVisibility } from '../events/routes';
-import { findStop } from '../move/transit';
+import { findStop, freshness, missingNetworks } from '../move/transit';
+import { plural } from '../../lib/plural';
+import { dayLabel, type PlanContent } from '../planner/engine';
+import { placeChanged } from '../planner/changes';
 
 export const homeRouter = Router();
 
@@ -51,12 +54,13 @@ homeRouter.get(
     const categories = [...new Set(profile.interests.flatMap((i) => INTEREST_TO_CATEGORY[i.toLowerCase()] ?? []))];
     const genres = [...new Set(profile.interests.flatMap((i) => INTEREST_TO_GENRES[i.toLowerCase()] ?? []))];
     const weekEnd = addLocalDays(dayStart, 8, tz);
-    const [today, upcomingPlans, recommended, favoritesCount, nextWeek, events] = await Promise.all([
-      loadSlots(userId, dayStart, dayEnd),
+    const horizon = new Date(now.getTime() + 7 * 86400_000);
+    const [week, upcomingPlans, recommended, favoritesCount, events] = await Promise.all([
+      // Une seule lecture du planning, du début de la journée à sept jours.
+      loadSlots(userId, dayStart, horizon),
       prisma.plan.findMany({ where: { userId, status: { in: ['CONFIRMED', 'DRAFT'] }, date: { gte: dayStart } }, orderBy: { date: 'asc' }, take: 5 }),
       searchPlaces({ city: profile.city ?? undefined, categories: categories.length ? categories : undefined, excludeUnmet: true, limit: 6 }, profile.sensitive),
       prisma.favorite.count({ where: { userId } }),
-      loadSlots(userId, now, new Date(now.getTime() + 7 * 86400_000)),
       prisma.cultureEvent.findMany({
         where: { AND: [eventVisibility(now), { startDate: { lt: weekEnd } }, ...(genres.length ? [{ types: { hasSome: genres } }] : [])] },
         orderBy: [{ allDay: 'asc' }, { startDate: 'asc' }],
@@ -72,12 +76,80 @@ homeRouter.get(
       { id: 'interests', label: 'Centres d’intérêt', done: profile.interests.length > 0, route: '/onboarding' },
     ];
 
-    const conflicts = detectConflicts(nextWeek.slots, tz, now);
+    const startsToday = { startAt: dayStart, endAt: dayEnd };
+    const items = [
+      ...week.events.map((e) => ({ id: e.id, title: e.title, category: e.category as string, startAt: e.startAt, endAt: e.endAt, isFixed: e.isFixed, routine: false, planId: e.planId, helperId: e.helperId, location: e.location })),
+      ...week.occurrences.map((o) => ({ id: o.id, title: o.title, category: o.category as string, startAt: o.startAt, endAt: o.endAt, isFixed: o.isFixed, routine: true, planId: null, helperId: o.helperId, location: o.location })),
+      ...week.routines.map((r) => ({ id: r.id, title: r.title, category: 'ROUTINE', startAt: r.startAt, endAt: r.endAt, isFixed: r.isFixed, routine: true, planId: null, helperId: null, location: null })),
+    ].sort((a, b) => +a.startAt - +b.startAt);
+
+    const conflicts = detectConflicts(week.slots.filter((s) => s.endAt > now), tz, now);
+    const soon = upcomingPlans
+      .map((p) => ({ ...p, c: p.content as unknown as PlanContent }))
+      .filter((p) => p.date < horizon && (p.c.window ? new Date(p.c.window.homeArrival) > now : true));
+    const changed = await placeChanged(soon.filter((p) => p.status === 'CONFIRMED' && p.date > now).map((p) => ({ id: p.id, content: p.c })), profile, now);
+
+    // ── « Ensuite » : la prochaine chose qui compte. Une sortie compte dès son heure de départ. ──
+    const planOf = new Map(soon.filter((p) => p.status === 'CONFIRMED').map((p) => [p.id, p.c]));
+    const upNext = items
+      .filter((i) => i.endAt > now && !(i.planId && i.category === 'TRANSPORT') && (i.category !== 'ROUTINE' || i.isFixed))
+      .map((i) => ({ ...i, w: i.planId && i.category === 'OUTING' ? (planOf.get(i.planId)?.window ?? null) : null }))
+      .map((i) => ({ ...i, from: i.w ? new Date(i.w.departure) : i.startAt }))
+      .sort((a, b) => +a.from - +b.from);
+    // Une activité en cours ne cache pas la suivante, sauf si rien d'autre n'est prévu aujourd'hui.
+    const coming = upNext.find((i) => i.startAt > now);
+    const n = coming && coming.from < dayEnd ? coming : (upNext.find((i) => i.startAt <= now) ?? coming);
+    const next = n
+      ? {
+          id: n.id,
+          title: n.title,
+          category: n.category,
+          startAt: n.startAt,
+          endAt: n.endAt,
+          ongoing: n.startAt <= now,
+          prepAt: n.w && new Date(n.w.prepStart) > now ? n.w.prepStart : null,
+          departAt: n.w && new Date(n.w.departure) > now ? n.w.departure : null,
+          location: n.planId ? (planOf.get(n.planId)?.place?.name ?? n.location) : n.location,
+          planId: n.planId,
+          route: n.planId ? `/plans/${n.planId}` : '/calendar',
+        }
+      : null;
+
+    // ── « À confirmer avant de partir » ──
+    const toConfirm: Array<{ kind: string; text: string; detail: string | null; route: string; planId: string | null }> = [];
+    const task = (kind: string, text: string, route: string, o: { detail?: string | null; planId?: string } = {}) => toConfirm.push({ kind, text, detail: o.detail ?? null, route, planId: o.planId ?? null });
+    for (const p of soon) {
+      const o = { planId: p.id };
+      const where = p.c.place?.name ?? p.title;
+      const route = `/plans/${p.id}`;
+      if (changed.has(p.id)) task('plan_changed', `${where} : changé depuis votre validation`, route, { ...o, detail: changed.get(p.id) });
+      if (p.status === 'DRAFT') task('plan_draft', p.c.feasibility === 'blocked' ? 'Brouillon à reprendre' : 'Brouillon à relire et à valider', route, { ...o, detail: p.title });
+      else if (p.c.feasibilityReasons.length && p.date > now) {
+        task('plan_open', `${where}, ${dayLabel(p.date, tz)} : ${plural(p.c.feasibilityReasons.length, 'point')} à confirmer`, route, { ...o, detail: p.c.headline ?? p.c.feasibilityReasons[0] });
+      }
+      if (p.status === 'CONFIRMED' && p.date > now && profile.sensitive.needsCompanion && !p.c.adjustments?.withoutCompanion) {
+        task('companion', `Accompagnement à confirmer pour ${dayLabel(p.date, tz)}`, route, { ...o, detail: 'L’application ne contacte personne à votre place.' });
+      }
+    }
+    if (conflicts.length) {
+      const c = conflicts[0];
+      task('conflict', `${plural(conflicts.length, 'conflit')} dans votre planning cette semaine`, '/calendar', { detail: `${dayLabel(c.b.startAt, tz)}, ${fmtHm(c.b.startAt, tz)}${isImmovable(c.a) && isImmovable(c.b) ? ' : rien n’est déplaçable par l’application' : ''}` });
+    }
+    const unassigned = items.filter((i) => i.category === 'HUMAN_AID' && !i.helperId && i.startAt > now);
+    if (unassigned.length) {
+      task('helper', `${plural(unassigned.length, 'passage d’aide', 'passages d’aide')} sans personne indiquée`, '/calendar', { detail: `Le premier : ${dayLabel(unassigned[0].startAt, tz)}, ${fmtHm(unassigned[0].startAt, tz)}` });
+    }
+    if (!profile.onboardingCompleted) task('profile', 'Complétez votre profil pour des suggestions plus justes', '/profile/needs');
+
+    // Horaires de transport : périmés, bientôt périmés, ou absents pour la ville de la personne.
+    const stopFreshness = homeStop ? freshness(findStop(homeStop.id)!.snapshot, now) : null;
+    const missing = missingNetworks().find((m) => m.city.toLowerCase() === profile.city?.toLowerCase());
+    const transit = stopFreshness ? { state: stopFreshness.state, label: stopFreshness.label } : missing ? { state: 'missing', label: missing.label } : null;
     const reminders: Array<{ kind: string; text: string }> = [];
     for (const p of upcomingPlans.filter((p) => p.status === 'DRAFT')) {
       reminders.push({ kind: 'plan_draft', text: `Plan à valider : ${p.title}` });
     }
-    if (conflicts.length) reminders.push({ kind: 'conflict', text: `${conflicts.length} conflit(s) dans votre planning cette semaine` });
+    if (conflicts.length) reminders.push({ kind: 'conflict', text: `${plural(conflicts.length, 'conflit')} dans votre planning cette semaine` });
     if (!profile.onboardingCompleted) reminders.push({ kind: 'profile', text: 'Complétez votre profil pour des suggestions plus justes' });
 
     const greetingHour = localHour(now, tz);
@@ -85,10 +157,10 @@ homeRouter.get(
       greeting: `${greetingHour < 5 || greetingHour >= 18 ? 'Bonsoir' : 'Bonjour'} ${profile.displayName}`,
       date: now.toISOString(),
       timeZone: tz,
-      today: [
-        ...today.events.map((e) => ({ id: e.id, title: e.title, category: e.category, startAt: e.startAt, endAt: e.endAt, isFixed: e.isFixed, routine: false })),
-        ...today.routines.map((r) => ({ id: r.id, title: r.title, category: 'ROUTINE', startAt: r.startAt, endAt: r.endAt, isFixed: r.isFixed, routine: true })),
-      ].sort((a, b) => +new Date(a.startAt) - +new Date(b.startAt)),
+      next,
+      toConfirm,
+      transit,
+      today: items.filter((i) => overlaps(i, startsToday)).map(({ planId: _p, helperId: _h, location: _l, ...i }) => i),
       upcomingPlans: upcomingPlans.map((p) => ({ id: p.id, title: p.title, date: p.date, status: p.status })),
       recommended: recommended.items,
       upcomingEvents: events.map((e) => eventSummary(e)),

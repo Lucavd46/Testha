@@ -1,15 +1,18 @@
 import type { AccessibilityAttribute, Place, VenueEvent } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { ReportType } from '@prisma/client';
-import { ACCESS_KEY_LABELS, accessLevel, checkNeeds, effectiveOf, hasEssentialUnknown, hasEssentialUnmet, isStale, matchScore, reasonLabel, needsStepFree, saysWheelchair, usesWheelchair, type AccessLevel, type NeedCheck } from '../places/accessibility';
+import { ACCESS_KEY_LABELS, accessLevel, checkNeeds, effectiveOf, hasEssentialUnknown, hasEssentialUnmet, isStale, matchScore, NEED_KEY, reasonLabel, needsStepFree, saysWheelchair, usesWheelchair, haversineKm, type AccessLevel, type NeedCheck } from '../places/accessibility';
 import { demoFilter, knownCities, OPEN_REPORTS_INCLUDE } from '../places/service';
 import type { FullProfile } from '../profile/service';
 import { detectConflicts, isImmovable, overlaps, type Slot } from '../calendar/conflicts';
 import { loadSlots } from '../calendar/routes';
-import { parseIntent, type ParsedIntent } from './intent';
+import { parseIntent, STAY_END, type ParsedIntent } from './intent';
+import { trustHeadline, type Finding, type FindingAction, type FindingState } from './findings';
 import { addLocalDays, atLocalTime, fmtHm, localHour, localParts, startOfLocalDay } from '../../lib/tz';
+import { accord, plural } from '../../lib/plural';
 import { eventVisibility } from '../events/routes';
 import { estimateTravel, type TravelEstimate } from '../move/service';
+import { EXPIRING_DAYS, findStop } from '../move/transit';
 
 /**
  * FREEDOM PLANNER — transforme une envie en projet réalisable.
@@ -75,11 +78,43 @@ export interface PlanContent {
   returnDeadline?: string | null;
   /** Freedom Night : événement réel à l'origine du plan. */
   cultureEvent?: CultureEventRef | null;
+  /** Vague 8 : ce qui est vérifié, incertain, manquant ou bloquant. Absent des plans plus anciens. */
+  findings?: Finding[];
+  /** Information indispensable non sûre, à dire avant tout le reste. */
+  headline?: string | null;
+  /** Solution de repli appliquée à ce plan (planner/fallback.ts), rejouée à chaque recalcul. */
+  adjustments?: PlanAdjustments;
+  /** Raisons issues des règles de la vague 8 : jamais prises pour un changement sur un plan validé avant elles. */
+  newRuleReasons?: string[];
+}
+
+/** Choix explicites faits après un imprévu. Rien ici n'est décidé par l'application. */
+export interface PlanAdjustments {
+  /** Ce qui n'est plus disponible, dit par la personne. */
+  issues: ('transport' | 'companion' | 'place')[];
+  /** Mode de transport retenu, à la place des préférences du profil. */
+  transport?: string;
+  unavailableTransport?: string[];
+  unavailablePlaces?: string[];
+  withoutCompanion?: boolean;
+  /** Prendre un autre départ : arriver avant, ou repartir après, cette heure (ISO). */
+  arriveBy?: string;
+  leaveAfter?: string;
 }
 
 /** Hypothèses par défaut, toujours présentées comme des estimations. */
 export const DEFAULT_TRAVEL_MIN = 45;
 export const ARRIVAL_MARGIN_MIN = 30;
+
+export const TRANSPORT_LABEL: Record<string, string> = {
+  public_transport: 'transports en commun',
+  adapted_transport: 'transport adapté',
+  taxi: 'taxi accessible',
+  car: 'voiture',
+  walking: 'à pied ou en fauteuil',
+  driven_by_relative: 'un proche vous conduit',
+};
+const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
 
 type Candidate = { place: Place & { attributes: AccessibilityAttribute[]; reports: { type: ReportType }[] }; event: VenueEvent | null };
 
@@ -99,6 +134,21 @@ const REPORT_LABEL: Record<ReportType, string> = {
   WORKS: 'travaux',
   CLOSED: 'lieu fermé',
   OTHER: 'autre problème',
+};
+export const reportLabel = (t: ReportType) => REPORT_LABEL[t];
+/** Une information inexacte rend le lieu incertain ; le reste peut empêcher d'entrer. */
+const BLOCKING_REPORT = new Set<ReportType>(['OBSTACLE', 'ELEVATOR_OUT_OF_ORDER', 'WORKS', 'CLOSED']);
+
+/** Ce qu'il faut réserver ou vérifier, selon le lieu : on ne « réserve pas une table » au cinéma. */
+const BOOKING: Partial<Record<string, { title: string; verb: string; object: string; proof: string | null }>> = {
+  RESTAURANT: { title: 'Réservation', verb: 'Réserver', object: 'une table', proof: 'Confirmation de réservation' },
+  BAR: { title: 'Réservation', verb: 'Réserver', object: 'une table', proof: 'Confirmation de réservation, si le bar en donne une' },
+  NIGHTCLUB: { title: 'Entrée', verb: 'Vérifier', object: 'les conditions d’entrée', proof: 'Pièce d’identité, si l’entrée la demande' },
+  CINEMA: { title: 'Séance et places PMR', verb: 'Choisir une séance et réserver', object: 'une place', proof: 'Billet de cinéma (papier ou numérique)' },
+  MUSEUM: { title: 'Billets et horaires', verb: 'Vérifier les horaires et réserver', object: 'un billet si nécessaire', proof: 'Billet ou réservation, si le lieu en demande' },
+  SHOP: { title: 'Horaires du magasin', verb: 'Vérifier', object: 'les horaires d’ouverture', proof: null },
+  SPORT: { title: 'Créneau et accès', verb: 'Vérifier', object: 'les horaires et réserver un créneau si nécessaire', proof: 'Confirmation du créneau, s’il en faut un' },
+  HOTEL: { title: 'Hébergement', verb: 'Réserver', object: 'une chambre adaptée', proof: 'Confirmation de la chambre, avec les adaptations écrites' },
 };
 const YES_NO: Record<string, string> = { yes: 'oui', no: 'non', partial: 'partiel' };
 const addMin = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
@@ -138,6 +188,18 @@ function deadlineFor(returnBy: string, start: Date, tz: string) {
   return t <= start && returnBy < '12:00' ? atLocalTime(addLocalDays(evening, 1, tz), returnBy, tz) : t;
 }
 
+/** Position habituelle de la personne : son arrêt, sinon le centre des lieux connus de sa ville. */
+async function homePosition(profile: FullProfile) {
+  const stop = findStop(profile.sensitive.homeStopId)?.stop;
+  if (stop) return { lat: stop.lat, lon: stop.lon };
+  if (!profile.city) return null;
+  const { _avg } = await prisma.place.aggregate({ where: { city: { equals: profile.city, mode: 'insensitive' } }, _avg: { latitude: true, longitude: true } });
+  return _avg.latitude == null || _avg.longitude == null ? null : { lat: _avg.latitude, lon: _avg.longitude };
+}
+/** Au-delà, 45 min forfaitaires seraient fausses : la durée est estimée d'après la distance, et dite comme telle. */
+const FAR_KM = 30;
+const farMinutes = (km: number) => Math.max(DEFAULT_TRAVEL_MIN, Math.ceil(((km * 1.3) / 70 * 60 + 30) / 15) * 15);
+
 /** Lieux du type demandé dans la ville, ou le seul lieu imposé (`placeId`), quels que soient sa ville et son type. */
 async function findCandidates(intent: ParsedIntent, city: string | null, tz: string, placeId?: string): Promise<Candidate[]> {
   if (!intent.categories.length && !placeId) return [];
@@ -173,6 +235,11 @@ export interface BuildOptions {
   intent?: ParsedIntent;
   /** Freedom Night : plan construit pour un événement réel importé. */
   cultureEventId?: string;
+  adjustments?: PlanAdjustments;
+  /** Plans dont les éléments du planning ne comptent pas comme des conflits : celui-ci, ou celui qu'il remplace. */
+  ignorePlanIds?: string[];
+  /** Lire seulement le lieu imposé (vérifier un plan existant) : ni comparaison ni alternatives. */
+  onlyForced?: boolean;
 }
 
 /** Candidat construit à partir d'un événement Freedom Night (lieu UNLIMITED lié, sinon lieu de l'événement sans données d'accessibilité). */
@@ -266,7 +333,21 @@ export interface CultureEventRef {
   sourceUrl: string | null;
 }
 
-export async function buildPlan(userId: string, text: string, profile: FullProfile, opts: BuildOptions = {}): Promise<PlanContent> {
+/** Profil tel que la solution de repli le modifie, pour ce plan seulement : rien n'est écrit dans le profil. */
+function adjusted(profile: FullProfile, adj?: PlanAdjustments): FullProfile {
+  if (!adj) return profile;
+  return {
+    ...profile,
+    transportPrefs: adj.transport ? [adj.transport] : profile.transportPrefs,
+    sensitive: adj.withoutCompanion
+      ? { ...profile.sensitive, needsCompanion: false, accessNeeds: profile.sensitive.accessNeeds.filter((n) => n !== 'companion_allowed') }
+      : profile.sensitive,
+  };
+}
+
+export async function buildPlan(userId: string, text: string, savedProfile: FullProfile, opts: BuildOptions = {}): Promise<PlanContent> {
+  const adj = opts.adjustments;
+  const profile = adjusted(savedProfile, adj);
   const now = opts.now ?? new Date();
   const cities = await knownCities();
   const tz = profile.timeZone;
@@ -281,7 +362,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
 
   // 1. Candidats, classés selon les besoins déclarés ; les événements du jour sont prioritaires pour concerts/festivals.
   // Pas de repli silencieux vers une autre ville : la ville cherchée est toujours celle annoncée.
-  const candidates = culture ? [culture.candidate] : opts.cultureEventId ? [] : await findCandidates(intent, city, tz);
+  const candidates = culture ? [culture.candidate] : opts.cultureEventId || (opts.onlyForced && opts.forcePlaceId) ? [] : await findCandidates(intent, city, tz);
   // Le lieu imposé est lu à part : il ne doit jamais dépendre de la ville, du type ou du nombre de lieux.
   const forced = opts.forcePlaceId && !opts.cultureEventId ? await findCandidates(intent, null, tz, opts.forcePlaceId) : [];
   if (forced.length) candidates.unshift(...forced.filter((f) => !candidates.some((c) => c.place.id === f.place.id)));
@@ -290,7 +371,9 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
       ? [...new Set((await findCandidates(intent, null, tz)).map((c) => c.place.city))].filter((c) => c.toLowerCase() !== city.toLowerCase())
       : [];
   const wantsEvent = intent.categories.some((c) => c === 'CONCERT_VENUE' || c === 'FESTIVAL');
+  const gone = new Set(adj?.unavailablePlaces);
   const options = candidates
+    .filter((c) => !gone.has(c.place.id))
     .map((c) => toOption(c, profile, now))
     .sort((a, b) => Number(!!b.event && wantsEvent) - Number(!!a.event && wantsEvent) || b.score - a.score || a.name.localeCompare(b.name) || a.placeId.localeCompare(b.placeId));
 
@@ -318,26 +401,41 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     start = atLocalTime(intent.date, intent.startTime, tz);
     timeSource = intent.timeExplicit ? 'Horaire indiqué dans votre demande' : `Horaire par défaut pour ${intent.activityLabel}`;
   }
-  const end = chosenCandidate?.event?.endsAt && wantsEvent ? chosenCandidate.event.endsAt : addMin(start, intent.durationMinutes);
+  const stay = intent.nights ?? 0;
+  const end = chosenCandidate?.event?.endsAt && wantsEvent
+    ? chosenCandidate.event.endsAt
+    : stay
+      ? atLocalTime(addLocalDays(start, stay, tz), STAY_END, tz)
+      : addMin(start, intent.durationMinutes);
   const prep = profile.sensitive.prepTimeMinutes ?? 30;
   // Heure limite de retour (profil) : « 01:00 » s'entend la nuit suivante.
-  const returnDeadline = profile.sensitive.returnBy ? deadlineFor(profile.sensitive.returnBy, start, tz) : null;
+  // Une nuit sur place : l'heure limite du soir ne s'applique pas au retour, un autre jour.
+  const returnDeadline = profile.sensitive.returnBy && !stay ? deadlineFor(profile.sensitive.returnBy, start, tz) : null;
   const chosenPlace = chosenCandidate?.place;
+  const homePos = chosenPlace && chosenPlace.latitude != null && (profile.sensitive.homeStopId || (profile.city && profile.city.toLowerCase() !== chosenPlace.city.toLowerCase())) ? await homePosition(profile) : null;
+  const distanceKm = homePos ? Math.round(haversineKm(homePos.lat, homePos.lon, chosenPlace!.latitude, chosenPlace!.longitude)) : 0;
+  const far = distanceKm > FAR_KM;
+  const fixedMinutes = far ? farMinutes(distanceKm) : DEFAULT_TRAVEL_MIN;
   const travel: TravelEstimate | undefined = chosenPlace
     ? await estimateTravel(
         profile,
         { lat: chosenPlace.latitude ?? null, lon: chosenPlace.longitude ?? null, name: chosenPlace.name },
-        addMin(start, -ARRIVAL_MARGIN_MIN),
-        addMin(end, 15),
+        adj?.arriveBy ? new Date(adj.arriveBy) : addMin(start, -ARRIVAL_MARGIN_MIN),
+        adj?.leaveAfter ? new Date(adj.leaveAfter) : addMin(end, 15),
         returnDeadline,
-        DEFAULT_TRAVEL_MIN,
+        fixedMinutes,
       )
     : undefined;
+  if (travel?.method === 'fixed_estimate') {
+    if (adj?.transport && adj.transport !== 'public_transport') travel.reason = `Transport choisi après un imprévu : ${TRANSPORT_LABEL[adj.transport] ?? adj.transport}. Durée forfaitaire.`;
+    // « Choisissez votre arrêt » ne servirait à rien pour une autre ville : les autres raisons restent dites.
+    if (far) travel.reason = `Lieu à environ ${distanceKm} km à vol d’oiseau : durée estimée d’après la distance. Ni train, ni car, ni route n’ont été vérifiés.${travel.reason.startsWith('Choisissez') ? '' : ` ${travel.reason}`}`;
+  }
   const calc = travel?.method === 'calculated' ? travel : null;
-  const departure = calc?.outbound ? new Date(calc.outbound.departure) : addMin(start, -(DEFAULT_TRAVEL_MIN + ARRIVAL_MARGIN_MIN));
+  const departure = calc?.outbound ? new Date(calc.outbound.departure) : addMin(start, -(fixedMinutes + ARRIVAL_MARGIN_MIN));
   const prepStart = addMin(departure, -prep);
   const returnDeparture = calc?.inbound ? new Date(calc.inbound.departure) : addMin(end, 15);
-  const homeArrival = calc?.inbound ? new Date(calc.inbound.arrival) : addMin(returnDeparture, DEFAULT_TRAVEL_MIN);
+  const homeArrival = calc?.inbound ? new Date(calc.inbound.arrival) : addMin(returnDeparture, fixedMinutes);
   if (calc?.outbound) {
     disclaimers[0] = `Trajets calculés sur les horaires théoriques réels du réseau ${calc.source.network} (GTFS) : retards, travaux et pannes ne sont pas pris en compte. L’accessibilité du trajet n’est pas confirmée sauf mention contraire.`;
   }
@@ -353,6 +451,15 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     reasons.push(reason);
   };
   const wheelchair = usesWheelchair(profile.mobilityModes) || saysWheelchair(text);
+  /** Règle ajoutée en vague 8 : voir newRuleReasons. */
+  const newRuleReasons: string[] = [];
+  const confirmNew = (reason: string) => {
+    newRuleReasons.push(reason);
+    confirm(reason);
+  };
+  const findings: Finding[] = [];
+  const find = (state: FindingState, topic: string, text: string, o: { source?: string | null; action?: FindingAction | null; essential?: boolean } = {}) =>
+    findings.push({ state, topic, text, source: o.source ?? null, action: o.action ?? null, essential: o.essential ?? false });
 
   // ── Étape 1 : accessibilité ────────────────────────────────────────────────
   if (!chosen || !chosenCandidate) {
@@ -360,6 +467,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     if (forcedGone) reasons.push('Ce lieu n’est plus disponible dans UNLIMITED : choisissez-en un autre.');
     else if (opts.cultureEventId) reasons.push('Cet événement n’est plus disponible (passé ou retiré de la source).');
     else reasons.push(intent.categories.length ? `Aucun lieu de type « ${intent.activityLabel} » trouvé${city ? ` à ${city}` : ''}.` : 'Type de sortie non reconnu.');
+    find('obstacle', 'Lieu', reasons[0], { source: 'Lieux et événements connus d’UNLIMITED', essential: true });
     if (otherCities.length) reasons.push(`Des lieux existent ailleurs (${otherCities.slice(0, 3).join(', ')}) : précisez la ville si vous souhaitez y aller.`);
     steps.push({
       id: 'accessibility',
@@ -389,19 +497,26 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     }
     if (unmet.length > essentialUnmet.length) {
       needsConfirm = true;
-      reasons.push(`${unmet.length - essentialUnmet.length} besoin(s) secondaire(s) non satisfait(s) selon les données du lieu.`);
+      const n = unmet.length - essentialUnmet.length;
+      reasons.push(`${plural(n, 'besoin secondaire', 'besoins secondaires')} non ${accord(n, 'satisfait')} selon les données du lieu.`);
     }
     if (unknown.length || chosen.accessLevel === 'unknown' || chosen.accessLevel === 'partial' || noEntry) needsConfirm = true;
     if (hasEssentialUnknown(chosen.needs)) reasons.push('Un besoin indispensable n’est pas confirmé : à vérifier avant de partir.');
-    if (unknown.length) reasons.push(`${unknown.length} information(s) d'accessibilité à confirmer.`);
+    if (unknown.length) reasons.push(`${plural(unknown.length, 'information')} d'accessibilité à confirmer.`);
     if (noEntry && !essentialUnmet.length) reasons.push(`${p.name} : non accessible selon les informations disponibles (marche ou entrée non de plain-pied).`);
     if (chosen.accessLevel === 'unknown' && !unknown.length) reasons.push('Accessibilité inconnue : à confirmer auprès du lieu.');
     if (chosen.accessLevel === 'partial' && !unknown.length) reasons.push('Accessibilité partielle ou incomplète : à confirmer auprès du lieu.');
     needReasons.push(...reasons);
     if (needMissing) confirm('Vous êtes en fauteuil, mais « Entrée sans marche » n’est pas dans vos besoins : les marches ne sont pas vérifiées pour vous. Complétez Profil › Besoins et routines.');
-    if (placeReports.length) confirm(`Signalement(s) en cours sur ce lieu, non vérifié(s) : ${placeReports.map((r) => REPORT_LABEL[r]).join(', ')}.`);
+    if (placeReports.length) confirm(`${accord(placeReports.length, 'Signalement')} en cours sur ce lieu, non ${accord(placeReports.length, 'vérifié')} : ${placeReports.map((r) => REPORT_LABEL[r]).join(', ')}.`);
     if (opts.forceEventId && !culture && chosen.event?.id !== opts.forceEventId) confirm('L’événement choisi n’est plus programmé dans ce lieu.');
+    else if (wantsEvent && !culture && !chosen.event) confirmNew('Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.');
+    if (stay) confirmNew(`${plural(stay, 'nuit')} sur place : hébergement adapté à trouver et à réserver vous-même. UNLIMITED ne vérifie aucune disponibilité.`);
     if (profile.sensitive.needsCompanion && /^(no|non)\b/i.test(effectiveOf(p.attributes, 'COMPANION_POLICY', now).value ?? '')) confirm('Accompagnant·e non accepté·e selon les informations du lieu.');
+    placeFindings(find, { place: p, needs: chosen.needs, level: chosen.accessLevel, reports: placeReports, needMissing, now });
+    if (culture && !culture.event.accessibilityPublished) find('missing', 'Accueil prévu par l’organisateur', 'Rien n’est publié sur l’accessibilité de cet événement.', { source: `Source : ${culture.event.source}` });
+    if (chosen.event && wantsEvent) find('uncertain', 'Événement', culture?.event.allDay ? 'Heure de début non publiée : 20:00 est une hypothèse.' : `« ${chosen.event.title} » à ${hhmm(start)}, tel que publié.`, { source: culture ? `Source : ${culture.event.source}, non revérifiée` : 'Programme du lieu, non revérifié' });
+    else if (wantsEvent) find('missing', 'Événement', opts.forceEventId ? 'L’événement choisi n’est plus programmé dans ce lieu.' : 'Aucun événement connu dans ce lieu ce jour-là.');
     steps.push({
       id: 'accessibility',
       title: "Vérification de l'accessibilité",
@@ -451,16 +566,21 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
         : "Conditions d'accompagnement : information inconnue.",
     );
     const contact = ev?.organizerContact ?? p.phone ?? p.website;
+    const booking = BOOKING[p.category] ?? { title: 'Réservation', verb: 'Vérifier', object: 'les horaires et réserver si nécessaire', proof: 'Confirmation de réservation, s’il en faut une' };
+    const places = profile.sensitive.needsCompanion ? 'votre place PMR et celle de votre accompagnant·e' : null;
     const ticketActions = [
       ev || wantsEvent
         ? `Réserver ${profile.sensitive.needsCompanion ? 'votre place PMR et celle de votre accompagnant·e' : intent.withOthers ? 'les places pour le groupe' : 'votre place'}${contact ? ` (contact : ${contact})` : ''}.`
-        : `Réserver une table${intent.withOthers ? ' pour le groupe' : ''}${profile.sensitive.needsCompanion ? ', accompagnant·e compris·e,' : ''} en précisant vos besoins${contact ? ` (contact : ${contact})` : ''}.`,
+        : `${booking.verb} ${p.category === 'CINEMA' && places ? places : `${booking.object}${intent.withOthers && p.category !== 'SHOP' ? ' pour le groupe' : ''}${profile.sensitive.needsCompanion && p.category !== 'SHOP' ? ', accompagnant·e compris·e,' : ''}`}${p.category === 'SHOP' ? '' : ' en précisant vos besoins'}${contact ? ` (contact : ${contact})` : ''}.`,
     ];
+    const reach: FindingAction = p.phone ? { label: 'Appeler le lieu', phone: p.phone } : chosen.virtualVenue ? { label: 'Voir la fiche de la sortie', route: `/events/${culture!.event.id}` } : { label: 'Voir la fiche du lieu', route: `/places/${p.id}` };
+    if (!wantsEvent) find('missing', 'Horaires d’ouverture', p.category === 'CINEMA' ? 'Séance et heure exacte inconnues d’UNLIMITED.' : 'Horaires d’ouverture inconnus d’UNLIMITED.', { action: reach });
+    if (p.category !== 'SHOP') find('missing', stay ? 'Chambre' : wantsEvent || p.category === 'CINEMA' ? 'Billets et places PMR' : 'Place sur place', 'Disponibilité non vérifiée : aucune réservation n’est faite par l’application.', { action: reach });
     steps.push({
       id: 'tickets',
-      title: wantsEvent ? 'Billets et places PMR' : 'Réservation',
+      title: wantsEvent ? 'Billets et places PMR' : booking.title,
       status: 'action_required',
-      summary: 'La réservation reste entre vos mains : UNLIMITED ne contacte personne sans vous.',
+      summary: p.category === 'SHOP' ? 'Rien à réserver. Vérifiez que le magasin est ouvert à l’heure prévue.' : 'La réservation reste entre vos mains : UNLIMITED ne contacte personne sans vous.',
       details: ticketDetails,
       userActions: ticketActions,
     });
@@ -485,13 +605,13 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
       `Aller calculé : départ de ${calc.homeStop.name} à ${hhmm(departure)}, arrivée ${hhmm(new Date(calc.outbound.arrival))} — ${describe(calc.outbound)}.`,
       calc.inbound
         ? `Retour calculé : départ ${hhmm(returnDeparture)}, arrivée ${hhmm(homeArrival)} — ${describe(calc.inbound)}.`
-        : `Retour : ${calc.inboundReason ?? 'non calculé'} Arrivée estimée ${hhmm(homeArrival)} (forfait ${DEFAULT_TRAVEL_MIN} min).`,
+        : `Retour : ${calc.inboundReason ?? 'non calculé'} Arrivée estimée ${hhmm(homeArrival)} (forfait ${fixedMinutes} min).`,
       `Le temps pour rejoindre l’arrêt ${calc.homeStop.name} depuis chez vous n’est pas compté.`,
       ...calc.outbound.accessibilityNotes.slice(0, 3),
     );
   } else {
     transportDetails.push(
-      `Départ conseillé vers ${hhmm(departure)} (durée forfaitaire ${DEFAULT_TRAVEL_MIN} min, non calculée, + ${ARRIVAL_MARGIN_MIN} min de marge pour l'installation).`,
+      `Départ conseillé vers ${hhmm(departure)} (durée forfaitaire ${fixedMinutes} min, non calculée, + ${ARRIVAL_MARGIN_MIN} min de marge pour l'installation).`,
       `Retour : départ vers ${hhmm(returnDeparture)}, arrivée estimée ${hhmm(homeArrival)}.`,
     );
     if (travel?.method === 'fixed_estimate') transportDetails.push(travel.reason);
@@ -505,13 +625,14 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
   } else if (stepFree && calc?.outbound && [calc.outbound, calc.inbound].some((j) => j && j.accessibility !== 'confirmed')) {
     confirm('Accessibilité du trajet non confirmée par les données publiées : à vérifier avant de partir.');
   }
-  if (stepFree && travel?.method === 'fixed_estimate') {
+  if (far && travel?.method === 'fixed_estimate') confirmNew(`Lieu à environ ${distanceKm} km : ${durationLabel(travel.minutes)} de trajet estimées d’après la distance. Train, car ou route à organiser et à vérifier vous-même.`);
+  else if (stepFree && travel?.method === 'fixed_estimate') {
     const booked = prefs.includes('adapted_transport') || prefs.includes('taxi');
     confirm(`Durée de trajet forfaitaire (${travel.minutes} min), non calculée : ${booked ? 'transport adapté ou taxi accessible à réserver, disponibilité non vérifiée' : 'trajet et accessibilité à vérifier'}.`);
   }
   if (travel?.obstacles.length) {
     transportWarning = true;
-    confirm(`${travel.obstacles.length} obstacle(s) signalé(s) près du trajet : ${[...new Set(travel.obstacles.map((o) => OBSTACLE_LABEL[o.kind] ?? o.kind))].join(', ')}.`);
+    confirm(`${plural(travel.obstacles.length, 'obstacle signalé', 'obstacles signalés')} près du trajet : ${[...new Set(travel.obstacles.map((o) => OBSTACLE_LABEL[o.kind] ?? o.kind))].join(', ')}.`);
     transportDetails.push(...travel.obstacles.map((o) => `Obstacle signalé : ${OBSTACLE_LABEL[o.kind] ?? o.kind}${o.description ? ` — ${o.description}` : ''}.`));
   }
   if (returnDeadline && homeArrival.getTime() > returnDeadline.getTime()) {
@@ -561,9 +682,18 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     userActions: transportActions,
   });
 
+  if (adj?.withoutCompanion) confirm('Version sans votre accompagnant·e : à valider seulement si vous pouvez faire cette sortie sans cette aide.');
+  if (travel) travelFindings(find, { travel, stepFree, prefs, hhmm, departure, homeArrival, returnDeadline, far, distanceKm, start });
+  if (chosen && start <= now) find('obstacle', 'Horaire', 'L’heure de cette sortie est déjà passée.', { essential: true });
+  else if (chosen && prepStart < now) find('obstacle', 'Horaire', `L’heure conseillée pour se préparer (${hhmm(prepStart)}) est déjà passée.`);
+  if (chosen && profile.sensitive.needsCompanion) find('missing', 'Votre accompagnant·e', 'Présence à confirmer avec la personne : l’application ne la contacte pas.', { source: 'Vous avez indiqué sortir accompagné·e' });
+
   // ── Étapes 4 et 5 : contraintes horaires et routines ─────────────────────────
   const windowSlot = { startAt: prepStart, endAt: homeArrival };
-  const { slots } = await loadSlots(userId, addMin(intent.date, -6 * 60), addMin(intent.date, 36 * 60));
+  const slotsTo = new Date(Math.max(addMin(intent.date, 36 * 60).getTime(), homeArrival.getTime()));
+  const agenda = await loadSlots(userId, addMin(intent.date, -6 * 60), slotsTo);
+  const own = new Set(agenda.events.filter((e) => e.planId && opts.ignorePlanIds?.includes(e.planId)).map((e) => e.id));
+  const slots = agenda.slots.filter((s) => !own.has(s.id));
   const outing: Slot = { id: 'planned-outing', title: `Sortie : ${intent.activityLabel}`, category: 'OUTING', startAt: prepStart, endAt: homeArrival, isFixed: false };
   const clashing = slots.filter((s) => overlaps(s, windowSlot));
   const clashEvents = clashing.filter((s) => !s.virtual);
@@ -580,7 +710,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     id: 'timing',
     title: 'Contraintes horaires',
     status: immovableClash.length ? 'warning' : clashEvents.length ? 'action_required' : 'ok',
-    summary: clashEvents.length ? `${clashEvents.length} engagement(s) de votre planning chevauchent la sortie.` : 'Aucun conflit avec votre planning.',
+    summary: clashEvents.length ? `${plural(clashEvents.length, 'engagement')} de votre planning ${accord(clashEvents.length, 'chevauche', 'chevauchent')} la sortie.` : 'Aucun conflit avec votre planning.',
     details: [`${timeSource} : ${hhmm(start)}–${hhmm(end)}.`, ...timingDetails],
     userActions: [
       ...conflicts
@@ -590,7 +720,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     ],
   });
 
-  const fixedRoutines = clashRoutines.filter((r) => r.isFixed);
+  const fixedRoutines = clashRoutines.filter(isImmovable);
   if (fixedRoutines.length) {
     needsConfirm = true;
     reasons.push('Une routine fixe tombe pendant la sortie.');
@@ -600,7 +730,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     title: 'Coordination avec vos routines',
     status: fixedRoutines.length ? 'warning' : clashRoutines.length ? 'info' : 'ok',
     summary: clashRoutines.length
-      ? `${clashRoutines.length} routine(s) pendant la sortie.`
+      ? `${plural(clashRoutines.length, 'routine')} pendant la sortie.`
       : profile.sensitive.routines.length
         ? 'Vos routines sont compatibles avec cette sortie.'
         : 'Aucune routine renseignée dans votre profil.',
@@ -614,9 +744,17 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     ),
   });
 
+  if (chosen) {
+    const fixed = immovableClash.length + fixedRoutines.length;
+    if (fixed) find('obstacle', 'Votre planning', `${plural(fixed, 'élément non déplaçable', 'éléments non déplaçables')} pendant la sortie. L’application n’y touche pas.`, { source: 'Votre planning et vos routines', action: { label: 'Voir mon planning', route: '/calendar' }, essential: true });
+    else if (clashing.length) find('uncertain', 'Votre planning', `${plural(clashing.length, 'élément')} de votre planning ${accord(clashing.length, 'tombe', 'tombent')} pendant la sortie.`, { source: 'Votre planning et vos routines', action: { label: 'Voir mon planning', route: '/calendar' } });
+    else find('verified', 'Votre planning', 'Rien d’enregistré ne chevauche cette sortie, trajets et préparation compris.', { source: 'Votre planning dans UNLIMITED' });
+  }
+
   // ── Étape 6 : préparation ──────────────────────────────────────────────────
   const checklist: string[] = [
-    wantsEvent ? 'Billets ou confirmation de réservation (format papier ou numérique)' : 'Confirmation de réservation',
+    ...(wantsEvent ? ['Billets ou confirmation de réservation (format papier ou numérique)'] : chosen ? [BOOKING[chosen.category]?.proof ?? null].filter((x): x is string => !!x) : ['Confirmation de réservation']),
+    ...(stay ? ['Affaires pour la nuit, et chargeur de votre matériel si vous en utilisez un'] : []),
     "Carte mobilité inclusion (CMI) ou justificatif, si vous en avez un et si le lieu le demande pour l'accès PMR",
     'Contacts utiles : lieu, transport, personne à prévenir',
     'Téléphone chargé et batterie externe',
@@ -639,7 +777,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     id: 'alternatives',
     title: 'Plan B en cas d’imprévu',
     status: alternatives.length ? 'ok' : 'info',
-    summary: alternatives.length ? `${alternatives.length} alternative(s) compatible(s) avec vos besoins connus.` : 'Pas d’alternative référencée pour l’instant.',
+    summary: alternatives.length ? `${plural(alternatives.length, 'alternative')} ${accord(alternatives.length, 'compatible')} avec vos besoins connus.` : 'Pas d’alternative référencée pour l’instant.',
     details: [
       ...alternatives.map((a) => `${a.name} — ${LEVEL_LABEL[a.accessLevel]}${a.event ? ` — ${a.event.title}` : ''}${a.isDemo ? ' (démo)' : ''}`),
       'Si l’accès est impossible sur place : demandez l’entrée alternative au personnel, ou basculez sur une alternative ci-dessus.',
@@ -655,7 +793,7 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     { time: hhmm(prepStart), iso: prepStart.toISOString(), label: 'Début de la préparation', kind: 'prep' },
     { time: hhmm(departure), iso: departure.toISOString(), label: calc?.outbound ? `Départ — ${calc.homeStop.name}` : 'Départ (estimation)', kind: 'transport' },
     { time: hhmm(start), iso: start.toISOString(), label: chosen?.event && wantsEvent ? chosen.event.title : `${intent.activityLabel[0].toUpperCase()}${intent.activityLabel.slice(1)}${chosen ? ` — ${chosen.name}` : ''}`, kind: 'activity' },
-    { time: hhmm(end), iso: end.toISOString(), label: 'Fin prévue', kind: 'activity' },
+    { time: hhmm(end), iso: end.toISOString(), label: stay ? `Fin du séjour, ${end.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz })}` : 'Fin prévue', kind: 'activity' },
     { time: hhmm(returnDeparture), iso: returnDeparture.toISOString(), label: calc?.inbound ? 'Départ retour (horaire calculé)' : 'Départ retour', kind: 'return' },
     { time: hhmm(homeArrival), iso: homeArrival.toISOString(), label: calc?.inbound ? 'Arrivée calculée' : 'Arrivée estimée', kind: 'return' },
   ];
@@ -676,6 +814,10 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
     feasibility: blocked ? 'blocked' : needsConfirm ? 'needs_confirmation' : 'ready',
     feasibilityReasons: reasons,
     needReasons,
+    newRuleReasons,
+    findings,
+    headline: trustHeadline(findings),
+    ...(adj ? { adjustments: adj } : {}),
     place: chosen ?? null,
     alternatives,
     steps,
@@ -693,7 +835,77 @@ export async function buildPlan(userId: string, text: string, profile: FullProfi
   };
 }
 
+export const dayLabel = (d: Date, tz?: string) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz ?? 'Europe/Paris' });
+
 export function planTitle(c: PlanContent) {
   const what = c.place?.event?.title ?? (c.place ? `${c.intent.activityLabel} — ${c.place.name}` : c.intent.activityLabel);
-  return `${what[0].toUpperCase()}${what.slice(1)} · ${c.intent.dateLabel}`;
+  // « demain » serait faux dès le lendemain : un titre enregistré porte une vraie date.
+  const when = /^(aujourd'hui|demain)$/.test(c.intent.dateLabel) ? dayLabel(new Date(c.window?.start ?? c.intent.date), c.timeZone) : c.intent.dateLabel;
+  return `${what[0].toUpperCase()}${what.slice(1)} · ${when}`;
 }
+
+type Find = (state: FindingState, topic: string, text: string, o?: { source?: string | null; action?: FindingAction | null; essential?: boolean }) => void;
+const frDay = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' });
+
+/** Ce que l'on sait du lieu, besoin par besoin. « Déclaré » n'est jamais rangé avec « vérifié ». */
+function placeFindings(find: Find, o: { place: Candidate['place']; needs: NeedCheck[]; level: AccessLevel; reports: ReportType[]; needMissing: boolean; now: Date }) {
+  const { place, needs, level, reports, now } = o;
+  const virtual = place.id.startsWith('event-venue:');
+  const action: FindingAction | null = place.phone ? { label: 'Appeler le lieu', phone: place.phone } : virtual ? null : { label: 'Voir la fiche du lieu', route: `/places/${place.id}` };
+  const origin = (n: { need: string }) => {
+    const a = place.attributes.find((x) => x.key === (n.need === 'wide_door' ? 'DOOR_WIDTH_CM' : NEED_KEY[n.need]));
+    if (!a) return null;
+    const when = a.verifiedAt ? `vérifié le ${frDay(a.verifiedAt)}` : a.collectedAt ? `relevé le ${frDay(a.collectedAt)}` : null;
+    return [place.isDemo ? 'Donnée fictive de démonstration' : a.source, when].filter(Boolean).join(', ') || null;
+  };
+  for (const n of needs) {
+    const e = { essential: n.essential, source: origin(n) };
+    if (n.result === 'unmet') find('obstacle', n.label, 'Non, selon les informations du lieu.', { ...e, action });
+    else if (n.result === 'met' && n.status === 'VERIFIED') find('verified', n.label, 'Oui, vérifié sur place.', e);
+    // Déclaré : utilisable, mais jamais présenté comme sûr.
+    else if (n.result === 'met') find('uncertain', n.label, 'Oui selon la source, pas vérifié sur place.', { ...e, essential: false, action });
+    else if (n.reason && n.reason !== 'missing') find('uncertain', n.label, `${reasonLabel(n.reason)![0].toUpperCase()}${reasonLabel(n.reason)!.slice(1)}.`, { ...e, action });
+    else if (n.status) find('uncertain', n.label, 'Seulement en partie, selon la source.', { ...e, action });
+    else find('missing', n.label, 'Aucune information.', { ...e, source: null, action });
+  }
+  if (!needs.some((n) => n.need === 'step_free_entrance')) {
+    const step = effectiveOf(place.attributes, 'ENTRANCE_STEP_FREE', now, reports);
+    if (level === 'not_accessible') find('obstacle', 'Entrée du lieu', 'Marche ou entrée non de plain-pied, selon les informations du lieu.', { action, essential: o.needMissing });
+    else if (step.status === 'unknown') find(step.reason === 'missing' ? 'missing' : 'uncertain', 'Entrée du lieu', step.reason === 'missing' ? 'On ne sait pas s’il y a des marches.' : `${reasonLabel(step.reason)![0].toUpperCase()}${reasonLabel(step.reason)!.slice(1)}.`, { action, essential: o.needMissing });
+    else find(step.status === 'verified' ? 'verified' : 'uncertain', 'Entrée du lieu', step.value === 'yes' ? (step.status === 'verified' ? 'De plain-pied, vérifié sur place.' : 'De plain-pied selon la source, pas vérifié sur place.') : 'Seulement en partie accessible, selon la source.', { action });
+  }
+  if (o.needMissing) find('missing', 'Vos besoins', '« Entrée sans marche » n’est pas dans votre profil : les marches ne sont pas vérifiées pour vous.', { action: { label: 'Compléter mes besoins', route: '/profile/needs' }, essential: true });
+  for (const r of reports) {
+    find(BLOCKING_REPORT.has(r) ? 'obstacle' : 'uncertain', 'Signalement', `${REPORT_LABEL[r][0].toUpperCase()}${REPORT_LABEL[r].slice(1)}, signalé récemment.`, { source: 'Signalé par une personne, non vérifié', action });
+  }
+}
+
+function travelFindings(
+  find: Find,
+  o: { travel: TravelEstimate; stepFree: boolean; prefs: string[]; hhmm: (d: Date) => string; departure: Date; homeArrival: Date; returnDeadline: Date | null; far: boolean; distanceKm: number; start: Date },
+) {
+  const { travel: t, hhmm } = o;
+  if (t.method === 'calculated') {
+    const src = `Horaires ${t.source.network}, valables du ${ymdFr(t.source.validFrom)} au ${ymdFr(t.source.validTo)}`;
+    find('uncertain', 'Horaires du trajet', `Aller à ${hhmm(o.departure)}${t.inbound ? `, retour à ${hhmm(new Date(t.inbound.departure))}` : ''}, selon les horaires théoriques : retards et travaux ne sont pas connus.`, { source: src });
+    const margin = Math.floor((Date.UTC(+t.source.validTo.slice(0, 4), +t.source.validTo.slice(4, 6) - 1, +t.source.validTo.slice(6, 8)) - o.start.getTime()) / 86400_000);
+    if (margin <= EXPIRING_DAYS) find('uncertain', 'Fraîcheur des horaires', `Les horaires connus s’arrêtent le ${ymdFr(t.source.validTo)}, peu après cette sortie : revérifiez-les quelques jours avant.`, { source: src });
+    const legs = [t.outbound, t.inbound].filter((j): j is NonNullable<typeof j> => !!j);
+    const closed = [...new Set(legs.flatMap((j) => j.declaredInaccessible))];
+    if (closed.length && o.stepFree) find('obstacle', 'Accessibilité du trajet', `Déclaré non accessible : ${closed.join(', ')}.`, { source: `Données du réseau ${t.source.network}`, essential: true });
+    else if (legs.length && legs.every((j) => j.accessibility === 'confirmed')) find('uncertain', 'Accessibilité du trajet', 'Arrêts et véhicules déclarés accessibles, pas vérifiés sur place.', { source: `Données du réseau ${t.source.network}` });
+    else find('missing', 'Accessibilité du trajet', 'Les données publiées ne disent pas si tous les arrêts et véhicules sont accessibles.', { source: `Données du réseau ${t.source.network}`, essential: o.stepFree, action: infoLine(t) });
+    if (!t.inbound) find('obstacle', 'Retour', t.inboundReason ?? 'Aucun retour trouvé dans les horaires publiés.', { source: src, essential: true });
+    else if (t.lastReturn) find('uncertain', 'Retour', `Départ de ${hhmm(new Date(t.inbound.departure))} : c’est le dernier retour utilisable.`, { source: src });
+  } else {
+    find('uncertain', 'Durée du trajet', o.far ? `${durationLabel(t.minutes)}, estimées d’après la distance (environ ${o.distanceKm} km).` : `${t.minutes} min forfaitaires, non calculées.`, { source: t.reason, action: t.reason.includes('Déplacements') ? { label: 'Choisir mon arrêt de départ', route: '/profile/mobility' } : null });
+    const booked = o.prefs.filter((p) => p === 'adapted_transport' || p === 'taxi');
+    if (booked.length) find('missing', 'Transport à réserver', `${booked.map((b) => TRANSPORT_LABEL[b]).join(' ou ').replace(/^./, (c) => c.toUpperCase())} : disponibilité non vérifiée.`, { essential: o.stepFree, action: infoLine(t) });
+    else if (o.stepFree) find('missing', 'Accessibilité du trajet', 'Aucun trajet n’a pu être vérifié.', { essential: true, action: infoLine(t) });
+    if (hhmm(o.homeArrival) < '05:00' || hhmm(o.homeArrival) >= '23:30') find('uncertain', 'Retour de nuit', `Arrivée estimée à ${hhmm(o.homeArrival)} : les transports peuvent ne plus circuler.`);
+  }
+  for (const k of new Set(t.obstacles.map((x) => x.kind))) find('obstacle', 'Près du trajet', `${(OBSTACLE_LABEL[k] ?? k).replace(/^./, (c) => c.toUpperCase())}.`, { source: 'Signalement relu par la modération' });
+  if (o.returnDeadline && o.homeArrival > o.returnDeadline) find('obstacle', 'Heure limite de retour', `Retour estimé à ${hhmm(o.homeArrival)}, après ${hhmm(o.returnDeadline)}.`, { source: 'Votre profil', essential: true });
+}
+const ymdFr = (x: string) => `${x.slice(6, 8)}/${x.slice(4, 6)}/${x.slice(0, 4)}`;
+const infoLine = (t: TravelEstimate): FindingAction | null => (t.alternatives[0] ? { label: `Appeler ${t.alternatives[0].name.split(' — ')[0]}`, phone: t.alternatives[0].phone } : null);

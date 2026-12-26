@@ -21,7 +21,11 @@ export interface ParsedIntent {
   companionsLabel: string | null;
   city: string | null;
   keywords: string[];
+  /** Nuits sur place : la sortie finit le lendemain (ou plus tard) à 11 h. Absent pour une sortie dans la journée. */
+  nights?: number;
 }
+/** Heure de fin d'un séjour, le dernier jour. */
+export const STAY_END = '11:00';
 
 const strip = (s: string) =>
   s
@@ -39,6 +43,8 @@ interface Activity {
 }
 
 const ACTIVITIES: Activity[] = [
+  // Avant « musée » : le lieu proposé n'est qu'un point de rendez-vous, à changer si besoin.
+  { match: /\b((voyage|excursion|visite) .*\b(journee|aller[- ]retour|quelques heures|(pendant|durant) \d+ ?h(eures?)?)\b|journee sur place|excursion)/, categories: ['MUSEUM'], label: 'journée sur place', defaultTime: '10:00', duration: 420 },
   { match: /\bfestival/, categories: ['FESTIVAL', 'CONCERT_VENUE'], label: 'festival', defaultTime: '18:00', duration: 300 },
   { match: /\b(concert|live|spectacle|scene)/, categories: ['CONCERT_VENUE', 'FESTIVAL'], label: 'concert', defaultTime: '20:00', duration: 180 },
   { match: /\b(boite|club|danser|clubbing)/, categories: ['NIGHTCLUB'], label: 'soirée en club', defaultTime: '23:30', duration: 240 },
@@ -49,7 +55,10 @@ const ACTIVITIES: Activity[] = [
   { match: /\b(musee|expo|exposition)/, categories: ['MUSEUM'], label: 'musée', defaultTime: '14:30', duration: 120 },
   { match: /\b(sport|piscine|match|stade|basket|foot|escalade)/, categories: ['SPORT'], label: 'activité sportive', defaultTime: '15:00', duration: 120 },
   { match: /\b(shopping|magasin|boutique|courses)/, categories: ['SHOP'], label: 'shopping', defaultTime: '15:00', duration: 120 },
-  { match: /\b(hotel|week-?end|weekend|nuit a|sejour)/, categories: ['HOTEL'], label: 'séjour', defaultTime: '15:00', duration: 180 },
+  // « ce week-end » est une date, pas un séjour. La durée réelle vient du nombre de nuits (moteur).
+  { match: /\b(hotel|sejour|voyage|nuit (a|sur place)|(un|en) week-?end|(?<!ce )week-?end a|\d+ nuits?)\b/, categories: ['HOTEL'], label: 'séjour', defaultTime: '15:00', duration: 180 },
+  { match: /\b(soiree (etudiante|etudiants?|entre etudiants?|de la fac|bde)|gala etudiant)/, categories: ['BAR', 'NIGHTCLUB'], label: 'soirée étudiante', defaultTime: '21:00', duration: 240 },
+  { match: /\b(sortie|soiree|sortir|moment)\b.*\b(entre|avec (mes|des)) (amis|amies|potes|copains|copines)\b/, categories: ['BAR', 'RESTAURANT'], label: 'sortie entre amis', defaultTime: '19:00', duration: 180 },
 ];
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -64,10 +73,6 @@ function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: bo
   if (/\bapres[- ]demain\b/.test(t)) return { date: add(2), explicit: true };
   if (/\bdemain\b/.test(t)) return { date: add(1), explicit: true };
   if (/\b(aujourd hui|ce soir|cet apres-midi|ce midi|ce matin|cette nuit)\b/.test(t)) return { date: today, explicit: true };
-  if (/\bce week-?end\b/.test(t)) {
-    const delta = (6 - todayWd + 7) % 7;
-    return { date: add(delta), explicit: true };
-  }
   // « le 24 décembre », « 24/12 »
   const dm = t.match(/\b(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/);
   const slash = t.match(/\b(\d{1,2})\/(\d{1,2})\b/);
@@ -88,28 +93,45 @@ function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: bo
       return { date: add(delta), explicit: true, weekday: true };
     }
   }
+  // En dernier : « dimanche de ce week-end » reste un dimanche. « Un week-end à Lyon » vise aussi le samedi qui vient.
+  if (/\bweek-?end\b/.test(t)) return { date: add((6 - todayWd + 7) % 7), explicit: true };
   return { date: today, explicit: false };
 }
 
 function parseTime(t: string, fallback: string): { time: string; explicit: boolean } {
-  const m = t.match(/\b(?:a|vers|des)?\s*(\d{1,2})\s*h\s*(\d{2})?\b/);
+  const m = t.match(/\b(?:a|vers|des)?\s*(\d{1,2})\s*(?:h|:(?=\d{2}\b))\s*(\d{2})?\b/);
   if (m) {
-    const h = Number(m[1]);
+    // « 8 h du soir » : 20 h.
+    const h = Number(m[1]) + (Number(m[1]) < 12 && Number(m[1]) > 4 && /\bdu soir\b/.test(t) ? 12 : 0);
     const min = Number(m[2] ?? 0);
     if (h <= 23 && min <= 59) return { time: `${pad(h)}:${pad(min)}`, explicit: true };
   }
+  if (/\bminuit\b/.test(t)) return { time: '00:00', explicit: true };
+  // « après-midi » contient « midi » : à reconnaître d'abord.
+  if (/\bapres-midi\b/.test(t)) return { time: fallback >= '14:00' && fallback < '18:00' ? fallback : '15:00', explicit: true };
   if (/\bmidi\b/.test(t)) return { time: '12:30', explicit: true };
   if (/\bmatin(ee)?\b/.test(t)) return { time: '10:00', explicit: true };
-  if (/\bapres-midi\b/.test(t)) return { time: '15:00', explicit: true };
-  if (/\bnuit\b/.test(t) && !/\bnuit a\b/.test(t)) return { time: '23:00', explicit: true };
+  if (/\bnuit\b/.test(t) && !/\bnuit (a|sur place)\b/.test(t)) return { time: '23:00', explicit: true };
   if (/\bsoir(ee)?\b/.test(t) && fallback < '18:00') return { time: '19:30', explicit: true };
   return { time: fallback, explicit: false };
 }
 
+/** « pendant 3 h », « 2 nuits » : une durée, jamais une heure de début. */
+function parseDuration(t: string): { rest: string; minutes: number | null; nights: number | null } {
+  const nights = t.match(/\b(\d{1,2}) nuits?\b/);
+  const d = t.match(/\b(?:(?:pendant|durant)\s+(\d{1,2})|pour\s+([1-4]))\s*h(?:eures?)?\s*(\d{2})?\b/);
+  const minutes = d ? Number(d[1] ?? d[2]) * 60 + Number(d[3] ?? 0) : null;
+  return {
+    rest: d ? t.replace(d[0], ' ') : t,
+    minutes: minutes && minutes <= 16 * 60 ? minutes : null,
+    nights: nights ? Math.min(14, Math.max(1, Number(nights[1]))) : null,
+  };
+}
+
 function parseCompanions(t: string): { withOthers: boolean; label: string | null } {
   if (/\b(mes amis|mes amies|des amis|des potes|mes potes|entre amis|copains|copines)\b/.test(t)) return { withOthers: true, label: 'avec vos amis' };
-  if (/\ben famille|ma famille|mes parents\b/.test(t)) return { withOthers: true, label: 'en famille' };
-  if (/\b(mon copain|ma copine|mon mec|ma meuf|mon partenaire|ma partenaire|mon chéri|ma cherie)\b/.test(t)) return { withOthers: true, label: 'à deux' };
+  if (/\b(en famille|ma famille|mes parents)\b/.test(t)) return { withOthers: true, label: 'en famille' };
+  if (/\b(mon copain|ma copine|mon mec|ma meuf|mon partenaire|ma partenaire|mon cheri|ma cherie)\b/.test(t)) return { withOthers: true, label: 'à deux' };
   const avec = t.match(/\bavec ([a-z][a-z-]+)/);
   if (avec && !['moi', 'mon', 'ma', 'mes'].includes(avec[1])) return { withOthers: true, label: `avec ${avec[1][0].toUpperCase()}${avec[1].slice(1)}` };
   if (/\b(seul|seule)\b/.test(t)) return { withOthers: false, label: 'seul·e' };
@@ -122,11 +144,16 @@ export function parseIntent(text: string, now: Date, knownCities: string[] = [],
   const parsedDate = parseDate(t, now, tz);
   const { explicit: dateExplicit } = parsedDate;
   let { date } = parsedDate;
-  const { time, explicit: timeExplicit } = parseTime(t, activity?.defaultTime ?? '19:00');
+  const length = parseDuration(t);
+  const { time, explicit: timeExplicit } = parseTime(length.rest, activity?.defaultTime ?? '19:00');
+  const nights = activity?.categories[0] === 'HOTEL' ? (length.nights ?? 1) : undefined;
   // « samedi soir » dit un samedi à 23 h : ce samedi-là est passé, on vise le suivant (jamais un plan dans le passé).
   if (parsedDate.weekday && date.getTime() === startOfLocalDay(now, tz).getTime()) {
     if (atLocalTime(date, time, tz) <= now) date = addLocalDays(date, 7, tz);
   }
+  // « samedi soir à minuit » : la nuit de samedi à dimanche, donc le lendemain au calendrier.
+  const eveningOf = time < '05:00' && dateExplicit && /\b(minuit|soir|soiree|nuit)\b/.test(t) ? date : null;
+  if (eveningOf) date = addLocalDays(date, 1, tz);
   const comp = parseCompanions(t);
   const city = knownCities.find((c) => new RegExp(`\\b${strip(c)}\\b`).test(t)) ?? null;
   const keywords = t
@@ -136,8 +163,10 @@ export function parseIntent(text: string, now: Date, knownCities: string[] = [],
   const dp = localParts(date, tz);
   const np = localParts(now, tz);
   const dayDiff = Math.round((Date.UTC(dp.year, dp.month - 1, dp.day) - Date.UTC(np.year, np.month - 1, np.day)) / 86400_000);
-  const dateLabel =
-    dayDiff === 0 ? "aujourd'hui" : dayDiff === 1 ? 'demain' : `${WEEKDAYS[dp.weekday]} ${dp.day} ${MONTHS[dp.month - 1].replace('fevrier', 'février').replace('aout', 'août').replace('decembre', 'décembre')}`;
+  const dayLabel = (d: typeof dp) => `${WEEKDAYS[d.weekday]} ${d.day} ${MONTHS[d.month - 1].replace('fevrier', 'février').replace('aout', 'août').replace('decembre', 'décembre')}`;
+  const dateLabel = eveningOf
+    ? `nuit du ${dayLabel(localParts(eveningOf, tz))} au ${dayLabel(dp)}`
+    : dayDiff === 0 ? "aujourd'hui" : dayDiff === 1 ? 'demain' : dayLabel(dp);
 
   return {
     categories: activity?.categories ?? [],
@@ -147,10 +176,11 @@ export function parseIntent(text: string, now: Date, knownCities: string[] = [],
     dateExplicit,
     startTime: time,
     timeExplicit,
-    durationMinutes: activity?.duration ?? 150,
+    durationMinutes: length.minutes ?? activity?.duration ?? 150,
     withOthers: comp.withOthers,
     companionsLabel: comp.label,
     city,
     keywords,
+    ...(nights ? { nights } : {}),
   };
 }

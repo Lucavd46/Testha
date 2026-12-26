@@ -3,14 +3,17 @@ import type { FullProfile } from '../profile/service';
 import {
   earliestArrival,
   findStop,
+  freshness,
   latestDepartureBefore,
   OutOfValidityError,
+  periodLabel,
   SPEED_KMH,
   transitSnapshots,
   transitSource,
   type Journey,
   type JourneyOptions,
   type Point,
+  type Snapshot,
 } from './transit';
 import { needsStepFree } from '../places/accessibility';
 import { alternativesAt, networkAt, type Alternative } from './networks';
@@ -39,6 +42,12 @@ export function journeyOptions(profile: Pick<FullProfile, 'mobilityModes' | 'sen
     speedSource: `vitesse prudente supposée de ${String(speed).replace('.', ',')} km/h`,
   };
 }
+
+/** Fichier d'horaires périmé, ou date trop lointaine : la phrase dit lequel des deux. */
+const outOfPeriod = (s: Snapshot) => {
+  const f = freshness(s);
+  return f.state === 'expired' ? f.label : `Date hors de la période des horaires publiés ${s.network.short} (${periodLabel(s)}) : aucun trajet calculé.`;
+};
 
 export type TravelEstimate =
   | {
@@ -113,14 +122,12 @@ export async function estimateTravel(
   } catch (e) {
     if (!(e instanceof OutOfValidityError)) throw e;
   }
-  const { validFrom, validTo } = transitSource(snap);
-  const fmt = (x: string) => `${x.slice(6, 8)}/${x.slice(4, 6)}/${x.slice(0, 4)}`;
   if (!outbound) {
     let reason = `Aucun trajet en transports en commun trouvé depuis ${stop.name} (marche maximale ${opts.maxWalkMinutes} min).`;
     try {
       earliestArrival(snap, origin, target, arriveBy, opts);
     } catch (e) {
-      if (e instanceof OutOfValidityError) reason = `Date hors de la période des horaires publiés (${fmt(validFrom)} – ${fmt(validTo)}).`;
+      if (e instanceof OutOfValidityError) reason = outOfPeriod(snap);
     }
     return fixed(reason);
   }
@@ -151,7 +158,7 @@ export async function estimateTravel(
     }
   } catch (e) {
     if (!(e instanceof OutOfValidityError)) throw e;
-    inboundReason = 'Retour hors de la période des horaires publiés.';
+    inboundReason = `Retour hors de la période des horaires publiés (${periodLabel(snap)}).`;
   }
   const obstacles = await obstaclesNear([origin, target, ...[...outbound.legs, ...(inbound?.legs ?? [])].flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
   return {

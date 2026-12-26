@@ -301,7 +301,7 @@ describe('Trajet', () => {
   it('T04 obstacle publié près du trajet, à l’aller comme au retour, même sans itinéraire calculé', async () => {
     const o = await prisma.obstacleReport.create({ data: { userId: u.userId, kind: 'STOP_INACCESSIBLE', lat: 45.77, lon: 4.86, status: 'PUBLISHED', expiresAt: new Date(Date.now() + 400 * 86400_000) } });
     try {
-      expect(why(await at(good))).toMatch(/1 obstacle\(s\) signalé\(s\).*arrêt inaccessible/);
+      expect(why(await at(good))).toMatch(/1 obstacle signalé près du trajet : arrêt inaccessible/);
       const c = await at(good, who({ transportPrefs: ['taxi'] }));
       expect(c.travel).toMatchObject({ method: 'fixed_estimate' });
       expect((c.travel as any).obstacles).toHaveLength(1);
@@ -575,7 +575,7 @@ describe('Parcours émulateur (mobile/integration_test/wheelchair_journey_test.d
     const report = await v.post(`/api/v1/places/${p.content.place.placeId}/reports`, { type: 'WORKS', description: 'Signalement fictif E2E' });
     expect(report.status).toBe(201);
     try {
-      expect((await v.get(`/api/v1/planner/plans/${p.id}`)).body.alerts).toEqual(['Signalement(s) en cours sur ce lieu, non vérifié(s) : travaux.']);
+      expect((await v.get(`/api/v1/planner/plans/${p.id}`)).body.alerts).toEqual(['Signalement en cours sur ce lieu, non vérifié : travaux.']);
     } finally {
       await prisma.report.delete({ where: { id: report.body.id } });
     }

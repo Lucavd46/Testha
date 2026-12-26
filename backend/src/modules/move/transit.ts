@@ -15,6 +15,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { DEFAULT_TZ, localParts, zoned } from '../../lib/tz';
+import { accord } from '../../lib/plural';
 import { NETWORKS, networkAt, type Network } from './networks';
 
 interface RawStop {
@@ -521,7 +522,8 @@ function search(s: Snapshot, origin: Point, dest: Point, departAt: Date, opts: J
   const notAccessible = stopsUsed.filter((x) => x.accessibility === 'declared_not_accessible');
   const closedLines = [...new Set(rides.filter((r) => r.vehicleAccessibility === 'declared_not_accessible').map((r) => r.line))];
   const vehiclesUnknown = rides.some((r) => r.vehicleAccessibility === 'unknown');
-  if (notAccessible.length) notes.push(`Arrêt(s) déclaré(s) non accessible(s) : ${[...new Set(notAccessible.map((x) => x.name))].join(', ')}.`);
+  const closedStops = [...new Set(notAccessible.map((x) => x.name))];
+  if (closedStops.length) notes.push(`${accord(closedStops.length, 'Arrêt déclaré non accessible', 'Arrêts déclarés non accessibles')} : ${closedStops.join(', ')}.`);
   if (closedLines.length) notes.push(`Véhicules déclarés non accessibles sur la ligne ${closedLines.join(', ')}.`);
   if (unknownStops.length) notes.push(`Accessibilité non renseignée pour : ${[...new Set(unknownStops.map((x) => x.name))].join(', ')}.`);
   if (vehiclesUnknown) notes.push("Accessibilité des véhicules non renseignée par l'exploitant dans les données publiées.");
@@ -602,7 +604,44 @@ export function stopById(s: Snapshot, id: string) {
   return s.stops.find((x) => x.id === id) ?? null;
 }
 
-export function transitSource(s: Snapshot) {
+/** En dessous, un nouveau fichier d'horaires doit être récupéré : la personne est prévenue. */
+export const EXPIRING_DAYS = 14;
+export interface Freshness {
+  state: 'current' | 'expiring' | 'expired' | 'not_started';
+  /** Jours restants, dernier jour compris ; négatif si la période est finie. */
+  daysLeft: number;
+  /** Phrase prête à afficher. */
+  label: string;
+}
+const frDate = (x: string) => `${x.slice(6, 8)}/${x.slice(4, 6)}/${x.slice(0, 4)}`;
+const dayNumber = (x: string) => Date.UTC(+x.slice(0, 4), +x.slice(4, 6) - 1, +x.slice(6, 8)) / 86400_000;
+export const periodLabel = (s: Snapshot) => `du ${frDate(s.raw.source.validFrom)} au ${frDate(s.raw.source.validTo)}`;
+
+/**
+ * Fraîcheur des horaires, à la date `now` dans le fuseau du réseau.
+ * Hors période, le calcul est déjà refusé (OutOfValidityError) : ceci sert à le dire à l'écran, et à prévenir avant.
+ */
+export function freshness(s: Snapshot, now = new Date()): Freshness {
+  const lp = localParts(now, DEFAULT_TZ);
+  const today = ymd(lp.year, lp.month, lp.day);
+  const { validFrom, validTo } = serviceWindow(s);
+  const daysLeft = dayNumber(validTo) - dayNumber(today);
+  const name = `Horaires ${s.network.short}`;
+  if (daysLeft < 0) return { state: 'expired', daysLeft, label: `${name} périmés depuis le ${frDate(validTo)} : aucun trajet n’est calculé.` };
+  if (today < validFrom) return { state: 'not_started', daysLeft, label: `${name} valables seulement à partir du ${frDate(validFrom)}.` };
+  if (daysLeft <= EXPIRING_DAYS) return { state: 'expiring', daysLeft, label: `${name} valables jusqu’au ${frDate(validTo)} : ils expirent ${daysLeft === 0 ? 'ce soir' : daysLeft === 1 ? 'demain' : `dans ${daysLeft} jours`}.` };
+  return { state: 'current', daysLeft, label: `${name} publiés, valables ${periodLabel(s)}.` };
+}
+
+/** Réseaux connus dont les horaires ne sont pas sur ce serveur : dit clairement, jamais remplacé par une supposition. */
+export const missingNetworks = () =>
+  NETWORKS.filter((n) => !transitSnapshots().some((s) => s.network.id === n.id)).map((n) => ({
+    network: n.short,
+    city: n.city,
+    label: `Horaires ${n.short} (${n.city}) non disponibles dans UNLIMITED pour l’instant : les trajets y ont une durée estimée, non calculée.`,
+  }));
+
+export function transitSource(s: Snapshot, now = new Date()) {
   const src = s.raw.source;
   return {
     network: s.network.short,
@@ -615,6 +654,7 @@ export function transitSource(s: Snapshot) {
     feedVersion: src.feedVersion,
     validFrom: src.validFrom,
     validTo: src.validTo,
+    freshness: freshness(s, now),
     stopsWithDeclaredAccessibility: s.stops.filter((x) => x.accessibility !== 'unknown').length,
     stopsTotal: s.stops.length,
     vehiclesWithDeclaredAccessibility: src.gtfsWheelchairTrips,

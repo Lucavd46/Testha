@@ -55,6 +55,8 @@ if [ "$SUITE" = together ]; then
   run_target together_v4_test.dart notifications
   # Vague 4 : mesure de modération, règles et réexamen (captures s01 à s05).
   run_target together_safety_test.dart
+  # Vague 7 : espace de modération (captures y01 à y07).
+  run_target moderation_workspace_test.dart
   # Petit écran (360 × 640 dp) et taille de texte Android maximale (200 %).
   adb shell wm size 720x1280
   adb shell wm density 320
@@ -68,6 +70,8 @@ else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).
   run_target wave3_journey_test.dart
+  # Vague 7 : sortie en fauteuil électrique (captures x01 à x09). En dernier : dépose un signalement fictif.
+  run_target wheelchair_journey_test.dart
   # Widget d'écran d'accueil (mode autonomie) : le système le connaît-il ? Information seulement
   # (l'appli peut avoir été désinstallée par flutter test) ; le parcours lui-même est couvert par test/launch_widget_test.dart.
   if adb shell cmd package query-receivers --components -a android.appwidget.action.APPWIDGET_UPDATE 2>/dev/null | grep -q ShortcutsWidgetProvider; then

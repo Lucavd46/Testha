@@ -3,6 +3,7 @@ import type { Prisma, ShareKind, ShareLink } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { config } from '../../config';
 import { HttpError } from '../../lib/errors';
+import { logger } from '../../lib/logger';
 import { randomToken, sha256 } from '../../lib/crypto';
 
 /**
@@ -77,4 +78,18 @@ export async function revokeShare(userId: string, id: string, kinds: ShareKind[]
     const exists = await prisma.shareLink.findFirst({ where: { id, userId, kind: { in: kinds } }, select: { id: true } });
     if (!exists) throw new HttpError(404, 'not_found', 'Partage introuvable');
   }
+}
+
+/** Efface le contenu figé des liens expirés, même si personne ne les rouvre. */
+export async function purgeExpiredShares(now = new Date()) {
+  const r = await prisma.shareLink.updateMany({ where: { snapshotEnc: { not: null }, expiresAt: { lte: now } }, data: { snapshotEnc: null } });
+  if (r.count) logger.info({ count: r.count }, 'contenus de partages expirés effacés');
+  return r.count;
+}
+
+/** Au démarrage puis toutes les heures : une carte partagée peut n'être valable que quelques minutes. */
+export function scheduleShareRetention() {
+  const run = () => purgeExpiredShares().catch((err) => logger.warn({ err: (err as Error).message }, 'effacement des partages expirés échoué'));
+  void run();
+  setInterval(run, 3600_000).unref();
 }

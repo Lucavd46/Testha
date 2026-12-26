@@ -4,6 +4,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../together/widgets.dart';
+import 'widgets.dart';
 
 /// Résumé des mesures non annulées des douze derniers mois, pour décider de façon graduée.
 String previousMeasures(Map<String, dynamic> report) {
@@ -139,20 +140,16 @@ class _AppealDecisionScreenState extends ConsumerState<AppealDecisionScreen> wit
   Widget build(BuildContext context) {
     final a = widget.appeal;
     final t = Theme.of(context).textTheme;
-    Widget fact(String title, Object? value) => value == null ? const SizedBox.shrink() : Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: MergeSemantics(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: TextStyle(color: context.palette.muted)), Text('$value')])),
-    );
     return Scaffold(
       appBar: AppBar(title: const Text('Réexamen')),
       body: ListView(padding: const EdgeInsets.all(Space.m), children: [
         Semantics(header: true, child: Text('${sanctionLabels[a['kind']] ?? a['kind']}${a['reportedAlias'] == null ? '' : ' : ${a['reportedAlias']}'}', style: t.titleLarge)),
         const SizedBox(height: Space.s),
-        fact('Ce que dit la personne', a['message']),
-        fact('Motif de la mesure', reportReasonLabels[a['reason']]),
-        fact('Explication donnée', a['explanation']),
-        fact('Message signalé', a['evidence']),
-        fact('Note interne', a['note']),
+        Fact('Ce que dit la personne', a['message']),
+        Fact('Motif de la mesure', reportReasonLabels[a['reason']]),
+        Fact('Explication donnée', a['explanation']),
+        Fact('Message signalé', a['evidence']),
+        Fact('Note interne', a['note']),
         const SectionHeader('Votre décision'),
         RadioGroup<bool>(
           groupValue: _overturn,
@@ -169,6 +166,57 @@ class _AppealDecisionScreenState extends ConsumerState<AppealDecisionScreen> wit
         if (_error != null) InlineError(_error!),
       ]),
       bottomNavigationBar: BottomAction(icon: Icons.send_rounded, label: busy ? 'Envoi…' : 'Envoyer la réponse', onPressed: busy || _overturn == null || _reply.text.trim().length < 10 ? null : _send),
+    );
+  }
+}
+
+/// Levée anticipée : une mesure s'arrête avant sa date, avec un motif lu par la personne.
+class LiftSanctionScreen extends ConsumerStatefulWidget {
+  final Map<String, dynamic> measure;
+  const LiftSanctionScreen({super.key, required this.measure});
+  @override
+  ConsumerState<LiftSanctionScreen> createState() => _LiftSanctionScreenState();
+}
+
+class _LiftSanctionScreenState extends ConsumerState<LiftSanctionScreen> with BusyAction {
+  final _reason = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  String get _effect => widget.measure['kind'] == 'EXCLUSION'
+      ? 'La personne pourra recréer un profil. L’ancien contenu n’est pas récupérable.'
+      : 'Cette mesure s’arrête tout de suite. Une autre mesure en cours continue.';
+
+  Future<void> _lift() async {
+    if (!await confirmTogether(context, 'Lever la mesure ?', _effect) || !mounted) return;
+    setState(() => _error = null);
+    final ok = await run((r) => r.liftSanction(widget.measure['sanctionId'] as String, _reason.text.trim()), onError: (e) => setState(() => _error = e.message));
+    if (ok && mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.measure;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Levée')),
+      body: ListView(padding: const EdgeInsets.all(Space.m), children: [
+        Semantics(header: true, child: Text('${kindOf(m)}${m['alias'] == null ? '' : ' : ${m['alias']}'}', style: Theme.of(context).textTheme.titleLarge)),
+        const SizedBox(height: Space.s),
+        Fact('Motif de la mesure', reasonOf(m)),
+        Fact('Explication donnée', m['text']),
+        Fact('Situation', stateOf(m)),
+        Text(_effect),
+        const SizedBox(height: Space.m),
+        TextField(controller: _reason, enabled: !busy, minLines: 3, maxLines: 8, maxLength: 1000, onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(labelText: 'Motif de la levée', helperText: 'La personne le lira. Ne dites pas qui a signalé.', helperMaxLines: 4)),
+        if (_error != null) InlineError(_error!),
+      ]),
+      bottomNavigationBar: BottomAction(icon: Icons.lock_open_rounded, label: busy ? 'Enregistrement…' : 'Lever la mesure', onPressed: busy || _reason.text.trim().length < 10 ? null : _lift),
     );
   }
 }

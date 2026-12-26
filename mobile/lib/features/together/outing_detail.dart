@@ -79,7 +79,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
           const Text('Aucune fiche n’est liée à ce lieu : son accessibilité est inconnue. Contactez l’établissement avant de partir.')
         else ...[
           if (access?.provenance != null) Text('Source : ${access!.provenance!.label}', style: TextStyle(color: p.muted)),
-          if ((access?.openReports ?? 0) > 0) Text('${access!.openReports} signalement(s) en cours sur ce lieu', style: TextStyle(color: p.declared, fontWeight: FontWeight.w700)),
+          if ((access?.openReports ?? 0) > 0) Text('${plural(access!.openReports, 'signalement')} en cours sur ce lieu', style: TextStyle(color: p.declared, fontWeight: FontWeight.w700)),
           if (access != null && access.needs.isNotEmpty) ...[
             const SizedBox(height: Space.s),
             const Text('Pour vous, visible par vous seul·e', style: TextStyle(fontWeight: FontWeight.w700)),

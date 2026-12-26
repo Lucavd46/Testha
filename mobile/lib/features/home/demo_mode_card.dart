@@ -14,6 +14,7 @@ class DemoModeCard extends ConsumerWidget {
     final p = context.palette;
     return GlassCard(
       tint: p.accent.withValues(alpha: 0.1),
+      padding: const EdgeInsets.fromLTRB(Space.m, 12, Space.m, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         MergeSemantics(
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -22,7 +23,7 @@ class DemoModeCard extends ConsumerWidget {
             const Expanded(child: Text('Mode essai : personnes, lieux et rendez-vous fictifs. Vos changements disparaissent à la fermeture.')),
           ]),
         ),
-        TextButton(onPressed: () => ref.read(authProvider.notifier).logout(), child: const Text('Quitter le mode essai')),
+        Padding(padding: const EdgeInsets.only(left: 20), child: TextButton(onPressed: () => ref.read(authProvider.notifier).logout(), child: const Text('Quitter le mode essai'))),
       ]),
     );
   }

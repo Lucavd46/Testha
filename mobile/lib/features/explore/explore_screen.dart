@@ -113,8 +113,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             IconButton(tooltip: 'Mes favoris', icon: const Icon(Icons.favorite_rounded), onPressed: () => context.push('/favorites')),
           ],
           bottom: const TabBar(tabs: [
-            Tab(icon: Icon(Icons.place_rounded), text: 'Lieux'),
-            Tab(key: Key('tab-sorties'), icon: Icon(Icons.music_note_rounded), text: 'Sorties'),
+            Tab(text: 'Lieux'),
+            Tab(key: Key('tab-sorties'), text: 'Sorties'),
           ]),
         ),
         body: TabBarView(physics: const NeverScrollableScrollPhysics(), children: [_placesTab(), const EventsBrowser()]),
@@ -143,10 +143,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
           child: Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
             SegmentedButton<String>(
-              showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: 'real', icon: Icon(Icons.public_rounded), tooltip: 'Lieux réels (Acceslibre, OpenStreetMap)', label: Text('Réels')),
-                ButtonSegment(value: 'demo', icon: Icon(Icons.science_rounded), tooltip: 'Lieux fictifs de démonstration', label: Text('Démo')),
+                ButtonSegment(value: 'real', tooltip: 'Lieux réels (Acceslibre, OpenStreetMap)', label: Text('Réels')),
+                ButtonSegment(value: 'demo', tooltip: 'Lieux fictifs de démonstration', label: Text('Démo')),
               ],
               selected: {_dataset},
               onSelectionChanged: (v) => _refilter(() {
@@ -155,10 +154,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               }),
             ),
             SegmentedButton<bool>(
-              showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: false, icon: Icon(Icons.view_list_rounded), tooltip: 'Vue liste', label: Text('Liste')),
-                ButtonSegment(value: true, icon: Icon(Icons.map_rounded), tooltip: 'Vue carte', label: Text('Carte')),
+                ButtonSegment(value: false, tooltip: 'Vue liste', label: Text('Liste')),
+                ButtonSegment(value: true, tooltip: 'Vue carte', label: Text('Carte')),
               ],
               selected: {_map},
               onSelectionChanged: (v) => _setMap(v.first),
@@ -166,7 +164,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ]),
         ),
         SizedBox(
-          height: 56,
+          height: context.u.minTap + 8,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: Space.m),
@@ -226,8 +224,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   /// Nombre affiché / total réel côté serveur : on ne laisse pas croire que la liste est complète.
   String _countLabel(int n) {
-    final kind = _dataset == 'real' ? 'réels' : 'fictifs (démo)';
-    return n < _total ? '$n sur $_total lieux $kind' : '$_total lieu(x) $kind';
+    final real = _dataset == 'real';
+    final all = plural(_total, real ? 'lieu réel' : 'lieu fictif (démo)', real ? 'lieux réels' : 'lieux fictifs (démo)');
+    return n < _total ? '$n sur $all' : all;
   }
 
   Widget _list(List<PlaceSummary> items) {

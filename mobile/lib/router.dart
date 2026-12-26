@@ -27,12 +27,16 @@ import 'features/together/outing_form.dart';
 import 'features/together/poll_screens.dart';
 import 'features/together/safety_screens.dart';
 import 'features/together/sharing_screen.dart';
+import 'features/moderation/history_screen.dart';
 import 'features/moderation/moderation_screen.dart';
+import 'features/moderation/queue_screen.dart';
+import 'features/moderation/report_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/planner/plan_screens.dart';
 import 'features/profile/account_screens.dart';
 import 'features/profile/profile_screens.dart';
+import 'design/widgets/common.dart';
 import 'shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -42,6 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/home',
     refreshListenable: refresh,
+    errorBuilder: (context, _) => const _UnknownPage(),
     redirect: (context, state) {
       final auth = ref.read(authProvider);
       final status = auth.status;
@@ -82,6 +87,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/consents', builder: (_, _) => const ConsentsScreen()),
       GoRoute(path: '/profile/region', builder: (_, _) => const RegionScreen()),
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationScreen()),
+      GoRoute(path: '/moderation/history', builder: (_, s) => ModerationHistoryScreen(key: ValueKey(s.uri.toString()), filter: s.uri.queryParameters['filter'] ?? 'all')),
+      GoRoute(path: '/moderation/together/:id', builder: (_, s) => ModerationReportScreen(key: ValueKey(s.uri.path), id: s.pathParameters['id']!)),
+      GoRoute(path: '/moderation/:kind', builder: (_, s) => ModerationQueueScreen(key: ValueKey(s.uri.path), kind: s.pathParameters['kind']!)),
       GoRoute(path: '/events', builder: (_, _) => Scaffold(appBar: AppBar(title: const Text('Concerts et sorties')), body: const EventsBrowser())),
       GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
       // Phase 3 : Freedom Life (fonctions secondaires du Planning) et Freedom Pass.
@@ -117,3 +125,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Lien périmé ou mal formé : en français, avec une sortie évidente.
+class _UnknownPage extends StatelessWidget {
+  const _UnknownPage();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Page introuvable')),
+        body: Center(
+          child: SingleChildScrollView(
+            child: EmptyState(
+              icon: Icons.explore_off_rounded,
+              title: 'Cette page n’existe pas ou plus',
+              body: 'Vos informations sont intactes.',
+              action: FilledButton.icon(onPressed: () => context.go('/home'), icon: const Icon(Icons.home_rounded), label: const Text('Revenir à l’accueil')),
+            ),
+          ),
+        ),
+      );
+}

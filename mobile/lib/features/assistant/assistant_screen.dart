@@ -58,17 +58,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (m != null && m != old.initialMessage && m.trim().isNotEmpty) _send(m);
   }
 
+  /// Change à chaque conversation ouverte ou commencée.
+  int _thread = 0;
+
   Future<void> _send(String text) async {
     final msg = text.trim();
     if (msg.isEmpty || _sending) return;
+    // Un nouvel essai remplace la question restée sans réponse au lieu de la répéter.
+    if (_messages.length >= 2 && _messages.last.role == 'error' && _messages[_messages.length - 2].content == msg) _messages.removeRange(_messages.length - 2, _messages.length);
     setState(() {
       _messages.add(_Msg('user', msg));
       _sending = true;
       _input.clear();
     });
     _toBottom();
+    final thread = _thread;
     try {
       final r = await ref.read(repositoryProvider).sendMessage(msg, conversationId: _conversationId);
+      if (!mounted) return;
+      // Autre conversation ouverte entre-temps : la réponse reste dans la sienne (historique).
+      if (thread != _thread) return ref.invalidate(conversationsProvider);
       _conversationId = r.conversationId;
       setState(() {
         _localOnly = r.localOnly;
@@ -82,9 +91,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       // Annonce de la réponse aux lecteurs d'écran.
       if (mounted) SemanticsService.sendAnnouncement(View.of(context), 'Réponse du Copilot : ${r.reply.content}', TextDirection.ltr);
     } catch (e) {
-      setState(() => _messages.add(_Msg('error', ApiException.from(e).message)));
+      if (mounted && thread == _thread) setState(() => _messages.add(_Msg('error', ApiException.from(e).message)));
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted && thread == _thread) setState(() => _sending = false);
       _toBottom();
     }
   }
@@ -95,6 +104,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       final msgs = await ref.read(repositoryProvider).conversation(c.id);
       if (!mounted) return;
       setState(() {
+        _thread++;
+        _sending = false;
         _conversationId = c.id;
         _localOnly = false;
         _messages
@@ -108,6 +119,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   void _reset() => setState(() {
+        _thread++;
+        _sending = false;
         _messages.clear();
         _conversationId = null;
         _localOnly = false;
@@ -115,7 +128,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
+      if (mounted && _scroll.hasClients) {
         final d = context.u.motion;
         d == Duration.zero
             ? _scroll.jumpTo(_scroll.position.maxScrollExtent)
@@ -169,7 +182,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   const SizedBox(height: Space.m),
                   Text('Freedom Copilot', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
                   const SizedBox(height: Space.xs),
-                  Text('Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets. '
+                  Text('Je suis un programme automatique, pas une personne, et je peux me tromper. Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets. '
                       'Je ne prends aucune décision médicale et ne réserve rien à votre place.',
                       textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
                   const SizedBox(height: Space.l),
@@ -188,7 +201,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         child: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.all(Space.s), child: CircularProgressIndicator())),
                       );
                     }
-                    return _Bubble(msg: _messages[i], isLast: i == _messages.length - 1, onReply: _sending ? null : _send);
+                    return _Bubble(msg: _messages[i], isLast: i == _messages.length - 1, onReply: _sending ? null : _send, retry: i > 0 && _messages[i].role == 'error' && i == _messages.length - 1 && !_sending ? () => _send(_messages[i - 1].content) : null);
                   },
                 ),
         ),
@@ -213,7 +226,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               IconButton.filled(
                 tooltip: 'Envoyer',
                 iconSize: 26,
-                style: IconButton.styleFrom(minimumSize: const Size(kPrimaryTap, kPrimaryTap)),
+                style: IconButton.styleFrom(minimumSize: Size.square(context.u.iconTap > kPrimaryTap ? context.u.iconTap : kPrimaryTap)),
                 onPressed: _sending ? null : () => _send(_input.text),
                 icon: const Icon(Icons.send_rounded),
               ),
@@ -258,9 +271,10 @@ class _HistoryDrawer extends ConsumerWidget {
                           subtitle: Text(fmt.format(c.updatedAt.toLocal())),
                           onTap: () => onOpen(c),
                           trailing: IconButton(
-                            tooltip: 'Supprimer cette conversation',
+                            tooltip: 'Supprimer « ${c.title ?? 'Conversation'} », ${fmt.format(c.updatedAt.toLocal())}',
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () async {
+                              if (!await confirmAction(context, title: 'Supprimer cette conversation ?', body: '« ${c.title ?? 'Conversation'} » sera effacée définitivement.', action: 'Supprimer')) return;
                               try {
                                 await ref.read(repositoryProvider).deleteConversation(c.id);
                                 ref.invalidate(conversationsProvider);
@@ -320,7 +334,9 @@ class _Bubble extends StatelessWidget {
   final _Msg msg;
   final bool isLast;
   final ValueChanged<String>? onReply;
-  const _Bubble({required this.msg, required this.isLast, required this.onReply});
+  /// Message non envoyé : le renvoyer sans avoir à le retaper ou à le redicter.
+  final VoidCallback? retry;
+  const _Bubble({required this.msg, required this.isLast, required this.onReply, this.retry});
 
   @override
   Widget build(BuildContext context) {
@@ -351,6 +367,11 @@ class _Bubble extends StatelessWidget {
               label: mine ? 'Vous' : (err ? 'Erreur' : 'Copilot'),
               child: Text(msg.content, style: TextStyle(color: mine ? p.onPrimary : p.onSurface, height: 1.4)),
             ),
+            if (retry != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh_rounded), label: const Text('Renvoyer')),
+              ),
             if (type == 'question' && isLast) ...[
               const SizedBox(height: Space.s),
               Wrap(spacing: Space.s, runSpacing: Space.s, children: [

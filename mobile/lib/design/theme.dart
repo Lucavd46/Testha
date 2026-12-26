@@ -12,6 +12,9 @@ class UnlimitedTheme extends ThemeExtension<UnlimitedTheme> {
   const UnlimitedTheme({required this.palette, required this.glass, required this.reduceMotion, this.brightness = Brightness.light, this.minTap = kMinTap});
 
   /// Action principale : 56 dp, ou la taille choisie si elle est plus grande.
+  /// Boutons icônes : suivent la taille choisie, plafonnés à 64 dp pour que quatre tiennent dans une barre.
+  double get iconTap => iconTapFor(minTap);
+
   double get primaryTap => minTap > kPrimaryTap ? minTap : kPrimaryTap;
 
   Duration get motion => reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
@@ -36,6 +39,8 @@ class UnlimitedTheme extends ThemeExtension<UnlimitedTheme> {
   @override
   UnlimitedTheme lerp(UnlimitedTheme? other, double t) => t < 0.5 ? this : (other ?? this);
 }
+
+double iconTapFor(double minTap) => minTap > 64 ? 64 : minTap;
 
 extension UnlimitedContext on BuildContext {
   UnlimitedTheme get u => Theme.of(this).extension<UnlimitedTheme>()!;
@@ -94,13 +99,15 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: text.titleLarge,
+      toolbarHeight: iconTapFor(minTap) > kToolbarHeight ? iconTapFor(minTap) : null,
+      // Taille écrite ici : à ce stade le thème ne la connaît pas encore, et le titre retombait à 14.
+      titleTextStyle: text.titleLarge?.copyWith(fontSize: 20),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(minTap, primaryTap)),
         shape: WidgetStatePropertyAll(shape),
-        textStyle: WidgetStatePropertyAll(text.titleMedium),
+        textStyle: WidgetStatePropertyAll(text.titleMedium?.copyWith(fontSize: 16)),
         side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? focusSide : null),
       ),
     ),
@@ -108,6 +115,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(minTap, primaryTap)),
         shape: WidgetStatePropertyAll(shape),
+        textStyle: WidgetStatePropertyAll(text.titleMedium?.copyWith(fontSize: 16)),
         foregroundColor: WidgetStatePropertyAll(p.onSurface),
         side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? focusSide : BorderSide(color: p.outline)),
       ),
@@ -120,7 +128,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: ButtonStyle(minimumSize: const WidgetStatePropertyAll(Size(kMinTap, kMinTap))),
+      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size.square(iconTapFor(minTap)))),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -132,16 +140,19 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       labelStyle: TextStyle(color: p.muted),
       hintStyle: TextStyle(color: p.muted),
     ),
+    // Piste discrète : par défaut elle prenait la couleur lagon, aussi forte que la progression.
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primary, linearTrackColor: p.primary.withValues(alpha: 0.18)),
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: p.surfaceHigh,
       selectedColor: p.primary,
-      labelStyle: TextStyle(color: p.onSurface),
-      secondaryLabelStyle: TextStyle(color: p.onPrimary),
+      // Police reprise du thème : un style nu faisait retomber les puces dans la police du système.
+      labelStyle: text.labelLarge?.copyWith(fontSize: 14, color: p.onSurface),
+      secondaryLabelStyle: text.labelLarge?.copyWith(fontSize: 14, color: p.onPrimary),
       checkmarkColor: p.onPrimary,
       // Moins de contours : puces sur fond tonal ; contour net seulement en contraste élevé.
       side: highContrast ? BorderSide(color: p.outline) : BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10 + (minTap - kMinTap) / 2),
     ),
     // Mode autonomie : lignes de liste au moins aussi hautes que la zone tactile choisie.
     listTileTheme: ListTileThemeData(minTileHeight: minTap > kMinTap ? minTap : null),
@@ -155,7 +166,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       labelTextStyle: WidgetStatePropertyAll(TextStyle(color: p.onSurface, fontWeight: FontWeight.w600, fontSize: 12)),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.primary : p.muted)),
     ),
-    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: p.onSurface, contentTextStyle: TextStyle(color: p.surface)),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: p.onSurface, contentTextStyle: text.bodyMedium?.copyWith(fontSize: 15, color: p.surface)),
     dividerTheme: DividerThemeData(color: p.outline.withValues(alpha: highContrast ? 1 : 0.22), space: 1),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.surface,
@@ -168,9 +179,12 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(minTap, minTap)),
+        // Le composant ignore la hauteur minimale : c'est la marge intérieure qui l'agrandit en mode autonomie.
+        padding: minTap > kMinTap ? WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12, vertical: (minTap - 14) / 2)) : null,
         side: WidgetStatePropertyAll(BorderSide(color: highContrast ? p.outline : p.outline.withValues(alpha: 0.6))),
         backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.primary.withValues(alpha: brightness == Brightness.dark ? 0.28 : 0.14) : p.surface),
         foregroundColor: WidgetStatePropertyAll(p.onSurface),
+        textStyle: WidgetStateProperty.resolveWith((s) => text.labelLarge?.copyWith(fontSize: 14, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500)),
       ),
     ),
     checkboxTheme: CheckboxThemeData(

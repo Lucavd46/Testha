@@ -140,6 +140,7 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
   final _com = TextEditingController();
   final _lang = TextEditingController();
   List<PassWarning> _warnings = const [];
+  int _saves = 0;
   bool _busy = false;
   String? _error;
 
@@ -155,7 +156,13 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
   }
 
   Future<void> _suggest() async {
-    final s = await ref.read(repositoryProvider).passSuggestions();
+    final Map<String, dynamic> s;
+    try {
+      s = await ref.read(repositoryProvider).passSuggestions();
+    } catch (e) {
+      if (mounted) showMessage(context, ApiException.from(e).message);
+      return;
+    }
     if (!mounted) return;
     final modes = ((s['mobility'] as Map?)?['modes'] as List? ?? const []).cast<String>();
     final needs = ((s['access'] as Map?)?['needs'] as List? ?? const []).cast<String>();
@@ -206,16 +213,16 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
         return;
       }
       final r = await ref.read(repositoryProvider).savePass(c);
-      ref.invalidate(passProvider);
-      setState(() => _warnings = r.warnings);
       if (!mounted) return;
+      ref.invalidate(passProvider);
+      setState(() => (_warnings = r.warnings, _saves++));
       if (r.warnings.isEmpty) {
         Navigator.pop(context);
       } else {
         showMessage(context, 'Enregistré. Un texte semble contenir une information sensible : relisez-le.');
       }
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -256,7 +263,10 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
           if (_c == null) _load(d);
           final c = _c!;
           final hint = TextStyle(color: context.palette.muted);
-          return ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
+          return UnsavedGuard(
+            key: ValueKey(_saves),
+            value: () => '${_first.text}|${_mob.text}|${_acc.text}|${_sup.text}|${_com.text}|${_lang.text}|${c.mobilityModes}|${c.accessNeeds}|${c.supportNeeds}|${c.commPrefs}|${c.practical}',
+            child: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
             Text('Pas de diagnostic ni de traitement : décrivez ce dont vous avez besoin, pas pourquoi.', style: hint),
             const SizedBox(height: Space.s),
             OutlinedButton.icon(icon: const Icon(Icons.person_search_rounded), label: const Text('Reprendre des éléments de mon profil'), onPressed: _suggest),
@@ -296,7 +306,7 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
             const SizedBox(height: Space.m),
             FilledButton(onPressed: _busy ? null : _save, child: const Text('Enregistrer ma carte')),
             const SizedBox(height: Space.s),
-            TextButton(
+            if (d.updatedAt != null) TextButton(
               onPressed: () async {
                 final ok = await showDialog<bool>(
                   context: context,
@@ -307,13 +317,17 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
                   ),
                 );
                 if (ok != true) return;
-                await ref.read(repositoryProvider).deletePass();
-                ref.invalidate(passProvider);
-                if (context.mounted) Navigator.pop(context);
+                try {
+                  await ref.read(repositoryProvider).deletePass();
+                  ref.invalidate(passProvider);
+                  if (context.mounted) Navigator.pop(context);
+                } catch (e) {
+                  if (context.mounted) showMessage(context, ApiException.from(e).message);
+                }
               },
               child: Text('Supprimer ma carte', style: TextStyle(color: context.palette.danger)),
             ),
-          ]);
+          ]));
         },
       ),
     );
@@ -372,11 +386,11 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
     });
     try {
       final p = await ref.read(repositoryProvider).passPreview(passSections.where(_sections.contains).toList());
-      setState(() => _preview = p);
+      if (mounted) setState(() => _preview = p);
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -384,18 +398,26 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
     setState(() => _busy = true);
     try {
       final s = await ref.read(repositoryProvider).createPassShare(passSections.where(_sections.contains).toList(), minutes: _minutes, acknowledgeSensitive: _ack);
+      if (!mounted) return; // sinon la minuterie tournerait sans fin, écran fermé
       ref.invalidate(passSharesProvider);
       _tick = Timer.periodic(const Duration(seconds: 30), (_) => mounted ? setState(() {}) : null);
       setState(() => _created = s);
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _revoke() async {
-    await ref.read(repositoryProvider).revokePassShare(_created!.id);
+    try {
+      await ref.read(repositoryProvider).revokePassShare(_created!.id);
+    } catch (e) {
+      // Dit clairement : le QR code marche encore.
+      if (mounted) showMessage(context, 'Le QR code fonctionne encore. ${ApiException.from(e).message}');
+      return;
+    }
+    if (!mounted) return;
     ref.invalidate(passSharesProvider);
     _tick?.cancel();
     setState(() => _revoked = true);
@@ -461,6 +483,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
               _preview = null;
             }),
           ),
+        const SizedBox(height: Space.m),
         DropdownButtonFormField<int>(
           isExpanded: true,
           initialValue: _minutes,
@@ -477,6 +500,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
           onChanged: (v) => setState(() => _minutes = v ?? 30),
         ),
         const SizedBox(height: Space.m),
+        if (_sections.isEmpty) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text('Cochez au moins une rubrique pour voir l’aperçu.', style: TextStyle(color: p.muted))),
         FilledButton.tonalIcon(icon: const Icon(Icons.visibility_rounded), label: const Text('Voir l’aperçu'), onPressed: _sections.isEmpty || _busy ? null : _doPreview),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: Space.s), child: Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: p.danger)))),
         if (_preview != null) ...[

@@ -4,7 +4,7 @@
 import { Router } from 'express';
 import type { Request } from 'express';
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { type Tx } from '../../lib/prisma';
 import { uid } from '../../lib/auth';
 import { ah, HttpError, notFound } from '../../lib/errors';
@@ -12,7 +12,7 @@ import { demoFilter, OPEN_REPORTS_INCLUDE, placeSummary } from '../places/servic
 import { accessLevel } from '../places/accessibility';
 import { getFullProfile } from '../profile/service';
 import {
-  duplicateConflict, groupAccess, groupUnavailable, historyLimit, later, member, messageReportSchema, messageSchema,
+  duplicateConflict, groupAccess, groupUnavailable, historyLimit, inConversation, later, member, messageReportSchema, messageSchema,
   readSchema, reportWithEvidence, serial, snapshot, threadOrder, threadQuery, type GroupAccess,
 } from './core';
 import { activityFor, notificationPrefs } from './activity';
@@ -170,7 +170,9 @@ groupLifeRouter.get('/groups/:id/messages', ah(async (req, res) => {
 
 groupLifeRouter.post('/groups/:id/messages', ah(async (req, res) => {
   const { clientId, content } = messageSchema.parse(req.body);
-  const sent = await serial(async (tx) => {
+  const lock = Prisma.sql`SELECT 1 FROM "TogetherGroup" g JOIN "TogetherGroupMember" m ON m."groupId" = g."id" JOIN "TogetherProfile" p ON p."id" = m."profileId"
+    WHERE g."id" = ${id(req)} AND p."userId" = ${uid(req)} FOR NO KEY UPDATE OF g, m`;
+  const sent = await inConversation(lock, async (tx) => {
     const a = await groupAccess(tx, uid(req), id(req));
     const key = { memberId: a.own.id, clientId };
     const previous = await tx.togetherGroupMessage.findUnique({ where: { memberId_clientId: key }, select: groupMessageSelect });

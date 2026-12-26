@@ -5,7 +5,7 @@ import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
  * Chiffrement au repos des contenus personnels (audit V2) :
  *  - CalendarEvent : title, notes, location
  *  - Conversation  : title
- *  - ChatMessage   : content
+ *  - ChatMessage   : content, payload (JSON)
  *  - Plan          : intent, title, content (JSON stocké sous la forme { enc: "v1..." })
  *  - Phase 3       : LifeRoutine (title, notes, location), Helper (name, phone, notes),
  *                    HelperAbsence (note), ShareLink (label)
@@ -41,7 +41,8 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   adminHistory: ['note'],
   copilotMemory: ['content'],
 };
-const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'] };
+const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'] };
+const READ_JSON = new Set(['content', 'payload']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
 const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
@@ -68,7 +69,7 @@ export function decryptResult(value: unknown, key?: string): unknown {
   if (typeof value === 'string') return key && READ_TEXT.has(key) && ENC_RE.test(value) ? decryptText(value) : value;
   if (!value || typeof value !== 'object' || value instanceof Date) return value;
   const obj = value as Data;
-  if (key === 'content' && typeof obj.enc === 'string' && Object.keys(obj).length === 1) return decryptJson(obj.enc, null);
+  if (key && READ_JSON.has(key) && typeof obj.enc === 'string' && Object.keys(obj).length === 1) return decryptJson(obj.enc, null);
   const out: Data = {};
   for (const [k, v] of Object.entries(obj)) out[k] = decryptResult(v, k);
   return out;

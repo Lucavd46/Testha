@@ -1,5 +1,5 @@
 import type { ReportType } from '@prisma/client';
-import { effective, NEED_KEY, reasonLabel, type Attr, type NeedCheck } from './accessibility';
+import { effectiveOf, NEED_KEY, reasonLabel, type Attr, type NeedCheck } from './accessibility';
 
 /**
  * FREEDOM SCORE (V2)
@@ -45,10 +45,9 @@ const RELIABILITY_VALUE = { verified: 1, declared: 0.6, unknown: 0 } as const;
 const NEED_TO_ATTR: Record<string, string> = { ...NEED_KEY, wide_door: 'DOOR_WIDTH_CM' };
 
 export function freedomScore(attrs: Attr[], checks: NeedCheck[], now = new Date(), openReports: ReportType[] = []): FreedomScore {
-  const by = new Map(attrs.map((a) => [a.key as string, a]));
   const factors: ScoreFactor[] = checks.map((c) => {
     const key = NEED_TO_ATTR[c.need];
-    const e = key ? effective(by.get(key as Attr['key']), now, openReports) : { status: 'unknown' as const, downgraded: false, reason: 'missing' as const };
+    const e = key ? effectiveOf(attrs, key as Attr['key'], now, openReports) : { status: 'unknown' as const, downgraded: false, reason: 'missing' as const };
     const reliability = e.status;
     const tag = c.essential ? 'indispensable' : 'secondaire';
     const src = reliability === 'verified' ? 'information vérifiée' : reliability === 'declared' ? `information déclarée${e.downgraded ? ' (vérification trop ancienne)' : ''}` : (reasonLabel(c.reason ?? 'missing') ?? 'information manquante');
@@ -97,6 +96,5 @@ export function freedomScore(attrs: Attr[], checks: NeedCheck[], now = new Date(
 /** Sans besoin déclaré : fiabilité moyenne des informations principales du lieu. */
 function generalConfidence(attrs: Attr[], now: Date, openReports: ReportType[]) {
   const keys = ['ENTRANCE_STEP_FREE', 'ACCESSIBLE_TOILET', 'DOOR_WIDTH_CM', 'ELEVATOR'] as const;
-  const by = new Map(attrs.map((a) => [a.key, a]));
-  return Math.round((keys.reduce((s, k) => s + RELIABILITY_VALUE[effective(by.get(k), now, openReports).status], 0) / keys.length) * 100);
+  return Math.round((keys.reduce((s, k) => s + RELIABILITY_VALUE[effectiveOf(attrs, k, now, openReports).status], 0) / keys.length) * 100);
 }

@@ -5,6 +5,7 @@ import '../../core/api/repository.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
+import '../../design/widgets/common.dart';
 import '../profile/needs_consent.dart';
 import 'life_providers.dart';
 import 'life_screen.dart' show confirmPrescribed;
@@ -79,9 +80,10 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       final err = ApiException.from(e);
+      if (!mounted) return;
       setState(() => _busy = false);
       if (err.code == 'prescribed_confirmation_required' && mounted && await confirmPrescribed(context, err.message)) return _save(confirm: true);
-      setState(() => _error = err.message);
+      if (mounted) setState(() => _error = err.message);
     }
   }
 
@@ -103,9 +105,14 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
     } catch (e) {
       final err = ApiException.from(e);
       if (err.code == 'prescribed_confirmation_required' && mounted && await confirmPrescribed(context, err.message)) {
-        await repo.deleteEvent(widget.existing!.id, confirmPrescribed: true);
+        try {
+          await repo.deleteEvent(widget.existing!.id, confirmPrescribed: true);
+        } catch (e) {
+          if (mounted) setState(() => _error = ApiException.from(e).message);
+          return;
+        }
       } else {
-        setState(() => _error = err.message);
+        if (mounted) setState(() => _error = err.message);
         return;
       }
     }
@@ -115,7 +122,9 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
   @override
   Widget build(BuildContext context) {
     final helpers = ref.watch(helpersProvider).value ?? const <HelperPerson>[];
-    return Padding(
+    return UnsavedGuard(
+      value: () => '${_title.text}|${_location.text}|$_category|$_date|$_start|$_end|$_fixed|$_prescribed|$_helperId|$_prep|$_reminders',
+      child: Padding(
       padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -173,6 +182,11 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
               ),
             ),
           ]),
+          if (!_at(_end).isAfter(_at(_start)))
+            Padding(
+              padding: const EdgeInsets.only(top: Space.xs),
+              child: Semantics(liveRegion: true, child: Text('La fin est le lendemain, ${dayLabel(DateTime(_date.year, _date.month, _date.day + 1))}.', style: TextStyle(color: context.palette.muted))),
+            ),
           const SizedBox(height: Space.m),
           TextField(controller: _location, decoration: const InputDecoration(labelText: 'Lieu (facultatif)')),
           const SizedBox(height: Space.m),
@@ -218,6 +232,7 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
             ),
           ],
         ]),
+      ),
       ),
     );
   }

@@ -21,7 +21,6 @@ function partsFormatter(tz: string) {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      weekday: 'short',
     });
     fmtCache.set(tz, f);
   }
@@ -37,8 +36,6 @@ export function isValidTimeZone(tz: string) {
   }
 }
 
-const WD: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-
 export interface LocalParts {
   year: number;
   month: number; // 1–12
@@ -50,15 +47,26 @@ export interface LocalParts {
 }
 
 export function localParts(d: Date, tz = DEFAULT_TZ): LocalParts {
-  const p: Record<string, string> = {};
-  for (const x of partsFormatter(tz).formatToParts(d)) p[x.type] = x.value;
-  return { year: +p.year, month: +p.month, day: +p.day, hour: +p.hour % 24, minute: +p.minute, second: +p.second, weekday: WD[p.weekday] };
+  const l = new Date(d.getTime() + offsetAt(d.getTime(), tz));
+  return { year: l.getUTCFullYear(), month: l.getUTCMonth() + 1, day: l.getUTCDate(), hour: l.getUTCHours(), minute: l.getUTCMinutes(), second: l.getUTCSeconds(), weekday: l.getUTCDay() };
 }
 
+/** Les changements d'heure tombent sur un quart d'heure UTC : un seul calcul Intl (lent) par quart d'heure et par fuseau. */
+const QUARTER = 900_000;
+const offsetCache = new Map<string, number>();
 /** Décalage du fuseau (ms) à cet instant : heure locale - UTC. */
-function offsetAt(t: number, tz: string) {
-  const p = localParts(new Date(t), tz);
-  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000;
+function offsetAt(time: number, tz: string) {
+  const t = Math.floor(time / QUARTER) * QUARTER;
+  const key = `${tz}|${t}`;
+  let offset = offsetCache.get(key);
+  if (offset === undefined) {
+    const p: Record<string, string> = {};
+    for (const x of partsFormatter(tz).formatToParts(new Date(t))) p[x.type] = x.value;
+    offset = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
+    if (offsetCache.size >= 20_000) offsetCache.clear();
+    offsetCache.set(key, offset);
+  }
+  return offset;
 }
 
 /** Instant correspondant à une date et une heure locales dans le fuseau. */

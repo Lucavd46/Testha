@@ -30,6 +30,13 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   if (err instanceof SyntaxError && 'body' in (err as object)) {
     return res.status(400).json({ error: { code: 'bad_json', message: 'Corps de requête JSON invalide' } });
   }
+  // Demande refusée avant d'atteindre une route (corps trop volumineux, adresse mal formée…) : ce n'est pas une panne.
+  const status = err instanceof Error ? (err as Error & { status?: unknown }).status : undefined;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    return status === 413
+      ? res.status(413).json({ error: { code: 'too_large', message: 'Contenu trop volumineux' } })
+      : res.status(status).json({ error: { code: 'bad_request', message: 'Requête invalide' } });
+  }
   logger.error({ err: err instanceof Error ? { message: err.message, stack: err.stack } : String(err) }, 'unhandled');
   return res.status(500).json({ error: { code: 'internal', message: 'Une erreur inattendue est survenue' } });
 }

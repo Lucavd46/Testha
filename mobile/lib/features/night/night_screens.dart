@@ -62,8 +62,11 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
     }
   }
 
+  int _reqId = 0;
   Future<void> _load({bool reset = false}) async {
-    if (_loading) return;
+    // Un filtre changé pendant le chargement l'emporte sur la recherche en cours ; « Afficher plus » attend.
+    if (_loading && !reset) return;
+    final id = ++_reqId;
     setState(() {
       _loading = true;
       _error = null;
@@ -75,7 +78,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
     try {
       final r = _range;
       final page = await ref.read(repositoryProvider).events(q: _q, city: _city, genre: _genre, from: r.from, to: r.to, page: _page);
-      if (!mounted) return;
+      if (!mounted || id != _reqId) return;
       setState(() {
         _items.addAll(page.items);
         _total = page.total;
@@ -83,9 +86,9 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
         _page += 1;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && id == _reqId) setState(() => _error = e);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && id == _reqId) setState(() => _loading = false);
     }
   }
 
@@ -115,7 +118,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
         ),
       ),
       SizedBox(
-        height: 56,
+        height: context.u.minTap + 8,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Space.m), children: [
           for (final w in _When.values) ...[
             ChoiceChip(
@@ -128,7 +131,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
         ]),
       ),
       SizedBox(
-        height: 56,
+        height: context.u.minTap + 8,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Space.m), children: [
           _Dropdown(label: 'Genre', value: _genre, options: genres, onChanged: (v) => _apply(() => _genre = v)),
           const SizedBox(width: Space.s),
@@ -164,7 +167,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
           if (i == 0) {
             return Semantics(
               liveRegion: true,
-              child: Text('$_total événement(s) · source DATAtourisme (Licence Ouverte)', style: TextStyle(color: p.muted)),
+              child: Text('${plural(_total, 'événement')} · source DATAtourisme (Licence Ouverte)', style: TextStyle(color: p.muted)),
             );
           }
           if (i == _items.length + 1) {

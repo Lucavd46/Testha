@@ -76,12 +76,14 @@ class TogetherSanction {
   final bool acknowledged;
   final bool canAppeal;
   final TogetherAppeal? appeal;
-  const TogetherSanction({required this.id, required this.kind, required this.reason, this.explanation, required this.createdAt, this.endsAt, this.state = 'ACTIVE', this.acknowledged = false, this.canAppeal = false, this.appeal});
+  /// Motif d'une levée anticipée décidée par la modération, hors réexamen.
+  final String? liftReason;
+  const TogetherSanction({required this.id, required this.kind, required this.reason, this.explanation, required this.createdAt, this.endsAt, this.state = 'ACTIVE', this.acknowledged = false, this.canAppeal = false, this.appeal, this.liftReason});
   bool get active => state == 'ACTIVE';
   factory TogetherSanction.fromJson(Map<String, dynamic> j) => TogetherSanction(
     id: j['id'] as String, kind: j['kind'] as String, reason: j['reason'] as String, explanation: j['explanation'] as String?,
     createdAt: _t(j['createdAt']), endsAt: j['endsAt'] == null ? null : _t(j['endsAt']), state: j['state'] as String,
-    acknowledged: j['acknowledged'] == true, canAppeal: j['canAppeal'] == true,
+    acknowledged: j['acknowledged'] == true, canAppeal: j['canAppeal'] == true, liftReason: j['liftReason'] as String?,
     appeal: j['appeal'] == null ? null : TogetherAppeal.fromJson(_m(j['appeal'])),
   );
 }

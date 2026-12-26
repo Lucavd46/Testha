@@ -56,7 +56,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       ref.invalidate(homeProvider);
       if (mounted) context.pushReplacement('/plans/${plan.id}');
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -312,6 +312,25 @@ class _PlanBodyState extends State<_PlanBody> {
         const SizedBox(height: 4),
         Text('« ${plan.intent} »', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
         const SizedBox(height: Space.m),
+        if (plan.alerts.isNotEmpty) ...[
+          GlassCard(
+            key: const Key('plan-alerts'),
+            tint: p.danger.withValues(alpha: 0.10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.warning_rounded, color: p.danger),
+                const SizedBox(width: Space.s),
+                Expanded(child: Semantics(header: true, child: Text('Changé depuis votre validation', style: t.titleMedium?.copyWith(color: p.danger)))),
+              ]),
+              for (final a in plan.alerts) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $a')),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('Votre plan et votre planning n’ont pas été modifiés : vérifiez avant de partir, ou annulez-le.', style: TextStyle(color: p.muted)),
+              ),
+            ]),
+          ),
+          const SizedBox(height: Space.m),
+        ],
         GlassCard(
           tint: fColor.withValues(alpha: 0.10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

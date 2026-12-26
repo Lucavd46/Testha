@@ -70,7 +70,7 @@ void main() {
     testWidgets('liste accessible, filtre « Selon mes besoins »', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/explore');
-      expect(find.textContaining('lieu(x)'), findsOneWidget);
+      expect(find.textContaining('lieux réels'), findsOneWidget);
       await expectAccessibleScreen(tester);
       await tester.tap(find.text('Selon mes besoins'));
       await tester.pumpAndSettle();
@@ -175,7 +175,7 @@ void main() {
     testWidgets('planning : conflit affiché avec proposition', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester, location: '/calendar');
-      expect(find.textContaining('conflit(s) détecté(s)'), findsOneWidget);
+      expect(find.textContaining('conflit détecté'), findsOneWidget);
       expect(find.textContaining('Appliquer'), findsOneWidget);
       await expectAccessibleScreen(tester);
       handle.dispose();

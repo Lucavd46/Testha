@@ -25,12 +25,14 @@ String activityLabel(TogetherActivityItem i) => switch (i.kind) {
 class TogetherActivityController extends Notifier<TogetherActivity?> {
   Map<String, TogetherActivityItem>? _seen;
   bool _noProfile = false;
+  int _session = 0;
 
   @override
   TogetherActivity? build() {
     // À la déconnexion, rien du compte précédent ne reste en mémoire.
     ref.listen(authProvider.select((a) => a.status), (_, status) {
       if (status == AuthStatus.signedIn) return;
+      _session++;
       _seen = null;
       _noProfile = false;
       state = null;
@@ -42,11 +44,12 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
   /// [resuming] : au retour dans l'application. Ce qui est arrivé entre-temps a déjà été annoncé par notification push.
   Future<void> refresh({bool force = false, bool resuming = false}) async {
     if (ref.read(authProvider).status != AuthStatus.signedIn || (_noProfile && !force)) return;
+    final session = _session;
     final TogetherActivity next;
     try {
       next = await ref.read(repositoryProvider).togetherActivity();
     } catch (e) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || session != _session) return;
       // Sans profil Together (404), on cesse d'interroger le serveur. Hors ligne, on garde le dernier état.
       final status = ApiException.from(e).status;
       if (status == 404) {
@@ -59,7 +62,8 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
       }
       return;
     }
-    if (!ref.mounted) return;
+    // Réponse arrivée après une déconnexion : elle appartient au compte précédent.
+    if (!ref.mounted || session != _session) return;
     _noProfile = false;
     final before = _seen;
     _seen = {for (final i in next.items) i.key: i};

@@ -8,7 +8,7 @@ Objectif : **WCAG 2.2 niveau AA** et recommandations natives Android / iOS. Ce d
 |---|---|
 | TalkBack / VoiceOver | Libellés sémantiques sur les cartes (`GlassCard.semanticLabel`), en-têtes (`Semantics(header)`), info-bulles sur tous les boutons icônes, annonces des réponses de l'assistant, régions live pour chargements et erreurs |
 | Commandes vocales (Voice Access, Contrôle vocal) | Tous les contrôles ont un nom visible ou un libellé ; saisie par dictée dans les champs texte. Vague 3 : bouton « Commande vocale » (reconnaissance sur l'appareil, mots simples analysés localement) |
-| Contacteurs et clavier | Uniquement des widgets focusables standards ; anneau de focus visible de 3 px (`Palette.focus`) sur boutons et champs |
+| Contacteurs et clavier | Uniquement des widgets focusables standards ; anneau de focus de 3 px (`Palette.focus`) sur tout élément actif (`FocusRing`, vague 7), les champs gardant leur propre contour |
 | Grandes zones tactiles | Minimum 48 dp, 56 dp pour les actions principales ; `MaterialTapTargetSize.padded` |
 | Contrastes | Palettes contrôlées par test (tableau ci-dessous) ; mode contraste élevé |
 | Taille du texte | Respect du réglage système + option « Texte plus grand » (× 1,3) ; aucune limite imposée |
@@ -17,7 +17,7 @@ Objectif : **WCAG 2.2 niveau AA** et recommandations natives Android / iOS. Ce d
 | Alternatives aux gestes | Aucun geste obligatoire : pas de glisser-déposer, pas de balayage pour supprimer ; tirer pour actualiser doublé d'un bouton « Actualiser » ; carte doublée d'une liste |
 | Disposition personnalisable | Ordre et visibilité des sections de l'accueil via boutons Monter / Descendre / Afficher |
 | Effets visuels | Identité « Horizon » (V2 P1) : surfaces opaques tonales sans contour, ombre douce en clair. En contraste élevé, fonds unis et contours nets de 2 px. Le flou de la V1 a été retiré : invisible sur un fond uni et coûteux sur mobile. |
-| Mode autonomie maximale (vague 3) | Cibles réglables 48 / 64 / 80 dp (64 minimum dans ce mode), barre de navigation agrandie, actions en bas, raccourcis favoris ordonnés par boutons, commande vocale, widget Android à 3 grands boutons (contraste 7,9:1, libellés TalkBack, aucune donnée personnelle). Testé séparément du mode normal |
+| Mode autonomie maximale (vague 3) | Cibles réglables 48 / 64 / 80 dp (64 minimum dans ce mode ; les boutons icônes s'arrêtent à 64), barre de navigation agrandie, actions en bas, raccourcis favoris ordonnés par boutons, commande vocale, widget Android à 3 grands boutons (contraste 7,9:1, libellés TalkBack, aucune donnée personnelle). Testé séparément du mode normal |
 | Couleur jamais seule | Statuts d'accessibilité : icône + texte + couleur. Légende de la carte : pastille + libellé. Provenance : icône + nom de la source. |
 | Carte immersive (V2 P1) | Le toucher d'un point ouvre un aperçu (région annoncée « Lieu sélectionné ») au lieu de quitter la carte. Légende repliable. La liste reste l'alternative complète pour les lecteurs d'écran. |
 | Planner en timeline (V2 P1) | Numéros d'étape décoratifs exclus de la synthèse vocale. Cases de checklist standard (`CheckboxListTile`, lues avec leur état). Progression annoncée « Préparatifs : n sur N cochés ». |
@@ -82,6 +82,20 @@ C'est une vérification de l'arbre sémantique de Flutter, **pas un essai avec T
 - Accord : case non cochée, texte en phrases courtes, refus aussi visible que l'acceptation.
 - Le mode essai permet de dérouler le protocole TalkBack sans serveur.
 
+## Vague 7
+
+Audit complet : [docs/AUDIT_UX_V7.md](docs/AUDIT_UX_V7.md).
+
+- Focus : un seul anneau visible dans toute l'app, au clavier et au contacteur. Il n'apparaît pas après un appui du doigt.
+- Lecture : titres d'écran plus grands que le texte, provenance et badge « DÉMO » lus à part, boutons « Supprimer » et « Révoquer » distincts.
+- Saisie : une question avant de perdre un changement ou d'effacer une fiche.
+- Échecs : une révocation qui échoue le dit clairement, un message non envoyé se renvoie en un appui.
+- Boutons inactifs : ce qui manque est écrit.
+- Mode autonomie : puces, segments et filtres suivent la taille choisie.
+- Bienvenue : réglages de confort en premier, étape annoncée, retour du téléphone vers l'étape précédente.
+
+Vérifié par tests automatiques et captures dans un navigateur, **pas avec TalkBack, un contacteur ou un téléphone**.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
 - Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).
@@ -90,4 +104,4 @@ C'est une vérification de l'arbre sémantique de Flutter, **pas un essai avec T
 - Tests utilisateurs avec des personnes ayant différents handicaps (moteur, visuel, auditif, cognitif).
 - Accessibilité de la carte MapLibre elle-même (considérée non accessible : la liste en est l'alternative). Les points de la carte ne sont pas atteignables avec TalkBack.
 - Protocole TalkBack prêt pour le Galaxy A56 : [docs/TALKBACK_PROTOCOL.md](docs/TALKBACK_PROTOCOL.md), **non exécuté** faute d'appareil.
-- Ordre de lecture : le badge « DÉMO » est actuellement lu dans le même nœud que le titre du lieu (en-tête) ; à séparer.
+- Ordre de lecture : le badge « DÉMO » est séparé du titre du lieu depuis la vague 7, vérifié dans l'arbre sémantique seulement ; à écouter avec TalkBack.

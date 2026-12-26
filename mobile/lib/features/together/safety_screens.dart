@@ -69,7 +69,7 @@ class SanctionCard extends StatelessWidget {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
     final kind = sanctionLabels[s.kind] ?? s.kind;
-    final title = switch (s.state) { 'LIFTED' => '$kind : annulé', 'ENDED' => '$kind : terminé', _ => kind };
+    final title = switch (s.state) { 'LIFTED' when s.liftReason != null => '$kind : mesure levée', 'LIFTED' => '$kind : annulé', 'ENDED' => '$kind : terminé', _ => kind };
     return GlassCard(
       tint: s.active ? p.declared.withValues(alpha: 0.10) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -84,6 +84,11 @@ class SanctionCard extends StatelessWidget {
         const SizedBox(height: Space.s),
         Text('Motif : ${reportReasonLabels[s.reason] ?? s.reason}. Décision du ${togetherDate(s.createdAt)}.'),
         if (s.explanation != null) Text(s.explanation!),
+        if (s.liftReason != null) ...[
+          const SizedBox(height: Space.s),
+          Text('La modération a levé cette mesure avant la fin.${s.kind == 'EXCLUSION' ? ' Vous pouvez recréer un profil. L’ancien contenu n’est pas récupérable.' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('Message : ${s.liftReason}'),
+        ],
         if (s.appeal case final a?) ...[
           const SizedBox(height: Space.s),
           Text(switch (a.status) {

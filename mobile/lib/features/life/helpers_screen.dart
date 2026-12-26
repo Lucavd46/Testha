@@ -42,7 +42,7 @@ class HelpersScreen extends ConsumerWidget {
                   subtitle: Text([
                     helperRoleLabels[h.role] ?? h.role,
                     h.availabilities.isEmpty ? 'disponibilités non renseignées' : h.availabilities.map((a) => '${weekdayShort[a.weekday]} ${a.startTime}–${a.endTime}').join(', '),
-                    if (h.absences.isNotEmpty) '${h.absences.length} absence(s)',
+                    if (h.absences.isNotEmpty) plural(h.absences.length, 'absence'),
                   ].join(' · ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => edit(h),
@@ -94,10 +94,23 @@ class _HelperFormState extends ConsumerState<HelperForm> {
       }, id: widget.existing?.id);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _error = ApiException.from(e).message;
       });
+    }
+  }
+
+  /// Suppression : l'échec reste affiché, la fiche ne se ferme que si c'est vraiment fait.
+  Future<void> _remove(Future<void> Function(Repository r) action) async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      await action(ref.read(repositoryProvider));
+      ref.invalidate(helpersProvider);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() { _busy = false; _error = ApiException.from(e).message; });
     }
   }
 
@@ -112,6 +125,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
         Navigator.pop(context, true);
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = ApiException.from(e).message);
     }
   }
@@ -119,7 +133,9 @@ class _HelperFormState extends ConsumerState<HelperForm> {
   @override
   Widget build(BuildContext context) {
     const order = [1, 2, 3, 4, 5, 6, 0];
-    return Padding(
+    return UnsavedGuard(
+      value: () => '${_name.text}|${_phone.text}|${_notes.text}|$_role|$_slots',
+      child: Padding(
       padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -176,11 +192,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
                 trailing: IconButton(
                   tooltip: 'Retirer l’absence du ${dayLabel(a.startAt)}',
                   icon: const Icon(Icons.delete_outline_rounded),
-                  onPressed: () async {
-                    await ref.read(repositoryProvider).deleteAbsence(widget.existing!.id, a.id);
-                    ref.invalidate(helpersProvider);
-                    if (context.mounted) Navigator.pop(context, true);
-                  },
+                  onPressed: _busy ? null : () => _remove((r) => r.deleteAbsence(widget.existing!.id, a.id)),
                 ),
               ),
           ],
@@ -192,13 +204,15 @@ class _HelperFormState extends ConsumerState<HelperForm> {
             OutlinedButton.icon(
               icon: Icon(Icons.delete_outline_rounded, color: context.palette.danger),
               label: Text('Supprimer', style: TextStyle(color: context.palette.danger)),
-              onPressed: () async {
-                await ref.read(repositoryProvider).deleteHelper(widget.existing!.id);
-                if (context.mounted) Navigator.pop(context, true);
+              onPressed: _busy ? null : () async {
+                final sure = await confirmAction(context,
+                    title: 'Supprimer ${widget.existing!.name} ?', body: 'Ses disponibilités et ses absences seront effacées. Cette personne ne sera pas prévenue.', action: 'Supprimer');
+                if (sure && mounted) await _remove((r) => r.deleteHelper(widget.existing!.id));
               },
             ),
           ],
         ]),
+      ),
       ),
     );
   }

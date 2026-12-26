@@ -3,8 +3,9 @@ import helmet from 'helmet';
 import cors from 'cors';
 import pinoHttp from 'pino-http';
 import { config } from './config';
-import { logger } from './lib/logger';
+import { loggedUrl, logger } from './lib/logger';
 import { errorHandler } from './lib/errors';
+import { gzipJson } from './lib/gzip';
 import { requireAuth } from './lib/auth';
 import { prisma } from './lib/prisma';
 import { authRouter } from './modules/auth/routes';
@@ -34,12 +35,15 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
+  app.use(gzipJson);
+  // Un calendrier importé (500 000 caractères acceptés par la route) dépasse la limite des autres requêtes.
+  app.use('/api/v1/life/import/ics', express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(
     pinoHttp({
       logger,
-      // Pas de corps de requête ni de paramètres de recherche dans les journaux.
-      serializers: { req: (req) => ({ method: req.method, url: req.url?.split('?')[0] }), res: (res) => ({ statusCode: res.statusCode }) },
+      // Ni corps de requête, ni paramètres de recherche, ni jeton de partage dans les journaux.
+      serializers: { req: (req) => ({ method: req.method, url: loggedUrl(req.url) }), res: (res) => ({ statusCode: res.statusCode }) },
     }),
   );
 

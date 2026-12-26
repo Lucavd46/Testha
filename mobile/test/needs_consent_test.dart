@@ -21,11 +21,12 @@ void main() {
       final h = await pumpApp(tester, location: '/onboarding');
       await tester.pumpAndSettle();
       expect(find.text('Étape 1 sur 4'), findsOneWidget);
+      expect(find.text('Texte plus grand'), findsOneWidget, reason: 'la lisibilité se règle avant de lire la suite');
+      await _tap(tester, find.text('Suivant'));
       await _tap(tester, find.text('Suivant'));
       expect(_checked(tester), isFalse, reason: 'jamais cochée d’avance');
       await _tap(tester, find.text('Suivant'));
       expect(find.text('Vos envies'), findsOneWidget);
-      await _tap(tester, find.text('Suivant'));
       await _tap(tester, find.text('C’est parti'));
       expect(h.repo.calls.where((c) => c.startsWith('updateProfile')), ['updateProfile:interests,onboardingCompleted']);
     });
@@ -34,8 +35,9 @@ void main() {
       final h = await pumpApp(tester, location: '/onboarding');
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Suivant'));
+      await _tap(tester, find.text('Suivant'));
       await _tap(tester, _box);
-      expect(find.text('Étape 2 sur 7'), findsOneWidget);
+      expect(find.text('Étape 3 sur 7'), findsOneWidget);
       await _tap(tester, find.text('Suivant'));
       expect(find.text('Comment vous déplacez-vous ?'), findsOneWidget);
       await _tap(tester, find.text('Passer'));
@@ -45,6 +47,7 @@ void main() {
     testWidgets('accord décoché ensuite : les choix déjà faits ne partent pas', (tester) async {
       final h = await pumpApp(tester, location: '/onboarding');
       await tester.pumpAndSettle();
+      await _tap(tester, find.text('Suivant'));
       await _tap(tester, find.text('Suivant'));
       await _tap(tester, _box);
       await _tap(tester, find.text('Suivant'));

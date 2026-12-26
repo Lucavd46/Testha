@@ -203,18 +203,14 @@ class AutonomySettingsScreen extends ConsumerWidget {
           onChanged: (v) => c.update(s.copyWith(autonomy: v)),
         ),
         const SectionHeader('Taille des zones tactiles'),
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 48, label: Text('Standard')),
-            ButtonSegment(value: 64, label: Text('Grande')),
-            ButtonSegment(value: 80, label: Text('Très grande')),
-          ],
-          selected: {s.touchSize},
-          onSelectionChanged: (v) => c.update(s.copyWith(touchSize: v.first)),
+        SegmentChoice<int>(
+          options: const [(48, 'Standard'), (64, 'Grande'), (80, 'Très grande')],
+          selected: s.touchSize,
+          onChanged: (v) => c.update(s.copyWith(touchSize: v)),
         ),
         Padding(
           padding: const EdgeInsets.only(top: Space.xs),
-          child: Text('Taille actuelle : ${s.minTap.round()} dp${s.autonomy && s.touchSize < 64 ? ' (64 dp minimum en mode autonomie)' : ''}.', style: TextStyle(color: p.muted)),
+          child: Text('Taille actuelle : ${s.minTap.round()} dp${s.autonomy && s.touchSize < 64 ? ' (64 dp minimum en mode autonomie)' : ''}.${s.minTap > 64 ? ' Les boutons sans texte s’arrêtent à 64 dp, pour tenir côte à côte.' : ''}', style: TextStyle(color: p.muted)),
         ),
         const SectionHeader('Mes raccourcis'),
         Text('Ils s’affichent en haut de l’accueil en mode autonomie. Les trois premiers sont aussi sur le widget de l’écran d’accueil du téléphone, '

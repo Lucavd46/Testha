@@ -286,6 +286,30 @@ class FakeRepository extends Repository {
   @override
   Future<List<Map<String, dynamic>>> moderationQueue(String kind) async => moderation[kind] ?? [];
   Map<String, List<Map<String, dynamic>>> moderation = {};
+  /// Vue d'ensemble de la modération ; par défaut, les compteurs suivent [moderation].
+  Map<String, dynamic>? overview;
+  Map<String, dynamic> reportDetail = {};
+  List<List<Map<String, dynamic>>> historyPages = [];
+  @override
+  Future<Map<String, dynamic>> moderationOverview() async => overview ?? {
+    for (final k in ['together', 'appeals', 'contributions', 'reports', 'obstacles']) k: {'count': moderation[k]?.length ?? 0, 'oldestAt': null, 'urgent': 0, 'forMe': moderation[k]?.length ?? 0, 'claimedByMe': 0, 'claimedByOthers': 0},
+    'activeMeasures': 0, 'team': {'moderators': 2, 'needsMore': false},
+  };
+  @override
+  Future<Map<String, dynamic>> moderationReport(String id) async =>
+      {...(moderation['together'] ?? []).firstWhere((r) => r['id'] == id, orElse: () => {}), 'status': 'OPEN', 'measures': [], 'otherOpenReports': 0, ...reportDetail};
+  @override
+  Future<void> claimReport(String id) async => calls.add('claim:$id');
+  @override
+  Future<void> releaseReport(String id) async => calls.add('release:$id');
+  @override
+  Future<({List<Map<String, dynamic>> items, String? next})> moderationHistory(String filter, {String? before}) async {
+    calls.add('history:$filter:$before');
+    final page = int.parse(before ?? '0');
+    return (items: page < historyPages.length ? historyPages[page] : <Map<String, dynamic>>[], next: page + 1 < historyPages.length ? '${page + 1}' : null);
+  }
+  @override
+  Future<void> liftSanction(String id, String reason) async => calls.add('lift:$id:$reason');
   @override
   Future<Profile> updateProfile(Map<String, dynamic> patch) async {
     if (patch['needsConsent'] != null) needsConsent = true;

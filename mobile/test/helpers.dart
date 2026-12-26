@@ -10,7 +10,9 @@ import 'package:unlimited/app.dart';
 import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/repository.dart';
+import 'package:unlimited/core/auth/auth_controller.dart';
 import 'package:unlimited/core/auth/token_storage.dart';
+import 'package:unlimited/core/launch/app_info.dart';
 import 'package:unlimited/core/notifications/push.dart';
 import 'package:unlimited/core/notifications/reminders.dart';
 import 'package:unlimited/core/notifications/together_alerts.dart';
@@ -313,6 +315,7 @@ class FakeRepository extends Repository {
   @override
   Future<Profile> updateProfile(Map<String, dynamic> patch) async {
     if (patch['needsConsent'] != null) needsConsent = true;
+    sent.add(patch);
     calls.add('updateProfile:${patch.keys.join(',')}${patch['sensitive'] is Map ? ':${(patch['sensitive'] as Map).keys.join(',')}' : ''}');
     return Profile.fromJson(fixture('profile'));
   }
@@ -350,6 +353,44 @@ class FakeRepository extends Repository {
     calls.add('withdrawNeedsConsent');
     needsConsent = false;
     return profile();
+  }
+
+  // ── Vague 8 ──
+  /// Corps exacts envoyés au serveur (les anciens tests ne regardent que [calls]).
+  final sent = <Map<String, dynamic>>[];
+  List<Map<String, dynamic>> feedback = [];
+  @override
+  Future<PrivacyText> privacyText() async => PrivacyText.fromJson(fixture('privacy'));
+  @override
+  Future<List<ConsentRecord>> consentHistory() async => [
+        ConsentRecord.fromJson({'type': 'AI_EXTERNAL', 'version': '2026-12-27', 'granted': false, 'createdAt': '2026-12-26T09:00:00.000Z'}),
+        ConsentRecord.fromJson({'type': 'NEEDS', 'version': '2026-12-25-2', 'granted': true, 'createdAt': '2026-12-25T09:00:00.000Z'}),
+      ];
+  @override
+  Future<void> resetPassword({required String email, required String code, required String newPassword}) async => calls.add('resetPassword:$email:$code');
+  @override
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async => calls.add('changePassword');
+  @override
+  Future<List<BetaFeedback>> myFeedback() async => feedback.map(BetaFeedback.fromJson).toList();
+  @override
+  Future<void> sendFeedback(Map<String, dynamic> body) async {
+    calls.add('sendFeedback');
+    sent.add(body);
+  }
+  @override
+  Future<void> deleteFeedback(String id) async {
+    calls.add('deleteFeedback:$id');
+    feedback = [for (final f in feedback) if (f['id'] != id) f];
+  }
+  @override
+  Future<BetaInbox> betaInbox({String? status}) async => BetaInbox.fromJson({
+        'items': [for (final f in feedback) if (status == null || f['status'] == status) f],
+        'counts': {for (final s in ['RECEIVED', 'IN_PROGRESS', 'DONE']) s: feedback.where((f) => f['status'] == s).length},
+      });
+  @override
+  Future<void> setFeedbackStatus(String id, String status) async {
+    calls.add('feedbackStatus:$id:$status');
+    feedback = [for (final f in feedback) f['id'] == id ? {...f, 'status': status} : f];
   }
   @override
   Future<CalendarRange> calendar(DateTime from, DateTime to) async => CalendarRange.fromJson(fixture('calendar'));
@@ -483,6 +524,9 @@ Future<Harness> pumpApp(
   Size size = const Size(412, 915),
   bool serverUp = true,
   bool inviteRequired = false,
+  int minAge = 15,
+  AuthController Function()? authOverride,
+  ({String app, String android})? appInfo,
   FakeRepository? repoOverride,
   bool pushSupported = false,
 }) async {
@@ -506,7 +550,9 @@ Future<Harness> pumpApp(
       togetherAlertsProvider.overrideWithValue(alerts),
       pushGatewayProvider.overrideWithValue(push),
       serverWarmupProvider.overrideWith((ref) async => serverUp),
-      authConfigProvider.overrideWith((ref) async => inviteRequired),
+      authConfigProvider.overrideWith((ref) async => AuthConfig(inviteRequired: inviteRequired, minAge: minAge)),
+      appInfoProvider.overrideWith((ref) async => appInfo),
+      if (authOverride != null) authProvider.overrideWith(authOverride),
     ],
   );
   addTearDown(container.dispose);

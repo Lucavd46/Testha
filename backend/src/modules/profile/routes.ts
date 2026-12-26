@@ -5,7 +5,9 @@ import { prisma } from '../../lib/prisma';
 import { ah, HttpError } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile, profileUpdateSchema, updateProfile } from './service';
-import { withdrawNeedsConsent } from './consent';
+import { consentHistory, withdrawNeedsConsent } from './consent';
+import { withoutOthersIds } from './export';
+import { feedbackExport } from '../beta/service';
 import { needsConsentText } from './consentText';
 import { decryptText } from '../../lib/crypto';
 
@@ -45,16 +47,19 @@ profileRouter.delete(
   }),
 );
 
+/** Accords donnés et retirés, avec leur version et leur date. */
+profileRouter.get('/consents/history', ah(async (req, res) => { res.json({ items: await consentHistory(uid(req)) }); }));
+
 /** Export RGPD (article 20) : toutes les données personnelles en JSON lisible. */
 profileRouter.get(
   '/export',
   ah(async (req, res) => {
     const userId = uid(req);
     const [user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles] = await Promise.all([
-      prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, displayName: true, createdAt: true, privacyAcceptedAt: true } }),
+      prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, displayName: true, createdAt: true, privacyAcceptedAt: true, privacyVersion: true, ageVersion: true, ageDeclaredAt: true, ageThreshold: true } }),
       getFullProfile(userId),
       prisma.review.findMany({ where: { userId } }),
-      prisma.report.findMany({ where: { userId } }),
+      prisma.report.findMany({ where: { userId }, omit: { moderatorId: true } }),
       prisma.favorite.findMany({ where: { userId }, include: { place: { select: { name: true } } } }),
       prisma.calendarEvent.findMany({ where: { userId } }),
       prisma.plan.findMany({ where: { userId } }),
@@ -64,7 +69,7 @@ profileRouter.get(
       prisma.refreshToken.findMany({ where: { userId }, select: { familyId: true, deviceLabel: true, createdAt: true, lastUsedAt: true, revokedAt: true, revokeReason: true } }),
       prisma.aiUsage.findMany({ where: { userId }, select: { day: true, calls: true } }),
       prisma.eventFavorite.findMany({ where: { userId }, include: { event: { select: { title: true, startDate: true } } } }),
-      prisma.obstacleReport.findMany({ where: { userId } }),
+      prisma.obstacleReport.findMany({ where: { userId }, omit: { moderatorId: true } }),
     ]);
     // Phase 3 : Freedom Life et Freedom Pass (jamais les empreintes de jetons de partage).
     const [lifeRoutines, helpers, shares, pass] = await Promise.all([
@@ -93,8 +98,11 @@ profileRouter.get(
       // Notifications push : date de l'accord par appareil, sans l'identifiant technique.
       prisma.pushDevice.findMany({ where: { userId }, select: { sessionId: true, createdAt: true } }),
     ]);
+    // Vague 8 : historique des accords et retours de bêta.
+    const [consents, betaFeedback] = await Promise.all([consentHistory(userId), feedbackExport(userId)]);
+    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together, togetherThreads, togetherGroups, togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory, pushDevices });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together: withoutOthersIds(together), togetherThreads: withoutOthersIds(togetherThreads), togetherGroups: withoutOthersIds(togetherGroups), togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory, pushDevices, consents, betaFeedback });
   }),
 );
 

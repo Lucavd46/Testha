@@ -34,6 +34,14 @@ export async function revokeFamily(familyId: string, reason: string, tx: Tx = pr
 
 export async function revokeAllForUser(userId: string, reason: string, tx: Tx = prisma) {
   await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: reason } });
+  await tx.pushDevice.deleteMany({ where: { userId } });
+}
+
+/** Coupe toutes les sessions sauf celle qui fait la demande, notifications push comprises. */
+export async function revokeOthers(userId: string, current: string, reason: string, tx: Tx = prisma) {
+  const r = await tx.refreshToken.updateMany({ where: { userId, revokedAt: null, familyId: { not: current } }, data: { revokedAt: new Date(), revokeReason: reason } });
+  await tx.pushDevice.deleteMany({ where: { userId, sessionId: { not: current } } });
+  return r.count;
 }
 
 /**

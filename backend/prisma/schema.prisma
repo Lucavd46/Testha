@@ -17,6 +17,12 @@ model User {
   passwordHash      String
   displayName       String
   privacyAcceptedAt DateTime
+  /// Version du texte « Vos données » présentée à l'inscription (null : compte antérieur à la vague 8).
+  privacyVersion    String?
+  /// Déclaration d'âge minimal à l'inscription : version, date et seuil seulement, jamais une date de naissance.
+  ageVersion        String?
+  ageDeclaredAt     DateTime?
+  ageThreshold      Int?
   role              UserRole @default(USER)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -55,6 +61,10 @@ model User {
   copilotSettings   CopilotSettings?
   copilotMemories   CopilotMemory[]
   pushDevices       PushDevice[]
+  // Vague 8 : comptes, accords, retours de bêta
+  consentRecords    ConsentRecord[]
+  passwordResets    PasswordResetCode[]
+  betaFeedback      BetaFeedback[]
 }
 
 enum UserRole {
@@ -1300,4 +1310,91 @@ model CopilotMemory {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Vague 8 — Comptes, accords et bêta privée
+// ---------------------------------------------------------------------------
+
+/// Invitation personnelle à la bêta. Le code n'est affiché qu'à la création : seule son empreinte est gardée.
+/// Aucun lien vers le compte créé : on ne sait pas qui a utilisé quel code.
+model Invitation {
+  id        String    @id @default(uuid())
+  codeHash  String    @unique
+  /// Repère pour l'équipe (« groupe 1 »), sans donnée personnelle
+  label     String?
+  maxUses   Int       @default(1)
+  uses      Int       @default(0)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+/// Code de réinitialisation du mot de passe, créé par l'équipe et transmis de vive voix ou par message.
+model PasswordResetCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum ConsentType {
+  /// Besoins, soins, aides et démarches (RGPD, article 9)
+  NEEDS
+  /// IA externe du Copilot
+  AI_EXTERNAL
+  /// Information « Vos données » lue à l'inscription
+  PRIVACY
+}
+
+/// Historique des accords : une ligne par accord donné ou retiré, jamais modifiée. Effacé avec le compte.
+model ConsentRecord {
+  id        String      @id @default(uuid())
+  userId    String
+  type      ConsentType
+  version   String
+  granted   Boolean
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum BetaFeedbackKind {
+  BUG
+  IDEA
+  ACCESSIBILITY
+}
+
+enum BetaFeedbackStatus {
+  RECEIVED
+  IN_PROGRESS
+  DONE
+}
+
+/// Retour d'une personne qui teste la bêta. Rien n'est ajouté automatiquement.
+model BetaFeedback {
+  id             String             @id @default(uuid())
+  userId         String
+  kind           BetaFeedbackKind
+  /// chiffré
+  message        String
+  /// Écran choisi dans une liste, facultatif
+  screen         String?
+  /// Informations techniques envoyées seulement si la personne coche la case
+  appVersion     String?
+  androidVersion String?
+  status         BetaFeedbackStatus @default(RECEIVED)
+  statusAt       DateTime?
+  createdAt      DateTime           @default(now())
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }

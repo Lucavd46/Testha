@@ -27,10 +27,11 @@ void main() {
     await fill(tester, 'Prénom ou pseudo', 'Camille');
     await fill(tester, 'Adresse e-mail', email);
     await fill(tester, 'Mot de passe', password);
-    await Scrollable.ensureVisible(tester.element(find.byType(CheckboxListTile)), alignment: 0.5);
-    await hold(tester, 1);
-    await tester.tap(find.byType(Checkbox));
-    await hold(tester, 1);
+    for (final key in const [Key('accept-privacy'), Key('confirm-age')]) {
+      await reveal(tester, find.byKey(key));
+      await tester.tap(find.descendant(of: find.byKey(key), matching: find.byType(Checkbox)));
+      await hold(tester, 1);
+    }
     await shot(tester, 't01b-inscription');
     await tapText(tester, 'Créer mon compte');
     await waitFor(tester, find.text('Étape 1 sur 4'));

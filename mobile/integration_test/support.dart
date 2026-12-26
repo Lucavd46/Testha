@@ -142,7 +142,7 @@ class Peer {
   static Future<Peer> create(String alias) async {
     final r = await testApi('POST', '/auth/register', expected: 201, body: {
       'email': '${alias.toLowerCase().replaceAll(' ', '-')}-${DateTime.now().microsecondsSinceEpoch}@test.invalid',
-      'password': 'TestUnlimited2026', 'displayName': alias, 'acceptPrivacy': true,
+      'password': 'TestUnlimited2026', 'displayName': alias, 'acceptPrivacy': true, 'confirmMinAge': 15,
     });
     final token = r['accessToken'] as String;
     final me = await testApi('PUT', '/together/me', token: token, body: {

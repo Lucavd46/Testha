@@ -56,8 +56,10 @@ class DemoData {
     _weeks = days < 0 ? 0 : days ~/ 7;
     final get = snapshot['get'] as DemoJson;
     // Faits datés (guide officiel, source de transport, version des règles) : jamais décalés.
-    const facts = {'/admin/guide', '/move/source', '/together/rules'};
+    const facts = {'/admin/guide', '/move/source', '/together/rules', '/auth/privacy', '/me/consents/needs'};
     _get = {for (final e in get.entries) e.key: facts.contains(e.key) ? e.value : _shift(e.value)};
+    // Une version de texte ressemble à une date, mais n'en est pas une.
+    if ((_get['/me/profile'] as Map?)?['needsConsent'] case final Map c) c['version'] = (_get['/me/consents/needs'] as Map?)?['version'];
     // L'enregistrement contient plusieurs profils de même pseudo, dont le mien : impossibles à distinguer à l'écran.
     final seen = {((_get['/together'] as Map?)?['me'] as Map?)?['alias']};
     (((_get['/together/discover'] as Map?)?['items']) as List?)?.retainWhere((p) => seen.add((p as Map)['alias']));
@@ -76,6 +78,9 @@ class DemoData {
   late final DemoJson _reminders;
   late final List<DemoJson> _chat;
   int _seq = 0;
+  /// Accords et retours donnés pendant l'essai : en mémoire seulement.
+  late final List<DemoJson> _consents = [if (_get['/me/profile'] case {'needsConsent': {'granted': true, 'version': final v, 'acceptedAt': final at}}) {'type': 'NEEDS', 'version': v, 'granted': true, 'createdAt': at}];
+  final List<DemoJson> _feedback = [];
 
   String _id() => 'essai-${++_seq}';
   String _stamp() => _now().toUtc().toIso8601String();
@@ -121,7 +126,11 @@ class DemoData {
   DemoReply? _read(String path, Map<String, String> q) {
     switch (path) {
       case '/auth/config':
-        return (200, {'inviteRequired': false});
+        return (200, {'inviteRequired': false, 'minAge': 15});
+      case '/me/consents/history':
+        return (200, {'items': _consents});
+      case '/beta/feedback':
+        return (200, {'items': _feedback});
       case '/home':
         return (200, _home());
       case '/places':
@@ -247,6 +256,12 @@ class DemoData {
         return (200, _patchProfile(body));
       case ['me', 'consents', 'needs'] || ['me', 'profile', 'sensitive'] when method == 'DELETE':
         return (200, _withdrawConsent());
+      case ['beta', 'feedback'] when method == 'POST':
+        _feedback.insert(0, {'screen': null, 'appVersion': null, 'androidVersion': null, ...body, 'id': _id(), 'status': 'RECEIVED', 'statusAt': null, 'createdAt': _stamp()});
+        return (201, _feedback.first);
+      case ['beta', 'feedback', final id] when method == 'DELETE':
+        _feedback.removeWhere((f) => f['id'] == id);
+        return _noContent;
       case ['favorites', final id]:
         return _favorite(id, method == 'PUT');
       case ['calendar'] when method == 'POST':
@@ -284,7 +299,9 @@ class DemoData {
     p['transportPrefs'] = <dynamic>[];
     p['sensitive'] = <String, dynamic>{
       ...(p['sensitive'] as Map), 'accessNeeds': <dynamic>[], 'essentialNeeds': null, 'minDoorWidthCm': null, 'needsCompanion': false, 'companionNotes': null, 'routines': <dynamic>[],
+      'maxWalkMinutes': 10, 'prepTimeMinutes': null, 'homeStopId': null, 'returnBy': null,
     };
+    _consents.insert(0, {'type': 'NEEDS', 'version': (p['needsConsent'] as Map?)?['version'] ?? _m('/me/consents/needs')['version'], 'granted': false, 'createdAt': _stamp()});
     p['needsConsent'] = <String, dynamic>{'granted': false, 'version': null, 'acceptedAt': null, 'withdrawnAt': _stamp()};
     _get['/pass'] = <String, dynamic>{'content': <String, dynamic>{}, 'updatedAt': null, 'warnings': <dynamic>[]};
     for (final path in ['/pass/shares', '/life/helpers', '/life/shares', '/admin/cases']) {
@@ -323,6 +340,10 @@ class DemoData {
   }
 
   DemoJson _patchProfile(DemoJson patch) {
+    if (patch['needsConsent'] != null) _consents.insert(0, {'type': 'NEEDS', 'version': patch['needsConsent'], 'granted': true, 'createdAt': _stamp()});
+    if (patch['aiExternalConsent'] case final bool on when on != (_m('/me/profile')['aiExternalConsent'] ?? false)) {
+      _consents.insert(0, {'type': 'AI_EXTERNAL', 'version': _m('/me/consents/needs')['version'], 'granted': on, 'createdAt': _stamp()});
+    }
     final p = _m('/me/profile');
     final body = {
       ...patch,

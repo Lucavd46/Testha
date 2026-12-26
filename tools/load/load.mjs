@@ -50,7 +50,7 @@ async function person(token, until) {
 // Quelques comptes partagés : l'inscription est limitée à 30 par quart d'heure et par adresse, et doit le rester.
 const tokens = [];
 for (let i = 0; i < Math.min(people, 10); i++) {
-  const r = await call('préparation', null, 'POST', '/auth/register', { email: `charge-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName: 'Charge', acceptPrivacy: true });
+  const r = await call('préparation', null, 'POST', '/auth/register', { email: `charge-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName: 'Charge', acceptPrivacy: true, confirmMinAge: 15 });
   if (!r?.accessToken) throw new Error('Création des comptes d’essai refusée : relancer l’API locale.');
   tokens.push(r.accessToken);
 }

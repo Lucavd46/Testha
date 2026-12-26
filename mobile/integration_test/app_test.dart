@@ -25,7 +25,7 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   final partner = await testApi('POST', '/auth/register', expected: 201, body: {
     'email': 'ami-e2e-${DateTime.now().millisecondsSinceEpoch}@test.invalid',
     'password': 'TestUnlimited2026', 'displayName': 'Ami E2E',
-    'acceptPrivacy': true,
+    'acceptPrivacy': true, 'confirmMinAge': 15,
   });
   final peerToken = partner['accessToken'] as String;
   final demo = await testApi('PUT', '/together/me', token: demoToken, body: {

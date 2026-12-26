@@ -14,7 +14,7 @@ async function call(token, method, path, body) {
   if (!res.ok) throw new Error(`${method} ${path} : ${res.status} ${text.slice(0, 200)}`);
   return { json: text ? JSON.parse(text) : null, bytes: Buffer.byteLength(text) };
 }
-const register = async (displayName) => (await call(null, 'POST', '/auth/register', { email: `mesure-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName, acceptPrivacy: true })).json.accessToken;
+const register = async (displayName) => (await call(null, 'POST', '/auth/register', { email: `mesure-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName, acceptPrivacy: true, confirmMinAge: 15 })).json.accessToken;
 
 // Une personne à Lyon, en fauteuil, avec un planning ordinaire.
 const me = await register('Mesure');

@@ -13,7 +13,7 @@ const _password = 'TestUnlimited2026';
 /// Compte avec un profil complet : fauteuil électrique, porte de 85 cm, transport adapté.
 Future<({String email, String token})> _account() async {
   final email = 'fauteuil-${DateTime.now().microsecondsSinceEpoch}@test.invalid';
-  final r = await testApi('POST', '/auth/register', expected: 201, body: {'email': email, 'password': _password, 'displayName': 'Fauteuil E2E', 'acceptPrivacy': true});
+  final r = await testApi('POST', '/auth/register', expected: 201, body: {'email': email, 'password': _password, 'displayName': 'Fauteuil E2E', 'acceptPrivacy': true, 'confirmMinAge': 15});
   final token = r['accessToken'] as String;
   final consent = await testApi('GET', '/me/consents/needs', token: token);
   await testApi('PATCH', '/me/profile', token: token, body: {

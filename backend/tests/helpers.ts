@@ -18,7 +18,7 @@ export async function newUser(overrides: Record<string, unknown> = {}) {
   const password = 'motdepasse123';
   const res = await request(app)
     .post('/api/v1/auth/register')
-    .send({ email, password, displayName: `Testeur ${n}`, acceptPrivacy: true, ...overrides });
+    .send({ email, password, displayName: `Testeur ${n}`, acceptPrivacy: true, confirmMinAge: 15, ...overrides });
   if (res.status !== 201) throw new Error(`register failed ${res.status} ${JSON.stringify(res.body)}`);
   const token = res.body.accessToken as string;
   const auth = (r: request.Test) => r.set('authorization', `Bearer ${token}`);

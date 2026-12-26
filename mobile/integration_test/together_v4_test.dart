@@ -22,7 +22,7 @@ void main() {
     await const FlutterSecureStorage().deleteAll();
     final email = 'v4-${DateTime.now().millisecondsSinceEpoch}@test.invalid';
     final token = (await testApi('POST', '/auth/register', expected: 201, body: {
-      'email': email, 'password': 'TestUnlimited2026', 'displayName': 'Camille', 'acceptPrivacy': true,
+      'email': email, 'password': 'TestUnlimited2026', 'displayName': 'Camille', 'acceptPrivacy': true, 'confirmMinAge': 15,
     }))['accessToken'] as String;
     Future<Map<String, dynamic>> mine(String method, String path, {Map<String, Object?>? body, int expected = 200}) =>
         testApi(method, '/together$path', token: token, body: body, expected: expected);

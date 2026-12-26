@@ -317,7 +317,7 @@ void main() {
     await hold(tester, 3);
     transition();
     await tester.tap(find.text('Quels concerts à Nancy prochainement ?'));
-    await waitFor(tester, find.textContaining('événement(s) trouvé(s)'), timeout: const Duration(seconds: 45));
+    await waitFor(tester, find.textContaining(RegExp('événements? trouvés?')), timeout: const Duration(seconds: 45));
     await hold(tester, 2);
     step('05j-copilot-sorties');
     await hold(tester, 4);

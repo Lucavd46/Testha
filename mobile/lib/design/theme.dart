@@ -168,7 +168,12 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       // Moins de contours : puces sur fond tonal ; contour net seulement en contraste élevé.
       side: highContrast ? BorderSide(color: p.outline) : BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10 + (minTap - kMinTap) / 2),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: minTap > kMinTap ? (minTap - 14) / 2 : 10),
+    ),
+    tabBarTheme: TabBarThemeData(
+      dividerColor: p.outline.withValues(alpha: highContrast ? 1 : 0.22),
+      labelStyle: text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+      unselectedLabelStyle: text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
     ),
     // Mode autonomie : lignes de liste au moins aussi hautes que la zone tactile choisie.
     listTileTheme: ListTileThemeData(minTileHeight: minTap > kMinTap ? minTap : null),

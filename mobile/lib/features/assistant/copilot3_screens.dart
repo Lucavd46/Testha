@@ -6,7 +6,7 @@ import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
-import '../admin/admin_screens.dart' show BottomActionBar, frDate;
+import '../admin/admin_screens.dart' show frDate;
 import '../life/life_event_form.dart';
 import '../life/life_providers.dart';
 import '../together/widgets.dart' show confirmTogether;
@@ -62,17 +62,12 @@ Future<void> openCopilotDraft(BuildContext context, WidgetRef ref, CopilotDraft 
       return showMessage(context, 'Votre planning a changé : cette proposition n’est plus valable.');
     }
   }
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => LifeEventForm(day: day, existing: existing, draft: draft),
-  );
+  final saved = await showEventForm(context, day: day, existing: existing, draft: draft);
   if (saved != true || !context.mounted) return;
   ref.invalidate(briefingProvider);
   ref.invalidate(agendaProvider);
   ref.invalidate(homeProvider);
-  showMessage(context, 'Planning enregistré');
+  showDone(context, 'Planning enregistré');
 }
 
 class CopilotSettingsScreen extends ConsumerStatefulWidget {
@@ -101,7 +96,7 @@ class _CopilotSettingsScreenState extends ConsumerState<CopilotSettingsScreen> {
       ref.invalidate(copilotSettingsProvider);
       ref.invalidate(copilotMemoryProvider);
       ref.invalidate(briefingProvider);
-      if (done != null && mounted) showMessage(context, done);
+      if (done != null && mounted) showDone(context, done);
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);
     } finally {
@@ -119,7 +114,7 @@ class _CopilotSettingsScreenState extends ConsumerState<CopilotSettingsScreen> {
     final settings = ref.watch(copilotSettingsProvider);
     final memory = ref.watch(copilotMemoryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Réglages du Copilot')),
+      appBar: AppBar(title: const BarTitle('Réglages du Copilot')),
       body: AsyncView(
         value: settings,
         onRetry: () => ref.invalidate(copilotSettingsProvider),
@@ -167,7 +162,7 @@ class _CopilotSettingsScreenState extends ConsumerState<CopilotSettingsScreen> {
             TextField(
               controller: _memory,
               maxLength: 280,
-              decoration: const InputDecoration(labelText: 'Ajouter un souvenir', hintText: 'Ex. je préfère les sorties en début de soirée'),
+              decoration: const InputDecoration(labelText: 'Ajouter un souvenir', helperText: 'Exemple : je préfère les sorties en début de soirée.'),
             ),
             Align(
               alignment: Alignment.centerRight,
@@ -189,6 +184,7 @@ class _CopilotSettingsScreenState extends ConsumerState<CopilotSettingsScreen> {
               value: memory,
               onRetry: () => ref.invalidate(copilotMemoryProvider),
               loadingLabel: 'Chargement de la mémoire',
+              skeleton: SkeletonKind.line,
               builder: (items) => items.isEmpty
                   ? Padding(padding: const EdgeInsets.symmetric(vertical: Space.s), child: Text('Le Copilot ne retient rien pour l’instant.', style: TextStyle(color: p.muted)))
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -241,14 +237,12 @@ class BriefingScreen extends ConsumerWidget {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ma journée')),
+      appBar: AppBar(title: const BarTitle('Ma journée'), actions: [
+        IconButton(tooltip: 'Actualiser', onPressed: () => ref.invalidate(briefingProvider), icon: const Icon(Icons.refresh_rounded)),
+        IconButton(tooltip: 'Ce que le Copilot peut lire', onPressed: () => context.push('/assistant/settings'), icon: const Icon(Icons.tune_rounded)),
+      ]),
       bottomNavigationBar: BottomActionBar(children: [
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
-          onPressed: () => context.push('/assistant/settings'),
-          icon: const Icon(Icons.tune_rounded),
-          label: const Text('Ce que le Copilot peut lire'),
-        ),
+        PrimaryAction(icon: Icons.calendar_month_rounded, label: 'Ouvrir le planning', onPressed: () => context.go('/calendar')),
       ]),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(briefingProvider),
@@ -256,6 +250,7 @@ class BriefingScreen extends ConsumerWidget {
           value: value,
           onRetry: () => ref.invalidate(briefingProvider),
           loadingLabel: 'Préparation du résumé',
+          skeleton: SkeletonKind.detail,
           builder: (b) => ListView(padding: const EdgeInsets.all(Space.m), children: [
             Semantics(header: true, child: Text('Résumé du ${frDate(b.date)}', style: t.titleLarge)),
             const SizedBox(height: 4),
@@ -273,7 +268,7 @@ class BriefingScreen extends ConsumerWidget {
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Icon(copilotModuleIcons[l.module] ?? Icons.circle, size: 20, color: p.primary, semanticLabel: copilotModuleShort[l.module]),
                         const SizedBox(width: Space.s),
-                        Expanded(child: Text(l.text)),
+                        Expanded(child: Text(accord(l.text))),
                       ]),
                     ),
                 ]),
@@ -288,7 +283,7 @@ class BriefingScreen extends ConsumerWidget {
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Icon(s.kind == 'conflict' ? Icons.warning_amber_rounded : (copilotModuleIcons[s.module] ?? Icons.lightbulb_rounded), color: s.priority == 1 ? p.declared : p.primary),
                       const SizedBox(width: Space.s),
-                      Expanded(child: Text(s.text, style: TextStyle(fontWeight: s.priority == 1 ? FontWeight.w700 : null))),
+                      Expanded(child: Text(accord(s.text), style: TextStyle(fontWeight: s.priority == 1 ? FontWeight.w700 : null))),
                     ]),
                     if (s.alternatives.isNotEmpty) ...[
                       const SizedBox(height: Space.s),

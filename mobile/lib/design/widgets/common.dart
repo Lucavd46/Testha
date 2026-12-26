@@ -8,6 +8,7 @@ import 'place_visuals.dart';
 
 export 'actions.dart';
 export 'feedback.dart';
+export 'filters.dart';
 export 'forms.dart';
 export 'states.dart';
 
@@ -62,6 +63,30 @@ class GlassCard extends StatelessWidget {
   }
 }
 
+/// Ligne d'une longue liste : le texte seul, un trait fin entre deux. Réserver les cartes à ce qui doit ressortir.
+class ListRow extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+  const ListRow({super.key, required this.child, this.onTap, this.semanticLabel});
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(Radii.button),
+          child: Semantics(
+            label: semanticLabel,
+            button: onTap != null,
+            excludeSemantics: semanticLabel != null,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: context.u.primaryTap),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 14, horizontal: Space.xs), child: child),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Badge d'accessibilité : icône + texte + couleur (jamais la couleur seule).
 class AccessBadge extends StatelessWidget {
   final String level;
@@ -109,7 +134,7 @@ class InfoStatusChip extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(i, size: 14, color: c),
       const SizedBox(width: 4),
-      Text(l, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12)),
+      Flexible(child: Text(l, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12))),
     ]);
   }
 }
@@ -156,7 +181,9 @@ Text actionLabel(String visible, String subject) => Text(visible, semanticsLabel
 class PlaceCard extends StatelessWidget {
   final PlaceSummary place;
   final VoidCallback onTap;
-  const PlaceCard({super.key, required this.place, required this.onTap});
+  /// Ligne d'une longue liste, sans carte ni ombre (voir [ListRow]).
+  final bool flat;
+  const PlaceCard({super.key, required this.place, required this.onTap, this.flat = false});
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +199,7 @@ class PlaceCard extends StatelessWidget {
       if (place.distanceKm != null) 'à ${place.distanceKm} kilomètres',
       place.isDemo ? 'donnée de démonstration' : 'lieu réel, source ${place.provenance.source ?? 'ouverte'}',
     ].join(', ');
-    return GlassCard(
+    return (flat ? ListRow.new : GlassCard.new)(
       onTap: onTap,
       semanticLabel: label,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

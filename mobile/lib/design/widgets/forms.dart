@@ -7,6 +7,23 @@ import 'actions.dart';
 /// En français, zéro est au singulier.
 String plural(num n, String one, [String? many]) => '$n ${n < 2 ? one : many ?? '${one}s'}';
 
+/// Accorde les « (s) » d'un texte du serveur avec le nombre qui précède : « 1 élément(s) » → « 1 élément ».
+String accord(String text) {
+  int? n;
+  return text.replaceAllMapped(RegExp(r'(\d+)|\((s|x)\)|\battendent\b|[.!?\n]'), (m) {
+    if (m[1] != null) {
+      n = int.parse(m[1]!);
+    } else if (m[2] != null) {
+      return n != null && n! < 2 ? '' : m[2]!;
+    } else if (m[0] == 'attendent') {
+      return n == 1 ? 'attend' : m[0]!;
+    } else {
+      n = null; // Nouvelle phrase : le nombre d'avant ne compte plus.
+    }
+    return m[0]!;
+  });
+}
+
 /// Confirmation avant une action qui efface ou qui coûte un effort à refaire. Le bouton dit ce qui va se passer.
 /// Deux grands boutons l'un sous l'autre : on ne touche pas le mauvais avec une main qui tremble.
 Future<bool> confirmAction(BuildContext context, {required String title, String? body, required String action, String cancel = 'Annuler', bool danger = true}) async =>
@@ -118,10 +135,27 @@ class SegmentChoice<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   const SegmentChoice({super.key, required this.options, required this.selected, required this.onChanged});
 
+  /// Chaque mot tient-il dans son segment ? Sinon des puces entières, plutôt qu'un texte rétréci.
+  bool _fits(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+    // Marges de la page, marges du segment et coche.
+    final room = (MediaQuery.sizeOf(context).width - 2 * Space.m) / options.length - 50;
+    final tp = TextPainter(textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context));
+    try {
+      return options.every((o) {
+        tp.text = TextSpan(text: o.$2, style: style);
+        tp.layout();
+        return tp.width <= room;
+      });
+    } finally {
+      tp.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    if (MediaQuery.textScalerOf(context).scale(14) >= 20) {
+    if (MediaQuery.textScalerOf(context).scale(14) >= 20 || !_fits(context)) {
       return Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
         for (final (v, label) in options)
           ChoiceChip(label: Text(label), selected: v == selected, labelStyle: TextStyle(color: v == selected ? p.onPrimary : p.onSurface), onSelected: (_) => onChanged(v)),

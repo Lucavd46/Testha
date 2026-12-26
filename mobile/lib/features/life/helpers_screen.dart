@@ -18,17 +18,17 @@ class HelpersScreen extends ConsumerWidget {
     final data = ref.watch(helpersProvider);
     final p = context.palette;
     Future<void> edit([HelperPerson? h]) async {
-      final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => HelperForm(existing: h));
+      final ok = await showAppSheet<bool>(context, form: true, title: h?.name ?? 'Nouvelle personne', builder: (_) => HelperForm(existing: h));
       if (ok == true) ref.invalidate(helpersProvider);
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Aides et accompagnateurs')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: edit, icon: const Icon(Icons.person_add_rounded), label: const Text('Ajouter')),
+      appBar: AppBar(title: const BarTitle('Aides et accompagnateurs')),
+      bottomNavigationBar: BottomActionBar(children: [PrimaryAction(onPressed: edit, icon: Icons.person_add_rounded, label: 'Ajouter')]),
       body: AsyncView<List<HelperPerson>>(
         value: data,
         onRetry: () => ref.invalidate(helpersProvider),
-        builder: (items) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 96), children: [
+        builder: (items) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m), children: [
           Text('Les disponibilités sont celles que vous indiquez : l’application ne les devine jamais et ne contacte personne. Ces informations restent privées et chiffrées.', style: TextStyle(color: p.muted)),
           if (items.isEmpty) const EmptyState(icon: Icons.handshake_rounded, title: 'Personne pour l’instant', body: 'Ajoutez une aide à domicile, une auxiliaire de vie, un proche qui vous accompagne…'),
           for (final h in items)
@@ -103,12 +103,14 @@ class _HelperFormState extends ConsumerState<HelperForm> {
   }
 
   /// Suppression : l'échec reste affiché, la fiche ne se ferme que si c'est vraiment fait.
-  Future<void> _remove(Future<void> Function(Repository r) action) async {
+  Future<void> _remove(Future<void> Function(Repository r) action, {bool close = true}) async {
     setState(() { _busy = true; _error = null; });
     try {
       await action(ref.read(repositoryProvider));
       ref.invalidate(helpersProvider);
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      if (close) return Navigator.pop(context, true);
+      setState(() => _busy = false);
     } catch (e) {
       if (mounted) setState(() { _busy = false; _error = ApiException.from(e).message; });
     }
@@ -120,27 +122,34 @@ class _HelperFormState extends ConsumerState<HelperForm> {
     try {
       await ref.read(repositoryProvider).addAbsence(widget.existing!.id, range.start, range.end.add(const Duration(days: 1)), null);
       ref.invalidate(helpersProvider);
-      if (mounted) {
-        showMessage(context, 'Absence ajoutée');
-        Navigator.pop(context, true);
-      }
+      // La fiche reste ouverte : les autres changements en cours ne sont pas perdus.
+      if (mounted) showDone(context, 'Absence ajoutée');
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = ApiException.from(e).message);
     }
   }
 
+  Widget _times(int i) {
+    final s = _slots[i];
+    final day = weekdayLong[s.weekday];
+    return Row(children: [
+      Expanded(child: TimeButton(label: '', value: s.startTime, semanticLabel: 'début, $day, disponibilité ${i + 1}', onChanged: (v) => setState(() => _slots[i] = (weekday: s.weekday, startTime: v, endTime: s.endTime)))),
+      const SizedBox(width: 4),
+      Expanded(child: TimeButton(label: '', value: s.endTime, semanticLabel: 'fin, $day, disponibilité ${i + 1}', onChanged: (v) => setState(() => _slots[i] = (weekday: s.weekday, startTime: s.startTime, endTime: v)))),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     const order = [1, 2, 3, 4, 5, 6, 0];
+    // Lues dans la liste à jour : une absence ajoutée apparaît sans fermer la fiche.
+    final absences = ref.watch(helpersProvider).value?.where((h) => h.id == widget.existing?.id).firstOrNull?.absences ?? widget.existing?.absences ?? const [];
+    // Texte agrandi ou écran étroit : le jour passe au-dessus des heures, aucun champ n'est coupé.
+    final stacked = MediaQuery.textScalerOf(context).scale(14) >= 18 || MediaQuery.sizeOf(context).width < 400;
     return UnsavedGuard(
       value: () => '${_name.text}|${_phone.text}|${_notes.text}|$_role|$_slots',
-      child: Padding(
-      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text(widget.existing == null ? 'Nouvelle personne' : widget.existing!.name, style: Theme.of(context).textTheme.titleLarge)),
-          const SizedBox(height: Space.m),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nom ou prénom')),
           const SizedBox(height: Space.m),
           DropdownButtonFormField<String>(
@@ -151,9 +160,9 @@ class _HelperFormState extends ConsumerState<HelperForm> {
             onChanged: (v) => setState(() => _role = v ?? _role),
           ),
           const SizedBox(height: Space.m),
-          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Téléphone (facultatif)')),
+          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Téléphone', helperText: 'Facultatif')),
           const SizedBox(height: Space.m),
-          TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (facultatif)')),
+          TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes', helperText: 'Facultatif')),
           SectionHeader('Disponibilités', trailing: TextButton.icon(
             icon: const Icon(Icons.add_rounded),
             label: const Text('Ajouter'),
@@ -163,27 +172,28 @@ class _HelperFormState extends ConsumerState<HelperForm> {
           for (var i = 0; i < _slots.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s),
-              child: Row(children: [
-                Expanded(
-                  flex: 3,
-                  child: DropdownButtonFormField<int>(
-                    isExpanded: true,
-                    initialValue: _slots[i].weekday,
-                    decoration: const InputDecoration(labelText: 'Jour'),
-                    items: [for (final d in order) DropdownMenuItem(value: d, child: Text(weekdayLong[d]))],
-                    onChanged: (v) => setState(() => _slots[i] = (weekday: v ?? 1, startTime: _slots[i].startTime, endTime: _slots[i].endTime)),
+              child: Column(children: [
+                Row(children: [
+                  Expanded(
+                    flex: 3,
+                    child: DropdownButtonFormField<int>(
+                      isExpanded: true,
+                      initialValue: _slots[i].weekday,
+                      decoration: const InputDecoration(labelText: 'Jour'),
+                      items: [for (final d in order) DropdownMenuItem(value: d, child: Text(weekdayLong[d]))],
+                      onChanged: (v) => setState(() => _slots[i] = (weekday: v ?? 1, startTime: _slots[i].startTime, endTime: _slots[i].endTime)),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].startTime, semanticLabel: 'début, ${weekdayLong[_slots[i].weekday]}, disponibilité ${i + 1}', onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: v, endTime: _slots[i].endTime)))),
-                Expanded(flex: 2, child: TimeButton(label: '', value: _slots[i].endTime, semanticLabel: 'fin, ${weekdayLong[_slots[i].weekday]}, disponibilité ${i + 1}', onChanged: (v) => setState(() => _slots[i] = (weekday: _slots[i].weekday, startTime: _slots[i].startTime, endTime: v)))),
-                IconButton(tooltip: 'Retirer la disponibilité ${i + 1}, ${weekdayLong[_slots[i].weekday]}', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _slots.removeAt(i))),
+                  if (!stacked) ...[const SizedBox(width: 4), Expanded(flex: 4, child: _times(i))],
+                  IconButton(tooltip: 'Retirer la disponibilité ${i + 1}, ${weekdayLong[_slots[i].weekday]}', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _slots.removeAt(i))),
+                ]),
+                if (stacked) ...[const SizedBox(height: Space.xs), _times(i)],
               ]),
             ),
           if (widget.existing != null) ...[
             SectionHeader('Absences', trailing: TextButton.icon(icon: const Icon(Icons.add_rounded), label: const Text('Déclarer'), onPressed: _addAbsence)),
-            if (widget.existing!.absences.isEmpty) Text('Aucune absence déclarée.', style: TextStyle(color: context.palette.muted)),
-            for (final a in widget.existing!.absences)
+            if (absences.isEmpty) Text('Aucune absence déclarée.', style: TextStyle(color: context.palette.muted)),
+            for (final a in absences)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.beach_access_rounded),
@@ -192,7 +202,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
                 trailing: IconButton(
                   tooltip: 'Retirer l’absence du ${dayLabel(a.startAt)}',
                   icon: const Icon(Icons.delete_outline_rounded),
-                  onPressed: _busy ? null : () => _remove((r) => r.deleteAbsence(widget.existing!.id, a.id)),
+                  onPressed: _busy ? null : () => _remove((r) => r.deleteAbsence(widget.existing!.id, a.id), close: false),
                 ),
               ),
           ],
@@ -211,9 +221,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
               },
             ),
           ],
-        ]),
-      ),
-      ),
+      ]),
     );
   }
 }

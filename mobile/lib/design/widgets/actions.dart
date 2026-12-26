@@ -83,11 +83,13 @@ class _MoreContentState extends State<MoreContent> {
           padding: const EdgeInsets.symmetric(vertical: Space.s),
           child: Semantics(
             expanded: _open,
-            child: OutlinedButton.icon(
-              onPressed: () => setState(() => _open = !_open),
-              icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-              label: Text(_open ? 'Voir moins' : 'Voir plus${widget.about == null ? '' : ' : ${widget.about}'}'),
-            ),
+            child: () {
+              void toggle() => setState(() => _open = !_open);
+              final icon = Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded);
+              final label = Text(_open ? 'Voir moins' : 'Voir plus${widget.about == null ? '' : ' : ${widget.about}'}');
+              // Simple détail : un bouton discret. Suite de l'écran en affichage simplifié : un vrai bouton.
+              return context.simplified ? OutlinedButton.icon(onPressed: toggle, icon: icon, label: label) : TextButton.icon(onPressed: toggle, icon: icon, label: label);
+            }(),
           ),
         ),
       if (!fold || _open) ...widget.children,

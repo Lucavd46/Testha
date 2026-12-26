@@ -26,7 +26,12 @@ void main() {
       await pumpApp(tester, location: '/calendar');
       await tester.tap(find.text('Mois'));
       await tester.pumpAndSettle();
+      expect(find.text('Revenir à aujourd’hui'), findsNothing); // On y est déjà.
+      await tester.tap(find.byTooltip('Période suivante'));
+      await tester.pumpAndSettle();
       expect(find.text('Revenir à aujourd’hui'), findsOneWidget);
+      await tester.tap(find.text('Revenir à aujourd’hui'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Jour'));
       await tester.pumpAndSettle();
       expect(find.byType(Scaffold), findsWidgets);

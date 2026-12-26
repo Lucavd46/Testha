@@ -97,6 +97,8 @@ void main() {
       final h = await pumpApp(tester, location: '/explore');
       expect(h.repo.calls.last, contains('dataset: real'));
       expect(find.textContaining('réels'), findsWidgets);
+      await tester.tap(find.byKey(const Key('filters')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Démo'));
       await tester.pumpAndSettle();
       expect(h.repo.calls.last, contains('dataset: demo'));

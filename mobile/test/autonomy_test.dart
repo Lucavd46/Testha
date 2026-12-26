@@ -116,6 +116,7 @@ void main() {
       await tester.tap(find.byTooltip('Descendre Ma journée'));
       await tester.pumpAndSettle();
       expect(h.container.read(settingsProvider).shortcuts.take(2), ['planning', 'day']);
+      await reveal(tester, find.byTooltip('Monter Ma journée'));
       await tester.tap(find.byTooltip('Monter Ma journée'));
       await tester.pumpAndSettle();
       expect(h.container.read(settingsProvider).shortcuts.first, 'day');

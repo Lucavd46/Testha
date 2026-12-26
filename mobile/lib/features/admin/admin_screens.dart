@@ -293,6 +293,15 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
     }
   }
 
+  bool _stacked(BuildContext context) => MediaQuery.textScalerOf(context).scale(14) >= 18 || MediaQuery.sizeOf(context).width < 400;
+
+  Widget _statusButton(AdminCase c) => FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
+        onPressed: _busy ? null : () => _status(c),
+        icon: const Icon(Icons.flag_rounded),
+        label: const Text('Statut'),
+      );
+
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(adminCaseProvider(widget.id));
@@ -303,16 +312,10 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
       bottomNavigationBar: value.value == null
           ? null
           : BottomActionBar(children: [
+              // Texte agrandi ou écran étroit : « Statut » passe sur sa propre ligne, aucun libellé n'est coupé.
+              if (_stacked(context)) _statusButton(value.requireValue),
               Row(children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
-                    onPressed: _busy ? null : () => _status(value.requireValue),
-                    icon: const Icon(Icons.flag_rounded),
-                    label: const Text('Statut'),
-                  ),
-                ),
-                const SizedBox(width: Space.s),
+                if (!_stacked(context)) ...[Expanded(child: _statusButton(value.requireValue)), const SizedBox(width: Space.s)],
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap)),
@@ -362,7 +365,11 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
                           style: TextStyle(color: !d.done && _overdue(d.dueOn) ? p.danger : p.muted, fontWeight: !d.done && _overdue(d.dueOn) ? FontWeight.w700 : null)),
                       secondary: d.auto
                           ? null
-                          : IconButton(tooltip: 'Supprimer l’échéance « ${d.label} »', icon: const Icon(Icons.delete_outline_rounded), onPressed: _busy ? null : () => _do((r) => r.deleteAdminDeadline(d.id))),
+                          : IconButton(tooltip: 'Supprimer l’échéance « ${d.label} »', icon: const Icon(Icons.delete_outline_rounded), onPressed: _busy ? null : () async {
+                              if (await confirmAction(context, title: 'Supprimer cette échéance ?', body: '« ${d.label} », ${frDate(d.dueOn)}. Son rappel sera supprimé aussi. Si c’est fait, cochez-la plutôt.', action: 'Supprimer') && mounted) {
+                                await _do((r) => r.deleteAdminDeadline(d.id), done: 'Échéance supprimée');
+                              }
+                            }),
                     ),
                 ]),
               ),

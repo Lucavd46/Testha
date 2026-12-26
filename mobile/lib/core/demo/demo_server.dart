@@ -58,6 +58,9 @@ class DemoData {
     // Faits datés (guide officiel, source de transport, version des règles) : jamais décalés.
     const facts = {'/admin/guide', '/move/source', '/together/rules'};
     _get = {for (final e in get.entries) e.key: facts.contains(e.key) ? e.value : _shift(e.value)};
+    // L'enregistrement contient plusieurs profils de même pseudo, dont le mien : impossibles à distinguer à l'écran.
+    final seen = {((_get['/together'] as Map?)?['me'] as Map?)?['alias']};
+    (((_get['/together/discover'] as Map?)?['items']) as List?)?.retainWhere((p) => seen.add((p as Map)['alias']));
     _agenda = _shift(snapshot['agenda']) as DemoJson;
     _dayByDate = {for (final e in (snapshot['days'] as DemoJson).entries) _shift(e.key) as String: _shift(e.value) as DemoJson};
     _reminders = _shift(snapshot['reminders']) as DemoJson;

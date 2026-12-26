@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
@@ -13,7 +14,8 @@ import '../profile/needs_consent.dart';
 import '../profile/profile_widgets.dart';
 
 /// Étapes de l'onboarding. Mobilité, besoins et routines n'apparaissent qu'avec l'accord explicite.
-enum _Step { city, consent, mobility, needs, routines, interests, comfort }
+/// Le confort d'affichage vient d'abord : on règle la taille du texte avant d'avoir à lire la suite.
+enum _Step { comfort, city, consent, mobility, needs, routines, interests }
 
 /// Onboarding personnalisé : chaque étape est facultative, aucune donnée médicale n'est demandée.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -24,6 +26,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _step = 0;
+  final _scroll = ScrollController();
   bool _saving = false;
   final _city = TextEditingController();
   Set<String> _mobility = {};
@@ -40,6 +43,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         for (final s in _Step.values)
           if (_consent != null || !const {_Step.mobility, _Step.needs, _Step.routines}.contains(s)) s,
       ];
+
+  @override
+  void dispose() {
+    _city.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Nouvelle étape : on repart du haut et le lecteur d'écran annonce où l'on est.
+  void _goTo(int step) {
+    setState(() => _step = step);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    SemanticsService.sendAnnouncement(View.of(context), 'Étape ${_step + 1} sur ${_steps.length}', TextDirection.ltr);
+  }
 
   Future<void> _finish() async {
     setState(() => _saving = true);
@@ -76,7 +93,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     switch (_steps[_step]) {
       case _Step.city:
         return block('Où vivez-vous vos sorties ?', 'Pour vous proposer des lieux proches. Facultatif.', [
-          TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Ville (ex. Paris, Lyon)')),
+          TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Ville', hintText: 'Paris, Lyon…')),
         ]);
       case _Step.consent:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -126,7 +143,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final total = _steps.length;
     final last = _step == total - 1;
-    return Scaffold(
+    // Retour du téléphone : étape précédente, jamais une sortie qui perdrait les réponses.
+    return PopScope<Object?>(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_saving) _goTo(_step - 1);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text('Étape ${_step + 1} sur $total'),
         actions: [TextButton(onPressed: _saving ? null : _finish, child: const Text('Passer'))],
@@ -137,23 +160,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             label: 'Progression : étape ${_step + 1} sur $total',
             child: LinearProgressIndicator(value: (_step + 1) / total, minHeight: 6),
           ),
-          Expanded(child: ListView(padding: const EdgeInsets.all(Space.l), children: [_body()])),
+          Expanded(child: ListView(controller: _scroll, padding: const EdgeInsets.all(Space.l), children: [_body()])),
           Padding(
             padding: const EdgeInsets.all(Space.m),
             child: Row(children: [
               if (_step > 0)
-                Expanded(child: OutlinedButton(onPressed: () => setState(() => _step--), child: const Text('Précédent'))),
+                Expanded(child: OutlinedButton(onPressed: () => _goTo(_step - 1), child: const Text('Précédent'))),
               if (_step > 0) const SizedBox(width: Space.s),
               Expanded(
                 flex: 2,
                 child: FilledButton(
-                  onPressed: _saving ? null : (last ? _finish : () => setState(() => _step++)),
+                  onPressed: _saving ? null : (last ? _finish : () => _goTo(_step + 1)),
                   child: Text(last ? 'C’est parti' : 'Suivant'),
                 ),
               ),
             ]),
           ),
         ]),
+      ),
       ),
     );
   }

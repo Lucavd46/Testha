@@ -118,7 +118,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
         ),
       ),
       SizedBox(
-        height: 56,
+        height: context.u.minTap + 8,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Space.m), children: [
           for (final w in _When.values) ...[
             ChoiceChip(
@@ -131,7 +131,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
         ]),
       ),
       SizedBox(
-        height: 56,
+        height: context.u.minTap + 8,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Space.m), children: [
           _Dropdown(label: 'Genre', value: _genre, options: genres, onChanged: (v) => _apply(() => _genre = v)),
           const SizedBox(width: Space.s),
@@ -167,7 +167,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
           if (i == 0) {
             return Semantics(
               liveRegion: true,
-              child: Text('$_total événement(s) · source DATAtourisme (Licence Ouverte)', style: TextStyle(color: p.muted)),
+              child: Text('${plural(_total, 'événement')} · source DATAtourisme (Licence Ouverte)', style: TextStyle(color: p.muted)),
             );
           }
           if (i == _items.length + 1) {

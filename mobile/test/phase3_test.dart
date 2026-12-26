@@ -13,7 +13,7 @@ void main() {
     testWidgets('semaine : conflit détecté, la proposition déplace l’activité libre et jamais le soin prescrit', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/calendar');
-      expect(find.text('1 conflit(s) détecté(s)'), findsOneWidget);
+      expect(find.text('1 conflit détecté'), findsOneWidget);
       expect(find.textContaining('Kiné'), findsWidgets);
       await tester.tap(find.textContaining('Appliquer'));
       await tester.pumpAndSettle();
@@ -32,7 +32,7 @@ void main() {
       expect(find.byType(Scaffold), findsWidgets);
       await tester.tap(find.text('Semaine'));
       await tester.pumpAndSettle();
-      expect(find.text('1 conflit(s) détecté(s)'), findsOneWidget);
+      expect(find.text('1 conflit détecté'), findsOneWidget);
     });
 
     testWidgets('hors ligne : planning enregistré affiché avec bandeau', (tester) async {

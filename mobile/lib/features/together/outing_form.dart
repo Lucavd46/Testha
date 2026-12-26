@@ -210,6 +210,15 @@ class _TogetherOutingFormState extends ConsumerState<TogetherOutingFormScreen> {
       Text('Heure locale de votre téléphone.', style: TextStyle(color: context.palette.muted)),
       if (_error != null) InlineError(_error!),
       const SizedBox(height: Space.l),
+      if (!_valid) Padding(
+        padding: const EdgeInsets.only(bottom: Space.s),
+        child: Semantics(liveRegion: true, child: Text('Il manque : ${[
+          if (_title.text.trim().length < 3) 'l’activité',
+          if (_place.text.trim().length < 2) 'le lieu',
+          if (_date == null) 'la date',
+          if (_time == null) 'l’heure',
+        ].join(', ')}.', style: TextStyle(color: context.palette.muted))),
+      ),
       FilledButton(onPressed: _busy || !_valid ? null : _submit, child: Text(_busy ? 'Envoi…' : 'Envoyer la proposition')),
     ]),
   );

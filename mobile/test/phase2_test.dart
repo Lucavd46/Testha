@@ -58,7 +58,7 @@ void main() {
       } else {
         // La fixture (16 lieux) tient en une page : pas de bouton trompeur.
         expect(find.byKey(const Key('places-more')), findsNothing);
-        expect(find.textContaining('$total lieu(x)'), findsOneWidget);
+        expect(find.textContaining('$total lieux'), findsOneWidget);
       }
     });
     testWidgets('onglet Sorties : événements réels, filtres et accessibilité', (tester) async {

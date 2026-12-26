@@ -85,6 +85,27 @@ class _RoutineDialogState extends State<RoutineDialog> {
   final Set<int> _days = {1, 2, 3, 4, 5};
   bool _fixed = true;
 
+  String? _error;
+
+  @override
+  void dispose() {
+    _label.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final start = _start.hour * 60 + _start.minute, end = _end.hour * 60 + _end.minute;
+    final error = _label.text.trim().isEmpty
+        ? 'Donnez un nom à la routine.'
+        : _days.isEmpty
+            ? 'Choisissez au moins un jour.'
+            : start == end
+                ? 'Le début et la fin sont identiques.'
+                : null;
+    if (error != null) return setState(() => _error = error);
+    Navigator.pop(context, Routine(label: _label.text.trim(), startTime: _f(_start), endTime: _f(_end), days: _days.toList()..sort(), fixed: _fixed));
+  }
+
   String _f(TimeOfDay t) => '${two(t.hour)}:${two(t.minute)}';
 
   @override
@@ -134,17 +155,13 @@ class _RoutineDialogState extends State<RoutineDialog> {
             title: const Text('Non déplaçable'),
             subtitle: const Text('L’application ne proposera jamais de la décaler.'),
           ),
+          if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: context.palette.danger, fontWeight: FontWeight.w600))),
         ]),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         FilledButton(
-          onPressed: _label.text.trim().isEmpty && _days.isEmpty
-              ? null
-              : () {
-                  if (_label.text.trim().isEmpty || _days.isEmpty) return;
-                  Navigator.pop(context, Routine(label: _label.text.trim(), startTime: _f(_start), endTime: _f(_end), days: _days.toList()..sort(), fixed: _fixed));
-                },
+          onPressed: _add,
           child: const Text('Ajouter'),
         ),
       ],

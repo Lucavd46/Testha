@@ -64,6 +64,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _send(String text) async {
     final msg = text.trim();
     if (msg.isEmpty || _sending) return;
+    // Un nouvel essai remplace la question restée sans réponse au lieu de la répéter.
+    if (_messages.length >= 2 && _messages.last.role == 'error' && _messages[_messages.length - 2].content == msg) _messages.removeRange(_messages.length - 2, _messages.length);
     setState(() {
       _messages.add(_Msg('user', msg));
       _sending = true;
@@ -199,7 +201,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         child: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.all(Space.s), child: CircularProgressIndicator())),
                       );
                     }
-                    return _Bubble(msg: _messages[i], isLast: i == _messages.length - 1, onReply: _sending ? null : _send);
+                    return _Bubble(msg: _messages[i], isLast: i == _messages.length - 1, onReply: _sending ? null : _send, retry: i > 0 && _messages[i].role == 'error' && i == _messages.length - 1 && !_sending ? () => _send(_messages[i - 1].content) : null);
                   },
                 ),
         ),
@@ -224,7 +226,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               IconButton.filled(
                 tooltip: 'Envoyer',
                 iconSize: 26,
-                style: IconButton.styleFrom(minimumSize: const Size(kPrimaryTap, kPrimaryTap)),
+                style: IconButton.styleFrom(minimumSize: Size.square(context.u.iconTap > kPrimaryTap ? context.u.iconTap : kPrimaryTap)),
                 onPressed: _sending ? null : () => _send(_input.text),
                 icon: const Icon(Icons.send_rounded),
               ),
@@ -269,9 +271,10 @@ class _HistoryDrawer extends ConsumerWidget {
                           subtitle: Text(fmt.format(c.updatedAt.toLocal())),
                           onTap: () => onOpen(c),
                           trailing: IconButton(
-                            tooltip: 'Supprimer cette conversation',
+                            tooltip: 'Supprimer « ${c.title ?? 'Conversation'} », ${fmt.format(c.updatedAt.toLocal())}',
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () async {
+                              if (!await confirmAction(context, title: 'Supprimer cette conversation ?', body: '« ${c.title ?? 'Conversation'} » sera effacée définitivement.', action: 'Supprimer')) return;
                               try {
                                 await ref.read(repositoryProvider).deleteConversation(c.id);
                                 ref.invalidate(conversationsProvider);
@@ -331,7 +334,9 @@ class _Bubble extends StatelessWidget {
   final _Msg msg;
   final bool isLast;
   final ValueChanged<String>? onReply;
-  const _Bubble({required this.msg, required this.isLast, required this.onReply});
+  /// Message non envoyé : le renvoyer sans avoir à le retaper ou à le redicter.
+  final VoidCallback? retry;
+  const _Bubble({required this.msg, required this.isLast, required this.onReply, this.retry});
 
   @override
   Widget build(BuildContext context) {
@@ -362,6 +367,11 @@ class _Bubble extends StatelessWidget {
               label: mine ? 'Vous' : (err ? 'Erreur' : 'Copilot'),
               child: Text(msg.content, style: TextStyle(color: mine ? p.onPrimary : p.onSurface, height: 1.4)),
             ),
+            if (retry != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh_rounded), label: const Text('Renvoyer')),
+              ),
             if (type == 'question' && isLast) ...[
               const SizedBox(height: Space.s),
               Wrap(spacing: Space.s, runSpacing: Space.s, children: [

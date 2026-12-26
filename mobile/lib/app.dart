@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/launch/launch_bridge.dart';
 import 'core/settings/app_settings.dart';
 import 'design/theme.dart';
+import 'design/widgets/focus_ring.dart';
 import 'features/together/activity.dart';
 import 'router.dart';
 
@@ -44,7 +45,7 @@ class UnlimitedApp extends ConsumerWidget {
               disableAnimations: reduce,
               textScaler: s.largeText ? TextScaler.linear(mq.textScaler.scale(1) * 1.3) : mq.textScaler,
             ),
-            child: LaunchBridge(child: TogetherWatcher(child: child!)),
+            child: FocusRing(child: LaunchBridge(child: TogetherWatcher(child: child!))),
           ),
         );
       },

@@ -45,7 +45,7 @@ class RoutinesScreen extends ConsumerWidget {
                     '${r.recurrenceLabel}, ${r.startTime} (${minutesLabel(r.durationMinutes)})',
                     if (r.prescribed) 'soin prescrit',
                     if (r.helperName != null) 'avec ${r.helperName}',
-                    if (r.exceptions.isNotEmpty) '${r.exceptions.length} exception(s)',
+                    if (r.exceptions.isNotEmpty) plural(r.exceptions.length, 'exception'),
                     if (r.endsOn != null) 'jusqu’au ${r.endsOn!.split('-').reversed.join('/')}',
                   ].join(' · ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -131,6 +131,9 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
   }
 
   Future<void> _delete() async {
+    final sure = await confirmAction(context,
+        title: 'Supprimer cette routine ?', body: '« ${widget.existing!.title} » disparaîtra de tout votre planning, avec ses rappels. Pour un seul jour, choisissez plutôt « Pas cette fois » depuis le planning.', action: 'Supprimer');
+    if (!sure || !mounted) return;
     final repo = ref.read(repositoryProvider);
     try {
       await repo.deleteRoutine(widget.existing!.id);
@@ -156,7 +159,9 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
     final helpers = ref.watch(helpersProvider).value ?? const <HelperPerson>[];
     const order = [1, 2, 3, 4, 5, 6, 0];
     final auto = _category == 'CARE' || _category == 'HUMAN_AID' || _prescribed;
-    return Padding(
+    return UnsavedGuard(
+      value: () => '${_title.text}|$_category|$_prescribed|$_fixed|$_freq|$_interval|$_days|$_monthDay|$_start|$_duration|$_startsOn|$_endsOn|$_helperId|$_prep|$_reminders',
+      child: Padding(
       padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -174,11 +179,10 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
           if (_category == 'CARE')
             SwitchListTile(contentPadding: EdgeInsets.zero, value: _prescribed, onChanged: (v) => setState(() => _prescribed = v), title: const Text('Soin prescrit'), subtitle: const Text('Jamais déplacé ni annulé sans votre confirmation explicite.')),
           const SizedBox(height: Space.s),
-          SegmentedButton<String>(
-            segments: const [ButtonSegment(value: 'DAILY', label: Text('Jour')), ButtonSegment(value: 'WEEKLY', label: Text('Semaine')), ButtonSegment(value: 'MONTHLY', label: Text('Mois'))],
-            selected: {_freq},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _freq = s.first),
+          SegmentChoice<String>(
+            options: const [('DAILY', 'Jour'), ('WEEKLY', 'Semaine'), ('MONTHLY', 'Mois')],
+            selected: _freq,
+            onChanged: (v) => setState(() => _freq = v),
           ),
           const SizedBox(height: Space.s),
           DropdownButtonFormField<int>(
@@ -242,9 +246,10 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
             label: Text(_endsOn == null ? 'Sans date de fin' : 'Jusqu’au ${dayLabel(_endsOn!)}'),
             onPressed: () async {
               final d = await showDatePicker(context: context, initialDate: _endsOn ?? _startsOn, firstDate: _startsOn, lastDate: DateTime(2100), initialEntryMode: DatePickerEntryMode.calendarOnly);
-              setState(() => _endsOn = d);
+              if (d != null) setState(() => _endsOn = d);
             },
           ),
+          if (_endsOn != null) TextButton(onPressed: () => setState(() => _endsOn = null), child: const Text('Retirer la date de fin')),
           const SizedBox(height: Space.s),
           DropdownButtonFormField<String?>(
             isExpanded: true,
@@ -276,6 +281,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
             OutlinedButton.icon(icon: Icon(Icons.delete_outline_rounded, color: context.palette.danger), label: Text('Supprimer la routine', style: TextStyle(color: context.palette.danger)), onPressed: _busy ? null : _delete),
           ],
         ]),
+      ),
       ),
     );
   }

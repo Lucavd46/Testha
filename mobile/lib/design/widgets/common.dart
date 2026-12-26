@@ -5,7 +5,10 @@ import '../../core/api/models.dart';
 import '../labels.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'forms.dart';
 import 'place_visuals.dart';
+
+export 'forms.dart';
 
 /// Carte de surface « Horizon » : fond tonal opaque, sans contour, ombre douce en mode clair.
 /// En contraste élevé : fond uni et contour net de 2 px (pas d'ombre).
@@ -28,6 +31,9 @@ class GlassCard extends StatelessWidget {
     final bg = base;
     Widget content = Material(
       color: Colors.transparent,
+      // Les encres des lignes (appui, focus) suivent les coins de la carte.
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         borderRadius: radius,
@@ -112,7 +118,9 @@ class DemoBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    // « container » : lue à part, jamais collée au titre du lieu.
     return Semantics(
+      container: true,
       label: 'Donnée de démonstration, fictive',
       excludeSemantics: true,
       child: Container(
@@ -227,8 +235,8 @@ class PlaceCard extends StatelessWidget {
       place.name,
       categoryLabels[place.category] ?? place.category,
       accessLevelLabels[place.accessLevel],
-      if (unmet > 0) '$unmet besoin(s) non satisfait(s)',
-      if (unknown > 0) '$unknown point(s) à confirmer',
+      if (unmet > 0) plural(unmet, 'besoin non satisfait', 'besoins non satisfaits'),
+      if (unknown > 0) plural(unknown, 'point à confirmer', 'points à confirmer'),
       if (place.distanceKm != null) 'à ${place.distanceKm} kilomètres',
       place.isDemo ? 'donnée de démonstration' : 'lieu réel, source ${place.provenance.source ?? 'ouverte'}',
     ].join(', ');
@@ -258,7 +266,7 @@ class PlaceCard extends StatelessWidget {
             const SizedBox(height: Space.s),
             Wrap(spacing: 8, runSpacing: 6, children: [
               AccessBadge(level: place.accessLevel, compact: true),
-              if (unmet > 0) _Pill(text: '$unmet besoin(s) non satisfait(s)', color: p.danger, icon: Icons.close_rounded),
+              if (unmet > 0) _Pill(text: plural(unmet, 'besoin non satisfait', 'besoins non satisfaits'), color: p.danger, icon: Icons.close_rounded),
               if (unknown > 0) _Pill(text: '$unknown à confirmer', color: p.unknown, icon: Icons.help_outline_rounded),
             ]),
           ]),
@@ -307,7 +315,7 @@ class SuggestionChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.chip),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: BoxConstraints(minHeight: context.u.minTap),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [

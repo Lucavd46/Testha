@@ -36,6 +36,7 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'features/planner/plan_screens.dart';
 import 'features/profile/account_screens.dart';
 import 'features/profile/profile_screens.dart';
+import 'design/widgets/common.dart';
 import 'shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -45,6 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/home',
     refreshListenable: refresh,
+    errorBuilder: (context, _) => const _UnknownPage(),
     redirect: (context, state) {
       final auth = ref.read(authProvider);
       final status = auth.status;
@@ -123,3 +125,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Lien périmé ou mal formé : en français, avec une sortie évidente.
+class _UnknownPage extends StatelessWidget {
+  const _UnknownPage();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Page introuvable')),
+        body: Center(
+          child: SingleChildScrollView(
+            child: EmptyState(
+              icon: Icons.explore_off_rounded,
+              title: 'Cette page n’existe pas ou plus',
+              body: 'Vos informations sont intactes.',
+              action: FilledButton.icon(onPressed: () => context.go('/home'), icon: const Icon(Icons.home_rounded), label: const Text('Revenir à l’accueil')),
+            ),
+          ),
+        ),
+      );
+}

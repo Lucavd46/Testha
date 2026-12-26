@@ -8,7 +8,7 @@ import type { Sensitive } from './service';
  * et se retire aussi simplement qu'il se donne : le retrait efface les informations concernées.
  * Changer le texte impose de changer la version : l'accord est alors redemandé.
  */
-export const NEEDS_CONSENT_VERSION = '2026-12-25-2';
+export const NEEDS_CONSENT_VERSION = '2026-12-26';
 
 export const needsConsentText = {
   version: NEEDS_CONSENT_VERSION,
@@ -16,7 +16,8 @@ export const needsConsentText = {
   intro: 'Vos besoins, vos déplacements, vos soins, vos aides et vos démarches (AAH, PCH…) peuvent révéler un handicap. La loi les protège comme des données de santé : nous avons besoin de votre accord.',
   points: [
     'À quoi ils servent : trouver des lieux et des trajets adaptés, préparer vos sorties et votre Freedom Pass, organiser vos soins et vos aides, suivre vos démarches.',
-    'Qui les voit : vous seul, et les personnes à qui vous envoyez votre Freedom Pass ou votre planning. Ils sont chiffrés, jamais vendus, jamais utilisés pour de la publicité.',
+    'Qui les voit : vous seul, et les personnes à qui vous envoyez votre Freedom Pass ou votre planning. Ils ne sont jamais vendus, jamais utilisés pour de la publicité.',
+    'Comment ils sont protégés : vos besoins et les textes que vous écrivez sont chiffrés dans notre base. Vos moyens de déplacement, les dates et les catégories (soin, aide, type de démarche) ne le sont pas : l’application s’en sert pour fonctionner.',
     'Vous pouvez retirer votre accord quand vous voulez, dans Profil puis Consentements. Ces informations, votre Freedom Pass, vos soins, vos aides et vos démarches sont alors effacés.',
     'Sans votre accord, l’application fonctionne, avec des suggestions moins adaptées.',
   ],

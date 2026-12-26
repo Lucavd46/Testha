@@ -3,7 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import pinoHttp from 'pino-http';
 import { config } from './config';
-import { logger } from './lib/logger';
+import { loggedUrl, logger } from './lib/logger';
 import { errorHandler } from './lib/errors';
 import { gzipJson } from './lib/gzip';
 import { requireAuth } from './lib/auth';
@@ -42,8 +42,8 @@ export function createApp() {
   app.use(
     pinoHttp({
       logger,
-      // Pas de corps de requête ni de paramètres de recherche dans les journaux.
-      serializers: { req: (req) => ({ method: req.method, url: req.url?.split('?')[0] }), res: (res) => ({ statusCode: res.statusCode }) },
+      // Ni corps de requête, ni paramètres de recherche, ni jeton de partage dans les journaux.
+      serializers: { req: (req) => ({ method: req.method, url: loggedUrl(req.url) }), res: (res) => ({ statusCode: res.statusCode }) },
     }),
   );
 

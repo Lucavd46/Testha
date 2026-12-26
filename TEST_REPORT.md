@@ -2,6 +2,22 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Vague 7 : audit, fauteuil, modération, performances (26 décembre 2026)
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **388/388** ; typecheck sans erreur |
+| Flutter | **569/569** ; analyse sans problème |
+| Scénarios de sortie en fauteuil | 46 cas ; 38 échouaient avant correction ([détail](docs/SCENARIOS_FAUTEUIL.md)) |
+| Performances avant et après | [PERFORMANCES_V7.md](docs/PERFORMANCES_V7.md) |
+| CI GitHub Actions, dont émulateur Android | Voir la pull request |
+
+Pendant l'intégration, la suite complète du serveur a donné 387/388 : l'expression d'un nouveau test visait aussi un avertissement général. Test précisé, fichier relancé. Ce même test avait d'abord montré un vrai défaut : après retrait de l'accord, un plan gardait « fauteuil électrique » et « transport adapté ». Corrigé.
+
+Des tests existants ont été adaptés aux nouveaux écrans et aux règles plus strictes ; aucun n'a été retiré.
+
+Non testé : TalkBack, contacteur, téléphone réel, iOS, vraie notification, vraies données TCL, terrain.
+
 ## Vague 6 : notifications push et transports de Lyon (25 décembre 2026)
 
 Google et TCL sont **simulés** : aucun compte n'existe encore.

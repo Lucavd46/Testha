@@ -5,12 +5,14 @@ import { prisma } from './lib/prisma';
 import { scheduleRetention } from './modules/assistant/retention';
 import { scheduleEvidenceRetention } from './modules/moderation/together';
 import { schedulePushRetention } from './modules/push/service';
+import { scheduleShareRetention } from './modules/share/service';
 
 const server = createApp().listen(config.PORT, () => logger.info(`API UNLIMITED sur :${config.PORT}`));
 
 scheduleRetention();
 scheduleEvidenceRetention();
 schedulePushRetention();
+scheduleShareRetention();
 
 const shutdown = () => {
   server.close(() => prisma.$disconnect().finally(() => process.exit(0)));

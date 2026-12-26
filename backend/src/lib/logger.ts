@@ -20,3 +20,6 @@ export const logger = pino({
     censor: '[masqué]',
   },
 });
+
+/** Adresse sans paramètres ni jeton : qui lit un journal ne doit pas pouvoir ouvrir une carte ou un planning partagé. */
+export const loggedUrl = (url?: string) => url?.split('?')[0].replace(/^(\/+(?:p|s|api\/v1\/public\/[^/]+)\/+).+$/i, '$1[masqué]');

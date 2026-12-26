@@ -1,6 +1,6 @@
 # Conformité : ce que fait vraiment le code
 
-> **Brouillon, pas un avis juridique.** Code relu le 26/12/2026 (commit `9d8fe87`). Aucun code n'a été modifié. Chemins relatifs à la racine du dépôt ; `src/` = `backend/src/`, `schema` = `backend/prisma/schema.prisma`, `app/` = `mobile/lib/`.
+> **Brouillon, pas un avis juridique.** Code relu le 26/12/2026 (commit `9d8fe87`). Le tableau décrit le code **avant** la vague 7 ; la section suivante dit ce qui a été corrigé depuis. Chemins relatifs à la racine du dépôt ; `src/` = `backend/src/`, `schema` = `backend/prisma/schema.prisma`, `app/` = `mobile/lib/`.
 
 ## Ce qui est en place
 
@@ -19,6 +19,20 @@
 | Push Google | Accord par appareil, texte fixe, identifiant chiffré | `src/modules/push/routes.ts:12-32`, `fcm.ts:60-82` |
 | Mineurs dans Together | 15 ans minimum, séparés des adultes, absents de l'annuaire. Âge déclaré, non vérifié | `src/modules/together/safety.ts:30-34,96-112`, `routes.ts:100,118` |
 | Modération humaine et recours | Décision par une personne, motif, une demande de réexamen sous 183 jours | `src/modules/moderation/together.ts:66-90,121-141`, `safety.ts:114-125` |
+
+## Corrigé pendant la vague 7 (26/12/2026)
+
+| N° | Correction | Preuve |
+|---|---|---|
+| E1 | Jetons des liens de partage masqués dans les journaux de l'application. Reste à vérifier : les journaux de l'hébergeur | `src/lib/logger.ts` (`loggedUrl`), `backend/tests/w7.privacy.test.ts` |
+| E2 | Données jointes aux réponses du Copilot chiffrées en base. Les anciennes lignes d'une base de développement restent en clair ; aucune base n'est en ligne | `src/lib/prisma.ts`, même test |
+| E3 (texte seulement) | L'accord dit maintenant ce qui est chiffré et ce qui ne l'est pas ; version `2026-12-26`. Les moyens de déplacement et les catégories restent en clair | `src/modules/profile/consentText.ts` |
+| E7 (en partie) | Au retrait, les plans ne gardent que le lieu et les horaires. **Restent** : marche maximale, préparation, arrêt habituel et heure de retour, ni couverts ni effacés | `src/modules/profile/consent.ts` (`withoutNeeds`), même test |
+| E9 | Sauvegarde Android et transfert vers un autre téléphone désactivés. Non vérifié sur un téléphone | `AndroidManifest.xml`, `res/xml/data_extraction_rules.xml` |
+| E11 | Contenu des partages expirés effacé chaque heure | `src/modules/share/service.ts` (`purgeExpiredShares`), même test |
+| E17 | Le Copilot dit qu'il est un programme automatique et qu'il peut se tromper | `app/features/assistant/assistant_screen.dart` |
+
+E4, E5, E6 et E8, à corriger avant le premier testeur, attendent une décision de luca ou du juriste.
 
 ## Écarts
 

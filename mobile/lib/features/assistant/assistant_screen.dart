@@ -182,7 +182,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   const SizedBox(height: Space.m),
                   Text('Freedom Copilot', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
                   const SizedBox(height: Space.xs),
-                  Text('Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets. '
+                  Text('Je suis un programme automatique, pas une personne, et je peux me tromper. Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets. '
                       'Je ne prends aucune décision médicale et ne réserve rien à votre place.',
                       textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
                   const SizedBox(height: Space.l),

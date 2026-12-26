@@ -27,7 +27,10 @@ import 'features/together/outing_form.dart';
 import 'features/together/poll_screens.dart';
 import 'features/together/safety_screens.dart';
 import 'features/together/sharing_screen.dart';
+import 'features/moderation/history_screen.dart';
 import 'features/moderation/moderation_screen.dart';
+import 'features/moderation/queue_screen.dart';
+import 'features/moderation/report_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/planner/plan_screens.dart';
@@ -82,6 +85,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/consents', builder: (_, _) => const ConsentsScreen()),
       GoRoute(path: '/profile/region', builder: (_, _) => const RegionScreen()),
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationScreen()),
+      GoRoute(path: '/moderation/history', builder: (_, s) => ModerationHistoryScreen(key: ValueKey(s.uri.toString()), filter: s.uri.queryParameters['filter'] ?? 'all')),
+      GoRoute(path: '/moderation/together/:id', builder: (_, s) => ModerationReportScreen(key: ValueKey(s.uri.path), id: s.pathParameters['id']!)),
+      GoRoute(path: '/moderation/:kind', builder: (_, s) => ModerationQueueScreen(key: ValueKey(s.uri.path), kind: s.pathParameters['kind']!)),
       GoRoute(path: '/events', builder: (_, _) => Scaffold(appBar: AppBar(title: const Text('Concerts et sorties')), body: const EventsBrowser())),
       GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
       // Phase 3 : Freedom Life (fonctions secondaires du Planning) et Freedom Pass.

@@ -133,13 +133,12 @@ void main() {
   group('modération', () {
     testWidgets('mesure graduée : durée et explication obligatoires, historique visible', (tester) async {
       final repo = FakeRepository()..moderation = {'together': [_report(minor: true)]};
-      await pumpApp(tester, location: '/moderation', repoOverride: repo);
-      await tester.ensureVisible(find.text('Together'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Together'));
-      await tester.pumpAndSettle();
+      await pumpApp(tester, location: '/moderation/together', repoOverride: repo);
       expect(find.text('Priorité : concerne un mineur'), findsOneWidget);
       expect(find.textContaining('avertissement (2)'), findsOneWidget);
+      await reveal(tester, find.text('Ouvrir le dossier'));
+      await tester.tap(find.text('Ouvrir le dossier'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Décider'));
       await tester.pumpAndSettle();
       final save = button('Enregistrer la décision');
@@ -160,17 +159,13 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Confirmer'));
       await tester.pumpAndSettle();
       expect(repo.calls, contains('decide:r1:suspend:30:Messages insistants après un refus.:null'));
-      expect(find.text('Décider'), findsOneWidget); // De retour dans la file.
+      expect(find.text('Ouvrir le dossier'), findsOneWidget); // De retour dans la file.
     });
 
     testWidgets('réexamen : réponse obligatoire, impossible sur sa propre mesure', (tester) async {
       Map<String, dynamic> appeal(String id, bool can) => {'id': id, 'createdAt': '2026-12-21T10:00:00.000Z', 'message': 'Je conteste $id', 'kind': 'EXCLUSION', 'reason': 'SPAM', 'reportedAlias': 'Sam $id', 'canDecide': can};
       final repo = FakeRepository()..moderation = {'appeals': [appeal('a1', true), appeal('a2', false)]};
-      await pumpApp(tester, location: '/moderation', repoOverride: repo);
-      await tester.ensureVisible(find.text('Réexamens'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Réexamens'));
-      await tester.pumpAndSettle();
+      await pumpApp(tester, location: '/moderation/appeals', repoOverride: repo);
       expect(find.text('Réexaminer'), findsOneWidget);
       expect(find.textContaining('une autre personne de la modération doit'), findsOneWidget);
       await tester.tap(find.text('Réexaminer'));

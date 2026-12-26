@@ -186,6 +186,17 @@ class Repository {
   Future<void> decideTogetherReport(String id, String decision, {int? days, String? explanation, String? note}) =>
       api.post('/moderation/together/$id/decision', {'decision': decision, 'days': ?days, 'explanation': ?explanation, 'note': ?note});
   Future<void> decideAppeal(String id, bool overturn, String reply) => api.post('/moderation/appeals/$id/decision', {'decision': overturn ? 'overturn' : 'uphold', 'reply': reply});
+  // Espace de modération (vague 7).
+  Future<Map<String, dynamic>> moderationOverview() async => (await api.get('/moderation/overview') as Map).cast<String, dynamic>();
+  Future<Map<String, dynamic>> moderationReport(String id) async => (await api.get('/moderation/together/$id') as Map).cast<String, dynamic>();
+  Future<void> claimReport(String id) => api.post('/moderation/together/$id/claim');
+  Future<void> releaseReport(String id) => api.delete('/moderation/together/$id/claim');
+  /// [filter] : all, measures, dismissals, appeals, lifts ou active. [before] : valeur « next » de la page précédente.
+  Future<({List<Map<String, dynamic>> items, String? next})> moderationHistory(String filter, {String? before}) async {
+    final r = await api.get('/moderation/history', query: {'filter': filter, 'before': ?before}) as Map;
+    return (items: (r['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList(), next: r['next'] as String?);
+  }
+  Future<void> liftSanction(String id, String reason) => api.post('/moderation/sanctions/$id/lift', {'reason': reason});
   Future<void> leaveTogether() => api.delete('/together/me');
   Future<TogetherDirectory> discoverTogether({String q = '', String? interest, int offset = 0}) async =>
       TogetherDirectory.fromJson((await api.get('/together/discover', query: {'q': q, 'interest': ?interest, 'offset': offset}) as Map).cast<String, dynamic>());

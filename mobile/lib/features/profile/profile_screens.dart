@@ -76,7 +76,7 @@ class ProfileScreen extends ConsumerWidget {
             const _NavTile(icon: Icons.shield_rounded, title: 'Confidentialité et données', subtitle: 'Exporter, effacer, supprimer le compte', to: '/profile/privacy'),
             if (pr.isModerator) ...[
               const SectionHeader('Équipe'),
-              const _NavTile(icon: Icons.gavel_rounded, title: 'Modération', subtitle: 'Contributions, signalements, obstacles', to: '/moderation'),
+              const _NavTile(icon: Icons.gavel_rounded, title: 'Modération', subtitle: 'Together, lieux et trajets', to: '/moderation'),
             ],
             const SizedBox(height: Space.l),
             OutlinedButton.icon(

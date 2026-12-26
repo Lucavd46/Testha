@@ -7,10 +7,12 @@ import { uid } from '../../lib/auth';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import {
   acceptedFriend, blockedUsers, duplicateConflict, groupAccess, groupAccesses, groupLimit, groupUnavailable, historyLimit, inConversation, later, limitError, member,
-  messageDto, messageReportSchema, messageSchema, messageSelect, pair, participant, readSchema, reportWithEvidence, serial, snapshot,
+  messageDto, messageReportSchema, messageSchema, messageSelect, pair, participant, publicSelect, readSchema, reportWithEvidence, serial, snapshot,
   target, threadOrder, threadQuery, unavailable, unreadByConnection, unreadByGroup, type GroupAccess,
 } from './core';
-import { accessStatus, birthSchema, canMeet, confirmAccess, listedUser, safetyGuard, safetyRouter, sameAgeGroup, tooYoung } from './safety';
+import { insightsRouter } from './insights';
+import { launchGuard, togetherOpen } from './launch';
+import { accessStatus, activeSanction, birthSchema, canMeet, confirmAccess, isLocked, listedUser, lockedError, safetyGuard, safetyRouter, sameAgeGroup, tooYoung } from './safety';
 import { canManage, groupLifeExport, groupLifeRouter, groupOutingDto, outingRowSelect, visiblePlace, withdrawFromOuting } from './groupLife';
 import { notifyConnection, notifyGroup, notifyProfile } from '../push/service';
 
@@ -28,8 +30,8 @@ const limiter = (limit: number, reads: boolean) => rateLimit({
 });
 togetherRouter.use(limiter(600, true), limiter(120, false));
 togetherRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-// Âge, règles et sanctions : vérifiés ici pour toutes les routes, y compris celles ajoutées plus tard.
-togetherRouter.use(safetyGuard);
+// Interrupteur de lancement, puis âge, règles et sanctions : vérifiés ici pour toutes les routes, y compris celles ajoutées plus tard.
+togetherRouter.use(launchGuard, safetyGuard);
 togetherRouter.use(safetyRouter);
 
 export const togetherInterests = ['concerts', 'restaurants', 'cinema', 'culture', 'sport', 'shopping', 'voyage', 'jeux', 'musique'] as const;
@@ -53,12 +55,10 @@ export const togetherReportSchema = togetherTargetSchema.extend({
   reason: z.enum(['HARASSMENT', 'INAPPROPRIATE_ALIAS', 'SPAM', 'MINOR_SAFETY', 'OTHER']),
 }).strict();
 
-// Seules ces propriétés sont autorisées à sortir de l'API sociale. Aucun lien explicite
-// avec User, Profile, Freedom Pass, adresse, besoins, planning ou email.
-const publicSelect = { id: true, alias: true, interests: true } as const;
 const privateSelect = { ...publicSelect, discoverable: true } as const;
 
 export async function togetherDashboard(userId: string, { full = false } = {}) {
+  const closed = !await togetherOpen();
   return snapshot(async (tx) => {
     const [me, blocks, excluded] = await Promise.all([
       tx.togetherProfile.findUnique({ where: { userId }, select: privateSelect }),
@@ -85,7 +85,7 @@ export async function togetherDashboard(userId: string, { full = false } = {}) {
       return [{ id: link.id, state: link.acceptedAt ? 'FRIEND' : link.requestedBy === me!.id ? 'OUTGOING' : 'INCOMING',
         profile: { id, alias, interests }, unread: unread.get(link.id)?.count ?? 0 }];
     });
-    return { me, connections, blocks: blocks.map((b) => ({ id: b.id, alias: b.blockedAlias })), ...access.fields };
+    return { me, connections, blocks: blocks.map((b) => ({ id: b.id, alias: b.blockedAlias })), ...access.fields, ...(closed ? { closed: true } : {}) };
   });
 }
 
@@ -96,6 +96,8 @@ togetherRouter.put('/me', ah(async (req, res) => {
   const userId = uid(req);
   const data = { alias, interests: [...new Set(interests)], discoverable };
   const me = await serial(async (tx) => {
+    // Relu ici : une suspension décidée au même instant ne laisse pas recréer un profil.
+    if (await isLocked(tx, userId)) throw lockedError((await activeSanction(tx, userId))!.kind);
     const access = await confirmAccess(tx, userId, { birth, acceptRules });
     if (access.refused) return null; // Refus enregistré : l'erreur part après la transaction.
     if (access.minor && discoverable) throw new HttpError(403, 'together_minor_directory', 'L’annuaire est réservé aux adultes. Invitez vos amis avec votre code.');
@@ -456,7 +458,7 @@ async function groupExtras(tx: Tx, groupIds: string[]) {
 function groupSummary(a: GroupAccess, unread: number, extras: Awaited<ReturnType<typeof groupExtras>>) {
   const base = { id: a.group.id, name: a.group.name, owner: a.group.owner, isOwner: a.isOwner, state: a.own.joinedAt ? 'ACTIVE' : 'INVITED' };
   if (!a.own.joinedAt) return base; // Aperçu minimal avant accord.
-  return { ...base, unread, muted: a.own.muted, membersCanPropose: a.group.membersCanPropose, ...extras.get(a.group.id)!,
+  return { ...base, unread, muted: a.own.muted, showRsvp: a.own.showRsvp, membersCanPropose: a.group.membersCanPropose, ...extras.get(a.group.id)!,
     memberCount: a.group.members.filter(m => m.joinedAt).length };
 }
 
@@ -672,3 +674,5 @@ togetherRouter.delete('/groups/:id/outings/:outingId', ah(async (req, res) => {
 
 // ── Together V4 : discussion, sondages, organisation, trajets, partage choisi et notifications ──
 togetherRouter.use(groupLifeRouter);
+// ── Vague 8 : invitations, « Qui voit quoi », suggestions, récapitulatif et suivi des signalements ──
+togetherRouter.use(insightsRouter);

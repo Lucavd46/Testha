@@ -29,14 +29,16 @@ export function parseServiceAccount(raw: string | undefined): Account | null {
   }
 }
 
+let timeoutMs = TIMEOUT_MS;
 let account = parseServiceAccount(config.FCM_SERVICE_ACCOUNT);
 let token: { value: string; until: number } | null = null;
 
 export const pushEnabled = () => account !== null;
 
-/** Réservé aux tests. */
-export function setServiceAccount(raw: string | undefined) {
+/** Réservé aux tests (le délai court permet de tester la lenteur sans attendre). */
+export function setServiceAccount(raw: string | undefined, delay = TIMEOUT_MS) {
   account = parseServiceAccount(raw);
+  timeoutMs = delay;
   token = null;
 }
 
@@ -47,7 +49,7 @@ async function accessToken(a: Account): Promise<string> {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }).toString(),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!r.ok) throw new Error(`jeton Google refusé (${r.status})`);
   const body = (await r.json()) as { access_token: string; expires_in: number };
@@ -60,13 +62,18 @@ const LAUNCH_EXTRA = 'unlimited_route';
 export const PUSH_TITLE = 'UNLIMITED';
 export const PUSH_BODY = 'Du nouveau dans Together';
 
-/** « gone » : l'appareil n'existe plus chez Google, il faut l'oublier. « failed » : à retenter à la prochaine nouveauté. */
-export async function sendPush(fid: string): Promise<'sent' | 'gone' | 'failed'> {
+/**
+ * « gone » : l'appareil n'existe plus chez Google, il faut l'oublier. « failed » : à retenter à la prochaine nouveauté.
+ * « cancelled » : `still` a répondu non juste avant l'envoi (blocage, déconnexion… pendant la demande de jeton).
+ */
+export async function sendPush(fid: string, still: () => Promise<boolean> = async () => true): Promise<'sent' | 'gone' | 'failed' | 'cancelled'> {
   if (!account) return 'failed';
   try {
+    const bearer = await accessToken(account);
+    if (!await still()) return 'cancelled';
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${await accessToken(account)}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         message: {
           fid,
@@ -81,7 +88,7 @@ export async function sendPush(fid: string): Promise<'sent' | 'gone' | 'failed'>
           },
         },
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (r.ok) return 'sent';
     if (r.status === 401) token = null;

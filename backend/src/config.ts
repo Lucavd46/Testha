@@ -26,6 +26,8 @@ const schema = z.object({
   BETA_INVITE_CODE: z.string().trim().min(12).optional().or(z.literal('').transform(() => undefined)),
   /** Notifications push (Google FCM) : clé du compte de service, en JSON ou en base64. Vide = aucune notification push. */
   FCM_SERVICE_ACCOUNT: z.string().optional(),
+  /** Fonctions sociales (Together). Par défaut : fermées en production, ouvertes ailleurs. En production, il faut aussi deux modérateurs. */
+  TOGETHER_ENABLED: z.enum(['true', 'false']).optional(),
   /** Production : la connexion à PostgreSQL doit être chiffrée (sslmode), sauf réseau privé déclaré. */
   DATABASE_TLS_OPTIONAL: z.enum(['true', 'false']).default('false'),
 });
@@ -40,6 +42,7 @@ if (!parsed.success) {
 export const config = {
   ...parsed.data,
   SHOW_DEMO_DATA: parsed.data.SHOW_DEMO_DATA ? parsed.data.SHOW_DEMO_DATA === 'true' : parsed.data.NODE_ENV !== 'production',
+  TOGETHER_ENABLED: parsed.data.TOGETHER_ENABLED ? parsed.data.TOGETHER_ENABLED === 'true' : parsed.data.NODE_ENV !== 'production',
 };
 process.env.TZ = config.TZ;
 

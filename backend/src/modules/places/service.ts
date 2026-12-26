@@ -198,6 +198,9 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
   });
   const ratings = p.reviews.map((r) => r.rating);
   const reportTypes = p.reports.map((r) => r.type);
+  // Texte libre : pour les autres, seulement après relecture ; l'auteur voit le sien avec son état. Note et type restent immédiats.
+  const readable = (text: string | null, status: string, reason: string | null, mine: boolean) =>
+    mine ? { text, state: text ? { textStatus: status, textReason: reason } : {} } : { text: status === 'APPROVED' ? text : null, state: {} };
   return {
     ...placeSummary(p, sensitive),
     description: p.description,
@@ -213,16 +216,23 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
     isFavorite: p.favorites.length > 0,
     rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
     reviewCount: ratings.length,
-    reviews: p.reviews.map((r) => ({
-      id: r.id,
-      rating: r.rating,
-      accessibilityRating: r.accessibilityRating,
-      comment: r.comment,
-      createdAt: r.createdAt,
-      author: r.user.displayName,
-      mine: r.userId === userId,
-    })),
-    openReports: p.reports.map((r) => ({ id: r.id, type: r.type, description: r.description, createdAt: r.createdAt })),
+    reviews: p.reviews.map((r) => {
+      const { text, state } = readable(r.comment, r.commentStatus, r.commentReason, r.userId === userId);
+      return {
+        id: r.id,
+        rating: r.rating,
+        accessibilityRating: r.accessibilityRating,
+        comment: text,
+        ...state,
+        createdAt: r.createdAt,
+        author: r.user.displayName,
+        mine: r.userId === userId,
+      };
+    }),
+    openReports: p.reports.map((r) => {
+      const { text, state } = readable(r.description, r.descriptionStatus, r.descriptionReason, r.userId === userId);
+      return { id: r.id, type: r.type, description: text, ...state, mine: r.userId === userId, createdAt: r.createdAt };
+    }),
     upcomingEvents: p.venueEvents,
   };
 }

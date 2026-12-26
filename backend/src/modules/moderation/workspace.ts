@@ -9,8 +9,11 @@ import { decryptText, encryptText } from '../../lib/crypto';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { serial } from '../together/core';
 import { effectiveSanction, sanctionState } from '../together/safety';
+import { launchState } from '../together/launch';
+import { claimsFor } from './claims';
+import { pendingDescriptions, pendingReviews } from './texts';
 import {
-  assertNotClaimed, author, canReview, claimOf, foreignSanction, historyStart, moderators, openAppeals, openReports, reportDto, reportSelect, urgentReports,
+  assertModerator, assertNotClaimed, author, canReview, claimOf, foreignSanction, historyStart, moderators, openAppeals, openReports, reportDto, reportSelect, urgentReports,
 } from './access';
 
 export const workspaceRouter = Router();
@@ -23,31 +26,48 @@ workspaceRouter.get('/overview', ah(async (req, res) => {
   const open = openReports(me);
   const summary = (r: { _count: number; _min: { createdAt: Date | null } }) => ({ count: r._count, oldestAt: r._min.createdAt });
   const dated = { _count: true, _min: { createdAt: true } } as const;
-  const [reports, urgent, claimed, appeals, contributions, placeReports, obstacles, activeMeasures, team] = await Promise.all([
+  const [reports, urgent, claimed, appeals, contributions, placeReports, obstacles, activeMeasures, team, texts, descriptions, handled] = await Promise.all([
     prisma.togetherReport.aggregate({ where: open, ...dated }),
     prisma.togetherReport.aggregate({ where: { AND: [open, urgentReports()] }, ...dated }),
     prisma.togetherReport.findMany({ where: { ...open, claimedById: { not: null } }, select: { claimedById: true, claimedAt: true, claimedBy: { select: { role: true } } } }),
     prisma.togetherAppeal.findMany({
       where: openAppeals(me), orderBy: { createdAt: 'asc' },
-      select: { createdAt: true, sanction: { select: { moderatorId: true, userId: true, report: { select: { reporterId: true } } } } },
+      select: { id: true, createdAt: true, sanction: { select: { moderatorId: true, userId: true, report: { select: { reporterId: true } } } } },
     }),
-    prisma.contribution.aggregate({ where: { status: 'PENDING' }, ...dated }),
-    prisma.report.aggregate({ where: { status: 'OPEN' }, ...dated }),
-    prisma.obstacleReport.aggregate({ where: { status: 'PENDING' }, ...dated }),
+    prisma.contribution.aggregate({ where: { status: 'PENDING', userId: { not: me } }, ...dated }),
+    prisma.report.aggregate({ where: { status: 'OPEN', userId: { not: me } }, ...dated }),
+    prisma.obstacleReport.aggregate({ where: { status: 'PENDING', userId: { not: me } }, ...dated }),
     prisma.togetherSanction.count({ where: { AND: [foreignSanction(me), effectiveSanction()] } }),
     moderators(prisma),
+    prisma.review.aggregate({ where: pendingReviews(me), ...dated }),
+    prisma.report.aggregate({ where: pendingDescriptions(me), ...dated }),
+    prisma.moderationClaim.findMany({ where: { queue: { not: 'APPEAL' }, userId: me }, select: { queue: true, targetId: true } }),
   ]);
+  const appealClaims = [...(await claimsFor(prisma, 'APPEAL', appeals.map((a) => a.id), me)).values()].filter((c) => c !== null);
+  // Dossiers que j'ai pris en charge dans les autres files, tant que les 30 minutes ne sont pas passées.
+  const held = { CONTRIBUTION: 0, PLACE_REPORT: 0, OBSTACLE: 0, PLACE_TEXT: 0 };
+  for (const queue of Object.keys(held) as (keyof typeof held)[]) {
+    const ids = handled.filter((h) => h.queue === queue).map((h) => h.targetId);
+    if (ids.length) held[queue] = [...(await claimsFor(prisma, queue, ids, me)).values()].filter((c) => c !== null).length;
+  }
+  const oldest = [texts._min.createdAt, descriptions._min.createdAt].filter((d) => d !== null).sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
   const claims = claimed.map((r) => claimOf(r, me)).filter((c) => c !== null);
   res.json({
     together: {
       ...summary(reports), urgent: urgent._count, oldestUrgentAt: urgent._min.createdAt,
       claimedByMe: claims.filter((c) => c.mine).length, claimedByOthers: claims.filter((c) => !c.mine).length,
     },
-    appeals: { count: appeals.length, oldestAt: appeals[0]?.createdAt ?? null, forMe: appeals.filter((a) => canReview(team, me, a.sanction)).length },
-    contributions: summary(contributions), reports: summary(placeReports), obstacles: summary(obstacles),
+    appeals: { count: appeals.length, oldestAt: appeals[0]?.createdAt ?? null, forMe: appeals.filter((a) => canReview(team, me, a.sanction)).length,
+      claimedByMe: appealClaims.filter((c) => c.mine).length, claimedByOthers: appealClaims.filter((c) => !c.mine).length },
+    contributions: { ...summary(contributions), claimedByMe: held.CONTRIBUTION },
+    reports: { ...summary(placeReports), claimedByMe: held.PLACE_REPORT },
+    obstacles: { ...summary(obstacles), claimedByMe: held.OBSTACLE },
+    texts: { count: texts._count + descriptions._count, oldestAt: oldest, claimedByMe: held.PLACE_TEXT },
     activeMeasures,
     // Sous deux personnes, aucun réexamen ne peut être indépendant.
     team: { moderators: team.length, needsMore: team.length < 2 },
+    // Fonctions sociales ouvertes aux membres ? (voir together/launch.ts)
+    launch: launchState(team.length),
   });
 }));
 
@@ -82,6 +102,7 @@ workspaceRouter.get('/together/:id', ah(async (req, res) => {
 workspaceRouter.post('/together/:id/claim', ah(async (req, res) => {
   const id = idOf(req.params.id), me = uid(req);
   const claim = await serial(async (tx) => {
+    await assertModerator(tx, me);
     const r = await tx.togetherReport.findUnique({ where: { id }, include: { claimedBy: { select: { role: true } } } });
     if (!r) throw notFound('Signalement');
     if ([r.reporterId, r.reportedId].includes(me)) throw selfModeration('Ce signalement vous concerne : une autre personne doit le traiter');
@@ -178,6 +199,7 @@ workspaceRouter.post('/sanctions/:id/lift', ah(async (req, res) => {
   const id = idOf(req.params.id), me = uid(req);
   const { reason } = liftSchema.parse(req.body);
   await serial(async (tx) => {
+    await assertModerator(tx, me);
     const s = await tx.togetherSanction.findUnique({ where: { id }, include: { appeal: { select: { status: true } }, report: { select: { reporterId: true } } } });
     if (!s) throw notFound('Mesure');
     if ([s.userId, s.report?.reporterId].includes(me)) throw selfModeration('Cette mesure vous concerne : une autre personne doit s’en occuper');

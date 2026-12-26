@@ -4,6 +4,7 @@ import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { togetherModerationRouter } from './together';
+import { workspaceRouter } from './workspace';
 
 /**
  * Modération des contributions et signalements (V2).
@@ -21,6 +22,8 @@ export async function requireModerator(req: Request, _res: Response, next: NextF
     next(e);
   }
 }
+// Files, dossiers et historique : jamais gardés par un cache, même en cas de refus.
+moderationRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 moderationRouter.use(requireModerator);
 
 export const listSchema = z.object({ status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING') });
@@ -141,3 +144,4 @@ moderationRouter.post(
 
 // ── Freedom Together : signalements, mesures graduées et recours ──
 moderationRouter.use(togetherModerationRouter);
+moderationRouter.use(workspaceRouter);

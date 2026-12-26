@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,8 @@ import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../../core/api/repository.dart';
 import '../../core/auth/auth_controller.dart';
+import '../../core/export/export_file.dart';
+import '../../core/launch/app_info.dart';
 import '../../core/settings/app_settings.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
@@ -75,14 +79,22 @@ class ProfileScreen extends ConsumerWidget {
             _NavGroup([
               const _NavTile(icon: Icons.text_fields_rounded, title: 'Affichage et accessibilité', subtitle: 'Thème, taille du texte, animations, contraste, mode autonomie', to: '/profile/display'),
               _NavTile(icon: Icons.public_rounded, title: 'Fuseau horaire', subtitle: pr.timeZone, to: '/profile/region'),
-              const _NavTile(icon: Icons.verified_user_rounded, title: 'Consentements', subtitle: 'IA externe, saisie vocale', to: '/profile/consents'),
+              const _NavTile(icon: Icons.verified_user_rounded, title: 'Consentements', subtitle: 'Besoins, IA externe, voix, historique', to: '/profile/consents'),
               const _NavTile(icon: Icons.tune_rounded, title: 'Réglages du Copilot', subtitle: 'Modules autorisés et mémoire', to: '/assistant/settings'),
               const _NavTile(icon: Icons.devices_rounded, title: 'Sessions et appareils', to: '/profile/sessions'),
+              if (!ref.watch(settingsProvider).demo) const _NavTile(icon: Icons.password_rounded, title: 'Mot de passe', to: '/profile/password'),
               const _NavTile(icon: Icons.shield_rounded, title: 'Confidentialité et données', subtitle: 'Exporter, effacer, supprimer le compte', to: '/profile/privacy'),
+              const _NavTile(icon: Icons.description_rounded, title: 'Vos données', subtitle: 'Ce que l’application utilise, et vos droits', to: '/your-data'),
+              const _NavTile(icon: Icons.copyright_rounded, title: 'Mentions et licences', to: '/profile/legal'),
             ]),
+            const SectionHeader('Bêta'),
+            const _NavGroup([_NavTile(icon: Icons.feedback_rounded, title: 'Donner mon avis', subtitle: 'Problème, idée, obstacle d’accessibilité', to: '/beta/feedback')]),
             if (pr.isModerator) ...[
               const SectionHeader('Équipe'),
-              const _NavGroup([_NavTile(icon: Icons.gavel_rounded, title: 'Modération', subtitle: 'Together, lieux et trajets', to: '/moderation')]),
+              const _NavGroup([
+                _NavTile(icon: Icons.gavel_rounded, title: 'Modération', subtitle: 'Together, lieux et trajets', to: '/moderation'),
+                _NavTile(icon: Icons.inbox_rounded, title: 'Retours de la bêta', subtitle: 'Lire et suivre, sans le nom des auteurs', to: '/beta/inbox'),
+              ]),
             ],
             const SizedBox(height: Space.l),
             OutlinedButton.icon(
@@ -323,6 +335,28 @@ class PrivacyScreen extends ConsumerStatefulWidget {
 class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Copie d'un export précédent laissée par Android : la personne l'a déjà envoyée ou enregistrée.
+    unawaited(clearSharedCopies());
+  }
+
+  Future<void> _export() async {
+    if (!await _confirm('Exporter vos données ?', 'Le fichier contient tout votre compte, y compris vos besoins et vos messages. Choisissez un endroit sûr, comme vos fichiers.', 'Continuer') || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final data = await ref.read(repositoryProvider).exportData();
+      await shareTextFile(ref.read(fileSharerProvider), name: 'unlimited-mes-donnees.json', mimeType: 'application/json', text: const JsonEncoder.withIndent('  ').convert(data));
+    } on FileSystemException {
+      if (mounted) showMessage(context, 'Le fichier n’a pas pu être préparé. Vérifiez la place libre sur votre téléphone.');
+    } catch (e) {
+      if (mounted) showMessage(context, ApiException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<bool> _confirm(String title, String body, String action) async =>
       await showDialog<bool>(
         context: context,
@@ -358,22 +392,9 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
         OutlinedButton.icon(
           icon: const Icon(Icons.download_rounded),
           label: const Text('Exporter mes données (JSON)'),
-          onPressed: _busy
-              ? null
-              : () async {
-                  setState(() => _busy = true);
-                  try {
-                    final data = await repo.exportData();
-                    final json = const JsonEncoder.withIndent('  ').convert(data);
-                    await Clipboard.setData(ClipboardData(text: json));
-                    if (context.mounted) showMessage(context, 'Export copié dans le presse-papiers (${(json.length / 1024).toStringAsFixed(1)} Ko).');
-                  } catch (e) {
-                    if (context.mounted) showMessage(context, ApiException.from(e).message);
-                  } finally {
-                    if (mounted) setState(() => _busy = false);
-                  }
-                },
+          onPressed: _busy ? null : _export,
         ),
+        Text('Dans un fichier à enregistrer ou à envoyer.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
         OutlinedButton.icon(
           icon: const Icon(Icons.cleaning_services_rounded),
@@ -381,7 +402,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
           onPressed: _busy
               ? null
               : () async {
-                  if (!await _confirm('Effacer vos besoins, soins et démarches ?', 'Seront effacés : vos besoins, vos moyens de déplacement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning et vos démarches. Votre accord est retiré. Votre compte et le reste de votre planning sont gardés.', 'Effacer')) return;
+                  if (!await _confirm('Effacer vos besoins, soins et démarches ?', 'Seront effacés : vos besoins, vos moyens et préférences de déplacement, votre temps de préparation, vos routines du profil, votre Freedom Pass, vos soins et aides du planning et vos démarches. Votre accord est retiré. Votre compte et le reste de votre planning sont gardés.', 'Effacer')) return;
                   try {
                     await repo.clearSensitive();
                     await needsErased(ref);

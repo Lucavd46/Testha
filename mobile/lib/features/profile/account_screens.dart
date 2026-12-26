@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
@@ -168,14 +169,19 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await ref.read(repositoryProvider).updateProfile({
+      final patch = {
         'sensitive': {
           'homeStopId': _homeStopId,
           'maxWalkMinutes': _walk.round(),
           'transferBufferMinutes': _buffer.round(),
           'returnBy': _returnBy,
         },
-      });
+      };
+      if (writesNeeds(patch) && !await ensureNeedsConsent(context, ref)) {
+        if (mounted) showMessage(context, 'Rien n’a été enregistré : votre accord est nécessaire pour vos déplacements.');
+        return;
+      }
+      await ref.read(repositoryProvider).updateProfile(patch);
       ref.invalidate(profileProvider);
       ref.invalidate(homeProvider);
       if (!mounted) return;
@@ -563,26 +569,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
 
   Future<void> _give() => _run(() => ensureNeedsConsent(context, ref), 'Accord enregistré');
 
-  Future<void> _withdraw() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Retirer votre accord ?'),
-        content: const Text('Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre accompagnement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning, vos démarches et vos liens de partage. '
-            'Votre compte et le reste de votre planning sont gardés.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Garder')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Retirer et effacer')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    await _run(() async {
-      await ref.read(repositoryProvider).withdrawNeedsConsent();
-      await needsErased(ref);
-      return true;
-    }, 'Accord retiré et informations effacées');
-  }
+  Future<void> _withdraw() => _run(() => withdrawNeeds(context, ref), 'Accord retiré et informations effacées');
 
   @override
   Widget build(BuildContext context) {
@@ -596,11 +583,13 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
         builder: (pr) => ListView(padding: const EdgeInsets.all(Space.m), children: [
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Politique de confidentialité', style: Theme.of(context).textTheme.titleMedium),
+              Text('Vos données', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: Space.xs),
               Text(pr.privacyAcceptedAt == null
-                  ? 'Date d’acceptation non enregistrée.'
-                  : 'Acceptée le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.privacyAcceptedAt!.toLocal())}.'),
+                  ? 'Date de lecture non enregistrée.'
+                  : 'Texte lu le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.privacyAcceptedAt!.toLocal())}${pr.privacyVersion == null ? '' : ', version du ${pr.privacyVersion}'}.'),
+              if (pr.ageThreshold != null) Text('Vous avez déclaré avoir au moins ${pr.ageThreshold} ans.'),
+              TextButton.icon(onPressed: () => context.push('/your-data'), icon: const Icon(Icons.shield_rounded), label: const Text('Relire « Vos données »')),
             ]),
           ),
           const SizedBox(height: Space.m),
@@ -609,7 +598,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
               Text('Besoins, soins et démarches', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: Space.xs),
               Text(pr.needsConsent
-                  ? 'Accord donné${pr.needsConsentAt == null ? '' : ' le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.needsConsentAt!.toLocal())}'}. Il couvre vos besoins, vos moyens de déplacement, votre accompagnement, vos routines, votre Freedom Pass, vos soins, vos aides et vos démarches.'
+                  ? 'Accord donné${pr.needsConsentAt == null ? '' : ' le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.needsConsentAt!.toLocal())}'}. Il couvre vos besoins, vos moyens et préférences de déplacement, votre accompagnement, vos routines, votre Freedom Pass, vos soins, vos aides et vos démarches.'
                   : 'Aucun accord donné. Il vous sera demandé avant d’enregistrer des besoins, un Freedom Pass, un soin, une aide ou une démarche.'),
               const SizedBox(height: Space.s),
               pr.needsConsent
@@ -624,11 +613,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
               key: const Key('ai-consent'),
               contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
               title: const Text('Copilot : autoriser une IA externe'),
-              subtitle: const Text(
-                'Désactivé, le Copilot fonctionne entièrement sur le serveur UNLIMITED (mode local). '
-                'Activé, et seulement si le serveur est configuré pour cela, les questions générales peuvent être envoyées à un fournisseur d’IA. '
-                'Une conversation qui contient une information de santé ou une autre donnée sensible reste toujours locale.',
-              ),
+              subtitle: const Text(aiConsentText),
               value: pr.aiExternalConsent,
               onChanged: _busy
                   ? null
@@ -637,6 +622,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
                       try {
                         await ref.read(repositoryProvider).updateProfile({'aiExternalConsent': v});
                         ref.invalidate(profileProvider);
+                        ref.invalidate(consentHistoryProvider);
                       } catch (e) {
                         if (context.mounted) showMessage(context, ApiException.from(e).message);
                       } finally {
@@ -657,11 +643,51 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
               ),
             ]),
           ),
+          const SectionHeader('Historique de vos accords'),
+          AsyncView<List<ConsentRecord>>(
+            value: ref.watch(consentHistoryProvider),
+            onRetry: () => ref.invalidate(consentHistoryProvider),
+            builder: (items) => items.isEmpty
+                ? Text('Aucun accord enregistré pour l’instant.', style: TextStyle(color: p.muted))
+                : GlassCard(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (final r in items)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: Space.s),
+                          child: MergeSemantics(
+                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Icon(r.granted ? Icons.check_circle_rounded : Icons.do_not_disturb_on_rounded, color: r.granted ? p.verified : p.muted),
+                              const SizedBox(width: Space.s),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(consentTypeLabels[r.type] ?? r.type, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  Text('${_consentVerb(r)} le ${DateFormat("d MMMM yyyy 'à' HH:mm", 'fr_FR').format(r.createdAt.toLocal())} · version ${r.version}', style: TextStyle(color: p.muted)),
+                                ]),
+                              ),
+                            ]),
+                          ),
+                        ),
+                    ]),
+                  ),
+          ),
         ]),
       ),
     );
   }
 }
+
+const consentTypeLabels = {
+  'NEEDS': 'Besoins, soins et démarches',
+  'AI_EXTERNAL': 'IA externe',
+  'PRIVACY': 'Vos données',
+  'TOGETHER_RULES': 'Règles de Together',
+};
+
+String _consentVerb(ConsentRecord r) => switch (r.type) {
+      'PRIVACY' => 'Lu',
+      'TOGETHER_RULES' => 'Acceptées',
+      _ => r.granted ? 'Donné' : 'Retiré',
+    };
 
 const _timeZones = [
   ('Europe/Paris', 'France métropolitaine (Paris)'),

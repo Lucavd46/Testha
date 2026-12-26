@@ -26,7 +26,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('Créer mon compte'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('Créer mon compte'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('politique de confidentialité pour continuer'), findsOneWidget);
+      expect(find.textContaining('Lisez « Vos données »'), findsOneWidget);
     });
   });
 

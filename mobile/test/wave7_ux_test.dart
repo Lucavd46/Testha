@@ -218,7 +218,7 @@ void main() {
     });
 
     testWidgets('bienvenue : le retour du téléphone revient à l’étape précédente', (tester) async {
-      await pumpApp(tester, location: '/onboarding');
+      await pumpApp(tester, location: '/onboarding', repoOverride: FakeRepository()..needsConsent = false);
       await _tap(tester, find.text('Suivant'));
       expect(find.text('Étape 2 sur 4'), findsOneWidget);
       await _back(tester);

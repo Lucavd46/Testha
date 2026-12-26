@@ -7,7 +7,12 @@ import 'features/admin/admin_screens.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/assistant/copilot3_screens.dart';
 import 'features/auth/auth_screens.dart';
+import 'features/auth/password_screens.dart';
+import 'features/auth/welcome_screen.dart';
+import 'features/auth/your_data_screen.dart';
 import 'features/autonomy/autonomy.dart';
+import 'features/beta/feedback_screen.dart';
+import 'features/beta/inbox_screen.dart';
 import 'features/explore/explore_screen.dart';
 import 'features/explore/place_detail_screen.dart';
 import 'features/home/home_screen.dart';
@@ -35,9 +40,13 @@ import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/planner/plan_screens.dart';
 import 'features/profile/account_screens.dart';
+import 'features/profile/legal_screen.dart';
 import 'features/profile/profile_screens.dart';
 import 'design/widgets/common.dart';
 import 'shell.dart';
+
+/// Écrans d'avant connexion : fermés une fois connecté. « Vos données » se lit dans les deux cas.
+const _signedOutOnly = {'/login', '/register', '/welcome', '/forgot-password'};
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -51,9 +60,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authProvider);
       final status = auth.status;
       final loc = state.matchedLocation;
-      final inAuth = loc == '/login' || loc == '/register' || loc == '/splash';
+      final inAuth = _signedOutOnly.contains(loc) || loc == '/splash';
       if (status == AuthStatus.unknown) return loc == '/splash' ? null : '/splash';
-      if (status == AuthStatus.signedOut) return (loc == '/login' || loc == '/register') ? null : '/login';
+      if (status == AuthStatus.signedOut) return _signedOutOnly.contains(loc) || loc == '/your-data' ? null : '/login';
       if (inAuth) return auth.needsOnboarding ? '/onboarding' : '/home';
       return null;
     },
@@ -61,6 +70,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
+      GoRoute(path: '/your-data', builder: (_, _) => const YourDataScreen()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
@@ -86,6 +98,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/sessions', builder: (_, _) => const SessionsScreen()),
       GoRoute(path: '/profile/consents', builder: (_, _) => const ConsentsScreen()),
       GoRoute(path: '/profile/region', builder: (_, _) => const RegionScreen()),
+      // Vague 8 : compte et bêta privée.
+      GoRoute(path: '/profile/password', builder: (_, _) => const ChangePasswordScreen()),
+      GoRoute(path: '/profile/legal', builder: (_, _) => const LegalScreen()),
+      GoRoute(path: '/beta/feedback', builder: (_, _) => const FeedbackScreen()),
+      GoRoute(path: '/beta/inbox', builder: (_, _) => const BetaInboxScreen()),
       GoRoute(path: '/moderation', builder: (_, _) => const ModerationScreen()),
       GoRoute(path: '/moderation/history', builder: (_, s) => ModerationHistoryScreen(key: ValueKey(s.uri.toString()), filter: s.uri.queryParameters['filter'] ?? 'all')),
       GoRoute(path: '/moderation/together/:id', builder: (_, s) => ModerationReportScreen(key: ValueKey(s.uri.path), id: s.pathParameters['id']!)),

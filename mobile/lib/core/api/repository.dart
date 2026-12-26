@@ -4,6 +4,8 @@ import 'models.dart';
 import 'life_models.dart';
 import 'together_models.dart';
 import 'wave3_models.dart';
+import 'account_models.dart';
+export 'account_models.dart';
 export 'life_models.dart';
 export 'wave3_models.dart' hide Json;
 export 'together_models.dart';
@@ -304,6 +306,21 @@ class Repository {
   Future<Map<String, dynamic>> exportData() async => (await api.get('/me/export') as Map).cast<String, dynamic>();
   Future<void> deleteAccount(String password) => api.delete('/me', {'password': password});
 
+  // ── Vague 8 : compte, accords et bêta ──
+  Future<PrivacyText> privacyText() async => PrivacyText.fromJson(await api.get('/auth/privacy') as Map<String, dynamic>);
+  Future<void> resetPassword({required String email, required String code, required String newPassword}) =>
+      api.post('/auth/password-reset', {'email': email, 'code': code, 'newPassword': newPassword});
+  Future<void> changePassword({required String currentPassword, required String newPassword}) =>
+      api.post('/me/password', {'currentPassword': currentPassword, 'newPassword': newPassword});
+  Future<List<ConsentRecord>> consentHistory() async =>
+      ((await api.get('/me/consents/history') as Map)['items'] as List).map((e) => ConsentRecord.fromJson(e as Map<String, dynamic>)).toList();
+  Future<List<BetaFeedback>> myFeedback() async =>
+      ((await api.get('/beta/feedback') as Map)['items'] as List).map((e) => BetaFeedback.fromJson(e as Map<String, dynamic>)).toList();
+  Future<void> sendFeedback(Map<String, dynamic> body) => api.post('/beta/feedback', body);
+  Future<void> deleteFeedback(String id) => api.delete('/beta/feedback/$id');
+  Future<BetaInbox> betaInbox({String? status}) async => BetaInbox.fromJson(await api.get('/beta/inbox', query: {'status': ?status}) as Map<String, dynamic>);
+  Future<void> setFeedbackStatus(String id, String status) => api.patch('/beta/inbox/$id', {'status': status});
+
   // Vague 3 : Freedom Admin.
   Future<AdminGuide> adminGuide() async => AdminGuide.fromJson((await api.get('/admin/guide') as Map).cast());
   Future<List<AdminCaseSummary>> adminCases() async =>
@@ -365,6 +382,10 @@ final favoritesProvider = FutureProvider.autoDispose<List<PlaceSummary>>((ref) =
 final plansProvider = FutureProvider.autoDispose<List<Plan>>((ref) => ref.watch(repositoryProvider).plans());
 final planProvider = FutureProvider.autoDispose.family<Plan, String>((ref, id) => ref.watch(repositoryProvider).plan(id));
 final profileProvider = FutureProvider.autoDispose<Profile>((ref) => ref.watch(repositoryProvider).profile());
+final privacyTextProvider = FutureProvider.autoDispose<PrivacyText>((ref) => ref.watch(repositoryProvider).privacyText());
+final consentHistoryProvider = FutureProvider.autoDispose<List<ConsentRecord>>((ref) => ref.watch(repositoryProvider).consentHistory());
+final myFeedbackProvider = FutureProvider.autoDispose<List<BetaFeedback>>((ref) => ref.watch(repositoryProvider).myFeedback());
+final betaInboxProvider = FutureProvider.autoDispose.family<BetaInbox, String?>((ref, status) => ref.watch(repositoryProvider).betaInbox(status: status));
 final needsConsentTextProvider = FutureProvider.autoDispose<NeedsConsentText>((ref) => ref.watch(repositoryProvider).needsConsentText());
 final calendarProvider = FutureProvider.autoDispose.family<CalendarRange, DateTime>((ref, weekStart) =>
     ref.watch(repositoryProvider).calendar(weekStart, weekStart.add(const Duration(days: 7))));

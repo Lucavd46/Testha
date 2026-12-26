@@ -414,6 +414,10 @@ class Profile {
   /// USER | MODERATOR (le rôle est attribué hors application).
   final String role;
   final DateTime? privacyAcceptedAt;
+  /// Version de « Vos données » lue à l'inscription ; null pour un compte plus ancien.
+  final String? privacyVersion;
+  /// Seuil d'âge déclaré à l'inscription (jamais l'âge) ; null pour un compte plus ancien.
+  final int? ageThreshold;
   final String timeZone;
   /// null = tous les besoins déclarés sont indispensables.
   final List<String>? essentialNeeds;
@@ -432,6 +436,8 @@ class Profile {
   Profile.fromJson(Map<String, dynamic> j)
       : role = j['role'] as String? ?? 'USER',
         privacyAcceptedAt = j['privacyAcceptedAt'] == null ? null : _d(j['privacyAcceptedAt']),
+        privacyVersion = j['privacyVersion'] as String?,
+        ageThreshold = (j['ageDeclaration'] as Map?)?['threshold'] as int?,
         timeZone = j['timeZone'] as String? ?? 'Europe/Paris',
         essentialNeeds = (j['sensitive'] as Map)['essentialNeeds'] == null ? null : _sl((j['sensitive'] as Map)['essentialNeeds']),
         aiExternalConsent = j['aiExternalConsent'] as bool? ?? false,

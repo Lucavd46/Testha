@@ -31,7 +31,7 @@ class _Logo extends StatelessWidget {
         Flexible(
           child: ShaderMask(
             shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
-            child: Text('UNLIMITED', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white)),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text('UNLIMITED', maxLines: 1, style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white))),
           ),
         ),
       ]),

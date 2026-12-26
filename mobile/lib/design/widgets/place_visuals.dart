@@ -78,6 +78,7 @@ class ProvenanceBadge extends StatelessWidget {
     final p = context.palette;
     final src = provenance.source ?? 'source ouverte';
     return Semantics(
+      container: true,
       label: 'Lieu réel, données $src',
       excludeSemantics: true,
       child: Container(

@@ -25,6 +25,8 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
   LifeSettings? _s;
   bool _busy = false;
   String? _status;
+  /// Augmente à chaque enregistrement : la saisie gardée redevient l'état de départ.
+  int _saves = 0;
 
   LifeSettings _copy({String? dayStart, String? dayEnd, int? minBreak, int? maxAct, bool clearMax = false, List<int>? reminders, String? quietStart, String? quietEnd, bool clearQuiet = false, bool? lock}) {
     final s = _s!;
@@ -46,7 +48,8 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
       await ref.read(repositoryProvider).updateProfile({'sensitive': {'life': _s!.toJson()}});
       final n = await syncReminders(ref.read(repositoryProvider), ref.read(reminderSchedulerProvider));
       if (mounted) {
-        setState(() => _status = n >= 0 ? 'Enregistré. $n rappel(s) programmé(s) pour les 7 prochains jours.' : 'Enregistré. Rappels non reprogrammés (hors ligne).');
+        setState(() => _saves++);
+        setState(() => _status = n >= 0 ? 'Enregistré. ${plural(n, 'rappel programmé', 'rappels programmés')} pour les 7 prochains jours.' : 'Enregistré. Rappels non reprogrammés (hors ligne).');
       }
     } catch (e) {
       if (mounted) setState(() => _status = ApiException.from(e).message);
@@ -61,13 +64,22 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
     final p = context.palette;
     return Scaffold(
       appBar: AppBar(title: const Text('Horaires et rappels')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_status != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text(_status!))),
+            FilledButton(onPressed: _busy || _s == null && !data.hasValue ? null : _save, child: const Text('Enregistrer')),
+          ]),
+        ),
+      ),
       body: AsyncView<LifeSettings>(
         value: data,
         onRetry: () => ref.invalidate(lifeSettingsProvider),
         builder: (loaded) {
           _s ??= loaded;
           final s = _s!;
-          return ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
+          return UnsavedGuard(key: ValueKey(_saves), value: () => '${_s!.toJson()}', child: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
             const SectionHeader('Mes heures'),
             Text('Le Copilot et les propositions de résolution restent dans ces heures. Vos soins et aides ne sont pas concernés.', style: TextStyle(color: p.muted)),
             const SizedBox(height: Space.s),
@@ -125,9 +137,7 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
               },
             ),
             const SizedBox(height: Space.m),
-            if (_status != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text(_status!))),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Enregistrer')),
-          ]);
+          ]));
         },
       ),
     );

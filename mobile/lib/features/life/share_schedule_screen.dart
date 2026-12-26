@@ -71,10 +71,10 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
         builder: (ctx) => AlertDialog(
           title: const Text('Importer ce calendrier ?'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${dry['toImport']} événement(s) à importer.'),
-            if ((dry['alreadyImported'] as num) > 0) Text('${dry['alreadyImported']} déjà importé(s), ignoré(s).'),
-            if ((dry['skippedRecurring'] as num) > 0) Text('${dry['skippedRecurring']} événement(s) récurrent(s) non importé(s) : créez-les comme routines.'),
-            if ((dry['invalid'] as num) > 0) Text('${dry['invalid']} événement(s) illisible(s).'),
+            Text('${plural(dry['toImport'] as num, 'événement')} à importer.'),
+            if ((dry['alreadyImported'] as num) > 0) Text('${plural(dry['alreadyImported'] as num, 'événement déjà importé, ignoré', 'événements déjà importés, ignorés')}.'),
+            if ((dry['skippedRecurring'] as num) > 0) Text('${plural(dry['skippedRecurring'] as num, 'événement répété non importé', 'événements répétés non importés')} : à créer comme routine.'),
+            if ((dry['invalid'] as num) > 0) Text('${plural(dry['invalid'] as num, 'événement illisible', 'événements illisibles')}.'),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
@@ -84,7 +84,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
       );
       if (ok != true) return;
       final r = await repo.importIcs(text, dryRun: false);
-      if (mounted) showMessage(context, '${r['toImport']} événement(s) importé(s)');
+      if (mounted) showMessage(context, plural(r['toImport'] as num, 'événement importé', 'événements importés'));
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);
     }
@@ -182,6 +182,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
 class ShareTile extends StatelessWidget {
   final ShareInfo share;
   final String title;
+  /// Un échec est dit clairement : la personne ne doit pas croire son lien coupé alors qu'il marche encore.
   final Future<void> Function() onRevoke;
   const ShareTile({super.key, required this.share, required this.title, required this.onRevoke});
   @override
@@ -198,9 +199,20 @@ class ShareTile extends StatelessWidget {
           subtitle: Text([
             state,
             if (share.active && share.expiresAt != null) 'jusqu’au ${dayLabel(share.expiresAt!)} ${hm(share.expiresAt!)}',
-            '${share.accessCount} consultation(s)',
+            plural(share.accessCount, 'consultation'),
           ].join(' · ')),
-          trailing: share.active ? TextButton(onPressed: onRevoke, child: const Text('Révoquer')) : null,
+          trailing: share.active
+              ? TextButton(
+                  onPressed: () async {
+                    try {
+                      await onRevoke();
+                    } catch (e) {
+                      if (context.mounted) showMessage(context, 'Le lien fonctionne encore. ${ApiException.from(e).message}');
+                    }
+                  },
+                  child: actionLabel('Révoquer', title),
+                )
+              : null,
         ),
       ),
     );

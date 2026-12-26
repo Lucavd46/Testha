@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 
@@ -75,7 +76,7 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
   Widget build(BuildContext context) => IconButton(
         tooltip: _listening ? 'Arrêter la dictée' : 'Dicter un message (reconnaissance sur l’appareil)',
         iconSize: 26,
-        style: IconButton.styleFrom(minimumSize: const Size(kPrimaryTap, kPrimaryTap)),
+        style: IconButton.styleFrom(minimumSize: Size.square(context.u.iconTap > kPrimaryTap ? context.u.iconTap : kPrimaryTap)),
         isSelected: _listening,
         onPressed: _toggle,
         icon: Icon(_listening ? Icons.stop_circle_rounded : Icons.mic_rounded),

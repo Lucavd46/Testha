@@ -45,6 +45,14 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
     }(),
   };
 
+  /// Jours de la semaine affichée, à venir puis déjà passés.
+  ({List<DateTime> next, List<DateTime> past}) get _weekDays {
+    final today = _day(DateTime.now()), first = _range.from;
+    final days = [for (var i = 0; i < 7; i++) DateTime(first.year, first.month, first.day + i)];
+    if (!days.any((d) => DateUtils.isSameDay(d, today))) return (next: days, past: const []);
+    return (next: [for (final d in days) if (!d.isBefore(today)) d], past: [for (final d in days) if (d.isBefore(today)) d]);
+  }
+
   void _shift(int dir) => setState(() {
     _anchor = switch (_view) {
       LifeView.day => _anchor.add(Duration(days: dir)),
@@ -108,15 +116,10 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.m),
-              child: SegmentedButton<LifeView>(
-                segments: const [
-                  ButtonSegment(value: LifeView.day, label: Text('Jour'), icon: Icon(Icons.today_rounded)),
-                  ButtonSegment(value: LifeView.week, label: Text('Semaine'), icon: Icon(Icons.view_week_rounded)),
-                  ButtonSegment(value: LifeView.month, label: Text('Mois'), icon: Icon(Icons.calendar_month_rounded)),
-                ],
-                selected: {_view},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => setState(() => _view = s.first),
+              child: SegmentChoice<LifeView>(
+                options: const [(LifeView.day, 'Jour'), (LifeView.week, 'Semaine'), (LifeView.month, 'Mois')],
+                selected: _view,
+                onChanged: (v) => setState(() => _view = v),
               ),
             ),
             Padding(
@@ -167,13 +170,17 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
                     if (_view == LifeView.day) ...[DaySummaryCard(date: isoDate(_anchor)), ..._problems(context, agenda), _DayList(day: _anchor, agenda: agenda, onChanged: reload, showEmpty: true)],
                     if (_view == LifeView.week) ...[
                       ..._problems(context, agenda),
-                      for (var i = 0; i < 7; i++)
-                        _DayList(
-                          day: _range.from.add(Duration(days: i)),
-                          agenda: agenda,
-                          onChanged: reload,
-                          header: true,
+                      for (final d in _weekDays.next) _DayList(day: d, agenda: agenda, onChanged: reload, header: true),
+                      // Semaine en cours : aujourd'hui d'abord, les jours déjà passés restent lisibles dessous.
+                      if (_weekDays.past.isNotEmpty) ...[
+                        const SizedBox(height: Space.l),
+                        const Divider(),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, top: Space.s),
+                          child: Text('Plus tôt cette semaine', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
                         ),
+                        for (final d in _weekDays.past) _DayList(day: d, agenda: agenda, onChanged: reload, header: true),
+                      ],
                     ],
                     if (_view == LifeView.month) ...[
                       _MonthGrid(
@@ -201,7 +208,7 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
     final p = context.palette;
     if (a.conflicts.isEmpty && a.issues.isEmpty) return const [];
     return [
-      if (a.conflicts.isNotEmpty) SectionHeader('${a.conflicts.length} conflit(s) détecté(s)'),
+      if (a.conflicts.isNotEmpty) SectionHeader(plural(a.conflicts.length, 'conflit détecté', 'conflits détectés')),
       for (final c in a.conflicts)
         Padding(
           padding: const EdgeInsets.only(bottom: Space.s),
@@ -246,7 +253,7 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
             ),
           ),
         ),
-      if (a.issues.isNotEmpty) SectionHeader('${a.issues.length} point(s) d’attention'),
+      if (a.issues.isNotEmpty) SectionHeader(plural(a.issues.length, 'point d’attention', 'points d’attention')),
       for (final i in a.issues)
         Padding(
           padding: const EdgeInsets.only(bottom: Space.s),
@@ -281,7 +288,8 @@ class _OrganizeChip extends StatelessWidget {
 class DaySummaryCard extends ConsumerWidget {
   final String? date;
   final bool compact;
-  const DaySummaryCard({super.key, this.date, this.compact = false});
+  final VoidCallback? onTap;
+  const DaySummaryCard({super.key, this.date, this.compact = false, this.onTap});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(daySummaryProvider(date));
@@ -291,6 +299,7 @@ class DaySummaryCard extends ConsumerWidget {
       loading: () => const SizedBox(height: 4, child: LinearProgressIndicator()),
       error: (e, _) => const SizedBox.shrink(),
       data: (d) => GlassCard(
+        onTap: onTap,
         tint: p.primary.withValues(alpha: 0.07),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,7 +390,7 @@ class _ItemTile extends ConsumerWidget {
       leading: Icon(e.prescribed ? Icons.medical_services_rounded : eventCategoryIcons[e.category] ?? Icons.event_rounded, color: e.isFixed ? p.accent : p.primary),
       title: Text(e.title),
       // Le jour est écrit dans l'en-tête de la liste ; à l'oreille, chaque ligne doit le dire aussi.
-      subtitle: Text(tags.join(' · '), semanticsLabel: '${dayLabel(e.startAt)}, ${tags.join(', ')}'),
+      subtitle: Text.rich(TextSpan(children: [TextSpan(text: tags.first, style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w700)), TextSpan(text: '\n${tags.skip(1).join(' · ')}')]), semanticsLabel: '${dayLabel(e.startAt)}, ${tags.join(', ')}'),
       onTap: () => _open(context, ref),
     );
   }
@@ -508,7 +517,7 @@ class _MonthGrid extends StatelessWidget {
                       return MergeSemantics(
                         child: Semantics(
                         button: true,
-                        label: '${dayLabel(day)}, ${items.isEmpty ? 'rien de prévu' : '${items.length} élément(s)${care > 0 ? ', dont $care soin(s)' : ''}'}',
+                        label: '${dayLabel(day)}, ${items.isEmpty ? 'rien de prévu' : '${plural(items.length, 'élément')}${care > 0 ? ', dont ${plural(care, 'soin')}' : ''}'}',
                         child: InkWell(
                           onTap: () => onPick(day),
                           borderRadius: BorderRadius.circular(12),

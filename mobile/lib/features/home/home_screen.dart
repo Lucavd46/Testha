@@ -11,6 +11,7 @@ import '../../design/widgets/common.dart';
 import '../life/life_screen.dart' show DaySummaryCard;
 import '../night/night_screens.dart';
 import '../together/home_card.dart';
+import '../together/widgets.dart' show HorizonPanel;
 import '../autonomy/autonomy.dart';
 import 'demo_mode_card.dart';
 
@@ -103,7 +104,7 @@ class HomeScreen extends ConsumerWidget {
           SectionHeader('Sorties à venir', trailing: TextButton(onPressed: () => context.push('/events'), child: const Text('Tout voir'))),
           if (data.upcomingEvents.isEmpty)
             GlassCard(
-              child: Text('Aucune sortie publiée correspondant à vos centres d’intérêt dans les 8 prochains jours. Parcourez toutes les sorties de Nancy et alentours.',
+              child: Text('Aucune sortie proche de vos centres d’intérêt dans les 8 prochains jours. Touchez « Tout voir » pour les autres sorties.',
                   style: TextStyle(color: p.muted)),
             )
           else
@@ -132,7 +133,7 @@ class HomeScreen extends ConsumerWidget {
       case 'day':
         return Padding(
           padding: const EdgeInsets.only(top: Space.m),
-          child: InkWell(onTap: () => context.go('/calendar'), borderRadius: BorderRadius.circular(Radii.card), child: const DaySummaryCard(compact: true)),
+          child: DaySummaryCard(compact: true, onTap: () => context.go('/calendar')),
         );
       case 'pass':
         return Padding(
@@ -289,8 +290,14 @@ class PlannerHero extends StatefulWidget {
 class _PlannerHeroState extends State<PlannerHero> {
   final _c = TextEditingController();
 
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
   void _go(String text) {
-    if (text.trim().length < 3) return;
+    if (text.trim().length < 3) return showMessage(context, 'Écrivez votre envie en quelques mots, par exemple « concert samedi soir ».');
     context.push('/planner?q=${Uri.encodeQueryComponent(text.trim())}');
   }
 
@@ -298,24 +305,16 @@ class _PlannerHeroState extends State<PlannerHero> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.card + 4),
-        gradient: context.u.glass
-            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [p.primary.withValues(alpha: 0.22), p.accent.withValues(alpha: 0.16)])
-            : null,
-        color: context.u.glass ? null : p.surface,
-        border: Border.all(color: p.primary.withValues(alpha: 0.5), width: context.u.glass ? 1 : 2),
-      ),
-      padding: const EdgeInsets.all(Space.m),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    // L'horizon de l'identité, réservé à l'action principale de l'écran (même panneau que Together).
+    return HorizonPanel(
+      builder: (context, ink) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.auto_awesome_rounded, color: p.primary),
+          ExcludeSemantics(child: Icon(Icons.auto_awesome_rounded, color: ink)),
           const SizedBox(width: Space.s),
-          Expanded(child: Semantics(header: true, child: Text('Freedom Planner', style: t.titleMedium?.copyWith(color: p.primary, fontWeight: FontWeight.w800)))),
+          Expanded(child: Semantics(header: true, child: Text('Freedom Planner', style: t.titleMedium?.copyWith(color: ink, fontWeight: FontWeight.w800)))),
         ]),
         const SizedBox(height: Space.s),
-        Text('Une envie ? On en fait un plan.', style: t.headlineSmall),
+        Text('Une envie ? On en fait un plan.', style: t.headlineSmall?.copyWith(color: ink)),
         const SizedBox(height: Space.m),
         TextField(
           controller: _c,
@@ -323,8 +322,14 @@ class _PlannerHeroState extends State<PlannerHero> {
           onSubmitted: _go,
           decoration: InputDecoration(
             labelText: 'Votre envie',
+            // Le nom flottant tomberait à cheval sur le dégradé ; la question posée au-dessus reste visible.
+            floatingLabelBehavior: context.u.glass ? FloatingLabelBehavior.never : null,
+            fillColor: p.surface,
             hintText: 'Concert samedi soir avec mes amis…',
-            suffixIcon: IconButton(tooltip: 'Créer le plan', icon: const Icon(Icons.arrow_forward_rounded), onPressed: () => _go(_c.text)),
+            suffixIcon: Padding(
+              padding: const EdgeInsets.all(4),
+              child: IconButton.filled(tooltip: 'Créer le plan', icon: Icon(Icons.arrow_forward_rounded, color: p.onPrimary), onPressed: () => _go(_c.text)),
+            ),
           ),
         ),
         const SizedBox(height: Space.s),

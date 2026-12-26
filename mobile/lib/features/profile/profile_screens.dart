@@ -34,12 +34,12 @@ class ProfileScreen extends ConsumerWidget {
             if (ref.watch(settingsProvider).demo) const Padding(padding: EdgeInsets.only(bottom: Space.s), child: DemoModeCard()),
             GlassCard(
               child: Row(children: [
-                CircleAvatar(
+                ExcludeSemantics(child: CircleAvatar(
                   radius: 30,
                   backgroundColor: p.primary,
                   foregroundColor: p.onPrimary,
-                  child: Text(pr.displayName.isNotEmpty ? pr.displayName[0].toUpperCase() : '?', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-                ),
+                  child: Text(pr.displayName.isNotEmpty ? pr.displayName[0].toUpperCase() : '?', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                )),
                 const SizedBox(width: Space.m),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -52,37 +52,49 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: Space.s),
             Text('Vos besoins et routines sont privés et chiffrés. Ils ne s’affichent jamais publiquement.', style: TextStyle(color: p.muted)),
             const SectionHeader('Mon profil'),
-            _NavTile(icon: Icons.accessibility_new_rounded, title: 'Besoins, déplacements et routines', subtitle: '${pr.accessNeeds.length} besoin(s), ${pr.routines.length} routine(s)', to: '/profile/needs'),
-            _NavTile(
-              icon: Icons.directions_bus_rounded,
-              title: 'Déplacements',
-              subtitle: pr.returnBy == null ? 'Arrêt de domicile, marche, heure de retour' : 'Retour avant ${pr.returnBy}',
-              to: '/profile/mobility',
-            ),
-            _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', subtitle: 'Lieux et sorties', to: '/favorites'),
-            const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
-            const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
+            _NavGroup([
+              _NavTile(icon: Icons.accessibility_new_rounded, title: 'Besoins, déplacements et routines', subtitle: '${plural(pr.accessNeeds.length, 'besoin')}, ${plural(pr.routines.length, 'routine')}', to: '/profile/needs'),
+              _NavTile(
+                icon: Icons.directions_bus_rounded,
+                title: 'Déplacements',
+                subtitle: pr.returnBy == null ? 'Arrêt de domicile, marche, heure de retour' : 'Retour avant ${pr.returnBy}',
+                to: '/profile/mobility',
+              ),
+              _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', subtitle: 'Lieux et sorties', to: '/favorites'),
+              const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
+              const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
+            ]),
             const SectionHeader('Organisation'),
-            const _NavTile(icon: Icons.folder_shared_rounded, title: 'Mes démarches', subtitle: 'MDPH, AAH, PCH, RQTH, CMI : pièces, délais, courriers', to: '/admin'),
-            const _NavTile(icon: Icons.repeat_rounded, title: 'Routines', subtitle: 'Soins, aides, routines récurrentes', to: '/life/routines'),
-            const _NavTile(icon: Icons.handshake_rounded, title: 'Aides et accompagnateurs', subtitle: 'Disponibilités déclarées, absences', to: '/life/helpers'),
-            const _NavTile(icon: Icons.notifications_rounded, title: 'Horaires et rappels', subtitle: 'Heures choisies, pauses, notifications', to: '/life/settings'),
+            _NavGroup([
+              const _NavTile(icon: Icons.folder_shared_rounded, title: 'Mes démarches', subtitle: 'MDPH, AAH, PCH, RQTH, CMI : pièces, délais, courriers', to: '/admin'),
+              const _NavTile(icon: Icons.repeat_rounded, title: 'Routines', subtitle: 'Soins, aides, routines récurrentes', to: '/life/routines'),
+              const _NavTile(icon: Icons.handshake_rounded, title: 'Aides et accompagnateurs', subtitle: 'Disponibilités déclarées, absences', to: '/life/helpers'),
+              const _NavTile(icon: Icons.notifications_rounded, title: 'Horaires et rappels', subtitle: 'Heures choisies, pauses, notifications', to: '/life/settings'),
+            ]),
             const SectionHeader('Application'),
-            const _NavTile(icon: Icons.text_fields_rounded, title: 'Affichage et accessibilité', subtitle: 'Thème, taille du texte, animations, contraste, mode autonomie', to: '/profile/display'),
-            _NavTile(icon: Icons.public_rounded, title: 'Fuseau horaire', subtitle: pr.timeZone, to: '/profile/region'),
-            const _NavTile(icon: Icons.verified_user_rounded, title: 'Consentements', subtitle: 'IA externe, saisie vocale', to: '/profile/consents'),
-            const _NavTile(icon: Icons.tune_rounded, title: 'Réglages du Copilot', subtitle: 'Modules autorisés et mémoire', to: '/assistant/settings'),
-            const _NavTile(icon: Icons.devices_rounded, title: 'Sessions et appareils', to: '/profile/sessions'),
-            const _NavTile(icon: Icons.shield_rounded, title: 'Confidentialité et données', subtitle: 'Exporter, effacer, supprimer le compte', to: '/profile/privacy'),
+            _NavGroup([
+              const _NavTile(icon: Icons.text_fields_rounded, title: 'Affichage et accessibilité', subtitle: 'Thème, taille du texte, animations, contraste, mode autonomie', to: '/profile/display'),
+              _NavTile(icon: Icons.public_rounded, title: 'Fuseau horaire', subtitle: pr.timeZone, to: '/profile/region'),
+              const _NavTile(icon: Icons.verified_user_rounded, title: 'Consentements', subtitle: 'IA externe, saisie vocale', to: '/profile/consents'),
+              const _NavTile(icon: Icons.tune_rounded, title: 'Réglages du Copilot', subtitle: 'Modules autorisés et mémoire', to: '/assistant/settings'),
+              const _NavTile(icon: Icons.devices_rounded, title: 'Sessions et appareils', to: '/profile/sessions'),
+              const _NavTile(icon: Icons.shield_rounded, title: 'Confidentialité et données', subtitle: 'Exporter, effacer, supprimer le compte', to: '/profile/privacy'),
+            ]),
             if (pr.isModerator) ...[
               const SectionHeader('Équipe'),
-              const _NavTile(icon: Icons.gavel_rounded, title: 'Modération', subtitle: 'Contributions, signalements, obstacles', to: '/moderation'),
+              const _NavGroup([_NavTile(icon: Icons.gavel_rounded, title: 'Modération', subtitle: 'Contributions, signalements, obstacles', to: '/moderation')]),
             ],
             const SizedBox(height: Space.l),
             OutlinedButton.icon(
               icon: const Icon(Icons.logout_rounded),
               label: const Text('Se déconnecter'),
-              onPressed: () => ref.read(authProvider.notifier).logout(),
+              onPressed: () async {
+                // Se reconnecter oblige à retaper e-mail et mot de passe : un appui involontaire ne doit pas suffire.
+                final ok = ref.read(settingsProvider).demo ||
+                    await confirmAction(context,
+                        title: 'Se déconnecter ?', body: 'Il faudra retaper votre e-mail et votre mot de passe. Les rappels de ce téléphone seront arrêtés.', action: 'Se déconnecter', cancel: 'Rester', danger: false);
+                if (ok) await ref.read(authProvider.notifier).logout();
+              },
             ),
           ],
         ),
@@ -98,19 +110,27 @@ class _NavTile extends StatelessWidget {
   final String to;
   const _NavTile({required this.icon, required this.title, this.subtitle, required this.to});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: Space.s),
-        child: GlassCard(
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 6),
-            leading: Icon(icon, color: context.palette.primary),
-            title: Text(title),
-            subtitle: subtitle == null ? null : Text(subtitle!),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => context.push(to),
-          ),
-        ),
+  Widget build(BuildContext context) => ListTile(
+        minTileHeight: context.u.primaryTap + 8,
+        contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 4),
+        leading: Icon(icon, color: context.palette.primary),
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!, style: TextStyle(color: context.palette.muted)),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => context.push(to),
+      );
+}
+
+/// Une carte par rubrique plutôt qu'une carte par ligne : la page se lit par groupes et défile moins.
+class _NavGroup extends StatelessWidget {
+  final List<_NavTile> tiles;
+  const _NavGroup(this.tiles);
+  @override
+  Widget build(BuildContext context) => GlassCard(
+        padding: EdgeInsets.zero,
+        child: Column(children: [
+          for (final (i, t) in tiles.indexed) ...[if (i > 0) const Divider(height: 1, indent: 56, endIndent: Space.m), t],
+        ]),
       );
 }
 
@@ -200,7 +220,9 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
         onRetry: () => ref.invalidate(profileProvider),
         builder: (p) {
           _init(p);
-          return ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
+          return UnsavedGuard(
+            value: () => '${_city.text}|${_door.text}|${_prep.text}|${_companionNotes.text}|$_mobility|$_transport|$_needs|$_essential|$_interests|$_companion|${_routines.map((r) => r.toJson()).toList()}',
+            child: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
             Text('Chaque information est facultative, modifiable et supprimable. Aucun diagnostic n’est demandé.', style: TextStyle(color: context.palette.muted)),
             const SizedBox(height: Space.m),
             TextField(controller: _city, decoration: const InputDecoration(labelText: 'Ville')),
@@ -236,9 +258,9 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
                 ),
             ],
             const SizedBox(height: Space.m),
-            TextField(controller: _door, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Largeur de porte minimale (cm, facultatif)')),
+            TextField(controller: _door, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Largeur de porte minimale (cm, facultatif)')),
             const SizedBox(height: Space.m),
-            TextField(controller: _prep, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Temps de préparation avant une sortie (min)')),
+            TextField(controller: _prep, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Temps de préparation avant une sortie (min)')),
             const SectionHeader('Accompagnement'),
             SwitchListTile(contentPadding: EdgeInsets.zero, value: _companion, onChanged: (v) => setState(() => _companion = v), title: const Text('Je sors souvent avec un·e accompagnant·e')),
             TextField(controller: _companionNotes, maxLines: 2, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
@@ -246,7 +268,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
             RoutinesEditor(routines: _routines, onChanged: (v) => setState(() => _routines = v)),
             const SectionHeader('Centres d’intérêt'),
             ChipSelector(options: interestLabels, selected: _interests, onChanged: (v) => setState(() => _interests = v)),
-          ]);
+          ]));
         },
       ),
     );
@@ -263,14 +285,10 @@ class DisplaySettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Affichage et accessibilité')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
         const SectionHeader('Thème'),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'system', label: Text('Système')),
-            ButtonSegment(value: 'light', label: Text('Clair')),
-            ButtonSegment(value: 'dark', label: Text('Sombre')),
-          ],
-          selected: {s.theme},
-          onSelectionChanged: (v) => c.update(s.copyWith(theme: v.first)),
+        SegmentChoice<String>(
+          options: const [('system', 'Système'), ('light', 'Clair'), ('dark', 'Sombre')],
+          selected: s.theme,
+          onChanged: (v) => c.update(s.copyWith(theme: v)),
         ),
         const SectionHeader('Motricité'),
         ListTile(

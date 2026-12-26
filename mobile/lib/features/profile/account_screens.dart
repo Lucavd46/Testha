@@ -56,18 +56,20 @@ class _StopPickerState extends ConsumerState<_StopPicker> {
   List<TransitStop> _items = [];
   String? _error;
   bool _loading = false;
+  /// Dernier nom réellement cherché : sans lui, « aucun arrêt » s'afficherait pendant la frappe.
+  String? _searched;
 
   void _search(String v) {
     _debounce?.cancel();
     if (v.trim().length < 2) {
-      setState(() => _items = []);
+      setState(() => (_items = [], _searched = null));
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 300), () async {
       setState(() => _loading = true);
       try {
         final r = await ref.read(repositoryProvider).searchStops(v.trim());
-        if (mounted) setState(() => (_items = r, _error = null));
+        if (mounted) setState(() => (_items = r, _error = null, _searched = v.trim()));
       } catch (e) {
         if (mounted) setState(() => _error = ApiException.from(e).message);
       } finally {
@@ -91,7 +93,7 @@ class _StopPickerState extends ConsumerState<_StopPicker> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.7,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Choisir un arrêt', style: Theme.of(context).textTheme.titleLarge),
+          Semantics(header: true, child: Text('Choisir un arrêt', style: Theme.of(context).textTheme.titleLarge)),
           const SizedBox(height: Space.s),
           TextField(
             key: const Key('stop-search'),
@@ -104,6 +106,11 @@ class _StopPickerState extends ConsumerState<_StopPicker> {
           if (_error != null) Padding(padding: const EdgeInsets.all(Space.s), child: Text(_error!, style: TextStyle(color: p.danger))),
           Expanded(
             child: ListView(children: [
+              if (_items.isEmpty && _searched != null && !_loading && _error == null)
+                Semantics(
+                  liveRegion: true,
+                  child: EmptyState(icon: Icons.search_off_rounded, title: 'Aucun arrêt trouvé pour « $_searched »', body: 'Vérifiez l’orthographe, ou essayez avec un seul mot du nom.'),
+                ),
               for (final s in _items)
                 ListTile(
                   minVerticalPadding: 12,
@@ -135,6 +142,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
   double _buffer = 4;
   String? _returnBy;
   bool _saving = false;
+  int _saves = 0;
   Future<List<Map<String, dynamic>>>? _obstacles;
 
   void _init(Profile p) {
@@ -165,7 +173,9 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
       });
       ref.invalidate(profileProvider);
       ref.invalidate(homeProvider);
-      if (mounted) showMessage(context, 'Préférences de déplacement enregistrées');
+      if (!mounted) return;
+      setState(() => _saves++);
+      showMessage(context, 'Préférences de déplacement enregistrées');
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);
     } finally {
@@ -181,13 +191,24 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
     final p = context.palette;
     return Scaffold(
       appBar: AppBar(title: const Text('Déplacements')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: FilledButton.icon(
+            key: const Key('save-mobility'),
+            onPressed: _saving || !profile.hasValue ? null : _save,
+            icon: const Icon(Icons.check_rounded),
+            label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+          ),
+        ),
+      ),
       body: AsyncView<Profile>(
         value: profile,
         onRetry: () => ref.invalidate(profileProvider),
         builder: (pr) {
           _init(pr);
           final stopLabel = _homeStopName ?? (_homeStopId == pr.homeStopId ? home?.homeStopName : null) ?? _homeStopId;
-          return ListView(padding: const EdgeInsets.all(Space.m), children: [
+          return UnsavedGuard(key: ValueKey(_saves), value: () => '$_homeStopId|$_walk|$_buffer|$_returnBy', child: ListView(padding: const EdgeInsets.all(Space.m), children: [
             Text('Ces réglages sont privés et chiffrés. Ils servent à calculer vos trajets sur les horaires publiés de votre réseau.', style: TextStyle(color: p.muted)),
             const SectionHeader('Arrêt proche de chez vous'),
             GlassCard(
@@ -252,13 +273,6 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                 },
               ),
             ),
-            const SizedBox(height: Space.l),
-            FilledButton.icon(
-              key: const Key('save-mobility'),
-              onPressed: _saving ? null : _save,
-              icon: const Icon(Icons.check_rounded),
-              label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
-            ),
             const SectionHeader('Source des horaires'),
             AsyncView<Map<String, dynamic>>(
               value: src,
@@ -313,7 +327,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                 ]);
               },
             ),
-          ]);
+          ]));
         },
       ),
     );
@@ -341,7 +355,7 @@ class _SourceCard extends StatelessWidget {
           const SizedBox(height: Space.xs),
           Text(
             'Accessibilité : ${t['stopsWithDeclaredAccessibility']} arrêts sur ${t['stopsTotal']} ont une information déclarée, '
-            '${t['vehiclesWithDeclaredAccessibility']} course(s) déclarée(s) accessible(s). Un trajet calculé n’est donc pas un trajet dont l’accessibilité est confirmée.',
+            '${plural((t['vehiclesWithDeclaredAccessibility'] as num?) ?? 0, 'course déclarée accessible', 'courses déclarées accessibles')}. Un trajet calculé n’est donc pas un trajet dont l’accessibilité est confirmée.',
             style: TextStyle(color: p.muted),
           ),
         ],
@@ -399,7 +413,7 @@ class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
       padding: EdgeInsets.only(left: Space.m, right: Space.m, bottom: MediaQuery.viewInsetsOf(context).bottom + Space.m),
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text('Signaler un obstacle', style: Theme.of(context).textTheme.titleLarge),
+          Semantics(header: true, child: Text('Signaler un obstacle', style: Theme.of(context).textTheme.titleLarge)),
           Text('Visible par les autres après vérification par la modération. Ne mentionnez aucune information personnelle.', style: TextStyle(color: p.muted)),
           const SizedBox(height: Space.m),
           Wrap(spacing: Space.s, runSpacing: Space.s, children: [
@@ -419,8 +433,9 @@ class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
             },
           ),
           TextField(controller: _desc, maxLength: 500, maxLines: 3, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
-          Text('Durée prévue : $_days jour(s)'),
+          Text('Durée prévue : ${plural(_days, 'jour')}'),
           Slider(value: _days.toDouble(), min: 1, max: 90, divisions: 89, label: '$_days j', onChanged: (v) => setState(() => _days = v.round())),
+          if (!_hasLocation) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text('Choisissez d’abord l’arrêt concerné.', style: TextStyle(color: p.muted))),
           FilledButton(
             key: const Key('send-obstacle'),
             onPressed: !_hasLocation || _sending

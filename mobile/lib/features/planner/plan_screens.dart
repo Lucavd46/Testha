@@ -56,7 +56,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       ref.invalidate(homeProvider);
       if (mounted) context.pushReplacement('/plans/${plan.id}');
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -189,13 +189,14 @@ export function findFreeSlotFor(target: AgendaItem, all: AgendaItem[], settings:
   const dayStart = atLocalTime(target.startAt, settings.dayStart, tz).getTime();
   const dayEndLocal = atLocalTime(target.startAt, settings.dayEnd, tz).getTime();
   const dayEnd = dayEndLocal > dayStart ? dayEndLocal : addLocalDays(atLocalTime(target.startAt, settings.dayEnd, tz), 1, tz).getTime();
-  const others = all.filter((s) => s.id !== target.id && s.parentId !== target.id);
+  const gap = settings.minBreakMinutes * 60_000;
+  // Seuls les éléments de cette journée (préparation et pause comprises) peuvent gêner.
+  const others = all.filter((s) => s.id !== target.id && s.parentId !== target.id && s.startAt.getTime() < dayEnd + gap && s.endAt.getTime() > dayStart - gap);
   const step = 15 * 60_000;
   const earliest = Math.max(dayStart + prep, now ? Math.ceil((now.getTime() + prep) / step) * step : -Infinity);
   const candidates: number[] = [];
   for (let t = Math.ceil(earliest / step) * step; t + duration <= dayEnd; t += step) candidates.push(t);
   candidates.sort((x, y) => Math.abs(x - target.startAt.getTime()) - Math.abs(y - target.startAt.getTime()));
-  const gap = settings.minBreakMinutes * 60_000;
   for (const t of candidates) {
     const slot = { startAt: new Date(t - prep), endAt: new Date(t + duration) };
     const padded = { startAt: new Date(slot.startAt.getTime() - gap), endAt: new Date(slot.endAt.getTime() + gap) };

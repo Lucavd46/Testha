@@ -32,7 +32,7 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
   Future<void> _toggle() async {
     if (_listening) {
       await _speech.stop();
-      setState(() => _listening = false);
+      if (mounted) setState(() => _listening = false);
       return;
     }
     try {
@@ -52,6 +52,7 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
         if (mounted) showMessage(context, 'Saisie vocale indisponible sur cet appareil. Vous pouvez écrire votre message.');
         return;
       }
+      if (!mounted) return;
       widget.onStart?.call();
       setState(() => _listening = true);
       await _speech.listen(

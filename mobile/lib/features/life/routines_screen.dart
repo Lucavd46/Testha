@@ -123,9 +123,10 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       final err = ApiException.from(e);
+      if (!mounted) return;
       setState(() => _busy = false);
       if (err.code == 'prescribed_confirmation_required' && mounted && await confirmPrescribed(context, err.message)) return _save(confirm: true);
-      setState(() => _error = err.message);
+      if (mounted) setState(() => _error = err.message);
     }
   }
 
@@ -136,9 +137,15 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
     } catch (e) {
       final err = ApiException.from(e);
       if (err.code == 'prescribed_confirmation_required' && mounted && await confirmPrescribed(context, err.message)) {
-        await repo.deleteRoutine(widget.existing!.id, confirmPrescribed: true);
+        try {
+          await repo.deleteRoutine(widget.existing!.id, confirmPrescribed: true);
+        } catch (e) {
+          if (mounted) setState(() => _error = ApiException.from(e).message);
+          return;
+        }
       } else {
-        return setState(() => _error = err.message);
+        if (mounted) setState(() => _error = err.message);
+        return;
       }
     }
     if (mounted) Navigator.pop(context, true);

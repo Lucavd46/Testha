@@ -7,6 +7,15 @@ import 'design/theme.dart';
 import 'features/together/activity.dart';
 import 'router.dart';
 
+/// Thème gardé tant que ses réglages ne changent pas : le recréer à chaque image (ouverture du clavier)
+/// reconstruisait tous les écrans.
+((Brightness, bool, bool, double), ThemeData)? _theme;
+ThemeData _themeFor(Brightness brightness, {required bool contrast, required bool reduce, required double minTap}) {
+  final key = (brightness, contrast, reduce, minTap);
+  if (_theme?.$1 != key) _theme = (key, buildTheme(brightness: brightness, highContrast: contrast, reduceMotion: reduce, minTap: minTap));
+  return _theme!.$2;
+}
+
 class UnlimitedApp extends ConsumerWidget {
   const UnlimitedApp({super.key});
 
@@ -29,7 +38,7 @@ class UnlimitedApp extends ConsumerWidget {
         final contrast = s.highContrast || mq.highContrast;
         final brightness = switch (s.theme) { 'light' => Brightness.light, 'dark' => Brightness.dark, _ => mq.platformBrightness };
         return Theme(
-          data: buildTheme(brightness: brightness, highContrast: contrast, reduceMotion: reduce, minTap: s.minTap),
+          data: _themeFor(brightness, contrast: contrast, reduce: reduce, minTap: s.minTap),
           child: MediaQuery(
             data: mq.copyWith(
               disableAnimations: reduce,

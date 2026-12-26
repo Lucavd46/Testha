@@ -94,6 +94,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
       }, id: widget.existing?.id);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _error = ApiException.from(e).message;
@@ -112,6 +113,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
         Navigator.pop(context, true);
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = ApiException.from(e).message);
     }
   }

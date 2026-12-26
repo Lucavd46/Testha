@@ -60,7 +60,8 @@ export function findFreeSlot(target: Slot, all: Slot[], dayStartHour = 8, dayEnd
   const duration = target.endAt.getTime() - target.startAt.getTime();
   const dayStart = atLocalTime(target.startAt, `${dayStartHour}:00`, tz);
   const dayEnd = atLocalTime(target.startAt, `${dayEndHour}:00`, tz);
-  const others = all.filter((s) => s.id !== target.id).sort((x, y) => x.startAt.getTime() - y.startAt.getTime());
+  // Seuls les éléments de cette journée peuvent gêner.
+  const others = all.filter((s) => s.id !== target.id && s.startAt < dayEnd && s.endAt > dayStart);
   // Essais par pas de 15 min, en partant de l'heure d'origine puis en élargissant.
   const step = 15 * 60_000;
   const candidates: number[] = [];

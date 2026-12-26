@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show protected;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -7,17 +8,36 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Le planning et la carte contiennent des données personnelles : ils sont rangés dans le stockage
 /// chiffré du système (Keystore Android / Keychain iOS), jamais en clair, et effacés à la déconnexion.
 abstract class OfflineCache {
-  Future<void> put(String key, Object json);
+  int _session = 0;
+
+  /// Repère à prendre avant une requête et à donner à [put] : une réponse arrivée après la déconnexion n'est pas rangée.
+  int get session => _session;
+
+  Future<void> put(String key, Object json, {int? session}) async {
+    if (session == null || session == _session) await write(key, json);
+  }
+
+  Future<void> clear() {
+    _session++;
+    return wipe();
+  }
+
+  /// Retire ce qui n'a pas été mis à jour depuis [age] : chaque jour consulté ajoute une entrée.
+  Future<void> prune(Duration age);
+
+  @protected
+  Future<void> write(String key, Object json);
   Future<({Object json, DateTime at})?> get(String key);
-  Future<void> clear();
+  @protected
+  Future<void> wipe();
 }
 
-class SecureOfflineCache implements OfflineCache {
+class SecureOfflineCache extends OfflineCache {
   static const _s = FlutterSecureStorage();
   static const _prefix = 'offline:';
 
   @override
-  Future<void> put(String key, Object json) =>
+  Future<void> write(String key, Object json) =>
       _s.write(key: '$_prefix$key', value: jsonEncode({'at': DateTime.now().toUtc().toIso8601String(), 'json': json}));
 
   @override
@@ -33,22 +53,34 @@ class SecureOfflineCache implements OfflineCache {
   }
 
   @override
-  Future<void> clear() async {
+  Future<void> wipe() async {
     final all = await _s.readAll();
     for (final k in all.keys.where((k) => k.startsWith(_prefix))) {
       await _s.delete(key: k);
     }
   }
+
+  @override
+  Future<void> prune(Duration age) async {
+    final limit = DateTime.now().toUtc().subtract(age);
+    for (final e in (await _s.readAll()).entries.where((e) => e.key.startsWith(_prefix))) {
+      // La date est en tête : inutile de décoder tout le planning pour la lire.
+      final at = DateTime.tryParse(RegExp(r'^\{"at":"([^"]+)"').firstMatch(e.value)?[1] ?? '');
+      if (at == null || at.isBefore(limit)) await _s.delete(key: e.key);
+    }
+  }
 }
 
-class MemoryOfflineCache implements OfflineCache {
+class MemoryOfflineCache extends OfflineCache {
   final data = <String, ({Object json, DateTime at})>{};
   @override
-  Future<void> put(String key, Object json) async => data[key] = (json: jsonDecode(jsonEncode(json)) as Object, at: DateTime.now());
+  Future<void> write(String key, Object json) async => data[key] = (json: jsonDecode(jsonEncode(json)) as Object, at: DateTime.now());
   @override
   Future<({Object json, DateTime at})?> get(String key) async => data[key];
   @override
-  Future<void> clear() async => data.clear();
+  Future<void> wipe() async => data.clear();
+  @override
+  Future<void> prune(Duration age) async => data.removeWhere((_, e) => e.at.isBefore(DateTime.now().subtract(age)));
 }
 
 final offlineCacheProvider = Provider<OfflineCache>((ref) => SecureOfflineCache());

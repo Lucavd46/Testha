@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma, type Tx } from '../../lib/prisma';
 import { uid } from '../../lib/auth';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import {
-  acceptedFriend, blockedUsers, duplicateConflict, groupAccess, groupLimit, groupUnavailable, historyLimit, later, limitError, member,
+  acceptedFriend, blockedUsers, duplicateConflict, groupAccess, groupAccesses, groupLimit, groupUnavailable, historyLimit, inConversation, later, limitError, member,
   messageDto, messageReportSchema, messageSchema, messageSelect, pair, participant, readSchema, reportWithEvidence, serial, snapshot,
   target, threadOrder, threadQuery, unavailable, unreadByConnection, unreadByGroup, type GroupAccess,
 } from './core';
@@ -58,7 +59,7 @@ const publicSelect = { id: true, alias: true, interests: true } as const;
 const privateSelect = { ...publicSelect, discoverable: true } as const;
 
 export async function togetherDashboard(userId: string, { full = false } = {}) {
-  return serial(async (tx) => {
+  return snapshot(async (tx) => {
     const [me, blocks, excluded] = await Promise.all([
       tx.togetherProfile.findUnique({ where: { userId }, select: privateSelect }),
       tx.togetherBlock.findMany({
@@ -113,7 +114,7 @@ togetherRouter.delete('/me', ah(async (req, res) => {
 togetherRouter.get('/discover', ah(async (req, res) => {
   const { q, interest, offset } = togetherDiscoverSchema.parse(req.query);
   const userId = uid(req);
-  const result = await serial(async (tx) => {
+  const result = await snapshot(async (tx) => {
     const me = await member(tx, userId);
     if ((await accessStatus(tx, userId, true)).fields.minor) throw new HttpError(403, 'together_minor_directory', 'L’annuaire est réservé aux adultes. Invitez vos amis avec votre code.');
     const [excluded, links] = await Promise.all([
@@ -258,7 +259,7 @@ togetherRouter.get('/connections/:id/thread', ah(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   const { before } = threadQuery.parse(req.query);
   const userId = uid(req);
-  const data = await serial(async (tx) => {
+  const data = await snapshot(async (tx) => {
     const { me, other } = await acceptedFriend(tx, userId, id);
     if (before && !await tx.togetherMessage.findFirst({ where: { id: before, connectionId: id }, select: { id: true } })) {
       throw notFound('Page de messages');
@@ -281,7 +282,7 @@ togetherRouter.post('/connections/:id/messages', ah(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   const { content, clientId } = messageSchema.parse(req.body);
   const userId = uid(req);
-  const data = await serial(async (tx) => {
+  const data = await inConversation(Prisma.sql`SELECT 1 FROM "TogetherConnection" WHERE "id" = ${id} FOR NO KEY UPDATE`, async (tx) => {
     const { me } = await acceptedFriend(tx, userId, id);
     const key = { connectionId: id, senderId: me.id, clientId };
     const previous = await tx.togetherMessage.findUnique({ where: { connectionId_senderId_clientId: key }, select: messageSelect });
@@ -404,7 +405,7 @@ togetherRouter.delete('/connections/:id/outings/:outingId', ah(async (req, res) 
 // Export des conversations encore accessibles au titulaire. Pas de clientId ni
 // d'identifiant de compte, et aucune conversation supprimée ou bloquée.
 export async function togetherHistory(userId: string) {
-  return serial(async (tx) => {
+  return snapshot(async (tx) => {
     const me = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true } });
     if (!me) return [];
     const excluded = await blockedUsers(tx, userId);
@@ -443,20 +444,24 @@ async function separateBlockedGroups(tx: Tx, blocker: string, blocked: string) {
   }
 }
 
-async function groupSummary(tx: Tx, a: GroupAccess, unread: number) {
+/** Prochaine sortie et sondages ouverts de plusieurs groupes à la fois. */
+async function groupExtras(tx: Tx, groupIds: string[]) {
+  const next = await tx.togetherGroup.findMany({ where: { id: { in: groupIds } }, select: { id: true, outings: {
+    where: { cancelledAt: null, startAt: { gt: new Date() } }, orderBy: [{ startAt: 'asc' }, { id: 'asc' }], take: 1, select: { id: true, title: true, startAt: true },
+  } } });
+  const polls = await tx.togetherPoll.groupBy({ by: ['groupId'], where: { groupId: { in: groupIds }, closedAt: null }, _count: true });
+  return new Map(next.map((g) => [g.id, { nextOuting: g.outings[0] ?? null, openPolls: polls.find((p) => p.groupId === g.id)?._count ?? 0 }]));
+}
+
+function groupSummary(a: GroupAccess, unread: number, extras: Awaited<ReturnType<typeof groupExtras>>) {
   const base = { id: a.group.id, name: a.group.name, owner: a.group.owner, isOwner: a.isOwner, state: a.own.joinedAt ? 'ACTIVE' : 'INVITED' };
   if (!a.own.joinedAt) return base; // Aperçu minimal avant accord.
-  const now = new Date();
-  const [next, openPolls] = await Promise.all([
-    tx.togetherGroupOuting.findFirst({ where: { groupId: a.group.id, cancelledAt: null, startAt: { gt: now } }, orderBy: [{ startAt: 'asc' }, { id: 'asc' }], select: { id: true, title: true, startAt: true } }),
-    tx.togetherPoll.count({ where: { groupId: a.group.id, closedAt: null } }),
-  ]);
-  return { ...base, unread, muted: a.own.muted, membersCanPropose: a.group.membersCanPropose, openPolls, nextOuting: next,
+  return { ...base, unread, muted: a.own.muted, membersCanPropose: a.group.membersCanPropose, ...extras.get(a.group.id)!,
     memberCount: a.group.members.filter(m => m.joinedAt).length };
 }
 
 async function groupDetail(tx: Tx, a: GroupAccess, unread: number) {
-  const summary = await groupSummary(tx, a, unread);
+  const summary = groupSummary(a, unread, await groupExtras(tx, [a.group.id]));
   // Une invitation ne dévoile ni les participants ni les lieux des sorties.
   if (!a.own.joinedAt) return { ...summary, members: [], outings: [] };
   const shares = await tx.togetherShareItem.findMany({
@@ -475,25 +480,15 @@ async function groupDetail(tx: Tx, a: GroupAccess, unread: number) {
 }
 
 async function groupList(tx: Tx, userId: string) {
-  const me = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true } });
+  const me = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true, userId: true } });
   if (!me) return [];
-  const memberships = await tx.togetherGroupMember.findMany({ where: { profileId: me.id }, orderBy: { createdAt: 'desc' }, select: { groupId: true } });
   const unread = await unreadByGroup(tx, me.id);
-  const result: { access: GroupAccess; unread: number }[] = [];
-  for (const m of memberships) {
-    try {
-      result.push({ access: await groupAccess(tx, userId, m.groupId, false), unread: unread.get(m.groupId)?.count ?? 0 });
-    } catch (e) {
-      // Ne pas masquer les véritables erreurs de base de données.
-      if (!(e instanceof HttpError) || e.status !== 404) throw e;
-    }
-  }
-  return result;
+  return (await groupAccesses(tx, me)).map((access) => ({ access, unread: unread.get(access.group.id)?.count ?? 0 }));
 }
 
 /** Export : groupes encore accessibles, avec les contenus que la personne peut lire. */
 export async function togetherGroupsExport(userId: string) {
-  return serial(async tx => {
+  return snapshot(async tx => {
     const out = [];
     for (const { access, unread } of await groupList(tx, userId)) {
       out.push({ ...await groupDetail(tx, access, unread), ...(access.own.joinedAt ? await groupLifeExport(tx, access) : {}) });
@@ -506,9 +501,9 @@ togetherRouter.get('/groups', ah(async (req, res) => {
   const userId = uid(req);
   res.json(await snapshot(async tx => {
     await member(tx, userId);
-    const items = [];
-    for (const g of await groupList(tx, userId)) items.push(await groupSummary(tx, g.access, g.unread));
-    return { items };
+    const groups = await groupList(tx, userId);
+    const extras = await groupExtras(tx, groups.filter((g) => g.access.own.joinedAt).map((g) => g.access.group.id));
+    return { items: groups.map((g) => groupSummary(g.access, g.unread, extras)) };
   }));
 }));
 

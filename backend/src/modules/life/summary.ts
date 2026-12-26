@@ -1,6 +1,7 @@
 import { addLocalDays, atLocalTime, fmtDayFr, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
 import { agendaFor, freeWindows, type AgendaItem } from './agenda';
 import { prisma } from '../../lib/prisma';
+import { getFullProfile } from '../profile/service';
 import { frDate } from '../admin/deadlines';
 
 /**
@@ -9,8 +10,7 @@ import { frDate } from '../admin/deadlines';
  * conflits et points d'attention, créneaux libres pour une envie.
  */
 export async function daySummary(userId: string, date: string | undefined, now = new Date()) {
-  const probe = await agendaFor(userId, now, new Date(now.getTime() + 60_000), now);
-  const tz = probe.timeZone;
+  const tz = (await getFullProfile(userId)).timeZone;
   const dayStart = fromLocalDateStr(date ?? localDateStr(now, tz), tz);
   const dayEnd = addLocalDays(dayStart, 1, tz);
   const a = await agendaFor(userId, dayStart, dayEnd, now);

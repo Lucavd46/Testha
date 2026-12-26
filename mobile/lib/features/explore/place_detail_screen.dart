@@ -425,7 +425,7 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
                       if (context.mounted) Navigator.pop(context, true);
                     } catch (e) {
                       if (context.mounted) showMessage(context, ApiException.from(e).message);
-                      setState(() => _busy = false);
+                      if (mounted) setState(() => _busy = false);
                     }
                   },
             child: const Text('Publier'),
@@ -474,7 +474,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                       }
                     } catch (e) {
                       if (context.mounted) showMessage(context, ApiException.from(e).message);
-                      setState(() => _busy = false);
+                      if (mounted) setState(() => _busy = false);
                     }
                   },
             child: const Text('Envoyer le signalement'),

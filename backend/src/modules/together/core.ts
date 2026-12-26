@@ -16,15 +16,34 @@ export const blockedWhere = (a: string, b: string) => ({ OR: [
 
 // Tous les changements de relation/blocage utilisent des transactions sérialisables.
 // Cela empêche les courses (invitation et blocage simultanés, demandes croisées).
-export async function serial<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+// Sur une petite table, PostgreSQL voit aussi un conflit entre deux conversations sans rapport :
+// une courte attente au hasard avant de recommencer évite que les mêmes actions se heurtent encore.
+const RETRIES = 7;
+const pause = (attempt: number) => new Promise((r) => setTimeout(r, Math.random() * 10 * 2 ** attempt));
+export async function serial<T>(work: (tx: Tx) => Promise<T>, isolationLevel: Prisma.TransactionIsolationLevel = Prisma.TransactionIsolationLevel.Serializable): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await prisma.$transaction((tx) => work(tx), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      return await prisma.$transaction((tx) => work(tx), { isolationLevel });
     } catch (e) {
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError) || !['P2034', 'P2002'].includes(e.code)) throw e;
-      if (attempt === 3) throw new HttpError(409, 'together_conflict', 'Une action simultanée a modifié la relation. Actualisez puis réessayez.');
+      if (!isConflict(e)) throw e;
+      if (attempt === RETRIES) throw new HttpError(409, 'together_conflict', 'Une action simultanée a modifié la relation. Actualisez puis réessayez.');
+      await pause(attempt);
     }
   }
+}
+
+/**
+ * Envoi d'un message : seule la conversation concernée est verrouillée (`lock`), sans conflit possible avec les autres.
+ * Bloquer, retirer un contact ou quitter un groupe supprime une des lignes verrouillées : ces actions passent donc
+ * soit avant (l'envoi est refusé), soit après (le message est supprimé avec elles). Même garantie que `serial`.
+ */
+export const inConversation = <T>(lock: Prisma.Sql, work: (tx: Tx) => Promise<T>) =>
+  serial(async (tx) => { await tx.$queryRaw(lock); return work(tx); }, Prisma.TransactionIsolationLevel.ReadCommitted);
+
+/** Conflit d'écriture, y compris signalé par une requête SQL directe (P2010 + code PostgreSQL), sinon rendu en erreur 500. */
+export function isConflict(e: unknown) {
+  if (!(e instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  return ['P2034', 'P2002'].includes(e.code) || (e.code === 'P2010' && ['40001', '40P01'].includes(String(e.meta?.code)));
 }
 
 /** Lecture cohérente (accès et contenu vus au même instant) sans provoquer de conflits d'écriture. */
@@ -67,18 +86,31 @@ export const groupLimit = () => new HttpError(409, 'together_group_limit', 'Limi
 
 export async function groupAccess(tx: Tx, userId: string, id: string, active = true) {
   const me = await member(tx, userId);
-  const own = await tx.togetherGroupMember.findUnique({
-    where: { groupId_profileId: { groupId: id, profileId: me.id } },
-    include: { group: { include: {
-      owner: { select: { id: true, alias: true } },
-      members: { select: { id: true, profileId: true, joinedAt: true, profile: { select: { id: true, alias: true, userId: true } } } },
-    } } },
-  });
+  const own = await tx.togetherGroupMember.findUnique({ where: { groupId_profileId: { groupId: id, profileId: me.id } }, include: accessInclude });
   if (!own || (active && !own.joinedAt)) throw groupUnavailable();
+  const access = accessFrom(me, own, await blockedUsers(tx, userId));
+  if (!access) throw groupUnavailable();
+  return access;
+}
+
+/** Tous les groupes (et invitations) accessibles, en une seule lecture ; mêmes règles que `groupAccess`. */
+export async function groupAccesses(tx: Tx, me: { id: string; userId: string }) {
+  const [owns, excluded] = [
+    await tx.togetherGroupMember.findMany({ where: { profileId: me.id }, orderBy: { createdAt: 'desc' }, include: accessInclude }),
+    await blockedUsers(tx, me.userId),
+  ];
+  return owns.flatMap((own) => accessFrom(me, own, excluded) ?? []);
+}
+
+const accessInclude = { group: { include: {
+  owner: { select: { id: true, alias: true } },
+  members: { select: { id: true, profileId: true, joinedAt: true, profile: { select: { id: true, alias: true, userId: true } } } },
+} } } satisfies Prisma.TogetherGroupMemberInclude;
+
+function accessFrom(me: { id: string; userId: string }, own: Prisma.TogetherGroupMemberGetPayload<{ include: typeof accessInclude }>, excluded: string[]) {
   // Défense en profondeur : même si une ancienne invitation survit, aucun
   // accès partagé après blocage. Aucune information sur le motif du refus.
-  const excluded = await blockedUsers(tx, userId);
-  if (own.group.members.some(m => (m.joinedAt || own.group.ownerId === me.id) && excluded.includes(m.profile.userId))) throw groupUnavailable();
+  if (own.group.members.some(m => (m.joinedAt || own.group.ownerId === me.id) && excluded.includes(m.profile.userId))) return null;
   return { me, own, group: own.group, isOwner: own.group.ownerId === me.id };
 }
 

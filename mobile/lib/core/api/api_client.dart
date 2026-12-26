@@ -152,6 +152,8 @@ final dioProvider = Provider<Dio>((ref) {
       // Même client et mêmes délais. /auth/refresh est exclu du refresh automatique
       // et les mutations ne sont pas rejouées sur une panne réseau.
       final r = await dio.post('/auth/refresh', data: {'refreshToken': t.refresh});
+      // Déconnexion (ou autre compte) pendant l'attente : ne pas réécrire une session effacée.
+      if ((await storage.read()).refresh != t.refresh) return null;
       await storage.write(access: r.data['accessToken'] as String, refresh: r.data['refreshToken'] as String);
       return r.data['accessToken'] as String;
     } on DioException catch (e) {

@@ -57,21 +57,26 @@ class _StopPickerState extends ConsumerState<_StopPicker> {
   String? _error;
   bool _loading = false;
 
+  int _run = 0;
+
   void _search(String v) {
     _debounce?.cancel();
+    // Une réponse lente à une saisie précédente ne remplace jamais la recherche en cours.
+    final run = ++_run;
+    bool current() => mounted && run == _run;
     if (v.trim().length < 2) {
-      setState(() => _items = []);
+      setState(() => (_items = [], _loading = false));
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 300), () async {
       setState(() => _loading = true);
       try {
         final r = await ref.read(repositoryProvider).searchStops(v.trim());
-        if (mounted) setState(() => (_items = r, _error = null));
+        if (current()) setState(() => (_items = r, _error = null));
       } catch (e) {
-        if (mounted) setState(() => _error = ApiException.from(e).message);
+        if (current()) setState(() => _error = ApiException.from(e).message);
       } finally {
-        if (mounted) setState(() => _loading = false);
+        if (current()) setState(() => _loading = false);
       }
     });
   }
@@ -207,7 +212,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                       ),
                 onTap: () async {
                   final s = await pickStop(context, ref);
-                  if (s != null) setState(() => (_homeStopId = s.id, _homeStopName = s.name));
+                  if (s != null && mounted) setState(() => (_homeStopId = s.id, _homeStopName = s.name));
                 },
               ),
             ),
@@ -290,7 +295,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
                                   onPressed: () async {
                                     try {
                                       await ref.read(repositoryProvider).resolveObstacle(o['id'] as String);
-                                      setState(() { _obstacles = ref.read(repositoryProvider).myObstacles(); });
+                                      if (mounted) setState(() { _obstacles = ref.read(repositoryProvider).myObstacles(); });
                                     } catch (e) {
                                       if (context.mounted) showMessage(context, ApiException.from(e).message);
                                     }

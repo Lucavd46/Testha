@@ -58,6 +58,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (m != null && m != old.initialMessage && m.trim().isNotEmpty) _send(m);
   }
 
+  /// Change à chaque conversation ouverte ou commencée.
+  int _thread = 0;
+
   Future<void> _send(String text) async {
     final msg = text.trim();
     if (msg.isEmpty || _sending) return;
@@ -67,8 +70,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _input.clear();
     });
     _toBottom();
+    final thread = _thread;
     try {
       final r = await ref.read(repositoryProvider).sendMessage(msg, conversationId: _conversationId);
+      if (!mounted) return;
+      // Autre conversation ouverte entre-temps : la réponse reste dans la sienne (historique).
+      if (thread != _thread) return ref.invalidate(conversationsProvider);
       _conversationId = r.conversationId;
       setState(() {
         _localOnly = r.localOnly;
@@ -82,9 +89,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       // Annonce de la réponse aux lecteurs d'écran.
       if (mounted) SemanticsService.sendAnnouncement(View.of(context), 'Réponse du Copilot : ${r.reply.content}', TextDirection.ltr);
     } catch (e) {
-      setState(() => _messages.add(_Msg('error', ApiException.from(e).message)));
+      if (mounted && thread == _thread) setState(() => _messages.add(_Msg('error', ApiException.from(e).message)));
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted && thread == _thread) setState(() => _sending = false);
       _toBottom();
     }
   }
@@ -95,6 +102,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       final msgs = await ref.read(repositoryProvider).conversation(c.id);
       if (!mounted) return;
       setState(() {
+        _thread++;
+        _sending = false;
         _conversationId = c.id;
         _localOnly = false;
         _messages
@@ -108,6 +117,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   void _reset() => setState(() {
+        _thread++;
+        _sending = false;
         _messages.clear();
         _conversationId = null;
         _localOnly = false;
@@ -115,7 +126,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
+      if (mounted && _scroll.hasClients) {
         final d = context.u.motion;
         d == Duration.zero
             ? _scroll.jumpTo(_scroll.position.maxScrollExtent)

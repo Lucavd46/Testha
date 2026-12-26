@@ -149,7 +149,7 @@ describe('Together, actions simultanées', () => {
     }
   }, 60_000);
 
-  it('deux envois simultanés du même message n’en créent qu’un', async () => {
+  it('deux envois simultanés du même message n’en créent qu’un (contrôle : réussissait déjà avant)', async () => {
     const [a, b] = [await newUser(), await newUser()];
     const link = await befriend(a, b);
     const body = { clientId: randomUUID(), content: 'Bonjour' };

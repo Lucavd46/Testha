@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../notifications/reminders.dart';
@@ -17,13 +18,23 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
-    ref.listen(sessionExpiredProvider, (_, _) => state = const AuthState(AuthStatus.signedOut));
+    ref.listen(sessionExpiredProvider, (_, _) {
+      state = const AuthState(AuthStatus.signedOut);
+      // Session révoquée (appareil perdu, par exemple) : même effacement que pour une déconnexion.
+      unawaited(_wipeLocal());
+    });
     _restore();
     return const AuthState(AuthStatus.unknown);
   }
 
   Future<void> _restore() async {
-    final t = await ref.read(tokenStorageProvider).read();
+    ({String? access, String? refresh}) t = (access: null, refresh: null);
+    try {
+      t = await ref.read(tokenStorageProvider).read();
+    } catch (_) {
+      // Clé du téléphone perdue (sauvegarde restaurée, mise à jour) : se reconnecter vaut mieux qu'un écran de démarrage sans fin.
+    }
+    if (!ref.mounted || state.status != AuthStatus.unknown) return;
     state = AuthState(t.refresh != null ? AuthStatus.signedIn : AuthStatus.signedOut);
   }
 
@@ -78,10 +89,13 @@ class AuthController extends Notifier<AuthState> {
 
   /// Données personnelles locales (cache hors ligne, rappels programmés) : effacées à la déconnexion.
   Future<void> _wipeLocal() async {
-    try {
-      await ref.read(offlineCacheProvider).clear();
-      await ref.read(reminderSchedulerProvider).cancelAll();
-    } catch (_) {}
+    // Séparément : un échec sur l'un ne doit pas laisser l'autre en place.
+    final steps = [ref.read(offlineCacheProvider).clear, ref.read(reminderSchedulerProvider).cancelAll];
+    for (final step in steps) {
+      try {
+        await step();
+      } catch (_) {}
+    }
   }
 
   /// Après suppression du compte.

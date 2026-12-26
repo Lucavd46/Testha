@@ -34,6 +34,8 @@ class PlaceHero extends StatelessWidget {
         : Image.network(
             photoUrl!,
             fit: BoxFit.cover,
+            // Vignettes : la photo (1 280 px) est décodée à leur taille, et non en entier.
+            cacheWidth: height <= 100 ? (height * 2 * MediaQuery.devicePixelRatioOf(context)).round() : null,
             // Pas de réseau / image indisponible : en-tête graphique, sans message d'erreur parasite.
             errorBuilder: (_, _, _) => fallback,
             loadingBuilder: (_, child, progress) => progress == null ? child : fallback,

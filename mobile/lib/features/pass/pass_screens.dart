@@ -206,16 +206,16 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
         return;
       }
       final r = await ref.read(repositoryProvider).savePass(c);
+      if (!mounted) return;
       ref.invalidate(passProvider);
       setState(() => _warnings = r.warnings);
-      if (!mounted) return;
       if (r.warnings.isEmpty) {
         Navigator.pop(context);
       } else {
         showMessage(context, 'Enregistré. Un texte semble contenir une information sensible : relisez-le.');
       }
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -372,11 +372,11 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
     });
     try {
       final p = await ref.read(repositoryProvider).passPreview(passSections.where(_sections.contains).toList());
-      setState(() => _preview = p);
+      if (mounted) setState(() => _preview = p);
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -384,18 +384,26 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
     setState(() => _busy = true);
     try {
       final s = await ref.read(repositoryProvider).createPassShare(passSections.where(_sections.contains).toList(), minutes: _minutes, acknowledgeSensitive: _ack);
+      if (!mounted) return; // sinon la minuterie tournerait sans fin, écran fermé
       ref.invalidate(passSharesProvider);
       _tick = Timer.periodic(const Duration(seconds: 30), (_) => mounted ? setState(() {}) : null);
       setState(() => _created = s);
     } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
+      if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _revoke() async {
-    await ref.read(repositoryProvider).revokePassShare(_created!.id);
+    try {
+      await ref.read(repositoryProvider).revokePassShare(_created!.id);
+    } catch (e) {
+      // Le partage est toujours actif : ne pas laisser croire le contraire.
+      if (mounted) showMessage(context, 'Le partage n’a pas été révoqué. ${ApiException.from(e).message}');
+      return;
+    }
+    if (!mounted) return;
     ref.invalidate(passSharesProvider);
     _tick?.cancel();
     setState(() => _revoked = true);

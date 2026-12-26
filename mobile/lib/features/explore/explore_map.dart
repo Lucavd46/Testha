@@ -76,7 +76,7 @@ class _ExploreMapState extends State<ExploreMap> {
 
   Future<void> _draw({bool fit = false}) async {
     final c = _c;
-    if (c == null || !_styleReady) return;
+    if (c == null || !_styleReady || !mounted) return;
     if (_drawing) {
       _redraw = true;
       return;
@@ -95,31 +95,39 @@ class _ExploreMapState extends State<ExploreMap> {
       // Le lieu sélectionné est dessiné en dernier (au-dessus), plus grand, avec un anneau iris.
       bool isSel(PlaceCluster k) => k.isSingle && k.places.first.id == widget.selectedId;
       clusters.sort((a, b) => (isSel(a) ? 1 : 0) - (isSel(b) ? 1 : 0));
+      final singles = <PlaceCluster>[], groups = <PlaceCluster>[], circles = <CircleOptions>[], symbols = <SymbolOptions>[];
       for (final k in clusters) {
         final selected = isSel(k);
         if (k.isSingle) {
-          final circle = await c.addCircle(CircleOptions(
+          singles.add(k);
+          circles.add(CircleOptions(
             geometry: LatLng(k.latitude, k.longitude),
             circleRadius: selected ? 14 : 9,
             circleColor: _hex(mapLevel(p, k.level).$1),
             circleStrokeColor: selected ? _hex(p.primary) : '#FFFFFF',
             circleStrokeWidth: selected ? 5 : 2.5,
           ));
-          _byCircle[circle.id] = k;
         } else {
           final icon = await _clusterImage(k.count, mapLevel(p, k.level).$1, dpr);
-          final sym = await c.addSymbol(SymbolOptions(
+          groups.add(k);
+          symbols.add(SymbolOptions(
             geometry: LatLng(k.latitude, k.longitude),
             iconImage: icon,
             iconSize: 1.0,
           ));
-          _bySymbol[sym.id] = k;
         }
+      }
+      // En une fois : chaque ajout isolé renvoie tous les points déjà posés à la carte.
+      for (final (i, x) in (await c.addCircles(circles)).indexed) {
+        _byCircle[x.id] = singles[i];
+      }
+      for (final (i, x) in (await c.addSymbols(symbols)).indexed) {
+        _bySymbol[x.id] = groups[i];
       }
     } finally {
       _drawing = false;
     }
-    if (_redraw) {
+    if (_redraw && mounted) {
       _redraw = false;
       await _draw();
     }
@@ -149,6 +157,7 @@ class _ExploreMapState extends State<ExploreMap> {
     if ((_zoom - _drawnZoom).abs() >= 0.5) _draw();
     if (widget.onVisibleRegion != null) {
       final r = await c.getVisibleRegion();
+      if (!mounted) return;
       widget.onVisibleRegion!((s: r.southwest.latitude, w: r.southwest.longitude, n: r.northeast.latitude, e: r.northeast.longitude));
     }
   }

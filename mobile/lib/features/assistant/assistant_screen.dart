@@ -154,7 +154,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         maxLines: 4,
         textInputAction: TextInputAction.send,
         onSubmitted: _send,
-        decoration: const InputDecoration(labelText: 'Écrire un message'),
+        decoration: const InputDecoration(labelText: 'Message'),
       );
 
   Widget _mic() => VoiceInputButton(onText: (t) => setState(() => _input.text = t));
@@ -165,7 +165,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return Scaffold(
       key: _scaffold,
       appBar: AppBar(
-        title: const Text('Copilot'),
+        title: const BarTitle('Copilot'),
         actions: [
           if (context.simplified) IconButton(key: const Key('copilot-more'), tooltip: 'Plus d’actions', icon: const Icon(Icons.more_horiz_rounded), onPressed: _more) else ...[
           IconButton(tooltip: 'Résumé de ma journée', icon: const Icon(Icons.wb_sunny_rounded), onPressed: () => context.push('/assistant/briefing')),

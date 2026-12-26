@@ -94,7 +94,7 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
     final big = MediaQuery.textScalerOf(context).scale(14) >= 18;
     final now = DateUtils.isSameDay(_anchor, DateTime.now());
     return Scaffold(
-      appBar: AppBar(title: const Text('Planning'), actions: [
+      appBar: AppBar(title: const BarTitle('Planning'), actions: [
         IconButton(tooltip: 'Actualiser', onPressed: reload, icon: const Icon(Icons.refresh_rounded)),
         // Rien hors de l'écran : routines, aides, horaires et partage dans un seul menu, avec leur nom écrit.
         if (!simple && !big) Padding(padding: const EdgeInsets.only(right: Space.s), child: TextButton.icon(onPressed: _organize, icon: const Icon(Icons.tune_rounded), label: const Text('Organiser'))),

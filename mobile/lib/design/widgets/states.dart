@@ -213,7 +213,7 @@ class _Scene extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.l),
       child: Center(
         child: ConstrainedBox(
@@ -233,6 +233,12 @@ class _Scene extends StatelessWidget {
           ]),
         ),
       ),
+    );
+    // Posé directement dans une page : centré s'il tient, défilant sinon (texte à 200 % sur petit écran).
+    return LayoutBuilder(
+      builder: (_, c) => c.hasBoundedHeight
+          ? SingleChildScrollView(child: ConstrainedBox(constraints: BoxConstraints(minHeight: c.maxHeight), child: content))
+          : content,
     );
   }
 }

@@ -77,7 +77,7 @@ class AdminScreen extends ConsumerWidget {
     final p = context.palette;
     final cases = ref.watch(adminCasesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes démarches'), actions: [
+      appBar: AppBar(title: const BarTitle('Mes démarches'), actions: [
         IconButton(tooltip: 'Actualiser', onPressed: () => ref.invalidate(adminCasesProvider), icon: const Icon(Icons.refresh_rounded)),
       ]),
       bottomNavigationBar: BottomActionBar(children: [

@@ -108,7 +108,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Explorer'),
+          title: const BarTitle('Explorer'),
           actions: [
             IconButton(tooltip: 'Mes favoris', icon: const Icon(Icons.favorite_rounded), onPressed: () => context.push('/favorites')),
           ],

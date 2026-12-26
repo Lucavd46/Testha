@@ -163,13 +163,15 @@ class SectionHeader extends StatelessWidget {
   final Widget? trailing;
   const SectionHeader(this.title, {super.key, this.trailing});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, Space.l, 4, Space.s),
-        child: Row(children: [
-          Expanded(child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge))),
-          ?trailing,
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final head = Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge));
+    // Texte agrandi : le bouton passe sous le titre au lieu de sortir de l'écran.
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 15;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, Space.l, 4, Space.s),
+      child: large ? Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Space.s, children: [head, ?trailing]) : Row(children: [Expanded(child: head), ?trailing]),
+    );
+  }
 }
 
 /// Texte d'un bouton répété dans une liste (« Inviter », « Retirer »…). À l'écran il reste court ;
@@ -199,6 +201,8 @@ class PlaceCard extends StatelessWidget {
       if (place.distanceKm != null) 'à ${place.distanceKm} kilomètres',
       place.isDemo ? 'donnée de démonstration' : 'lieu réel, source ${place.provenance.source ?? 'ouverte'}',
     ].join(', ');
+    // Texte agrandi : la source passe sous le nom, en entier.
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 15;
     return (flat ? ListRow.new : GlassCard.new)(
       onTap: onTap,
       semanticLabel: label,
@@ -216,8 +220,10 @@ class PlaceCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(place.name, style: Theme.of(context).textTheme.titleMedium)),
-              const SizedBox(width: 6),
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: ProvenanceBadge(provenance: place.provenance)),
+              if (!large) ...[
+                const SizedBox(width: 6),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: ProvenanceBadge(provenance: place.provenance)),
+              ],
             ]),
             const SizedBox(height: 2),
             Text('${categoryLabels[place.category] ?? place.category} · ${place.city}${place.distanceKm != null ? ' · ${place.distanceKm} km' : ''}',
@@ -225,6 +231,7 @@ class PlaceCard extends StatelessWidget {
             const SizedBox(height: Space.s),
             Wrap(spacing: 8, runSpacing: 6, children: [
               AccessBadge(level: place.accessLevel, compact: true),
+              if (large) ProvenanceBadge(provenance: place.provenance),
               if (unmet > 0) _Pill(text: plural(unmet, 'besoin non satisfait', 'besoins non satisfaits'), color: p.danger, icon: Icons.close_rounded),
               if (unknown > 0) _Pill(text: '$unknown à confirmer', color: p.unknown, icon: Icons.help_outline_rounded),
             ]),

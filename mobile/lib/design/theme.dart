@@ -60,7 +60,7 @@ extension UnlimitedContext on BuildContext {
   AnimationStyle? get motionStyle => u.reduceMotion ? AnimationStyle.noAnimation : null;
 }
 
-ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap, Hand hand = Hand.none, bool simplified = false}) {
+ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap, Hand hand = Hand.none, bool simplified = false, bool largeText = false}) {
   final primaryTap = minTap > kPrimaryTap ? minTap : kPrimaryTap;
   final p = highContrast
       ? (brightness == Brightness.dark ? Palette.highContrastDark : Palette.highContrastLight)
@@ -150,6 +150,8 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       labelStyle: TextStyle(color: p.muted),
       hintStyle: TextStyle(color: p.muted),
       // Aide et erreur entières, même en texte agrandi : par défaut elles étaient abrégées sur une ligne.
+      // Texte agrandi : le nom du champ reste au-dessus, en entier, au lieu d'être abrégé dans le champ.
+      floatingLabelBehavior: largeText ? FloatingLabelBehavior.always : FloatingLabelBehavior.auto,
       helperMaxLines: 6,
       errorMaxLines: 6,
     ),

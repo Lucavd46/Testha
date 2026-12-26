@@ -131,7 +131,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
           textInputAction: TextInputAction.search,
           onSubmitted: (v) => _apply(() => _q = v.trim()),
           decoration: InputDecoration(
-            labelText: 'Rechercher une sortie',
+            labelText: 'Rechercher',
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: IconButton(tooltip: 'Lancer la recherche', icon: const Icon(Icons.arrow_forward_rounded), onPressed: () => _apply(() => _q = _search.text.trim())),
           ),
@@ -311,7 +311,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   Widget build(BuildContext context) {
     final detail = ref.watch(eventDetailProvider(widget.id));
     return Scaffold(
-      appBar: AppBar(title: const Text('Événement'), actions: [
+      appBar: AppBar(title: const BarTitle('Événement'), actions: [
         if (detail.value != null)
           IconButton(
             tooltip: detail.value!.summary.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',

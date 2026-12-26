@@ -60,7 +60,7 @@ class PlaceHero extends StatelessWidget {
                   // Voile sombre opaque à 70 % : crédit blanc lisible quelle que soit la photo.
                   color: Colors.black.withValues(alpha: 0.70),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  child: Text('📷 ${credit!.text}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11.5, height: 1.3)),
+                  child: Text('📷 ${credit!.text}', style: const TextStyle(color: Colors.white, fontSize: 11.5, height: 1.3)),
                 ),
               ),
           ]),
@@ -93,7 +93,7 @@ class ProvenanceBadge extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.public_rounded, size: 13, color: p.accent),
           const SizedBox(width: 4),
-          Flexible(child: Text(src, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.accent, fontSize: 11.5, fontWeight: FontWeight.w800))),
+          Flexible(child: Text(src, style: TextStyle(color: p.accent, fontSize: 11.5, fontWeight: FontWeight.w800))),
         ]),
       ),
     );

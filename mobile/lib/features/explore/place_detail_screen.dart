@@ -230,7 +230,7 @@ class _Body extends ConsumerWidget {
   }
 
   Future<void> _report(BuildContext context, WidgetRef ref) async {
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
+    final ok = await showAppSheet<bool>(context, title: 'Signaler un problème', form: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
     if (ok == true) refresh();
   }
 }
@@ -457,11 +457,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text('Signaler un problème', style: Theme.of(context).textTheme.titleLarge)),
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           RadioGroup<String>(
             groupValue: _type,
             onChanged: (v) => setState(() => _type = v),
@@ -486,9 +482,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                   },
             child: const Text('Envoyer le signalement'),
           ),
-        ]),
-      ),
-    );
+        ]);
   }
 }
 

@@ -24,7 +24,7 @@ class RoutinesScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Routines')),
+      appBar: AppBar(title: const BarTitle('Routines')),
       bottomNavigationBar: BottomActionBar(children: [PrimaryAction(onPressed: edit, icon: Icons.add_rounded, label: 'Nouvelle routine')]),
       body: AsyncView<List<LifeRoutine>>(
         value: data,

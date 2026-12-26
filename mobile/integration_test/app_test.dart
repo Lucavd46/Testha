@@ -322,7 +322,7 @@ void main() {
     step('05j-copilot-sorties');
     await hold(tester, 4);
     transition();
-    await tester.enterText(find.widgetWithText(TextField, 'Écrire un message'), 'Organise-moi une sortie');
+    await tester.enterText(find.widgetWithText(TextField, 'Message'), 'Organise-moi une sortie');
     await tester.tap(find.byTooltip('Envoyer'));
     await waitFor(tester, find.text('Un concert'));
     await hold(tester, 2);

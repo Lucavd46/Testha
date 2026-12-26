@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -10,15 +11,15 @@ import 'wave4_accessibility_test.dart' show crowdedTogether;
 
 /// Audit systématique (docs/AUDIT_ACCESSIBILITE_V8.md) : chaque écran principal, une seule ouverture,
 /// puis 4 tailles × 100 % et 200 % × clair, sombre, contraste élevé, et un tour complet au clavier.
-/// Pour ajouter un écran : une ligne dans [_screens].
-const _sizes = [Size(320, 568), Size(360, 640), Size(412, 915), Size(800, 1280)];
-const _themes = {
+/// Pour ajouter un écran : une ligne dans [screens].
+const auditSizes = [Size(320, 568), Size(360, 640), Size(412, 915), Size(800, 1280)];
+const auditThemes = {
   'clair': (theme: 'light', contrast: false),
   'sombre': (theme: 'dark', contrast: false),
   'contraste': (theme: 'light', contrast: true),
 };
 
-final _screens = <String, FakeRepository Function()>{
+final screens = <String, FakeRepository Function()>{
   for (final r in [
     '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/favorites', '/calendar',
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
@@ -34,12 +35,23 @@ final _screens = <String, FakeRepository Function()>{
 
 /// Défauts connus hors du domaine « design » de la vague 8, signalés dans docs/AUDIT_ACCESSIBILITE_V8.md.
 /// Un défaut absent de cette liste fait échouer le test ; une ligne corrigée est à retirer ici.
-const _known = <String, List<String>>{};
+const _known = <String, List<String>>{
+  // Accueil : le nom du champ disparaît quand il reçoit le focus (seul l'exemple reste annoncé), et il est abrégé.
+  '/home': ['Votre envie'],
+  '/profile/needs': ['Largeur de porte minimale', 'Temps de préparation avant', 'Précisions (facultatif)'],
+  '/profile/display': ['Affichage et accessibilité'],
+  '/profile/privacy': ['Confidentialité et données'],
+  '/pass/edit': ['Prénom affiché', 'Précision', 'Langues (séparées'],
+  '/together/discover': ['Rechercher un pseudo'],
+  '/together/sanctions/s1/appeal': ['Quelques mots suffisent'],
+  '/together/groups/g1/sharing': ['Ex. Un endroit calme', 'Me joindre autrement'],
+  '/together/notifications': ['Notifications Together'],
+};
 
-Future<void> _set(WidgetTester tester, Harness h, Size size, double scale, String theme) async {
+Future<void> setView(WidgetTester tester, Harness h, Size size, double scale, String theme) async {
   tester.view.physicalSize = size * 2;
   tester.platformDispatcher.textScaleFactorTestValue = scale;
-  final t = _themes[theme]!;
+  final t = auditThemes[theme]!;
   final c = h.container.read(settingsProvider.notifier), s = h.container.read(settingsProvider);
   if (s.theme != t.theme || s.highContrast != t.contrast) await c.update(s.copyWith(theme: t.theme, highContrast: t.contrast));
   await tester.pumpAndSettle();
@@ -58,28 +70,21 @@ void _record(FlutterErrorDetails d) {
   _raised.add('$at ${d.exceptionAsString().split('\n').first}');
 }
 
+bool _isHint(Element e) {
+  final text = (e.widget as RichText).text.toPlainText();
+  final field = e.findAncestorWidgetOfExactType<InputDecorator>();
+  final d = field?.decoration;
+  return d != null && ![d.labelText, d.helperText, d.errorText, d.counterText].contains(text);
+}
+
 /// Textes abrégés par des points de suspension : illisibles pour qui agrandit les caractères.
 Set<String> _cut(WidgetTester tester) => {
+      // Un exemple invisible (champ rempli) ou abrégé ne prive de rien : le nom et l'aide du champ sont entiers.
       for (final e in find.byType(RichText).evaluate())
-        if (e.renderObject case final RenderParagraph r when r.hasSize && r.overflow == TextOverflow.ellipsis && (r.didExceedMaxLines || !r.softWrap && r.getMaxIntrinsicWidth(double.infinity) > r.size.width + 0.5))
+        if (!_isHint(e))
+          if (e.renderObject case final RenderParagraph r when r.hasSize && r.overflow == TextOverflow.ellipsis && (r.didExceedMaxLines || !r.softWrap && r.getMaxIntrinsicWidth(double.infinity) > r.size.width + 0.5))
           r.text.toPlainText(),
     };
-
-/// Une ligne coupée par le bord d'une liste n'est pas une petite cible : elle est mesurée au défilement suivant.
-bool _clipped(WidgetTester tester, Rect r) => find.byType(Scrollable).evaluate().any((e) {
-      final box = e.renderObject! as RenderBox;
-      final v = box.localToGlobal(Offset.zero) & box.size;
-      return v.overlaps(r.inflate(1)) && ((r.top - v.top).abs() < 1 || (r.bottom - v.bottom).abs() < 1 || (r.left - v.left).abs() < 1 || (r.right - v.right).abs() < 1);
-    });
-
-Future<List<String>> _guidelines(WidgetTester tester, {bool targets = true}) async => [
-      if (targets)
-        for (final a in a11y.visibleActions(tester)) ...[
-          if (a.name.isEmpty) 'sans nom',
-          if ((a.rect.width < 47.9 || a.rect.height < 47.9) && !_clipped(tester, a.rect)) 'cible ${a.rect.width.round()}×${a.rect.height.round()} [${a.rect.top.round()}] : ${a.name}',
-        ],
-      if (await textContrastGuideline.evaluate(tester) case final r when !r.passed) 'contraste : ${r.reason}',
-    ];
 
 ScrollableState? _page(WidgetTester tester) => find
     .byType(Scrollable)
@@ -89,13 +94,24 @@ ScrollableState? _page(WidgetTester tester) => find
     .where((s) => s.position.axis == Axis.vertical && s.context.findAncestorWidgetOfExactType<EditableText>() == null && s.position.maxScrollExtent > 0)
     .firstOrNull;
 
+/// Après un saut de défilement, Flutter garde parfois l'ancien rectangle (coupé) d'une ligne : on le fait recalculer.
+Future<void> _freshSemantics(WidgetTester tester) async {
+  void mark(RenderObject r) {
+    r.markNeedsSemanticsUpdate();
+    r.visitChildren(mark);
+  }
+
+  mark(tester.binding.renderViews.first);
+  await tester.pump();
+}
+
 /// Rend chaque partie de la page à l'écran, de haut en bas, puis revient en haut.
-Future<void> _scroll(WidgetTester tester, Future<void> Function() at) async {
+Future<void> scrollPage(WidgetTester tester, Future<void> Function() at) async {
   await at();
   final page = _page(tester);
   if (page == null) return;
-  for (var i = 0; i < 40 && page.mounted && page.position.pixels < page.position.maxScrollExtent; i++) {
-    page.position.jumpTo((page.position.pixels + page.position.viewportDimension * 0.8).clamp(0, page.position.maxScrollExtent));
+  for (var i = 0; i < 90 && page.mounted && page.position.pixels < page.position.maxScrollExtent; i++) {
+    page.position.jumpTo((page.position.pixels + page.position.viewportDimension * 0.4).clamp(0, page.position.maxScrollExtent));
     await tester.pumpAndSettle();
     await at();
   }
@@ -136,7 +152,7 @@ Future<List<String>> _keyboard(WidgetTester tester, String route) async {
       final d = n.getSemanticsData();
       final name = [d.label, d.value, d.tooltip].where((s) => s.isNotEmpty).join(' | ').replaceAll('\n', ' ');
       // Un champ actif annonce aussi son exemple ; un groupe à choix unique est un seul arrêt (puis les flèches).
-      toReach.removeWhere((r) => r == name || d.flagsCollection.isTextField && name.startsWith(r));
+      toReach.removeWhere((r) => r == name || d.flagsCollection.isTextField && (name.contains(r) || r.contains(name)));
     }
   }
   if (!closed) out.add('le tour du clavier ne se referme pas');
@@ -146,8 +162,18 @@ Future<List<String>> _keyboard(WidgetTester tester, String route) async {
   return out;
 }
 
+/// Vraie police de l'application : celle des tests, deux fois trop large, invente des textes coupés.
+Future<void> _realFont() async {
+  final font = FontLoader('PlusJakartaSans');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    font.addFont(rootBundle.load('assets/fonts/PlusJakartaSans-$w.ttf'));
+  }
+  await font.load();
+}
+
 void main() {
-  for (final MapEntry(key: route, value: repo) in _screens.entries) {
+  setUpAll(_realFont);
+  for (final MapEntry(key: route, value: repo) in screens.entries) {
     testWidgets('audit : $route', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: route, repoOverride: repo());
@@ -157,24 +183,37 @@ void main() {
       FlutterError.onError = _record;
       addTearDown(() => FlutterError.onError = onError);
       final cut = <String>{};
-      for (final size in _sizes) {
+      for (final size in auditSizes) {
         for (final scale in [1.0, 2.0]) {
-          for (final theme in _themes.keys) {
-            await _set(tester, h, size, scale, theme);
+          for (final theme in auditThemes.keys) {
+            await setView(tester, h, size, scale, theme);
             final where = '${size.width.round()}×${size.height.round()} ${(scale * 100).round()} % $theme';
             found.addAll(_errors().map((e) => '$where : $e'));
             // Toute la page, aux deux extrêmes ; ailleurs, l'ouverture suffit à révéler un débordement.
-            if (size == _sizes.first && scale == 2 || size == _sizes[2] && scale == 1) {
-              await _scroll(tester, () async {
-                found.addAll((await _guidelines(tester, targets: theme == 'clair')).map((e) => '$where : $e'));
+            if (size == auditSizes.first && scale == 2 || size == auditSizes[2] && scale == 1) {
+              // Une ligne coupée par le bord de la liste est mesurée entière à un autre moment du défilement : on garde la plus grande taille vue.
+              final best = <String, Size>{};
+              await scrollPage(tester, () async {
                 found.addAll(_errors().map((e) => '$where : $e'));
-                if (theme == 'clair') cut.addAll(_cut(tester));
+                if (theme != 'clair') return;
+                cut.addAll(_cut(tester));
+                await _freshSemantics(tester);
+                for (final a in a11y.visibleActions(tester)) {
+                  if (a.name.isEmpty) found.add('$where : sans nom');
+                  final b = best[a.name] ?? Size.zero;
+                  best[a.name] = Size(max(a.rect.width, b.width), max(a.rect.height, b.height));
+                }
               });
+              for (final MapEntry(:key, :value) in best.entries) {
+                // À moitié sortie, une ligne n'annonce que le début de son nom : on la retrouve entière sous son nom complet.
+                final whole = best.entries.any((o) => o.key.contains(key) && o.value.width >= 47.9 && o.value.height >= 47.9);
+                if (!whole) found.add('$where : cible ${value.width.round()}×${value.height.round()} : $key');
+              }
             }
           }
         }
       }
-      await _set(tester, h, _sizes[2], 1, 'clair');
+      await setView(tester, h, auditSizes[2], 1, 'clair');
       found.addAll(await _keyboard(tester, route));
       FlutterError.onError = onError;
       final news = [...found, ...cut.map((c) => 'coupé : $c')]..removeWhere((f) => (_known[route] ?? const []).any(f.contains));

@@ -145,7 +145,7 @@ class SegmentChoice<T> extends StatelessWidget {
       return options.every((o) {
         tp.text = TextSpan(text: o.$2, style: style);
         tp.layout();
-        return tp.width <= room;
+        return tp.width * 0.75 <= room; // Un léger rétrécissement reste lisible.
       });
     } finally {
       tp.dispose();

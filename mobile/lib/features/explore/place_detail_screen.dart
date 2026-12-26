@@ -253,7 +253,7 @@ class _FreedomScoreCard extends StatelessWidget {
       _ => (p.muted, Icons.tune_rounded, 'Besoins non renseignés'),
     };
     return GlassCard(
-      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${score.summary}',
+      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${accord(score.summary)}',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Freedom Score', style: t.titleMedium),
         const SizedBox(height: Space.s),
@@ -273,7 +273,7 @@ class _FreedomScoreCard extends StatelessWidget {
           child: LinearProgressIndicator(value: score.confidence / 100, minHeight: 8, color: p.primary, backgroundColor: p.surfaceHigh),
         ),
         const SizedBox(height: Space.s),
-        Text(score.summary, style: TextStyle(color: p.muted)),
+        Text(accord(score.summary), style: TextStyle(color: p.muted)),
       ]),
     );
   }

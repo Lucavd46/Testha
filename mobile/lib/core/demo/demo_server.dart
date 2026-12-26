@@ -65,6 +65,7 @@ class DemoData {
     _dayByDate = {for (final e in (snapshot['days'] as DemoJson).entries) _shift(e.key) as String: _shift(e.value) as DemoJson};
     _reminders = _shift(snapshot['reminders']) as DemoJson;
     _chat = (_shift(snapshot['chat']) as List).cast<DemoJson>();
+    _fallbacks = (_shift(snapshot['fallbacks'] ?? const {}) as Map).cast<String, dynamic>();
   }
 
   final DateTime Function() _now;
@@ -75,6 +76,8 @@ class DemoData {
   late final Map<String, DemoJson> _dayByDate;
   late final DemoJson _reminders;
   late final List<DemoJson> _chat;
+  /// Solutions de repli enregistrées pour le plan d'essai, par imprévu.
+  late final DemoJson _fallbacks;
   int _seq = 0;
 
   String _id() => 'essai-${++_seq}';
@@ -203,8 +206,11 @@ class DemoData {
     final start = DateTime(now.year, now.month, now.day);
     final today = _agendaRange(start, DateTime(now.year, now.month, now.day + 1))['items'] as List;
     final name = _m('/me/profile')['displayName'];
+    final (:next, :toConfirm) = _nextUp(now);
     return {
       ..._m('/home'),
+      'next': next,
+      'toConfirm': toConfirm,
       'greeting': '${now.hour < 5 || now.hour >= 18 ? 'Bonsoir' : 'Bonjour'} $name',
       'date': _stamp(),
       'today': [for (final i in today) if ((i as Map)['kind'] != 'prep') {...i, 'routine': i['kind'] != 'event'}],
@@ -256,6 +262,18 @@ class DemoData {
         return _changeEvent(id, method == 'PATCH' ? body : null);
       case ['planner', 'plans'] when method == 'POST':
         return (201, _items('/planner/plans').first);
+      case ['planner', 'plans', final id, 'fallbacks'] when _get.containsKey('/planner/plans/$id'):
+        final f = _fallback(id, body);
+        return (200, f?['answer'] ?? {
+          'issues': body['issues'], 'solutions': const [], 'excluded': const [], 'placeGone': false,
+          'note': 'En mode essai, seules les solutions du premier plan proposé, pour un seul imprévu à la fois, sont enregistrées. Avec un serveur, elles sont calculées pour chaque plan.',
+        });
+      case ['planner', 'plans', final id, 'fallbacks', 'apply']:
+        final p = (_fallback(id, body)?['plans'] as Map?)?[body['solutionId']] as Map?;
+        if (p == null) return null;
+        final draft = {...p.cast<String, dynamic>(), 'status': 'DRAFT'};
+        _get['/planner/plans/${draft['id']}'] = draft;
+        return (201, _plan(draft['id'] as String, (_) {})!.$2);
       case ['planner', 'plans', final id, final action]:
         return _plan(id, (p) => p['status'] = action == 'confirm' ? 'CONFIRMED' : 'CANCELLED', when: action == 'confirm' || action == 'cancel');
       case ['planner', 'plans', final id, 'checklist', final item]:
@@ -377,11 +395,66 @@ class DemoData {
     if (!when || !_get.containsKey('/planner/plans/$id')) return null;
     final p = _m('/planner/plans/$id');
     change(p);
-    _m('/planner/plans')['items'] = [p];
-    _m('/home')['upcomingPlans'] = [
-      if (p['status'] != 'CANCELLED') {'id': p['id'], 'title': p['title'], 'date': p['date'], 'status': p['status']},
+    // Une solution de repli validée remplace le plan d'origine, comme avec l'API.
+    final replaced = p['status'] == 'CONFIRMED' ? p['replacesId'] : null;
+    if (replaced != null) (_get['/planner/plans/$replaced'] as Map?)?['status'] = 'CANCELLED';
+    final plans = [
+      p,
+      for (final x in _items('/planner/plans'))
+        if (x['id'] != id && x['id'] != replaced && (x['replacesId'] == null || x['replacesId'] != p['replacesId'])) x,
+    ];
+    (_get['/planner/plans'] as Map)['items'] = plans;
+    (_get['/home'] as Map)['upcomingPlans'] = [
+      for (final x in plans)
+        if (x['status'] != 'CANCELLED') {'id': x['id'], 'title': x['title'], 'date': x['date'], 'status': x['status']},
     ];
     return (200, p);
+  }
+
+  DemoJson? _fallback(String id, DemoJson body) {
+    final issues = body['issues'] as List;
+    // Enregistrées pour le plan d'origine seulement.
+    if (issues.length != 1 || _get['/planner/plans/$id']['replacesId'] != null) return null;
+    return (_fallbacks[issues.single] as Map?)?.cast<String, dynamic>();
+  }
+
+  /// « Ensuite » et « À confirmer », recalculés : l'heure tourne et les plans changent pendant l'essai.
+  ({DemoJson? next, List<DemoJson> toConfirm}) _nextUp(DateTime now) {
+    final plans = [
+      for (final p in _items('/planner/plans'))
+        if (p['status'] != 'CANCELLED' && DateTime.parse(p['date'] as String).isAfter(now) && DateTime.parse(p['date'] as String).difference(now).inDays < 7) p,
+    ];
+    final coming = <DemoJson>[
+      for (final i in (_agendaRange(now, now.add(const Duration(days: 7)))['items'] as List).cast<DemoJson>())
+        if (i['kind'] != 'prep' && DateTime.parse(i['startAt'] as String).isAfter(now))
+          {
+            'title': i['title'], 'category': i['category'], 'startAt': i['startAt'], 'endAt': i['endAt'], 'ongoing': false,
+            'prepAt': null, 'departAt': null, 'location': i['location'], 'planId': null, 'route': '/calendar',
+          },
+      for (final p in plans)
+        if (p['status'] == 'CONFIRMED' && (p['content'] as Map)['window'] != null)
+          {
+            'title': p['title'], 'category': 'OUTING', 'ongoing': false, 'planId': p['id'], 'route': '/plans/${p['id']}',
+            'startAt': ((p['content'] as Map)['window'] as Map)['start'], 'endAt': ((p['content'] as Map)['window'] as Map)['end'],
+            'prepAt': ((p['content'] as Map)['window'] as Map)['prepStart'], 'departAt': ((p['content'] as Map)['window'] as Map)['departure'],
+            'location': ((p['content'] as Map)['place'] as Map?)?['name'],
+          },
+    ]..sort((a, b) => (a['startAt'] as String).compareTo(b['startAt'] as String));
+    return (
+      next: coming.firstOrNull,
+      toConfirm: [
+        for (final p in plans)
+          if (p['status'] == 'DRAFT')
+            {'kind': 'plan_draft', 'text': 'Brouillon à relire et à valider', 'detail': p['title'], 'route': '/plans/${p['id']}', 'planId': p['id']}
+          else if (((p['content'] as Map)['feasibilityReasons'] as List).isNotEmpty)
+            {
+              'kind': 'plan_open', 'text': '${((p['content'] as Map)['place'] as Map)['name']} : points à confirmer', 'route': '/plans/${p['id']}', 'planId': p['id'],
+              'detail': (p['content'] as Map)['headline'] ?? ((p['content'] as Map)['feasibilityReasons'] as List).first,
+            },
+        for (final t in (_m('/home')['toConfirm'] as List? ?? const []).cast<DemoJson>())
+          if (t['planId'] == null) t,
+      ],
+    );
   }
 
   DemoJson _answer(String message) {

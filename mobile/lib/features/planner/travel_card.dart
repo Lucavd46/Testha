@@ -32,13 +32,14 @@ class TravelCard extends StatelessWidget {
         ]),
         const SizedBox(height: Space.xs),
         if (!calculated) ...[
-          Text('Estimation forfaitaire : ${travel['minutes']} min. ${travel['reason'] ?? ''}'),
+          Text('Estimation forfaitaire : ${_duration((travel['minutes'] as num).toInt())}. ${travel['reason'] ?? ''}'),
           if ('${travel['reason']}'.contains('Déplacements'))
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(onPressed: () => context.push('/profile/mobility'), child: const Text('Choisir mon arrêt de départ')),
             ),
         ] else ...[
+          if (travel['source'] is Map) _TimetablePeriod(source: travel['source'] as Map),
           if (travel['homeStop'] is Map) Text('Depuis l’arrêt ${(travel['homeStop'] as Map)['name']}', style: TextStyle(color: p.muted)),
           _JourneyView(title: 'Aller', journey: travel['outbound'] as Map?),
           _JourneyView(title: 'Retour', journey: travel['inbound'] as Map?, missingReason: travel['inboundReason'] as String?),
@@ -79,6 +80,37 @@ class TravelCard extends StatelessWidget {
   }
 }
 
+String _duration(int m) => m < 90 ? '$m min' : '${m ~/ 60} h${m % 60 == 0 ? '' : ' ${(m % 60).toString().padLeft(2, '0')}'}';
+
+/// Période couverte par les horaires, jugée au jour où l'on regarde : un plan enregistré peut avoir vieilli.
+class _TimetablePeriod extends StatelessWidget {
+  final Map source;
+  const _TimetablePeriod({required this.source});
+  static DateTime? _date(Object? v) => v is String && v.length == 8 ? DateTime.tryParse(v) : null;
+  @override
+  Widget build(BuildContext context) {
+    final from = _date(source['validFrom']), to = _date(source['validTo']);
+    if (from == null || to == null) return const SizedBox.shrink();
+    final p = context.palette;
+    final f = DateFormat('dd/MM/yyyy', 'fr_FR');
+    final now = DateTime.now();
+    final left = to.difference(DateTime(now.year, now.month, now.day)).inHours / 24;
+    final (IconData icon, Color color, String text) = left < 0
+        ? (Icons.event_busy_rounded, p.danger, 'Horaires périmés depuis le ${f.format(to)} : ne vous y fiez plus. Refaites un plan pour des heures à jour.')
+        : left <= 14
+            ? (Icons.update_rounded, p.declared, 'Horaires valables jusqu’au ${f.format(to)} : ils expirent bientôt, revérifiez-les avant de partir.')
+            : (Icons.event_available_rounded, p.muted, 'Horaires théoriques valables du ${f.format(from)} au ${f.format(to)}');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.xs),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: Space.xs),
+        Expanded(child: Text(text, style: TextStyle(color: color))),
+      ]),
+    );
+  }
+}
+
 class _JourneyView extends StatelessWidget {
   final String title;
   final Map? journey;
@@ -105,7 +137,7 @@ class _JourneyView extends StatelessWidget {
       padding: const EdgeInsets.only(top: Space.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('$title · ${_hm(j['departure'] as String)} → ${_hm(j['arrival'] as String)} · ${j['durationMinutes']} min'
-            '${(j['transfers'] as num) > 0 ? ' · ${j['transfers']} correspondance(s)' : ''}', style: Theme.of(context).textTheme.titleSmall),
+            '${(j['transfers'] as num) > 0 ? ' · ${plural(j['transfers'] as num, 'correspondance')}' : ''}', style: Theme.of(context).textTheme.titleSmall),
         for (final l in legs)
           Padding(
             padding: const EdgeInsets.only(left: Space.s, top: 2),

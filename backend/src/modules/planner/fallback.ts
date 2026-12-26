@@ -294,7 +294,7 @@ export async function findFallbacks(userId: string, plan: Plan, asked: Issue[], 
     });
     const found = [search.place, ...search.alternatives].filter((p): p is NonNullable<typeof p> => !!p && p.compatible && p.accessLevel !== 'not_accessible');
     for (const p of found.filter((x) => !wantsEvent || x.event).slice(0, MAX_PLACES)) {
-      out.push({ kind: 'place', title: `Aller à ${p.name}${p.event && wantsEvent ? ` : « ${p.event.title} »` : ''}`, options: { ...base, cultureEventId: undefined, forcePlaceId: p.placeId, forceEventId: p.event?.id ?? null } });
+      out.push({ kind: 'place', title: `Autre lieu : ${p.name}${p.event && wantsEvent ? ` : « ${p.event.title} »` : ''}`, options: { ...base, cultureEventId: undefined, forcePlaceId: p.placeId, forceEventId: p.event?.id ?? null } });
     }
     return out;
   }

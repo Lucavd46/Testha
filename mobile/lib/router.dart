@@ -33,6 +33,7 @@ import 'features/moderation/queue_screen.dart';
 import 'features/moderation/report_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/planner/fallback_screen.dart';
 import 'features/planner/plan_screens.dart';
 import 'features/profile/account_screens.dart';
 import 'features/profile/profile_screens.dart';
@@ -77,6 +78,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/places/:id', builder: (_, s) => PlaceDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/planner', builder: (_, s) => PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
       GoRoute(path: '/plans/:id', builder: (_, s) => PlanDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/plans/:id/imprevu', builder: (_, s) => FallbackScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
       GoRoute(path: '/profile/needs', builder: (_, _) => const NeedsEditorScreen()),
       GoRoute(path: '/profile/display', builder: (_, _) => const DisplaySettingsScreen()),

@@ -54,6 +54,20 @@ for (let w = 0; w < 5; w++) {
 // Sortie préparée par Freedom Planner.
 const draft = await me.post('/planner/plans', { intent: 'Je veux aller à un concert samedi prochain soir avec mes amis' });
 
+// « Un imprévu ? » : les solutions réelles pour chaque imprévu seul, et le brouillon que chacune crée.
+const fallbacks = {};
+for (const issue of ['transport', 'companion', 'place']) {
+  const path = `/planner/plans/${draft.id}/fallbacks`;
+  const answer = await me.post(path, { issues: [issue] });
+  const plans = {};
+  for (const s of answer.solutions) {
+    const p = await me.post(`${path}/apply`, { issues: [issue], solutionId: s.id });
+    plans[s.id] = { ...p, alerts: [] };
+    await me.post(`/planner/plans/${p.id}/cancel`);
+  }
+  fallbacks[issue] = { answer, plans };
+}
+
 // Freedom Pass, démarche, Copilot.
 await me.put('/pass', { identity: { firstName: 'Alex' }, mobility: { modes: ['electric_wheelchair'], details: null }, access: { needs: ['step_free_entrance', 'accessible_toilet'], details: null }, support: { needs: ['help_with_doors'], details: null }, communication: { prefs: ['speak_to_me_directly', 'ask_before_helping'], languages: ['Français'], details: null }, practical: { items: [] } });
 const adminCase = await me.post('/admin/cases', { kind: 'AAH', status: 'SUBMITTED', submittedOn: localDate(at(-20, 12)) });
@@ -122,5 +136,5 @@ today.lines = today.lines.map((l) => l.replace(/^Aujourd’hui/, cap(dayText(now
 
 const out = new URL('../../mobile/assets/demo/snapshot.json', import.meta.url);
 mkdirSync(new URL('.', out), { recursive: true });
-writeFileSync(out, JSON.stringify(plain({ monday: localDate(monday), capturedAt: now.toISOString(), get, agenda, days, reminders, chat })) + '\n');
+writeFileSync(out, JSON.stringify(plain({ monday: localDate(monday), capturedAt: now.toISOString(), get, agenda, days, reminders, chat, fallbacks })) + '\n');
 console.log(`Enregistré : ${Object.keys(get).length} chemins, ${agenda.items.length} éléments de planning, ${reminders.reminders.length} rappels.`);

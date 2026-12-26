@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { ah } from '../../lib/errors';
 import { uid } from '../../lib/auth';
-import { getFullProfile } from '../profile/service';
+import { getFullProfile, type FullProfile } from '../profile/service';
 import { searchPlaces } from '../places/service';
 import { loadSlots } from '../calendar/routes';
 import { detectConflicts, isImmovable, overlaps } from '../calendar/conflicts';
@@ -40,6 +40,16 @@ const INTEREST_TO_CATEGORY: Record<string, PlaceCategory[]> = {
   voyage: ['HOTEL'],
 };
 
+/** Sorties à venir, celles des sept prochains jours, et ce qui a changé depuis leur validation. En parallèle du reste de l'accueil. */
+async function plansOf(userId: string, profile: FullProfile, from: Date, horizon: Date, now: Date) {
+  const upcomingPlans = await prisma.plan.findMany({ where: { userId, status: { in: ['CONFIRMED', 'DRAFT'] }, date: { gte: from } }, orderBy: { date: 'asc' }, take: 5 });
+  const soon = upcomingPlans
+    .map((p) => ({ ...p, c: p.content as unknown as PlanContent }))
+    .filter((p) => p.date < horizon && (!p.c.window || new Date(p.c.window.homeArrival) > now));
+  const changed = await placeChanged(soon.filter((p) => p.status === 'CONFIRMED' && p.date > now).map((p) => ({ id: p.id, content: p.c })), profile, now);
+  return { upcomingPlans, soon, changed };
+}
+
 /** Tableau de bord : tout ce qui compte aujourd'hui, en une requête. */
 homeRouter.get(
   '/',
@@ -55,10 +65,10 @@ homeRouter.get(
     const genres = [...new Set(profile.interests.flatMap((i) => INTEREST_TO_GENRES[i.toLowerCase()] ?? []))];
     const weekEnd = addLocalDays(dayStart, 8, tz);
     const horizon = new Date(now.getTime() + 7 * 86400_000);
-    const [week, upcomingPlans, recommended, favoritesCount, events] = await Promise.all([
+    const [week, { upcomingPlans, soon, changed }, recommended, favoritesCount, events] = await Promise.all([
       // Une seule lecture du planning, du début de la journée à sept jours.
       loadSlots(userId, dayStart, horizon),
-      prisma.plan.findMany({ where: { userId, status: { in: ['CONFIRMED', 'DRAFT'] }, date: { gte: dayStart } }, orderBy: { date: 'asc' }, take: 5 }),
+      plansOf(userId, profile, dayStart, horizon, now),
       searchPlaces({ city: profile.city ?? undefined, categories: categories.length ? categories : undefined, excludeUnmet: true, limit: 6 }, profile.sensitive),
       prisma.favorite.count({ where: { userId } }),
       prisma.cultureEvent.findMany({
@@ -84,10 +94,6 @@ homeRouter.get(
     ].sort((a, b) => +a.startAt - +b.startAt);
 
     const conflicts = detectConflicts(week.slots.filter((s) => s.endAt > now), tz, now);
-    const soon = upcomingPlans
-      .map((p) => ({ ...p, c: p.content as unknown as PlanContent }))
-      .filter((p) => p.date < horizon && (p.c.window ? new Date(p.c.window.homeArrival) > now : true));
-    const changed = await placeChanged(soon.filter((p) => p.status === 'CONFIRMED' && p.date > now).map((p) => ({ id: p.id, content: p.c })), profile, now);
 
     // ── « Ensuite » : la prochaine chose qui compte. Une sortie compte dès son heure de départ. ──
     const planOf = new Map(soon.filter((p) => p.status === 'CONFIRMED').map((p) => [p.id, p.c]));

@@ -14,7 +14,10 @@ const kTouchSizes = [48, 64, 80];
 /// Raccourcis favoris (Accueil, mode autonomie) : choisis et ordonnés par la personne, sans glisser-déposer.
 const kDefaultShortcuts = ['day', 'planning', 'copilot', 'together'];
 
-const kHomeSections = ['planner', 'today', 'together', 'setup', 'events', 'day', 'pass', 'plans', 'mobility', 'reminders', 'recommended'];
+const kHomeSections = ['next', 'reminders', 'planner', 'plans', 'together', 'copilot', 'today', 'events', 'recommended', 'mobility', 'pass', 'setup'];
+
+/// Ordre par défaut jusqu'à la vague 7 : sert à reconnaître un accueil jamais réorganisé.
+const _homeSectionsV7 = ['planner', 'today', 'together', 'setup', 'events', 'day', 'pass', 'plans', 'mobility', 'reminders', 'recommended'];
 
 class AppSettings {
   final String apiUrl;
@@ -106,13 +109,13 @@ class SettingsController extends Notifier<AppSettings> {
   @override
   AppSettings build() {
     final p = _p;
-    final order = p.getStringList('homeOrder');
+    final saved = _migrateHome(p.getStringList('homeOrder'), (p.getStringList('hiddenSections') ?? const []).toSet());
     return AppSettings(
       // En production, l'adresse compilée fait foi : une valeur enregistrée est ignorée.
       apiUrl: EnvPolicy.current.allowsServerOverride ? (p.getString('apiUrl') ?? kDefaultApiUrl) : kDefaultApiUrl,
       // Ordre personnalisé conservé ; les nouvelles sections (mises à jour) sont ajoutées à leur place par défaut.
-      homeOrder: order == null ? kHomeSections : _mergeOrder(order),
-      hiddenSections: (p.getStringList('hiddenSections') ?? const []).toSet(),
+      homeOrder: saved.order,
+      hiddenSections: saved.hidden,
       exploreMapFirst: p.getBool('exploreMapFirst') ?? false,
       reduceMotion: p.getBool('reduceMotion') ?? false,
       largeText: p.getBool('largeText') ?? false,
@@ -171,6 +174,9 @@ class SettingsController extends Notifier<AppSettings> {
     await update(state.copyWith(homeOrder: list));
   }
 
+  /// « Rétablir » : ordre et sections d'origine, tout affiché.
+  Future<void> resetHome() => update(state.copyWith(homeOrder: kHomeSections, hiddenSections: {}));
+
   Future<void> toggleSection(String id) async {
     final hidden = {...state.hiddenSections};
     hidden.contains(id) ? hidden.remove(id) : hidden.add(id);
@@ -179,6 +185,24 @@ class SettingsController extends Notifier<AppSettings> {
 }
 
 final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
+
+/// Accueil enregistré avant la vague 8 : « Résumé de ma journée » a rejoint « Aujourd’hui ».
+/// Un ordre choisi est gardé ; un ordre jamais modifié passe au nouveau. Rien de masqué ne réapparaît seul :
+/// « Aujourd’hui » reste masqué seulement si les deux sections l'étaient.
+({List<String> order, Set<String> hidden}) _migrateHome(List<String>? order, Set<String> hidden) {
+  if (order == null) return (order: kHomeSections, hidden: hidden);
+  if (order.contains('next')) return (order: _mergeOrder(order), hidden: hidden);
+  final newHidden = {
+    ...hidden.where((s) => s != 'day' && s != 'today'),
+    if (hidden.contains('today') && (hidden.contains('day') || !order.contains('day'))) 'today',
+  };
+  final known = _homeSectionsV7.where(order.contains).toList();
+  if (order.length == known.length && Iterable<int>.generate(known.length).every((i) => order[i] == known[i])) return (order: kHomeSections, hidden: newHidden);
+  // La journée prend la place de la première des deux sections qui était affichée.
+  final first = order.firstWhere((s) => (s == 'day' || s == 'today') && !hidden.contains(s), orElse: () => 'today');
+  final kept = [for (final s in order) if (s == first) 'today' else if (s != 'day' && s != 'today') s];
+  return (order: _mergeOrder(kept), hidden: newHidden);
+}
 
 List<String> _mergeOrder(List<String> saved) {
   final out = saved.where(kHomeSections.contains).toList();

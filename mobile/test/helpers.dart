@@ -48,6 +48,10 @@ class FakeRepository extends Repository {
   FakeRepository() : super(Api(Dio()));
   final calls = <String>[];
   bool failHome = false;
+  /// Champs ajoutés à la réponse de l'accueil (vague 8) ; plan servi par [plan] à la place de la fixture.
+  Map<String, dynamic> homeExtra = {};
+  Map<String, dynamic>? planJson;
+  Map<String, dynamic>? fallbacksJson;
   TogetherThread? threadData;
   bool failNextTogetherMessage = false;
   PushState pushOnServer = const PushState();
@@ -227,7 +231,7 @@ class FakeRepository extends Repository {
   Future<HomeData> home() async {
     calls.add('home');
     if (failHome) throw ApiException(null, 'offline', 'Impossible de joindre le serveur.');
-    return HomeData.fromJson(fixture('home'));
+    return HomeData.fromJson({...fixture('home'), ...homeExtra});
   }
 
   @override
@@ -323,7 +327,19 @@ class FakeRepository extends Repository {
   @override
   Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture(id == 'real' ? 'place_detail_real' : 'place_detail'));
   @override
-  Future<Plan> plan(String id) async => Plan.fromJson(fixture(id == 'travel' ? 'plan_travel' : 'plan'));
+  Future<PlanFallbacks> planFallbacks(String id, List<String> issues) async {
+    calls.add('fallbacks:$id:${issues.join(',')}');
+    return PlanFallbacks.fromJson(fallbacksJson ?? fixture('plan_fallbacks'));
+  }
+
+  @override
+  Future<Plan> applyFallback(String id, List<String> issues, String solutionId) async {
+    calls.add('applyFallback:$id:${issues.join(',')}:$solutionId');
+    return planJson == null ? Plan.fromJson({...fixture('plan_v8'), 'id': 'repli', 'replacesId': id}) : throw ApiException(409, 'solution_gone', 'Cette solution n’est plus possible : regardez les solutions à jour');
+  }
+
+  @override
+  Future<Plan> plan(String id) async => Plan.fromJson(planJson ?? fixture(id == 'travel' ? 'plan_travel' : 'plan'));
   @override
   Future<List<Plan>> plans() async => [Plan.fromJson(fixture('plan'))];
   @override

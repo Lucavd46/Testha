@@ -164,6 +164,9 @@ void main() {
     await hold(tester, 4);
 
     transition();
+    // Le Planner suit « Ensuite » et « À confirmer » : on descend jusqu'au champ.
+    await waitFor(tester, find.text('Ensuite'));
+    await reveal(tester, find.byTooltip('Créer le plan'));
     await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Je veux aller à un concert samedi soir avec mes amis');
     await tester.tap(find.byTooltip('Créer le plan'));
     // « Les 8 étapes » est plus bas dans une liste paresseuse : on attend le titre puis le lieu retenu.

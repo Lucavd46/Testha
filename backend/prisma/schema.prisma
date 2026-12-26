@@ -383,8 +383,13 @@ model Plan {
   updatedAt DateTime        @updatedAt
   user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   events    CalendarEvent[]
+  /// Vague 8 : ce brouillon est une solution de repli ; le plan d'origine n'est annulé qu'à sa validation.
+  replacesId String?
+  replaces   Plan?   @relation("PlanFallback", fields: [replacesId], references: [id], onDelete: SetNull)
+  fallbacks  Plan[]  @relation("PlanFallback")
 
   @@index([userId, date])
+  @@index([replacesId])
 }
 
 model Conversation {

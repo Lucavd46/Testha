@@ -57,10 +57,10 @@ void main() {
       final h = await pumpApp(tester);
       await tester.tap(find.byTooltip('Personnaliser l’accueil'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Descendre Freedom Planner'));
+      await tester.tap(find.byTooltip('Descendre Ensuite'));
       await tester.pumpAndSettle();
-      expect(h.container.read(settingsProviderForTest).homeOrder.first, 'today');
-      await tester.tap(find.bySemanticsLabel('Afficher Rappels'));
+      expect(h.container.read(settingsProviderForTest).homeOrder.first, 'reminders');
+      await tester.tap(find.bySemanticsLabel('Afficher À confirmer avant de partir'));
       await tester.pumpAndSettle();
       expect(h.container.read(settingsProviderForTest).hiddenSections, contains('reminders'));
     });

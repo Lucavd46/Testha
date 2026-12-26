@@ -54,6 +54,13 @@ class Repository {
   Future<Plan> replan(String id, String placeId) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/replan', {'placeId': placeId}) as Map<String, dynamic>);
 
+  /// « Un imprévu ? » : solutions tirées des données connues. Lecture seule.
+  Future<PlanFallbacks> planFallbacks(String id, List<String> issues) async =>
+      PlanFallbacks.fromJson(await api.post('/planner/plans/$id/fallbacks', {'issues': issues}) as Map<String, dynamic>);
+  /// Choix explicite : crée un brouillon ; le plan d'origine ne change qu'à sa validation.
+  Future<Plan> applyFallback(String id, List<String> issues, String solutionId) async =>
+      Plan.fromJson(await api.post('/planner/plans/$id/fallbacks/apply', {'issues': issues, 'solutionId': solutionId}) as Map<String, dynamic>);
+
   Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
     final r = await api.post('/assistant/messages', {'message': message, 'conversationId': ?conversationId}) as Map<String, dynamic>;
     return (

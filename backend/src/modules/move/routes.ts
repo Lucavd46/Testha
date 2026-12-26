@@ -5,7 +5,7 @@ import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { assertPlaceVisible } from '../places/service';
-import { earliestArrival, findStop, latestDepartureBefore, OutOfValidityError, searchAllStops, snapshotAt, transitSnapshots, transitSource, type Point } from './transit';
+import { earliestArrival, findStop, latestDepartureBefore, missingNetworks, periodLabel, OutOfValidityError, searchAllStops, snapshotAt, transitSnapshots, transitSource, type Point } from './transit';
 import { journeyOptions, obstaclesNear } from './service';
 import { alternativesAt, networkAt, NETWORKS } from './networks';
 
@@ -21,7 +21,8 @@ moveRouter.get(
     const mine = findStop((await getFullProfile(uid(req))).sensitive.homeStopId)?.snapshot ?? all[0];
     res.json({
       transit: mine ? transitSource(mine) : null,
-      networks: all.map(transitSource),
+      networks: all.map((n) => transitSource(n)),
+      missing: missingNetworks(),
       alternatives: NETWORKS.flatMap((n) => n.alternatives),
     });
   }),
@@ -100,7 +101,7 @@ moveRouter.post(
       });
     } catch (e) {
       if (e instanceof OutOfValidityError) {
-        throw new HttpError(422, 'outside_timetable', 'Date hors de la période des horaires publiés');
+        throw new HttpError(422, 'outside_timetable', `Date hors de la période des horaires publiés (${periodLabel(s)})`);
       }
       throw e;
     }

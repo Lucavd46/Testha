@@ -8,6 +8,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import 'findings_view.dart';
 import 'travel_card.dart';
 
 const _examples = [
@@ -308,7 +309,8 @@ class _PlanBodyState extends State<_PlanBody> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
       children: [
-        Semantics(header: true, child: Text(plan.title, style: t.headlineSmall)),
+        // Le nom du lieu est écrit juste dessous, dans sa carte.
+        Semantics(header: true, child: Text(plan.place == null ? plan.title : plan.title.replaceFirst(' — ${plan.place!.name}', ''), style: t.headlineSmall)),
         const SizedBox(height: 4),
         Text('« ${plan.intent} »', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
         const SizedBox(height: Space.m),
@@ -331,16 +333,39 @@ class _PlanBodyState extends State<_PlanBody> {
           ),
           const SizedBox(height: Space.m),
         ],
+        if (plan.replacesId != null && plan.status == 'DRAFT') ...[
+          GlassCard(
+            key: const Key('plan-replaces'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Solution de repli', style: t.titleMedium),
+              const Text('Votre plan d’origine ne change pas tant que vous ne validez pas celui-ci. En le validant, il remplace l’autre dans votre planning.'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(onPressed: () => context.push('/plans/${plan.replacesId}'), child: const Text('Voir le plan d’origine')),
+              ),
+            ]),
+          ),
+          const SizedBox(height: Space.m),
+        ],
         GlassCard(
           tint: fColor.withValues(alpha: 0.10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(fIcon, color: fColor),
               const SizedBox(width: Space.s),
-              Expanded(child: Text(fLabel, style: t.titleMedium?.copyWith(color: fColor))),
-              Text(_statusLabel(plan.status), style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+              // L'un sous l'autre dès que la place manque (grands textes, petit écran).
+              Expanded(
+                child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: Space.s, children: [
+                  Text(fLabel, style: t.titleMedium?.copyWith(color: fColor)),
+                  Text(_statusLabel(plan.status), style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                ]),
+              ),
             ]),
-            for (final r in plan.feasibilityReasons) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $r')),
+            // Information indispensable non sûre : dite avant tout le reste.
+            if (plan.headline != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(plan.headline!, key: const Key('plan-headline'), style: const TextStyle(fontWeight: FontWeight.w700))),
+            // Les constats, plus bas, disent la même chose avec leur source. Plan plus ancien : les raisons d'origine.
+            if (plan.findings.isEmpty)
+              for (final r in plan.feasibilityReasons) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $r')),
           ]),
         ),
         if (plan.place != null) ...[
@@ -348,10 +373,9 @@ class _PlanBodyState extends State<_PlanBody> {
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Semantics(container: true, child: Text(plan.place!.eventTitle ?? plan.place!.name, style: t.titleLarge))),
+                Expanded(child: Semantics(container: true, child: Text(plan.place!.name, style: t.titleLarge))),
                 if (plan.place!.isDemo) const DemoBadge(),
               ]),
-              if (plan.place!.eventTitle != null) Text(plan.place!.name, style: t.titleSmall),
               Text(plan.place!.address, style: TextStyle(color: p.muted)),
               const SizedBox(height: Space.s),
               AccessBadge(level: plan.place!.accessLevel),
@@ -363,6 +387,15 @@ class _PlanBodyState extends State<_PlanBody> {
             ]),
           ),
         ],
+        if (plan.place != null && plan.status != 'CANCELLED' && plan.date.isAfter(DateTime.now())) ...[
+          const SizedBox(height: Space.m),
+          OutlinedButton.icon(
+            onPressed: busy ? null : () => context.push('/plans/${plan.id}/imprevu'),
+            icon: const Icon(Icons.alt_route_rounded),
+            label: const Text('Un imprévu ?', semanticsLabel: 'Un imprévu ? Chercher une solution de repli'),
+          ),
+        ],
+        if (plan.findings.isNotEmpty) FindingsView(findings: plan.findings),
         if (plan.cultureEvent != null) ...[
           const SizedBox(height: Space.m),
           CultureEventCard(event: plan.cultureEvent!),
@@ -562,8 +595,8 @@ class _StepNode extends StatelessWidget {
                   subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const SizedBox(height: 4),
                     Wrap(spacing: 10, runSpacing: 4, children: [
-                      Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700))]),
-                      if (items.isNotEmpty) Text('$doneCount/${items.length} coché(s)', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                      Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Flexible(child: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700)))]),
+                      if (items.isNotEmpty) Text('${plural(doneCount, 'cochée')} sur ${items.length}', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
                     ]),
                     const SizedBox(height: 4),
                     Text(step.summary),

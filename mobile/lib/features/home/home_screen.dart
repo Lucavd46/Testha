@@ -8,25 +8,27 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
-import '../life/life_screen.dart' show DaySummaryCard;
+import '../life/life_providers.dart' show daySummaryProvider;
 import '../night/night_screens.dart';
 import '../together/home_card.dart';
-import '../together/widgets.dart' show HorizonPanel;
+import '../together/widgets.dart' show ActionTile;
 import '../autonomy/autonomy.dart';
 import 'demo_mode_card.dart';
+import 'next_card.dart';
 
 const _sectionNames = {
+  'next': 'Ensuite',
+  'reminders': 'À confirmer avant de partir',
   'planner': 'Freedom Planner',
-  'day': 'Résumé de ma journée',
-  'pass': 'Freedom Pass',
-  'today': 'Aujourd’hui',
-  'together': 'Freedom Together',
   'plans': 'Prochaines sorties',
-  'reminders': 'Rappels',
-  'recommended': 'Pour vous',
-  'setup': 'Compléter mon profil',
+  'together': 'Freedom Together',
+  'copilot': 'Freedom Copilot',
+  'today': 'Aujourd’hui',
   'events': 'Sorties à venir',
+  'recommended': 'Pour vous',
   'mobility': 'Mes déplacements',
+  'pass': 'Freedom Pass',
+  'setup': 'Compléter mon profil',
 };
 
 class HomeScreen extends ConsumerWidget {
@@ -101,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
         );
       case 'events':
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SectionHeader('Sorties à venir', trailing: TextButton(onPressed: () => context.push('/events'), child: const Text('Tout voir'))),
+          SectionHeader('Sorties à venir', trailing: TextButton(onPressed: () => context.push('/events'), child: const Text('Tout voir', semanticsLabel: 'Tout voir : les sorties à venir'))),
           if (data.upcomingEvents.isEmpty)
             GlassCard(
               child: Text('Aucune sortie proche de vos centres d’intérêt dans les 8 prochains jours. Touchez « Tout voir » pour les autres sorties.',
@@ -121,7 +123,7 @@ class HomeScreen extends ConsumerWidget {
               leading: Icon(Icons.directions_bus_rounded, color: p.primary),
               title: Text(data.homeStopName == null ? 'Choisir mon arrêt de départ' : 'Départ : ${data.homeStopName}'),
               subtitle: Text(data.homeStopName == null
-                  ? 'Pour des trajets calculés sur les horaires publiés au lieu d’estimations'
+                  ? 'Pour des trajets calculés sur les horaires publiés, quand ils existent'
                   : data.returnBy == null
                       ? 'Trajets calculés sur les horaires publiés'
                       : 'Retour avant ${data.returnBy} · horaires publiés'),
@@ -129,11 +131,24 @@ class HomeScreen extends ConsumerWidget {
               onTap: () => context.push('/profile/mobility'),
             ),
           ),
+          // Horaires périmés, bientôt périmés ou absents : dit ici, avant de compter dessus.
+          if (data.transit != null && data.transit!.state != 'current')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, Space.s, 4, 0),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(data.transit!.state == 'expired' ? Icons.event_busy_rounded : Icons.update_rounded, size: 18, color: data.transit!.state == 'expired' ? p.danger : p.declared),
+                const SizedBox(width: Space.s),
+                Expanded(child: Text(data.transit!.label)),
+              ]),
+            ),
         ]);
-      case 'day':
-        return Padding(
-          padding: const EdgeInsets.only(top: Space.m),
-          child: DaySummaryCard(compact: true, onTap: () => context.go('/calendar')),
+      case 'next':
+        return Padding(padding: const EdgeInsets.only(top: Space.m), child: NextCard(next: data.next));
+      case 'copilot':
+        return ActionTile(
+          icon: Icons.auto_awesome_rounded, title: 'Demander au Copilot',
+          subtitle: 'Une question, une idée de sortie, un trajet',
+          onTap: () => context.go('/assistant'),
         );
       case 'pass':
         return Padding(
@@ -151,67 +166,55 @@ class HomeScreen extends ConsumerWidget {
           ),
         );
       case 'together':
-        return const Padding(padding: EdgeInsets.only(top: Space.m), child: TogetherHomeCard());
+        return const Padding(padding: EdgeInsets.only(top: Space.l), child: TogetherHomeCard());
       case 'planner':
         return Padding(padding: const EdgeInsets.only(top: Space.m), child: PlannerHero(suggestions: data.suggestions));
       case 'today':
+        return _TodaySection(events: data.today);
+      case 'plans':
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SectionHeader('Aujourd’hui', trailing: TextButton(onPressed: () => context.go('/calendar'), child: const Text('Planning'))),
-          if (data.today.isEmpty)
-            const GlassCard(child: Text('Rien de prévu aujourd’hui. Une envie de sortir ?'))
+          SectionHeader('Prochaines sorties', trailing: TextButton(onPressed: () => context.push('/planner'), child: const Text('Tout voir', semanticsLabel: 'Tout voir : mes plans'))),
+          if (data.upcomingPlans.isEmpty)
+            Text('Aucune sortie enregistrée. Un concert, un café, un film ? Écrivez votre envie, on prépare le reste avec vous.', style: TextStyle(color: p.muted))
           else
             GlassCard(
-              padding: const EdgeInsets.symmetric(vertical: Space.s),
+              padding: const EdgeInsets.symmetric(vertical: Space.xs),
               child: Column(children: [
-                for (final e in data.today)
+                for (final pl in data.upcomingPlans)
                   ListTile(
-                    leading: Icon(eventCategoryIcons[e.category] ?? Icons.event_rounded, color: p.primary),
-                    title: Text(e.title),
-                    subtitle: Text('${hm(e.startAt)}–${hm(e.endAt)} · ${eventCategoryLabels[e.category] ?? e.category}${e.isFixed ? ' · fixe' : ''}'),
+                    leading: Icon(pl.status == 'DRAFT' ? Icons.edit_note_rounded : Icons.event_available_rounded, color: pl.status == 'DRAFT' ? p.declared : p.verified),
+                    title: Text(pl.title),
+                    subtitle: Text(pl.status == 'DRAFT' ? 'À valider' : 'Validé', style: TextStyle(color: pl.status == 'DRAFT' ? p.declared : p.verified, fontWeight: FontWeight.w700)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/plans/${pl.id}'),
                   ),
               ]),
             ),
         ]);
-      case 'plans':
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SectionHeader('Prochaines sorties', trailing: TextButton(onPressed: () => context.push('/planner'), child: const Text('Tout voir'))),
-          if (data.upcomingPlans.isEmpty)
-            const GlassCard(child: Text('Aucune sortie prévue pour l’instant.'))
-          else
-            for (final pl in data.upcomingPlans)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.s),
-                child: GlassCard(
-                  onTap: () => context.push('/plans/${pl.id}'),
-                  semanticLabel: '${pl.title}, ${pl.status == 'DRAFT' ? 'brouillon à valider' : 'validé'}',
-                  child: Row(children: [
-                    Icon(Icons.celebration_rounded, color: p.accent),
-                    const SizedBox(width: Space.m),
-                    Expanded(child: Text(pl.title, style: Theme.of(context).textTheme.titleMedium)),
-                    Text(pl.status == 'DRAFT' ? 'À valider' : 'Validé', style: TextStyle(color: pl.status == 'DRAFT' ? p.declared : p.verified, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-        ]);
       case 'reminders':
-        if (data.reminders.isEmpty) return const SizedBox.shrink();
+        if (data.toConfirm.isEmpty) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SectionHeader('Rappels'),
+          const SectionHeader('À confirmer avant de partir'),
           GlassCard(
-            padding: const EdgeInsets.symmetric(vertical: Space.s),
+            padding: const EdgeInsets.symmetric(vertical: Space.xs),
             child: Column(children: [
-              for (final r in data.reminders)
+              for (final r in data.toConfirm)
                 ListTile(
                   leading: Icon(
-                    switch (r.kind) { 'conflict' => Icons.warning_amber_rounded, 'profile' => Icons.person_rounded, _ => Icons.pending_actions_rounded },
-                    color: r.kind == 'conflict' ? p.declared : p.primary,
+                    switch (r.kind) {
+                      'plan_changed' => Icons.warning_rounded,
+                      'conflict' => Icons.warning_amber_rounded,
+                      'companion' || 'helper' => Icons.people_alt_rounded,
+                      'profile' => Icons.person_rounded,
+                      _ => Icons.pending_actions_rounded,
+                    },
+                    color: switch (r.kind) { 'plan_changed' => p.danger, 'conflict' || 'helper' => p.declared, _ => p.primary },
                   ),
                   title: Text(r.text),
-                  onTap: () => switch (r.kind) {
-                    'conflict' => context.go('/calendar'),
-                    'profile' => context.push('/profile/needs'),
-                    _ => context.push('/planner'),
-                  },
+                  subtitle: r.detail == null ? null : Text(r.detail!, style: TextStyle(color: p.muted)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  // Le planning est un onglet : on y va, au lieu d'empiler un écran.
+                  onTap: () => r.route == '/calendar' ? context.go(r.route) : context.push(r.route),
                 ),
             ]),
           ),
@@ -222,7 +225,7 @@ class HomeScreen extends ConsumerWidget {
           if (data.recommended.isEmpty)
             const GlassCard(child: Text('Ajoutez vos centres d’intérêt et votre ville dans votre profil pour des suggestions.'))
           else
-            for (final pl in data.recommended)
+            for (final pl in data.recommended.take(3))
               Padding(padding: const EdgeInsets.only(bottom: Space.s), child: PlaceCard(place: pl, onTap: () => context.push('/places/${pl.id}'))),
         ]);
     }
@@ -247,7 +250,7 @@ class _CustomizeSheet extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final c = ref.read(settingsProvider.notifier);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(Space.m),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Semantics(header: true, child: Text('Personnaliser l’accueil', style: Theme.of(context).textTheme.titleLarge)),
@@ -272,6 +275,8 @@ class _CustomizeSheet extends ConsumerWidget {
               ),
             ]),
           const SizedBox(height: Space.m),
+          OutlinedButton.icon(onPressed: c.resetHome, icon: const Icon(Icons.restart_alt_rounded), label: const Text('Rétablir', semanticsLabel: 'Rétablir l’accueil d’origine')),
+          const SizedBox(height: Space.s),
           FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Terminé')),
         ]),
       ),
@@ -279,7 +284,8 @@ class _CustomizeSheet extends ConsumerWidget {
   }
 }
 
-/// Carte vedette : une envie → un plan réalisable.
+/// Une envie → un plan réalisable. Sans panneau : la seule carte forte de l'écran est « Ensuite ».
+
 class PlannerHero extends StatefulWidget {
   final List<String> suggestions;
   const PlannerHero({super.key, required this.suggestions});
@@ -305,25 +311,18 @@ class _PlannerHeroState extends State<PlannerHero> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
-    // L'horizon de l'identité, réservé à l'action principale de l'écran (même panneau que Together).
-    return HorizonPanel(
-      builder: (context, ink) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          ExcludeSemantics(child: Icon(Icons.auto_awesome_rounded, color: ink)),
-          const SizedBox(width: Space.s),
-          Expanded(child: Semantics(header: true, child: Text('Freedom Planner', style: t.titleMedium?.copyWith(color: ink, fontWeight: FontWeight.w800)))),
-        ]),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(header: true, child: Text('Freedom Planner', style: t.titleLarge)),
+        Text('Une envie ? On en fait un plan.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
-        Text('Une envie ? On en fait un plan.', style: t.headlineSmall?.copyWith(color: ink)),
-        const SizedBox(height: Space.m),
         TextField(
           controller: _c,
           textInputAction: TextInputAction.go,
           onSubmitted: _go,
           decoration: InputDecoration(
             labelText: 'Votre envie',
-            // Le nom flottant tomberait à cheval sur le dégradé ; la question posée au-dessus reste visible.
-            floatingLabelBehavior: context.u.glass ? FloatingLabelBehavior.never : null,
             fillColor: p.surface,
             hintText: 'Concert samedi soir avec mes amis…',
             suffixIcon: Padding(
@@ -339,5 +338,43 @@ class _PlannerHeroState extends State<PlannerHero> {
         ]),
       ]),
     );
+  }
+}
+
+/// La journée en un seul endroit : le résumé (soins, aides, préparation, moments libres), puis les éléments.
+class _TodaySection extends ConsumerWidget {
+  final List<CalendarEvent> events;
+  const _TodaySection({required this.events});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final day = ref.watch(daySummaryProvider(null)).value;
+    // La première ligne compte les éléments et cite le premier : la liste juste dessous le montre déjà.
+    final lines = events.isEmpty ? day?.lines ?? const <String>[] : [...?day?.lines.skip(1)];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHeader('Aujourd’hui', trailing: TextButton(onPressed: () => context.go('/calendar'), child: const Text('Planning', semanticsLabel: 'Ouvrir mon planning'))),
+      if (events.isEmpty)
+        Text('Journée libre. Une envie de sortir, ou de ne rien faire ? Les deux comptent.', style: TextStyle(color: p.muted))
+      else
+        GlassCard(
+          padding: const EdgeInsets.symmetric(vertical: Space.xs),
+          child: Column(children: [
+            for (final e in events)
+              ListTile(
+                leading: Icon(eventCategoryIcons[e.category] ?? Icons.event_rounded, color: p.primary),
+                title: Text(e.title),
+                subtitle: Text('${hm(e.startAt)}–${hm(e.endAt)} · ${eventCategoryLabels[e.category] ?? e.category}${e.isFixed ? ' · fixe' : ''}'),
+              ),
+          ]),
+        ),
+      if (lines.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, Space.s, 4, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final l in lines) Padding(padding: const EdgeInsets.only(top: 2), child: Text(l)),
+            if (day?.cachedAt != null) Text('Résumé hors ligne', style: TextStyle(color: p.muted)),
+          ]),
+        ),
+    ]);
   }
 }

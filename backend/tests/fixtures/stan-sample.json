@@ -1,0 +1,293 @@
+{
+ "feed": "1e59f1bc8859ed56be3dafbe76a4926ee809bd8820cae245d2774ae82266925f",
+ "options": {
+  "speedKmh": 3,
+  "maxWalkMinutes": 10,
+  "transferBufferS": 360,
+  "boardingBufferS": 360,
+  "avoidInaccessible": true,
+  "tz": "Europe/Paris"
+ },
+ "rows": [
+  {
+   "from": "NYCOU0",
+   "to": "VAMAR1",
+   "mode": "depart",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T07:14:00.000Z ; 2027-01-11T07:36:00.000Z ; 0 ; not_confirmed ;  ; walk:0 ; T4>Houd. Porte Sud:NYCOU0@2027-01-11T07:20:00.000Z-VAMAR1@2027-01-11T07:36:00.000Z ; walk:0"
+  },
+  {
+   "from": "LDMON0",
+   "to": "VAANG0",
+   "mode": "depart",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T16:39:50.000Z ; 2027-01-13T17:23:00.000Z ; 1 ; not_confirmed ;  ; walk:4 ; 17>CampusSciences:LDMVT0@2027-01-13T16:50:00.000Z-HDCCO2@2027-01-13T17:04:00.000Z ; transfer:1 ; T4>Champ-le-Boeuf:HDCCO0@2027-01-13T17:12:00.000Z-VAANG1@2027-01-13T17:22:00.000Z ; walk:1"
+  },
+  {
+   "from": "PLREP0",
+   "to": "MXAKA1",
+   "mode": "arrive",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T19:35:00.000Z ; 2027-01-16T20:42:20.000Z ; 1 ; not_confirmed ;  ; walk:1 ; 15>Gare République:PLREP1@2027-01-16T19:42:00.000Z-NYLOR0@2027-01-16T19:58:00.000Z ; transfer:3 ; Corol>Plateau de Haye:NYMOL1@2027-01-16T20:09:00.000Z-MXJAQ1@2027-01-16T20:37:00.000Z ; walk:5"
+  },
+  {
+   "from": "VLARM1",
+   "to": "NYGOB1",
+   "mode": "depart",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T13:09:40.000Z ; 2027-01-17T14:08:40.000Z ; 1 ; partially_declared ;  ; walk:2 ; T3>Haie Cerlin:VLMUL1@2027-01-17T13:18:00.000Z-NYVOS1@2027-01-17T13:44:00.000Z ; transfer:1 ; T2>Laxou Sapiniere:NYVOS0@2027-01-17T13:53:00.000Z-NYGOB2@2027-01-17T14:05:00.000Z ; walk:4"
+  },
+  {
+   "from": "ESBCH0",
+   "to": "SLTRI1",
+   "mode": "depart",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T07:11:00.000Z ; 2027-01-11T08:06:10.000Z ; 2 ; not_confirmed ;  ; walk:0 ; 32>Jean Lamour:ESBCH0@2027-01-11T07:17:00.000Z-ESMZM9@2027-01-11T07:24:00.000Z ; T3>CampusSciences:ESMZM9@2027-01-11T07:31:00.000Z-NYAUS0@2027-01-11T07:40:00.000Z ; transfer:1 ; 11>Jardins Fleuris:NYAUS1@2027-01-11T07:49:00.000Z-SLTRI0@2027-01-11T08:05:00.000Z ; walk:1"
+  },
+  {
+   "from": "NYTIS0",
+   "to": "LXZOL1",
+   "mode": "arrive",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T15:53:50.000Z ; 2027-01-13T16:31:20.000Z ; 0 ; not_confirmed ;  ; walk:3 ; T3>CampusSciences:NYALX0@2027-01-13T16:03:00.000Z-LXHRD1@2027-01-13T16:22:00.000Z ; walk:9"
+  },
+  {
+   "from": "VLFRA1",
+   "to": "JRFNT3",
+   "mode": "depart",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T21:03:00.000Z ; 2027-01-16T22:26:10.000Z ; 1 ; not_confirmed ;  ; walk:9 ; Corol>Laxou Plateau d:VLMNG1@2027-01-16T21:18:00.000Z-LXSAP1@2027-01-16T21:30:00.000Z ; transfer:1 ; T2>Laneuv. Centre:LXSAP0@2027-01-16T21:37:00.000Z-JRREP2@2027-01-16T22:20:00.000Z ; walk:6"
+  },
+  {
+   "from": "LNFAU1",
+   "to": "VAHML0",
+   "mode": "depart",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T13:09:30.000Z ; 2027-01-17T14:20:40.000Z ; 1 ; not_confirmed ;  ; walk:8 ; T2>Laxou Sapiniere:LNGLT1@2027-01-17T13:23:00.000Z-NYSTN0@2027-01-17T13:37:00.000Z ; transfer:4 ; T4>Houd. Porte Sud:NYPCL1@2027-01-17T13:53:00.000Z-VAHML3@2027-01-17T14:14:00.000Z ; walk:7"
+  },
+  {
+   "from": "LDABT1",
+   "to": "SCHCE1",
+   "mode": "arrive",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T05:26:20.000Z ; 2027-01-11T06:53:10.000Z ; 1 ; not_confirmed ;  ; walk:6 ; 14exp>Gare-République:LDERY0@2027-01-11T05:38:00.000Z-NYGHE1@2027-01-11T05:57:00.000Z ; transfer:8 ; 15>Seichamps Ecoqu:NYCH30@2027-01-11T06:12:00.000Z-SCHCE0@2027-01-11T06:53:00.000Z ; walk:0"
+  },
+  {
+   "from": "PLCHG1",
+   "to": "NYSIM0",
+   "mode": "depart",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T16:38:40.000Z ; 2027-01-13T17:38:00.000Z ; 1 ; not_confirmed ;  ; walk:0 ; T3>CampusSciences:PLCHG0@2027-01-13T16:45:00.000Z-NYVOS0@2027-01-13T17:13:00.000Z ; transfer:3 ; 12>Malzéville:NYVOS3@2027-01-13T17:25:00.000Z-NYSIM0@2027-01-13T17:38:00.000Z ; walk:0"
+  },
+  {
+   "from": "VLESS0",
+   "to": "NYGEB0",
+   "mode": "depart",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": null
+  },
+  {
+   "from": "LXGID1",
+   "to": "FLDSC0",
+   "mode": "arrive",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": null
+  },
+  {
+   "from": "TRCHU0",
+   "to": "NYSIL1",
+   "mode": "depart",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T07:14:00.000Z ; 2027-01-11T08:05:20.000Z ; 1 ; not_confirmed ;  ; walk:0 ; T1>Essey Mouzimpré:TRCHU0@2027-01-11T07:20:00.000Z-TRMTO0@2027-01-11T07:31:00.000Z ; T5>Meurthe - Canal:TRMTO0@2027-01-11T07:37:00.000Z-NYSIL0@2027-01-11T08:05:00.000Z ; walk:0"
+  },
+  {
+   "from": "TMMAR3",
+   "to": "HLHUG1",
+   "mode": "depart",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T16:37:20.000Z ; 2027-01-13T17:52:40.000Z ; 1 ; not_confirmed ;  ; walk:5 ; 11>La Rotonde:TMSAL0@2027-01-13T16:48:00.000Z-NYSTN0@2027-01-13T17:11:00.000Z ; transfer:4 ; 12>Heillecourt:NYPCL1@2027-01-13T17:23:00.000Z-HLHUG0@2027-01-13T17:52:00.000Z ; walk:1"
+  },
+  {
+   "from": "LNVAL0",
+   "to": "TMENS0",
+   "mode": "arrive",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T19:31:50.000Z ; 2027-01-16T20:20:10.000Z ; 1 ; not_confirmed ;  ; walk:0 ; T2>Laxou Sapiniere:LNVAL1@2027-01-16T19:38:00.000Z-NYMAR0@2027-01-16T19:53:00.000Z ; transfer:3 ; 11>Tomblaine Maria:NYCOU0@2027-01-16T20:04:00.000Z-TMENS1@2027-01-16T20:18:00.000Z ; walk:2"
+  },
+  {
+   "from": "LXVOG0",
+   "to": "NYANN1",
+   "mode": "depart",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T13:08:50.000Z ; 2027-01-17T13:39:10.000Z ; 1 ; partially_declared ;  ; walk:0 ; Corol>Plateau de Haye:LXVOG3@2027-01-17T13:15:00.000Z-LXMZN0@2027-01-17T13:23:00.000Z ; transfer:2 ; T4>Houd. Porte Sud:LXORN0@2027-01-17T13:31:00.000Z-NYANN0@2027-01-17T13:38:00.000Z ; walk:1"
+  },
+  {
+   "from": "PLBOR0",
+   "to": "ARRLN1",
+   "mode": "depart",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T07:14:00.000Z ; 2027-01-11T08:12:00.000Z ; 1 ; not_confirmed ;  ; walk:0 ; T3>CampusSciences:PLBOR0@2027-01-11T07:20:00.000Z-TMVOL1@2027-01-11T07:37:00.000Z ; transfer:7 ; 20>Art-sur-Meurthe:TMJAU1@2027-01-11T07:56:00.000Z-ARRLN1@2027-01-11T08:12:00.000Z ; walk:0"
+  },
+  {
+   "from": "VLGYM1",
+   "to": "NYCED0",
+   "mode": "arrive",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T15:14:40.000Z ; 2027-01-13T16:27:00.000Z ; 2 ; partially_declared ;  ; walk:0 ; 16>Malzéville:VLGYM0@2027-01-13T15:21:00.000Z-VLCST0@2027-01-13T15:38:00.000Z ; transfer:5 ; Corol>Laxou Plateau d:VLLIB1@2027-01-13T15:51:00.000Z-LXSAP1@2027-01-13T16:02:00.000Z ; T2>Laneuv. Centre:LXSAP1@2027-01-13T16:09:00.000Z-NYCED0@2027-01-13T16:27:00.000Z ; walk:0"
+  },
+  {
+   "from": "MALRO1",
+   "to": "PLFIN0",
+   "mode": "depart",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T20:59:00.000Z ; 2027-01-16T22:00:40.000Z ; 1 ; not_confirmed ;  ; walk:6 ; T1>Essey Mouzimpré:TRMAX0@2027-01-16T21:11:00.000Z-TRMZM0@2027-01-16T21:19:00.000Z ; transfer:3 ; T3>Haie Cerlin:ESMZM7@2027-01-16T21:44:00.000Z-PLCES1@2027-01-16T21:51:00.000Z ; walk:10"
+  },
+  {
+   "from": "VLSTA3",
+   "to": "TRGAN0",
+   "mode": "depart",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T13:08:10.000Z ; 2027-01-17T13:53:30.000Z ; 1 ; partially_declared ;  ; walk:1 ; T3>Haie Cerlin:VLSTA0@2027-01-17T13:15:00.000Z-NYJOF0@2027-01-17T13:37:00.000Z ; transfer:3 ; T1>BraboisHopitaux:TRGAR1@2027-01-17T13:49:00.000Z-TRGAN1@2027-01-17T13:53:00.000Z ; walk:1"
+  },
+  {
+   "from": "MAVAR2",
+   "to": "ESCLN0",
+   "mode": "arrive",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T06:42:10.000Z ; 2027-01-11T07:03:50.000Z ; 0 ; not_confirmed ;  ; walk:8 ; T3>Haie Cerlin:TMFRA0@2027-01-11T06:56:00.000Z-ESCLN1@2027-01-11T07:03:00.000Z ; walk:1"
+  },
+  {
+   "from": "NYSTN0",
+   "to": "SLMAI1",
+   "mode": "depart",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T16:42:40.000Z ; 2027-01-13T17:15:10.000Z ; 0 ; not_confirmed ;  ; walk:3 ; 15>Seichamps Ecoqu:NYPCL1@2027-01-13T16:52:00.000Z-SLMAI0@2027-01-13T17:15:00.000Z ; walk:0"
+  },
+  {
+   "from": "LXVCT5",
+   "to": "LXMAR1",
+   "mode": "depart",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T20:50:00.000Z ; 2027-01-16T20:58:00.000Z ; 0 ; not_confirmed ;  ; walk:8"
+  },
+  {
+   "from": "NYTHE1",
+   "to": "NYFOU0",
+   "mode": "arrive",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T12:26:50.000Z ; 2027-01-17T12:59:30.000Z ; 0 ; not_confirmed ;  ; walk:9 ; 16>Malzéville:NYPAI0@2027-01-17T12:42:00.000Z-NYCIT1@2027-01-17T12:54:00.000Z ; walk:6"
+  },
+  {
+   "from": "VLCTT0",
+   "to": "MLPIN0",
+   "mode": "depart",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T07:17:10.000Z ; 2027-01-11T08:46:00.000Z ; 1 ; not_confirmed ;  ; walk:4 ; 16>Malzéville:VLPLD0@2027-01-11T07:27:00.000Z-NYCH50@2027-01-11T07:57:00.000Z ; transfer:1 ; 13>Dommartemont:NYCH51@2027-01-11T08:10:00.000Z-MLPIN0@2027-01-11T08:46:00.000Z ; walk:0"
+  },
+  {
+   "from": "JRGAR0",
+   "to": "ARMAI0",
+   "mode": "depart",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T16:35:30.000Z ; 2027-01-13T17:36:30.000Z ; 1 ; not_confirmed ;  ; walk:6 ; T2>Laxou Sapiniere:JRMAI1@2027-01-13T16:47:00.000Z-NYVOS0@2027-01-13T16:54:00.000Z ; transfer:1 ; 20>Art-sur-Meurthe:NYVOS1@2027-01-13T17:08:00.000Z-ARHUI0@2027-01-13T17:34:00.000Z ; walk:3"
+  },
+  {
+   "from": "NYBLA5",
+   "to": "LDGAR1",
+   "mode": "arrive",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T19:16:10.000Z ; 2027-01-16T20:20:20.000Z ; 1 ; partially_declared ;  ; walk:2 ; T5>Vand. Roberval:TRBLA1@2027-01-16T19:24:00.000Z-VALOD4@2027-01-16T19:28:00.000Z ; 17>Ludres Marvingt:VALOD4@2027-01-16T19:44:00.000Z-LDMON1@2027-01-16T20:09:00.000Z ; transfer:3 ; walk:9"
+  },
+  {
+   "from": "TMPAX0",
+   "to": "LNTRA1",
+   "mode": "depart",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": null
+  },
+  {
+   "from": "NYVOS0",
+   "to": "MABLZ0",
+   "mode": "depart",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T07:16:50.000Z ; 2027-01-11T08:01:20.000Z ; 0 ; not_confirmed ;  ; walk:7 ; 13>Dommartemont:NYCH30@2027-01-11T07:30:00.000Z-MABLZ1@2027-01-11T08:00:00.000Z ; walk:1"
+  },
+  {
+   "from": "LXVCT0",
+   "to": "ESFYR1",
+   "mode": "arrive",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T15:42:00.000Z ; 2027-01-13T16:34:00.000Z ; 0 ; not_confirmed ;  ; walk:0 ; T3>Haie Cerlin:LXVCT0@2027-01-13T15:48:00.000Z-ESFYR1@2027-01-13T16:34:00.000Z ; walk:0"
+  },
+  {
+   "from": "NYTAM1",
+   "to": "VLMAI0",
+   "mode": "depart",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T20:50:00.000Z ; 2027-01-16T21:37:00.000Z ; 1 ; partially_declared ;  ; walk:6 ; T2>Laneuv. Centre:NYCED0@2027-01-16T21:02:00.000Z-NYGAR1@2027-01-16T21:15:00.000Z ; T3>CampusSciences:NYGAR1@2027-01-16T21:22:00.000Z-VLMAI0@2027-01-16T21:37:00.000Z ; walk:0"
+  },
+  {
+   "from": "VLALB1",
+   "to": "LDABT0",
+   "mode": "depart",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T13:10:50.000Z ; 2027-01-17T14:25:30.000Z ; 1 ; not_confirmed ;  ; walk:8 ; T3>CampusSciences:VLROD1@2027-01-17T13:25:00.000Z-VLSTA3@2027-01-17T13:31:00.000Z ; transfer:1 ; 17>Ludres Marvingt:VLSTA0@2027-01-17T14:00:00.000Z-LDABT1@2027-01-17T14:25:00.000Z ; walk:1"
+  },
+  {
+   "from": "SLFOR0",
+   "to": "VLGYM0",
+   "mode": "arrive",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T05:27:00.000Z ; 2027-01-11T06:46:20.000Z ; 1 ; partially_declared ;  ; walk:10 ; 11>La Rotonde:SLALS1@2027-01-11T05:43:00.000Z-NYMAZ0@2027-01-11T06:13:00.000Z ; 16>Vil. Clairlieu:NYMAZ0@2027-01-11T06:19:00.000Z-VLGYM1@2027-01-11T06:46:00.000Z ; walk:0"
+  },
+  {
+   "from": "NYCMS0",
+   "to": "ESCES0",
+   "mode": "depart",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T16:35:00.000Z ; 2027-01-13T17:30:30.000Z ; 1 ; not_confirmed ;  ; walk:2 ; 33>Gare-République:NYCIM0@2027-01-13T16:43:00.000Z-NYALX0@2027-01-13T16:51:00.000Z ; transfer:2 ; T3>Haie Cerlin:NYALX1@2027-01-13T17:00:00.000Z-ESMZM7@2027-01-13T17:23:00.000Z ; walk:8"
+  },
+  {
+   "from": "NYVIR1",
+   "to": "NYBIS1",
+   "mode": "depart",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T20:51:10.000Z ; 2027-01-16T21:47:30.000Z ; 1 ; partially_declared ;  ; walk:10 ; T4>Houd. Porte Sud:NYANN0@2027-01-16T21:07:00.000Z-NYGAR1@2027-01-16T21:18:00.000Z ; transfer:3 ; T2>Laxou Sapiniere:NYMAZ0@2027-01-16T21:29:00.000Z-NYPOL1@2027-01-16T21:43:00.000Z ; walk:5"
+  },
+  {
+   "from": "NYFTE0",
+   "to": "NYSAN0",
+   "mode": "arrive",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T11:54:00.000Z ; 2027-01-17T12:42:40.000Z ; 1 ; not_confirmed ;  ; walk:6 ; 12>Heillecourt:NYVAY1@2027-01-17T12:06:00.000Z-NYPCL1@2027-01-17T12:19:00.000Z ; transfer:4 ; 11>La Rotonde:NYSTN0@2027-01-17T12:30:00.000Z-NYPVI0@2027-01-17T12:36:00.000Z ; walk:7"
+  },
+  {
+   "from": "LXSAP0",
+   "to": "NYEPV0",
+   "mode": "depart",
+   "at": "2027-01-11T08:10:00+01:00",
+   "journey": "2027-01-11T07:19:00.000Z ; 2027-01-11T07:59:30.000Z ; 1 ; not_confirmed ;  ; walk:0 ; T4>Houd. Porte Sud:LXSAP0@2027-01-11T07:25:00.000Z-NYCOM0@2027-01-11T07:41:00.000Z ; 16>Malzéville:NYCOM0@2027-01-11T07:48:00.000Z-NYCAR1@2027-01-11T07:55:00.000Z ; walk:5"
+  },
+  {
+   "from": "NYSTD0",
+   "to": "MXZAJ0",
+   "mode": "depart",
+   "at": "2027-01-13T17:35:00+01:00",
+   "journey": "2027-01-13T16:45:00.000Z ; 2027-01-13T17:48:00.000Z ; 0 ; not_confirmed ;  ; walk:5 ; 13>Maxéville ZA:NYGUI2@2027-01-13T16:56:00.000Z-MXZAJ0@2027-01-13T17:48:00.000Z ; walk:0"
+  },
+  {
+   "from": "VLAIR0",
+   "to": "LXMTA1",
+   "mode": "arrive",
+   "at": "2027-01-16T21:50:00+01:00",
+   "journey": "2027-01-16T19:32:00.000Z ; 2027-01-16T20:30:00.000Z ; 1 ; partially_declared ;  ; walk:0 ; 16>Malzéville:VLAIR0@2027-01-16T19:38:00.000Z-NYGAR1@2027-01-16T20:00:00.000Z ; transfer:3 ; T2>Laxou Sapiniere:NYMAZ0@2027-01-16T20:14:00.000Z-LXMTA1@2027-01-16T20:30:00.000Z ; walk:0"
+  },
+  {
+   "from": "MLLIB1",
+   "to": "VAPEX3",
+   "mode": "depart",
+   "at": "2027-01-17T14:05:00+01:00",
+   "journey": "2027-01-17T14:15:40.000Z ; 2027-01-17T15:34:00.000Z ; 2 ; not_confirmed ;  ; walk:9 ; 13>Dommartemont:MLPIN0@2027-01-17T14:31:00.000Z-DMDOM1@2027-01-17T14:38:00.000Z ; 13>Nancy Pôle de s:DMDOM1@2027-01-17T14:50:00.000Z-NYJUL0@2027-01-17T15:09:00.000Z ; transfer:1 ; Corol>Laxou Plateau d:NYJUL1@2027-01-17T15:18:00.000Z-VAPEX3@2027-01-17T15:34:00.000Z ; walk:0"
+  }
+ ]
+}

@@ -6,7 +6,8 @@ import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
-import { buildPlan, planTitle, type PlanContent } from './engine';
+import { buildPlan, planTitle, type BuildOptions, type PlanContent } from './engine';
+import { findFallbacks, ISSUES, replacedPlanIds } from './fallback';
 import { eventVisibility } from '../events/routes';
 import { reasonLabel } from '../places/accessibility';
 
@@ -28,7 +29,7 @@ export function checklistItems(c: PlanContent, done: Record<string, boolean> = {
   return items;
 }
 
-const serialize = (p: { id: string; intent: string; status: string; title: string; date: Date; content: unknown; createdAt: Date; checklist?: unknown }) => {
+const serialize = (p: { id: string; intent: string; status: string; title: string; date: Date; content: unknown; createdAt: Date; checklist?: unknown; replacesId?: string | null }) => {
   const content = p.content as PlanContent;
   return {
     id: p.id,
@@ -37,6 +38,8 @@ const serialize = (p: { id: string; intent: string; status: string; title: strin
     title: p.title,
     date: p.date,
     createdAt: p.createdAt,
+    /** Plan d'origine, gardé tel quel jusqu'à la validation de cette solution de repli. */
+    replacesId: p.replacesId ?? null,
     content,
     checklist: checklistItems(content, (p.checklist ?? {}) as Record<string, boolean>),
   };
@@ -97,7 +100,7 @@ async function planAlerts(plan: Awaited<ReturnType<typeof own>>) {
   if (plan.status !== 'CONFIRMED' || !shown.place || !shown.window || new Date(shown.window.start) <= new Date()) return [];
   // Pendant la préparation, l'heure « déjà passée » n'est pas un changement.
   const now = new Date(Math.min(Date.now(), new Date(shown.window.prepStart).getTime()));
-  const fresh = await buildPlan(plan.userId, plan.intent, await getFullProfile(plan.userId), { ...confirmOptions(shown), now });
+  const fresh = await buildPlan(plan.userId, plan.intent, await getFullProfile(plan.userId), { ...confirmOptions(shown), now, onlyForced: true, ignorePlanIds: [plan.id] });
   if (!fresh.place) return fresh.feasibilityReasons;
   const rank = { met: 0, unknown: 1, unmet: 2 };
   const before = new Map(shown.place.needs.map((n) => [n.need, n.result]));
@@ -106,8 +109,21 @@ async function planAlerts(plan: Awaited<ReturnType<typeof own>>) {
     .map((n) => `${n.label} : ${n.result === 'unmet' ? 'non satisfait' : `à confirmer${n.reason ? ` (${reasonLabel(n.reason)})` : ''}`} depuis la validation.`);
   if (fresh.place.accessLevel === 'not_accessible' && shown.place.accessLevel !== 'not_accessible') alerts.push(`${fresh.place.name} : non accessible selon les dernières informations.`);
   // Un plan validé avant cette version n'a pas la liste des raisons à comparer.
-  if (shown.needReasons) alerts.push(...fresh.feasibilityReasons.filter((r) => !fresh.needReasons!.includes(r) && !shown.feasibilityReasons.includes(r)));
+  if (shown.needReasons) {
+    const known = new Set([...shown.feasibilityReasons, ...shown.feasibilityReasons.map(withoutBrackets)]);
+    // Une règle ajoutée depuis n'est pas un changement du lieu ou du trajet.
+    const ignored = new Set([...fresh.needReasons!, ...(shown.findings ? [] : fresh.newRuleReasons!)]);
+    alerts.push(...fresh.feasibilityReasons.filter((r) => !ignored.has(r) && !known.has(r)));
+  }
   return alerts;
+}
+
+/** Plans validés avant la vague 8 : « 2 obstacle(s) signalé(s) » s'écrit maintenant « 2 obstacles signalés ». */
+function withoutBrackets(reason: string) {
+  const n = reason.match(/^(\d+) /);
+  // Sans nombre en tête (« Signalement(s) en cours… : a, b. »), on compte la liste.
+  const many = n ? Number(n[1]) > 1 : (reason.split(' : ')[1] ?? '').includes(',');
+  return reason.replaceAll('(s)', many ? 's' : '');
 }
 
 plannerRouter.get(
@@ -128,7 +144,9 @@ plannerRouter.post(
     const { placeId } = z.object({ placeId: z.string().uuid() }).parse(req.body);
     if ((plan.content as unknown as PlanContent).cultureEvent) throw new HttpError(409, 'event_plan', 'Un plan d’événement garde son lieu : créez un autre plan pour changer de sortie');
     const profile = await getFullProfile(userId);
-    const content = await buildPlan(userId, plan.intent, profile, { forcePlaceId: placeId });
+    // L'intention enregistrée, pas le texte relu : « demain » ne glisse pas, et le choix fait après un imprévu reste.
+    const shown = plan.content as unknown as PlanContent;
+    const content = await buildPlan(userId, plan.intent, profile, { ...keptOptions(shown), forcePlaceId: placeId, ignorePlanIds: await replacedPlanIds(userId, plan) });
     // Verrou optimiste : si le plan a été validé, annulé ou recalculé entre-temps, on n'écrase rien.
     const r = await prisma.plan.updateMany({
       where: { id: plan.id, userId, status: 'DRAFT', updatedAt: plan.updatedAt },
@@ -156,10 +174,14 @@ export function planFingerprint(c: PlanContent) {
 }
 
 /** Recalcul d'un plan affiché : même lieu, même événement, même date. */
-const confirmOptions = (c: PlanContent) => ({
+const keptOptions = (c: PlanContent): BuildOptions => ({
+  intent: { ...c.intent, date: new Date(c.intent.date) },
+  adjustments: c.adjustments,
+});
+const confirmOptions = (c: PlanContent): BuildOptions => ({
+  ...keptOptions(c),
   forcePlaceId: c.place!.placeId,
   forceEventId: c.place!.event?.id ?? null,
-  intent: { ...c.intent, date: new Date(c.intent.date) },
   cultureEventId: c.cultureEvent?.id,
 });
 
@@ -190,15 +212,17 @@ plannerRouter.post(
     if (new Date(shown.window.start) <= new Date()) {
       throw new HttpError(409, 'plan_expired', 'Ce plan concerne un horaire déjà passé : créez-en un nouveau');
     }
+    // Solution de repli : le plan d'origine ne compte pas comme un conflit, et sort du planning en même temps que celui-ci y entre.
+    const replaced = await replacedPlanIds(userId, plan);
     // Sorties déjà validées qui chevauchent ce créneau, comptées AVANT le recalcul :
     // une sortie validée ensuite (même pendant le recalcul) sera détectée dans la transaction.
     const overlapping = (db: Pick<typeof prisma, 'calendarEvent'>) =>
       db.calendarEvent.count({
-        where: { userId, category: 'OUTING', planId: { not: plan.id }, startAt: { lt: new Date(shown.window!.end) }, endAt: { gt: new Date(shown.window!.start) } },
+        where: { userId, category: 'OUTING', planId: { notIn: [plan.id, ...replaced] }, startAt: { lt: new Date(shown.window!.end) }, endAt: { gt: new Date(shown.window!.start) } },
       });
     const seen = await overlapping(prisma);
     const profile = await getFullProfile(userId);
-    const fresh = await buildPlan(userId, plan.intent, profile, confirmOptions(shown));
+    const fresh = await buildPlan(userId, plan.intent, profile, { ...confirmOptions(shown), ignorePlanIds: replaced });
     if (planFingerprint(fresh) !== planFingerprint(shown)) {
       const updated = await prisma.plan.updateMany({
         where: { id: plan.id, userId, status: 'DRAFT' },
@@ -233,6 +257,10 @@ plannerRouter.post(
         if (cur.status === 'DRAFT') throw new HttpError(409, 'plan_changed', 'Le plan a changé depuis son affichage : relisez-le avant de valider', { plan: serialize(cur) });
         return cur;
       }
+      if (replaced.length) {
+        await tx.plan.updateMany({ where: { id: { in: replaced }, userId }, data: { status: 'CANCELLED' } });
+        await tx.calendarEvent.deleteMany({ where: { planId: { in: replaced }, userId } });
+      }
       await tx.calendarEvent.createMany({
         data: [
           { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location },
@@ -244,6 +272,49 @@ plannerRouter.post(
     });
     if (result.status !== 'CONFIRMED') throw new HttpError(409, 'not_draft', 'Ce plan a été annulé');
     res.json(serialize(result));
+  }),
+);
+
+export const fallbackSchema = z.object({ issues: z.array(z.enum(ISSUES)).min(1, 'Indiquez ce qui ne va pas').max(3) });
+export const fallbackApplySchema = fallbackSchema.extend({ solutionId: z.string().regex(/^[0-9a-f]{12}$/) });
+
+/** « Un imprévu ? » : solutions tirées des données déjà en base. Lecture seule : rien n'est modifié. */
+plannerRouter.post(
+  '/plans/:id/fallbacks',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const plan = await own(userId, z.string().uuid().parse(req.params.id));
+    const { solutions, ...rest } = await findFallbacks(userId, plan, fallbackSchema.parse(req.body).issues);
+    res.json({ ...rest, solutions: solutions.map(({ content: _c, intentText: _t, options: _o, ...s }) => s) });
+  }),
+);
+
+/** Choix explicite d'une solution : un brouillon à relire. Le plan d'origine et le planning ne changent qu'à sa validation. */
+plannerRouter.post(
+  '/plans/:id/fallbacks/apply',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const plan = await own(userId, z.string().uuid().parse(req.params.id));
+    const { issues, solutionId } = fallbackApplySchema.parse(req.body);
+    const found = (await findFallbacks(userId, plan, issues)).solutions.find((s) => s.id === solutionId);
+    if (!found) throw new HttpError(409, 'solution_gone', 'Cette solution n’est plus possible : regardez les solutions à jour');
+    // Recalcul complet : le brouillon montre aussi ses propres alternatives.
+    const content = await buildPlan(userId, found.intentText, await getFullProfile(userId), { ...found.options, onlyForced: false });
+    const [, draft] = await prisma.$transaction([
+      // Un seul brouillon de repli à la fois pour un même plan.
+      prisma.plan.deleteMany({ where: { userId, replacesId: plan.id, status: 'DRAFT' } }),
+      prisma.plan.create({
+        data: {
+          userId,
+          intent: found.intentText,
+          title: planTitle(content),
+          date: new Date(content.window?.start ?? content.intent.date),
+          content: content as unknown as Prisma.InputJsonValue,
+          replacesId: plan.id,
+        },
+      }),
+    ]);
+    res.status(201).json(serialize(draft));
   }),
 );
 

@@ -232,7 +232,7 @@ class _Body extends ConsumerWidget {
 
 /// État de mon propre texte ; rien pour un texte publié ou celui d'une autre personne.
 String? _textState(String? status, String? reason) => switch (status) {
-  'PENDING' => 'Votre texte est en attente de relecture. Vous seul·e le voyez.',
+  'PENDING' => 'Votre texte est en attente de relecture. Les autres ne le voient pas encore.',
   'REJECTED' => 'Votre texte n’est pas publié${reason == null ? '' : ' : $reason'}',
   _ => null,
 };

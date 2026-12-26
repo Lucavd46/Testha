@@ -187,6 +187,10 @@ class FakeRepository extends Repository {
   @override
   Future<void> setTogetherGroupShowRsvp(String id, bool show) async => calls.add('showRsvp:$id:$show');
   @override
+  Future<void> removeTogetherGroupMember(String id, String memberId) async => calls.add('removeGroupMember:$id:$memberId');
+  @override
+  Future<void> leaveTogetherGroup(String id) async => calls.add('leaveGroup:$id');
+  @override
   Future<void> claimModeration(String kind, String id) async => calls.add('claim:$kind:$id');
   @override
   Future<void> releaseModeration(String kind, String id) async => calls.add('release:$kind:$id');

@@ -127,3 +127,12 @@ class Radii {
 /// Zone tactile minimale : 48 dp (Android) / 44 pt (iOS). On vise 56 pour les actions principales.
 const double kMinTap = 48;
 const double kPrimaryTap = 56;
+
+/// Main qui tient le téléphone : l'action principale se place de son côté.
+enum Hand {
+  none,
+  left,
+  right;
+
+  static Hand parse(String? v) => Hand.values.where((h) => h.name == v).firstOrNull ?? Hand.none;
+}

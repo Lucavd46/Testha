@@ -10,6 +10,9 @@ const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://1
 /// Sections du tableau de bord, réordonnables et masquables (sans glisser-déposer).
 /// Mode autonomie maximale : tailles de zone tactile proposées (dp).
 const kTouchSizes = [48, 64, 80];
+/// Délais proposés contre les appuis involontaires (ms). Le maintien reste sous les 500 ms de l'appui long d'Android.
+const kRepeatDelays = [0, 500, 1000];
+const kHoldDelays = [0, 200, 400];
 
 /// Raccourcis favoris (Accueil, mode autonomie) : choisis et ordonnés par la personne, sans glisser-déposer.
 const kDefaultShortcuts = ['day', 'planning', 'copilot', 'together'];
@@ -36,6 +39,16 @@ class AppSettings {
   /// Mode essai : données fictives embarquées, aucun serveur (jamais proposé en production).
   final bool demo;
 
+  /// Main utilisée (left, right ou none) : place l'action principale du bon côté.
+  final String hand;
+  /// Affichage simplifié : une option du mode autonomie, jamais un mode à part.
+  final bool simpleView;
+  /// Appuis répétés ignorés pendant ce délai (ms) ; 0 = désactivé. Utile en cas de tremblements.
+  final int repeatDelay;
+  /// Durée minimale d'un appui (ms) pour qu'il compte ; 0 = désactivé.
+  final int holdDelay;
+  bool get simplified => autonomy && simpleView;
+
   /// Taille effective : au moins 64 dp en mode autonomie.
   double get minTap => (autonomy && touchSize < 64 ? 64 : touchSize).toDouble();
 
@@ -53,6 +66,10 @@ class AppSettings {
     this.touchSize = 48,
     this.shortcuts = kDefaultShortcuts,
     this.demo = false,
+    this.hand = 'none',
+    this.simpleView = false,
+    this.repeatDelay = 0,
+    this.holdDelay = 0,
   });
 
   static const defaults = AppSettings(
@@ -80,6 +97,10 @@ class AppSettings {
     int? touchSize,
     List<String>? shortcuts,
     bool? demo,
+    String? hand,
+    bool? simpleView,
+    int? repeatDelay,
+    int? holdDelay,
   }) =>
       AppSettings(
         apiUrl: apiUrl ?? this.apiUrl,
@@ -95,6 +116,10 @@ class AppSettings {
         touchSize: touchSize ?? this.touchSize,
         shortcuts: shortcuts ?? this.shortcuts,
         demo: demo ?? this.demo,
+        hand: hand ?? this.hand,
+        simpleView: simpleView ?? this.simpleView,
+        repeatDelay: repeatDelay ?? this.repeatDelay,
+        holdDelay: holdDelay ?? this.holdDelay,
       );
 }
 
@@ -123,6 +148,10 @@ class SettingsController extends Notifier<AppSettings> {
       touchSize: kTouchSizes.contains(p.getInt('touchSize')) ? p.getInt('touchSize')! : 48,
       shortcuts: p.getStringList('shortcuts') ?? kDefaultShortcuts,
       demo: EnvPolicy.current.allowsServerOverride && (p.getBool('demo') ?? false),
+      hand: p.getString('hand') ?? 'none',
+      simpleView: p.getBool('simpleView') ?? false,
+      repeatDelay: kRepeatDelays.contains(p.getInt('repeatDelay')) ? p.getInt('repeatDelay')! : 0,
+      holdDelay: kHoldDelays.contains(p.getInt('holdDelay')) ? p.getInt('holdDelay')! : 0,
     );
   }
 
@@ -141,6 +170,10 @@ class SettingsController extends Notifier<AppSettings> {
     await _p.setInt('touchSize', s.touchSize);
     await _p.setStringList('shortcuts', s.shortcuts);
     await _p.setBool('demo', s.demo);
+    await _p.setString('hand', s.hand);
+    await _p.setBool('simpleView', s.simpleView);
+    await _p.setInt('repeatDelay', s.repeatDelay);
+    await _p.setInt('holdDelay', s.holdDelay);
   }
 
   /// Déplace un raccourci d'un cran (boutons Monter / Descendre).

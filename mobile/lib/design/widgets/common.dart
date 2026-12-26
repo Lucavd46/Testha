@@ -1,6 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
-import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../labels.dart';
 import '../theme.dart';
@@ -8,7 +6,10 @@ import '../tokens.dart';
 import 'forms.dart';
 import 'place_visuals.dart';
 
+export 'actions.dart';
+export 'feedback.dart';
 export 'forms.dart';
+export 'states.dart';
 
 /// Carte de surface « Horizon » : fond tonal opaque, sans contour, ombre douce en mode clair.
 /// En contraste élevé : fond uni et contour net de 2 px (pas d'ombre).
@@ -146,79 +147,10 @@ class SectionHeader extends StatelessWidget {
       );
 }
 
-/// Gestion uniforme des états chargement / erreur / contenu.
-class AsyncView<T> extends StatelessWidget {
-  final AsyncValue<T> value;
-  final Widget Function(T data) builder;
-  final VoidCallback onRetry;
-  final String loadingLabel;
-  const AsyncView({super.key, required this.value, required this.builder, required this.onRetry, this.loadingLabel = 'Chargement'});
-
-  @override
-  Widget build(BuildContext context) {
-    return value.when(
-      skipLoadingOnRefresh: true,
-      data: builder,
-      loading: () => Center(
-        child: Semantics(
-          label: loadingLabel,
-          liveRegion: true,
-          child: const Padding(padding: EdgeInsets.all(Space.xl), child: CircularProgressIndicator()),
-        ),
-      ),
-      error: (e, _) => ErrorPanel(message: ApiException.from(e).message, onRetry: onRetry),
-    );
-  }
-}
-
-class ErrorPanel extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const ErrorPanel({super.key, required this.message, required this.onRetry});
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.cloud_off_rounded, size: 48, color: context.palette.muted),
-            const SizedBox(height: Space.m),
-            Semantics(liveRegion: true, child: Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge)),
-            const SizedBox(height: Space.m),
-            FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: const Text('Réessayer')),
-          ]),
-        ),
-      );
-}
-
-class EmptyState extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? body;
-  final Widget? action;
-  const EmptyState({super.key, required this.icon, required this.title, this.body, this.action});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(Space.l),
-        child: Column(children: [
-          Icon(icon, size: 40, color: context.palette.primary),
-          const SizedBox(height: Space.s),
-          Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
-          if (body != null) ...[const SizedBox(height: Space.xs), Text(body!, textAlign: TextAlign.center, style: TextStyle(color: context.palette.muted))],
-          if (action != null) ...[const SizedBox(height: Space.m), action!],
-        ]),
-      );
-}
-
 /// Texte d'un bouton répété dans une liste (« Inviter », « Retirer »…). À l'écran il reste court ;
 /// TalkBack et Voice Access reçoivent aussi l'élément concerné. Le nom commence toujours par le
 /// texte visible, pour que la commande vocale fonctionne avec ce qui est écrit (WCAG 2.5.3).
 Text actionLabel(String visible, String subject) => Text(visible, semanticsLabel: '$visible : $subject');
-
-void showMessage(BuildContext context, String msg) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
-}
 
 /// Carte de lieu réutilisable (liste Explorer, recommandations, favoris).
 class PlaceCard extends StatelessWidget {

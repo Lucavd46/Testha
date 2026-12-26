@@ -4,16 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/launch/launch_bridge.dart';
 import 'core/settings/app_settings.dart';
 import 'design/theme.dart';
+import 'design/tokens.dart';
 import 'design/widgets/focus_ring.dart';
+import 'design/widgets/touch_filter.dart';
 import 'features/together/activity.dart';
 import 'router.dart';
 
 /// Thème gardé tant que ses réglages ne changent pas : le recréer à chaque image (ouverture du clavier)
 /// reconstruisait tous les écrans.
-((Brightness, bool, bool, double), ThemeData)? _theme;
-ThemeData _themeFor(Brightness brightness, {required bool contrast, required bool reduce, required double minTap}) {
-  final key = (brightness, contrast, reduce, minTap);
-  if (_theme?.$1 != key) _theme = (key, buildTheme(brightness: brightness, highContrast: contrast, reduceMotion: reduce, minTap: minTap));
+((Brightness, bool, bool, double, String, bool), ThemeData)? _theme;
+ThemeData _themeFor(Brightness brightness, {required bool contrast, required bool reduce, required AppSettings s}) {
+  final key = (brightness, contrast, reduce, s.minTap, s.hand, s.simplified);
+  if (_theme?.$1 != key) _theme = (key, buildTheme(brightness: brightness, highContrast: contrast, reduceMotion: reduce, minTap: s.minTap, hand: Hand.parse(s.hand), simplified: s.simplified));
   return _theme!.$2;
 }
 
@@ -39,13 +41,13 @@ class UnlimitedApp extends ConsumerWidget {
         final contrast = s.highContrast || mq.highContrast;
         final brightness = switch (s.theme) { 'light' => Brightness.light, 'dark' => Brightness.dark, _ => mq.platformBrightness };
         return Theme(
-          data: _themeFor(brightness, contrast: contrast, reduce: reduce, minTap: s.minTap),
+          data: _themeFor(brightness, contrast: contrast, reduce: reduce, s: s),
           child: MediaQuery(
             data: mq.copyWith(
               disableAnimations: reduce,
               textScaler: s.largeText ? TextScaler.linear(mq.textScaler.scale(1) * 1.3) : mq.textScaler,
             ),
-            child: FocusRing(child: LaunchBridge(child: TogetherWatcher(child: child!))),
+            child: FocusRing(child: TouchFilter(repeatDelay: s.repeatDelay, holdDelay: s.holdDelay, child: LaunchBridge(child: TogetherWatcher(child: child!)))),
           ),
         );
       },

@@ -1,30 +1,83 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'actions.dart';
 
 /// Accord en nombre : jamais de « élément(s) », pénible à lire et mal prononcé par un lecteur d'écran.
 /// En français, zéro est au singulier.
 String plural(num n, String one, [String? many]) => '$n ${n < 2 ? one : many ?? '${one}s'}';
 
 /// Confirmation avant une action qui efface ou qui coûte un effort à refaire. Le bouton dit ce qui va se passer.
-Future<bool> confirmAction(BuildContext context, {required String title, required String body, required String action, String cancel = 'Annuler', bool danger = true}) async =>
+/// Deux grands boutons l'un sous l'autre : on ne touche pas le mauvais avec une main qui tremble.
+Future<bool> confirmAction(BuildContext context, {required String title, String? body, required String action, String cancel = 'Annuler', bool danger = true}) async =>
     await showDialog<bool>(
       context: context,
+      animationStyle: context.motionStyle,
       builder: (ctx) => AlertDialog(
         scrollable: true,
         title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel)),
-          FilledButton(
-            style: danger ? FilledButton.styleFrom(backgroundColor: ctx.palette.danger, foregroundColor: Theme.of(ctx).colorScheme.onError) : null,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(action),
-          ),
-        ],
+        content: SizedBox(
+          width: 400,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (body != null) Text(body),
+            const SizedBox(height: Space.l),
+            FilledButton(
+              style: danger ? FilledButton.styleFrom(backgroundColor: ctx.palette.danger, foregroundColor: Theme.of(ctx).colorScheme.onError) : null,
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(action, textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: Space.s),
+            OutlinedButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel, textAlign: TextAlign.center)),
+          ]),
+        ),
       ),
     ) ??
     false;
+
+/// Feuille montant du bas. Elle a toujours un bouton « Fermer » visible : ni glisser ni appui à côté obligatoires.
+/// Avec [form], on ne peut pas la fermer en la tirant : ce geste contournait « Quitter sans enregistrer ? ».
+Future<T?> showAppSheet<T>(BuildContext context, {required String title, required WidgetBuilder builder, bool form = false}) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      enableDrag: !form,
+      showDragHandle: false,
+      sheetAnimationStyle: context.motionStyle,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.m),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HandRow(children: [
+                Expanded(child: Semantics(header: true, child: Text(title, style: Theme.of(ctx).textTheme.titleLarge))),
+                IconButton(tooltip: 'Fermer', onPressed: () => Navigator.of(ctx).maybePop(), icon: const Icon(Icons.close_rounded)),
+              ]),
+              const SizedBox(height: Space.s),
+              Builder(builder: builder),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+/// Liste d'actions dans une feuille : une ligne, un appui. Renvoie la valeur choisie.
+Future<T?> showActionSheet<T>(BuildContext context, {required String title, required List<(IconData, String, String?, T)> actions}) => showAppSheet<T>(
+      context,
+      title: title,
+      builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (icon, label, detail, value) in actions)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            minTileHeight: ctx.u.primaryTap,
+            leading: Icon(icon, color: ctx.palette.primary),
+            title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: detail == null ? null : Text(detail),
+            onTap: () => Navigator.pop(ctx, value),
+          ),
+      ]),
+    );
 
 /// Protège une saisie longue : retour ou appui à côté de la feuille demandent d'abord si on abandonne.
 /// [value] décrit la saisie ; tant qu'elle est identique à l'état chargé, on quitte sans question.

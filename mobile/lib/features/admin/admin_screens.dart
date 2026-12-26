@@ -15,6 +15,8 @@ import '../life/life_providers.dart' show syncReminders;
 import '../together/widgets.dart' show showOptions, confirmTogether;
 import '../profile/needs_consent.dart';
 
+export '../../design/widgets/actions.dart' show BottomActionBar;
+
 /// Freedom Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI).
 /// Privé, jamais partagé ; aucun document stocké ; actions principales en bas de l'écran.
 
@@ -45,22 +47,6 @@ String frDate(String? d) {
 
 String _iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 bool _overdue(String dueOn) => dueOn.compareTo(_iso(DateTime.now())) < 0;
-
-/// Barre d'action inférieure : action principale atteignable au pouce, 56 dp ou plus.
-class BottomActionBar extends StatelessWidget {
-  final List<Widget> children;
-  const BottomActionBar({super.key, required this.children});
-  @override
-  Widget build(BuildContext context) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(height: Space.s), children[i]],
-          ]),
-        ),
-      );
-}
 
 class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError } from '../../lib/errors';
 import { timingSafeEqual } from 'node:crypto';
@@ -61,8 +62,8 @@ authRouter.post(
       if (!body.inviteCode) throw new HttpError(403, 'invite_required', 'Un code d’invitation est nécessaire pendant la bêta privée');
       if (!sameSecret(body.inviteCode, config.BETA_INVITE_CODE)) throw new HttpError(403, 'invite_invalid', 'Code d’invitation incorrect');
     }
-    const exists = await prisma.user.findUnique({ where: { email: body.email } });
-    if (exists) throw new HttpError(409, 'email_taken', 'Un compte existe déjà avec cette adresse');
+    const taken = () => new HttpError(409, 'email_taken', 'Un compte existe déjà avec cette adresse');
+    if (await prisma.user.findUnique({ where: { email: body.email } })) throw taken();
     const user = await prisma.user.create({
       data: {
         email: body.email,
@@ -71,6 +72,9 @@ authRouter.post(
         privacyAcceptedAt: new Date(),
         profile: { create: {} },
       },
+    }).catch((e: unknown) => {
+      // Deux envois simultanés (double appui) : le second reçoit la même réponse qu'une adresse déjà prise.
+      throw e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' ? taken() : e;
     });
     res.status(201).json({ user: publicUser(user), ...(await issueTokens(user.id, req.headers['user-agent'])) });
   }),

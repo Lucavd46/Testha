@@ -15,6 +15,8 @@ function fold(line: string) {
   while (Buffer.byteLength(rest, 'utf8') > 75) {
     let cut = 74;
     while (Buffer.byteLength(rest.slice(0, cut), 'utf8') > 74) cut--;
+    // Ne jamais couper un emoji en deux : il deviendrait illisible.
+    if (/[\uD800-\uDBFF]/.test(rest[cut - 1])) cut--;
     out.push(rest.slice(0, cut));
     rest = ` ${rest.slice(cut)}`;
   }
@@ -59,7 +61,16 @@ export interface ParsedIcsEvent {
   allDay: boolean;
 }
 
-const unesc = (s: string) => s.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
+// En une seule passe : « \\n » est une barre oblique suivie d'un n, pas un retour à la ligne.
+const unesc = (s: string) => s.replace(/\\([nN,;\\])/g, (_, c: string) => (c === 'n' || c === 'N' ? '\n' : c));
+
+/** Durée RFC 5545 (ex. PT1H30M, P1D, P2W) en millisecondes ; null si absente ou illisible. */
+function parseDuration(value?: string) {
+  const m = /^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(value?.trim() ?? '');
+  if (!m) return null;
+  const [w, d, h, min, s] = m.slice(1).map((n) => Number(n ?? 0));
+  return ((((w * 7 + d) * 24 + h) * 60 + min) * 60 + s) * 1000 || null;
+}
 
 function parseDate(value: string, params: string): { date: Date; allDay: boolean } | null {
   const v = value.trim();
@@ -85,8 +96,11 @@ export function parseIcs(text: string, toInstant: (naiveUtc: Date, tzid?: string
   let recurring = 0;
   let invalid = 0;
   let cur: Record<string, { value: string; params: string }> | null = null;
+  let nested = 0;
   for (const line of raw) {
-    if (line === 'BEGIN:VEVENT') { cur = {}; continue; }
+    if (line === 'BEGIN:VEVENT') { cur = {}; nested = 0; continue; }
+    // Une alarme (VALARM) dans l'événement a ses propres UID, SUMMARY ou DURATION : ils ne le décrivent pas.
+    if (cur && line !== 'END:VEVENT' && /^(BEGIN|END):/.test(line)) { nested += line.startsWith('BEGIN') ? 1 : -1; continue; }
     if (line === 'END:VEVENT') {
       if (cur) {
         if (cur.RRULE || cur.RDATE) recurring++;
@@ -96,7 +110,7 @@ export function parseIcs(text: string, toInstant: (naiveUtc: Date, tzid?: string
           if (!s) invalid++;
           else {
             const startAt = s.allDay || !/Z$/.test(cur.DTSTART.value.trim()) ? toInstant(s.date, tzid(cur.DTSTART.params)) : s.date;
-            let endAt = e ? (e.allDay || !/Z$/.test(cur.DTEND!.value.trim()) ? toInstant(e.date, tzid(cur.DTEND!.params)) : e.date) : new Date(startAt.getTime() + (s.allDay ? 86400_000 : 3600_000));
+            let endAt = e ? (e.allDay || !/Z$/.test(cur.DTEND!.value.trim()) ? toInstant(e.date, tzid(cur.DTEND!.params)) : e.date) : new Date(startAt.getTime() + (parseDuration(cur.DURATION?.value) ?? (s.allDay ? 86400_000 : 3600_000)));
             if (endAt <= startAt) endAt = new Date(startAt.getTime() + 3600_000);
             const title = unesc(cur.SUMMARY?.value ?? '').trim().slice(0, 120) || 'Événement importé';
             events.push({ uid: cur.UID?.value.trim().slice(0, 200) ?? null, title, startAt, endAt, location: cur.LOCATION ? unesc(cur.LOCATION.value).trim().slice(0, 200) || null : null, allDay: s.allDay });
@@ -106,7 +120,7 @@ export function parseIcs(text: string, toInstant: (naiveUtc: Date, tzid?: string
       cur = null;
       continue;
     }
-    if (!cur) continue;
+    if (!cur || nested > 0) continue;
     const idx = line.indexOf(':');
     if (idx < 0) continue;
     const [name, ...params] = line.slice(0, idx).split(';');

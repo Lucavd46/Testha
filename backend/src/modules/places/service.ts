@@ -1,7 +1,7 @@
-import type { Place, AccessibilityAttribute, PlaceCategory, Prisma, ReportType } from '@prisma/client';
+import { Prisma, type Place, type AccessibilityAttribute, type PlaceCategory, type ReportType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { config } from '../../config';
-import { accessLevel, checkNeeds, hasEssentialUnmet, haversineKm, matchScore, serializeAttributes } from './accessibility';
+import { accessLevel, checkNeeds, hasEssentialUnmet, haversineKm, matchScore, serializeAttributes, type Attr } from './accessibility';
 import type { Sensitive } from '../profile/service';
 import { freedomScore } from './score';
 
@@ -32,6 +32,9 @@ export interface SearchParams {
 /** Les signalements ouverts influencent le statut effectif (ex. ascenseur en panne). */
 export const OPEN_REPORTS_INCLUDE = { where: { status: 'OPEN' as const }, select: { type: true } };
 
+const roundedKm = (origin: { lat: number; lng: number }, p: { latitude: number; longitude: number }) =>
+  Math.round(haversineKm(origin.lat, origin.lng, p.latitude, p.longitude) * 10) / 10;
+
 export function placeSummary(p: PlaceWithAttrs, sensitive?: NeedsInput, origin?: { lat: number; lng: number }) {
   const now = new Date();
   const reports = (p.reports ?? []).map((r) => r.type);
@@ -54,7 +57,7 @@ export function placeSummary(p: PlaceWithAttrs, sensitive?: NeedsInput, origin?:
     compatible: !hasEssentialUnmet(checks),
     score: matchScore(p.attributes, checks, now, reports),
     freedomScore: freedomScore(p.attributes, checks, now, reports),
-    distanceKm: origin ? Math.round(haversineKm(origin.lat, origin.lng, p.latitude, p.longitude) * 10) / 10 : null,
+    distanceKm: origin ? roundedKm(origin, p) : null,
   };
 }
 export type PlaceSummary = ReturnType<typeof placeSummary>;
@@ -101,42 +104,84 @@ export async function assertPlaceVisible(id: string) {
   return prisma.place.findFirstOrThrow({ where: { id, ...demoFilter() }, select: { id: true, isDemo: true } });
 }
 
-/** Villes connues pour l'analyse d'intention, sans les villes des seules données fictives en production. */
+/**
+ * Villes connues pour l'analyse d'intention, sans les villes des seules données fictives en production.
+ * Les noms les plus longs d'abord : « Tassin-la-Demi-Lune » ou « Métropole de Lyon » avant « Lyon ».
+ */
 export async function knownCities() {
-  return (await prisma.place.findMany({ where: demoFilter(), distinct: ['city'], select: { city: true } })).map((c) => c.city);
+  const rows = await prisma.place.groupBy({ by: ['city'], where: demoFilter() });
+  return rows.map((c) => c.city).sort((a, b) => b.length - a.length || a.localeCompare(b));
 }
 
-export async function searchPlaces(params: SearchParams, sensitive?: NeedsInput) {
-  const where: Prisma.PlaceWhereInput = { ...demoFilter(params.includeDemo, params.dataset) };
-  if (params.city) where.city = { equals: params.city, mode: 'insensitive' };
-  if (params.categories?.length) where.category = { in: params.categories };
+/** Ce qu'il faut pour classer un lieu, et rien d'autre (dates en millisecondes). */
+interface RankRow {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  attrs: [Attr['key'], string | null, Attr['status'], number | null, string | null, boolean, number | null, number][] | null;
+  reports: ReportType[] | null;
+}
+
+const like = (q: string) => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+const collator = new Intl.Collator();
+
+/** Tous les lieux correspondant aux filtres, sans limite : tronquer avant de classer cachait les meilleurs résultats. */
+async function rankRows(params: SearchParams) {
+  const demo = demoFilter(params.includeDemo, params.dataset);
+  if (demo.id) return [];
+  const and = [Prisma.sql`TRUE`];
+  if (demo.isDemo !== undefined) and.push(Prisma.sql`p."isDemo" = ${demo.isDemo}`);
+  if (params.city) and.push(Prisma.sql`lower(p."city") = lower(${params.city})`);
+  if (params.categories?.length) and.push(Prisma.sql`p."category" = ANY(${params.categories}::"PlaceCategory"[])`);
   if (params.q) {
-    where.OR = [
-      { name: { contains: params.q, mode: 'insensitive' } },
-      { description: { contains: params.q, mode: 'insensitive' } },
-      { address: { contains: params.q, mode: 'insensitive' } },
-    ];
+    const q = like(params.q);
+    and.push(Prisma.sql`(p."name" ILIKE ${q} OR p."description" ILIKE ${q} OR p."address" ILIKE ${q})`);
+  }
+  const between = (s: number, n: number, w: number, e: number) => Prisma.sql`p."latitude" BETWEEN ${s} AND ${n} AND p."longitude" BETWEEN ${w} AND ${e}`;
+  if (params.minLat != null && params.maxLat != null && params.minLng != null && params.maxLng != null) {
+    and.push(between(params.minLat, params.maxLat, params.minLng, params.maxLng));
   }
   if (params.lat != null && params.lng != null && params.radiusKm) {
     // Pré-filtre par boîte englobante (index lat/lng), puis distance exacte.
     const dLat = params.radiusKm / 111;
     const dLng = params.radiusKm / (111 * Math.cos((params.lat * Math.PI) / 180));
-    where.latitude = { gte: params.lat - dLat, lte: params.lat + dLat };
-    where.longitude = { gte: params.lng - dLng, lte: params.lng + dLng };
+    and.push(between(params.lat - dLat, params.lat + dLat, params.lng - dLng, params.lng + dLng));
   }
-  if (params.minLat != null && params.maxLat != null && params.minLng != null && params.maxLng != null) {
-    where.latitude = { gte: params.minLat, lte: params.maxLat };
-    where.longitude = { gte: params.minLng, lte: params.maxLng };
-  }
-  const rows = await prisma.place.findMany({ where, include: { attributes: true, reports: OPEN_REPORTS_INCLUDE }, take: 2000 });
+  const ms = (c: string) => Prisma.raw(`(extract(epoch FROM a."${c}") * 1000)::bigint`);
+  return prisma.$queryRaw<RankRow[]>`
+    SELECT p."id", p."name", p."latitude", p."longitude",
+      (SELECT json_agg(json_build_array(a."key", a."value", a."status", ${ms('verifiedAt')}, a."source", a."contested", ${ms('collectedAt')}, ${ms('updatedAt')}))
+         FROM "AccessibilityAttribute" a WHERE a."placeId" = p."id" AND a."status" <> 'UNKNOWN') AS "attrs",
+      (SELECT json_agg(r."type") FROM "Report" r WHERE r."placeId" = p."id" AND r."status" = 'OPEN') AS "reports"
+    FROM "Place" p WHERE ${Prisma.join(and, ' AND ')}`;
+}
+
+export async function searchPlaces(params: SearchParams, sensitive?: NeedsInput) {
+  const now = new Date();
+  const date = (t: number | null) => (t === null ? null : new Date(t));
   const origin = params.lat != null && params.lng != null ? { lat: params.lat, lng: params.lng } : undefined;
-  let list = rows.map((p) => placeSummary(p, sensitive, origin));
-  if (origin && params.radiusKm) list = list.filter((p) => (p.distanceKm ?? 0) <= params.radiusKm!);
-  if (params.excludeUnmet) list = list.filter((p) => p.compatible);
-  list.sort((a, b) => b.score - a.score || (a.distanceKm ?? 0) - (b.distanceKm ?? 0) || a.name.localeCompare(b.name));
+  const ranked: { id: string; name: string; score: number; km: number }[] = [];
+  for (const r of await rankRows(params)) {
+    const km = origin ? roundedKm(origin, r) : 0;
+    if (origin && params.radiusKm && km > params.radiusKm) continue;
+    const attrs: Attr[] = (r.attrs ?? []).map(([key, value, status, verifiedAt, source, contested, collectedAt, updatedAt]) => ({
+      key, value, status, source, contested, verifiedAt: date(verifiedAt), collectedAt: date(collectedAt), updatedAt: new Date(updatedAt),
+    }));
+    const reports = r.reports ?? [];
+    const checks = sensitive ? checkNeeds(attrs, sensitive, now, reports) : [];
+    if (params.excludeUnmet && hasEssentialUnmet(checks)) continue;
+    ranked.push({ id: r.id, name: r.name, score: matchScore(attrs, checks, now, reports), km });
+  }
+  // À égalité parfaite (« Toilettes publiques »…), l'identifiant fixe l'ordre : aucune page ne répète ni n'oublie un lieu.
+  ranked.sort((a, b) => b.score - a.score || a.km - b.km || collator.compare(a.name, b.name) || (a.id < b.id ? -1 : 1));
   const offset = params.offset ?? 0;
   const limit = params.limit ?? 100;
-  return { items: list.slice(offset, offset + limit), total: list.length, offset, limit };
+  const ids = ranked.slice(offset, offset + limit).map((r) => r.id);
+  const rows = await prisma.place.findMany({ where: { id: { in: ids } }, include: { attributes: true, reports: OPEN_REPORTS_INCLUDE } });
+  const byId = new Map(rows.map((p) => [p.id, p]));
+  const items = ids.flatMap((id) => (byId.has(id) ? [placeSummary(byId.get(id)!, sensitive, origin)] : []));
+  return { items, total: ranked.length, offset, limit };
 }
 
 export async function placeDetail(id: string, userId: string, sensitive?: NeedsInput) {

@@ -5,6 +5,7 @@ import pinoHttp from 'pino-http';
 import { config } from './config';
 import { logger } from './lib/logger';
 import { errorHandler } from './lib/errors';
+import { gzipJson } from './lib/gzip';
 import { requireAuth } from './lib/auth';
 import { prisma } from './lib/prisma';
 import { authRouter } from './modules/auth/routes';
@@ -34,6 +35,9 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
+  app.use(gzipJson);
+  // Un calendrier importé (500 000 caractères acceptés par la route) dépasse la limite des autres requêtes.
+  app.use('/api/v1/life/import/ics', express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(
     pinoHttp({

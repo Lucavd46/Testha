@@ -56,6 +56,14 @@ Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, 
 | 33 | Profil, Consentements : retirer puis redonner l'accord pour les besoins | La boîte de confirmation dit ce qui est effacé. La case est lue non cochée. Le bouton d'accord est annoncé désactivé tant qu'elle ne l'est pas. |
 | 34 | Ma journée : « Préparer 30 min à … » | Le formulaire s'ouvre avec « Préparé par le Copilot ». Rien n'est ajouté si on le ferme. |
 | 35 | Widget et appui long sur l'icône | Les raccourcis lus sont ceux de « Mes raccourcis », dans le même ordre. |
+| 36 | Explorer et Sorties : bouton « Filtres » | La feuille s'ouvre sur son titre. Chaque choix annonce son état. « Fermer » et le retour rendent la page. Les choix « Réels » et « Démo » de l'étape 11 sont ici. |
+| 37 | Explorer, Carte : « Zoomer » et « Dézoomer » | Les deux boutons sont lus et agissent sans pincement ni double appui. |
+| 38 | Mode autonomie : « Affichage simplifié », puis Explorer, Planning, Copilot, démarche | Un bouton principal par écran. « Voir plus » annonce ce qu'il ouvre. Rien n'a disparu. |
+| 39 | Mode autonomie : « Main utilisée », gauche puis droite | L'ordre de lecture reste logique, le bouton principal suit la main. |
+| 40 | « Appuis involontaires » réglés au maximum, TalkBack actif | Le double appui TalkBack agit du premier coup : les délais ne concernent que le doigt. |
+| 41 | Formulaire commencé puis geste de retour | « Quitter sans enregistrer ? » est lu. Glisser la feuille vers le bas ne la ferme pas. |
+| 42 | Sans connexion, puis session expirée | Le titre dit la cause. Le premier bouton est « Réessayer » ou « Se reconnecter ». |
+| 43 | **Contacteur ou clavier** : Planning, semaine chargée | Toute la liste est parcourue avant « Ajouter », puis les onglets. |
 
 ## Mesures à relever
 

@@ -12,7 +12,7 @@ const _lina = TogetherProfile(id: '33333333-3333-4333-8333-333333333333', alias:
 final _soon = DateTime.now().add(const Duration(days: 4));
 
 /// Listes à plusieurs éléments : c'est là que des boutons deviennent indiscernables.
-FakeRepository _crowded() {
+FakeRepository crowdedTogether() {
   final repo = populatedTogether();
   final o = repo.groups.first.outings.first;
   TogetherGroupOuting other(String? decision) => TogetherGroupOuting(id: 'o2', title: 'Musée', location: 'Nancy', startAt: _soon, status: 'OPEN', going: 0, notGoing: 0, myDecision: decision, canManage: true);
@@ -67,7 +67,7 @@ void main() {
       '/together/groups/g1/poll', '/together/groups/g1/sharing', '/together/thread/c1', '/together/notifications', '/moderation'];
     const wave3 = ['/admin', '/admin/cases/c', '/assistant/briefing', '/assistant/settings', '/profile/autonomy'];
     final all = <(String, FakeRepository Function())>[
-      for (final r in general) (r, FakeRepository.new), for (final r in together) (r, _crowded), for (final r in wave3) (r, Wave3Repository.new),
+      for (final r in general) (r, FakeRepository.new), for (final r in together) (r, crowdedTogether), for (final r in wave3) (r, Wave3Repository.new),
     ];
     for (final (route, repo) in all) {
       testWidgets(route, (tester) async {
@@ -103,7 +103,7 @@ void main() {
     for (final route in ['/home', '/together', '/together/sanctions', '/calendar', '/profile']) {
       testWidgets('Tab ne reste jamais bloqué : $route', (tester) async {
         final handle = tester.ensureSemantics();
-        await pumpApp(tester, location: route, repoOverride: _crowded());
+        await pumpApp(tester, location: route, repoOverride: crowdedTogether());
         final visited = <FocusNode>[];
         for (var i = 0; i < 150; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -135,7 +135,7 @@ void main() {
       for (final dark in [false, true]) {
         testWidgets('contraste, zones tactiles, libellés (${dark ? 'sombre' : 'clair'}) : $route', (tester) async {
           final handle = tester.ensureSemantics();
-          await pumpApp(tester, location: route, repoOverride: _crowded(), platformBrightness: dark ? Brightness.dark : Brightness.light);
+          await pumpApp(tester, location: route, repoOverride: crowdedTogether(), platformBrightness: dark ? Brightness.dark : Brightness.light);
           for (var i = 0; i < 12; i++) {
             await expectAccessibleScreen(tester);
             await tester.drag(find.byType(Scrollable).first, const Offset(0, -260), warnIfMissed: false);
@@ -145,7 +145,7 @@ void main() {
         });
       }
       testWidgets('320 dp, texte 200 %, contraste élevé : $route', (tester) async {
-        await pumpApp(tester, location: route, repoOverride: _crowded(), textScale: 2, size: const Size(320, 640), prefs: {'highContrast': true});
+        await pumpApp(tester, location: route, repoOverride: crowdedTogether(), textScale: 2, size: const Size(320, 640), prefs: {'highContrast': true});
         for (var i = 0; i < 20; i++) {
           await tester.drag(find.byType(Scrollable).first, const Offset(0, -260), warnIfMissed: false);
           await tester.pumpAndSettle();

@@ -193,7 +193,7 @@ class AutonomySettingsScreen extends ConsumerWidget {
     final p = context.palette;
     final available = shortcutCatalog.keys.where((k) => !s.shortcuts.contains(k)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Mode autonomie maximale')),
+      appBar: AppBar(title: const BarTitle('Mode autonomie maximale')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -201,6 +201,23 @@ class AutonomySettingsScreen extends ConsumerWidget {
           subtitle: const Text('Zones tactiles d’au moins 64 dp, raccourcis et commande vocale en haut de l’accueil, actions principales en bas.'),
           value: s.autonomy,
           onChanged: (v) => c.update(s.copyWith(autonomy: v)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Affichage simplifié'),
+          subtitle: Text('Chaque écran montre l’essentiel et un grand bouton. Le reste s’ouvre avec « Voir plus ».${s.autonomy ? '' : ' Active aussi le mode autonomie.'}'),
+          value: s.simplified,
+          onChanged: (v) => c.update(s.copyWith(simpleView: v, autonomy: v || s.autonomy)),
+        ),
+        const SectionHeader('Main utilisée'),
+        SegmentChoice<String>(
+          options: const [('left', 'Gauche'), ('none', 'Les deux'), ('right', 'Droite')],
+          selected: s.hand,
+          onChanged: (v) => c.update(s.copyWith(hand: v)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: Space.xs),
+          child: Text('Le bouton principal se place de ce côté, près du pouce.', style: TextStyle(color: p.muted)),
         ),
         const SectionHeader('Taille des zones tactiles'),
         SegmentChoice<int>(
@@ -212,9 +229,26 @@ class AutonomySettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(top: Space.xs),
           child: Text('Taille actuelle : ${s.minTap.round()} dp${s.autonomy && s.touchSize < 64 ? ' (64 dp minimum en mode autonomie)' : ''}.${s.minTap > 64 ? ' Les boutons sans texte s’arrêtent à 64 dp, pour tenir côte à côte.' : ''}', style: TextStyle(color: p.muted)),
         ),
+        const SectionHeader('Appuis involontaires'),
+        Text('Utile si vos mains tremblent. Rien ne change pour TalkBack, un contacteur ou un clavier.', style: TextStyle(color: p.muted)),
+        const SizedBox(height: Space.s),
+        Text('Délai entre deux appuis', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: Space.xs),
+        SegmentChoice<int>(
+          options: const [(0, 'Aucun'), (500, '0,5 s'), (1000, '1 s')],
+          selected: s.repeatDelay,
+          onChanged: (v) => c.update(s.copyWith(repeatDelay: v)),
+        ),
+        const SizedBox(height: Space.m),
+        Text('Durée d’un appui pour qu’il compte', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: Space.xs),
+        SegmentChoice<int>(
+          options: const [(0, 'Courte'), (200, '0,2 s'), (400, '0,4 s')],
+          selected: s.holdDelay,
+          onChanged: (v) => c.update(s.copyWith(holdDelay: v)),
+        ),
         const SectionHeader('Mes raccourcis'),
-        Text('Ils s’affichent en haut de l’accueil en mode autonomie. Les trois premiers sont aussi sur le widget de l’écran d’accueil du téléphone, '
-            'et les quatre premiers s’affichent quand on appuie longuement sur l’icône UNLIMITED. Changez l’ordre avec Monter et Descendre.', style: TextStyle(color: p.muted)),
+        Text('Ils s’affichent en haut de l’accueil en mode autonomie. Les trois premiers sont aussi sur le widget du téléphone. Changez l’ordre avec les flèches.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
         for (var i = 0; i < s.shortcuts.length; i++)
           if (shortcutCatalog[s.shortcuts[i]] case final sc?)

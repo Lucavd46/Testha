@@ -19,17 +19,17 @@ class RoutinesScreen extends ConsumerWidget {
     final data = ref.watch(routinesProvider);
     final p = context.palette;
     Future<void> edit([LifeRoutine? r]) async {
-      final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => RoutineForm(existing: r));
+      final ok = await showAppSheet<bool>(context, form: true, title: r == null ? 'Nouvelle routine' : 'Modifier la routine', builder: (_) => RoutineForm(existing: r));
       if (ok == true) ref.invalidate(routinesProvider);
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Routines')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: edit, icon: const Icon(Icons.add_rounded), label: const Text('Nouvelle routine')),
+      appBar: AppBar(title: const BarTitle('Routines')),
+      bottomNavigationBar: BottomActionBar(children: [PrimaryAction(onPressed: edit, icon: Icons.add_rounded, label: 'Nouvelle routine')]),
       body: AsyncView<List<LifeRoutine>>(
         value: data,
         onRetry: () => ref.invalidate(routinesProvider),
-        builder: (items) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 96), children: [
+        builder: (items) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m), children: [
           Text('Soins, passages d’aides, routines du quotidien : ils se répètent automatiquement. Les soins prescrits ne sont jamais déplacés par l’application.', style: TextStyle(color: p.muted)),
           if (items.isEmpty)
             const EmptyState(icon: Icons.repeat_rounded, title: 'Aucune routine', body: 'Ajoutez par exemple un soin chaque lundi et jeudi, ou une aide au lever chaque jour.'),
@@ -161,13 +161,8 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
     final auto = _category == 'CARE' || _category == 'HUMAN_AID' || _prescribed;
     return UnsavedGuard(
       value: () => '${_title.text}|$_category|$_prescribed|$_fixed|$_freq|$_interval|$_days|$_monthDay|$_start|$_duration|$_startsOn|$_endsOn|$_helperId|$_prep|$_reminders',
-      child: Padding(
-      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text(widget.existing == null ? 'Nouvelle routine' : 'Modifier la routine', style: Theme.of(context).textTheme.titleLarge)),
-          const SizedBox(height: Space.m),
-          TextField(controller: _title, decoration: const InputDecoration(labelText: 'Titre (ex. Kiné, Aide au lever)')),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(controller: _title, decoration: const InputDecoration(labelText: 'Titre', helperText: 'Exemple : kiné, aide au lever')),
           const SizedBox(height: Space.m),
           DropdownButtonFormField<String>(
             isExpanded: true,
@@ -254,7 +249,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
           DropdownButtonFormField<String?>(
             isExpanded: true,
             initialValue: helpers.any((h) => h.id == _helperId) ? _helperId : null,
-            decoration: const InputDecoration(labelText: 'Aide humaine (facultatif)'),
+            decoration: const InputDecoration(labelText: 'Avec qui ?', helperText: 'Facultatif'),
             items: [const DropdownMenuItem<String?>(value: null, child: Text('Personne')), for (final h in helpers) DropdownMenuItem<String?>(value: h.id, child: Text(h.name))],
             onChanged: (v) => setState(() => _helperId = v),
           ),
@@ -262,7 +257,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
           DropdownButtonFormField<int>(
             isExpanded: true,
             initialValue: prepChoices.containsKey(_prep) ? _prep : 0,
-            decoration: const InputDecoration(labelText: 'Temps de préparation avant'),
+            decoration: const InputDecoration(labelText: 'Préparation avant'),
             items: [for (final e in prepChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) => setState(() => _prep = v ?? 0),
           ),
@@ -280,9 +275,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
             const SizedBox(height: Space.s),
             OutlinedButton.icon(icon: Icon(Icons.delete_outline_rounded, color: context.palette.danger), label: Text('Supprimer la routine', style: TextStyle(color: context.palette.danger)), onPressed: _busy ? null : _delete),
           ],
-        ]),
-      ),
-      ),
+      ]),
     );
   }
 }

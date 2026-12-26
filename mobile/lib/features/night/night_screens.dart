@@ -92,6 +92,26 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
     }
   }
 
+  static String _whenLabel(_When w) => switch (w) { _When.all => 'Toutes dates', _When.tonight => 'Ce soir', _When.weekend => 'Ce week-end', _When.week => '7 jours' };
+
+  int get _activeFilters => (_when == _When.all ? 0 : 1) + (_genre == null ? 0 : 1) + (_city == null ? 0 : 1);
+
+  void _clearFilters() => _apply(() {
+        _when = _When.all;
+        _genre = _city = null;
+      });
+
+  Future<void> _filters(List<String> genres, List<String> cities) => showFilterSheet(
+        context,
+        canClear: () => _activeFilters > 0,
+        onClear: _clearFilters,
+        groups: (refresh) => [
+          FilterGroup<_When>(title: 'Quand', options: [for (final w in _When.values) (w, _whenLabel(w))], selected: _when, onChanged: (v) => refresh(() => _apply(() => _when = v ?? _When.all))),
+          if (cities.isNotEmpty) FilterGroup<String>(title: 'Ville', options: [for (final c in cities) (c, c)], selected: _city, onChanged: (v) => refresh(() => _apply(() => _city = v))),
+          if (genres.isNotEmpty) FilterGroup<String>(title: 'Genre', options: [for (final g in genres) (g, g)], selected: _genre, onChanged: (v) => refresh(() => _apply(() => _genre = v))),
+        ],
+      );
+
   void _apply(VoidCallback f) {
     setState(f);
     _load(reset: true);
@@ -103,118 +123,99 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
     final facets = ref.watch(eventFacetsProvider);
     final genres = facets.value?.genres ?? const <String>[];
     final cities = facets.value?.cities ?? const <String>[];
-    return Column(children: [
+    final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.xs),
         child: TextField(
           controller: _search,
           textInputAction: TextInputAction.search,
           onSubmitted: (v) => _apply(() => _q = v.trim()),
           decoration: InputDecoration(
-            labelText: 'Artiste, titre, lieu…',
+            labelText: 'Rechercher',
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: IconButton(tooltip: 'Lancer la recherche', icon: const Icon(Icons.arrow_forward_rounded), onPressed: () => _apply(() => _q = _search.text.trim())),
           ),
         ),
       ),
-      SizedBox(
-        height: context.u.minTap + 8,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Space.m), children: [
-          for (final w in _When.values) ...[
-            ChoiceChip(
-              label: Text(switch (w) { _When.all => 'Toutes dates', _When.tonight => 'Ce soir', _When.weekend => 'Ce week-end', _When.week => '7 jours' }),
-              selected: _when == w,
-              onSelected: (_) => _apply(() => _when = w),
-            ),
-            const SizedBox(width: Space.s),
-          ],
-        ]),
-      ),
-      SizedBox(
-        height: context.u.minTap + 8,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Space.m), children: [
-          _Dropdown(label: 'Genre', value: _genre, options: genres, onChanged: (v) => _apply(() => _genre = v)),
-          const SizedBox(width: Space.s),
-          _Dropdown(label: 'Ville', value: _city, options: cities, onChanged: (v) => _apply(() => _city = v)),
-        ]),
-      ),
-      Expanded(child: _body(p)),
+      if (!context.simplified)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(spacing: Space.s, children: [
+              FilterButton(active: _activeFilters, onPressed: () => _filters(genres, cities)),
+              for (final w in const [_When.tonight, _When.weekend])
+                ChoiceChip(
+                  label: Text(_whenLabel(w)),
+                  showCheckmark: false,
+                  labelStyle: TextStyle(color: _when == w ? p.onPrimary : p.onSurface),
+                  selected: _when == w,
+                  onSelected: (on) => _apply(() => _when = on ? w : _When.all),
+                ),
+            ]),
+          ),
+        ),
+    ]);
+    return Column(children: [
+      Expanded(child: _body(p, header)),
+      if (context.simplified)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
+          child: PrimaryAction(icon: Icons.tune_rounded, label: 'Choisir les filtres', onPressed: () => _filters(genres, cities)),
+        ),
     ]);
   }
 
-  Widget _body(Palette p) {
-    if (_error != null && _items.isEmpty) return ErrorPanel(message: ApiException.from(_error!).message, onRetry: () => _load(reset: true));
-    if (_loading && _items.isEmpty) {
-      return Center(child: Semantics(label: 'Recherche des événements', liveRegion: true, child: const CircularProgressIndicator()));
-    }
-    if (_items.isEmpty) {
-      return const SingleChildScrollView(
-        child: EmptyState(
-          icon: Icons.event_busy_rounded,
-          title: 'Aucun événement trouvé',
-          body: 'Agenda ouvert DATAtourisme pour le Grand Nancy. Élargissez les dates ou retirez un filtre. Aucun événement n’est inventé.',
-        ),
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: () => _load(reset: true),
-      child: ListView.separated(
-        key: const PageStorageKey('events-list'),
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl),
-        itemCount: _items.length + 2,
-        separatorBuilder: (_, _) => const SizedBox(height: Space.s),
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return Semantics(
-              liveRegion: true,
-              child: Text('${plural(_total, 'événement')} · source DATAtourisme (Licence Ouverte)', style: TextStyle(color: p.muted)),
-            );
-          }
-          if (i == _items.length + 1) {
-            if (!_hasMore) return const SizedBox(height: Space.s);
-            return Center(
-              child: OutlinedButton.icon(
-                onPressed: _loading ? null : () => _load(),
-                icon: _loading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.expand_more_rounded),
-                label: Text('Afficher plus (${_total - _items.length} restants)'),
-              ),
-            );
-          }
-          final e = _items[i - 1];
-          return EventCard(event: e, onTap: () => context.push('/events/${e.id}'));
-        },
-      ),
+  /// Attente, échec ou rien à montrer ; null s'il y a des sorties.
+  Widget? _state() {
+    if (_items.isNotEmpty) return null;
+    if (_error != null) return ErrorPanel.from(_error!, onRetry: () => _load(reset: true));
+    if (_loading) return const Skeleton(label: 'Recherche des événements');
+    return EmptyState(
+      icon: Icons.nightlife_rounded,
+      title: 'Aucune sortie trouvée',
+      body: 'Nous montrons seulement les sorties publiées par l’agenda DATAtourisme, autour de Nancy.${_activeFilters == 0 && _q.isEmpty ? '' : ' Élargissez les dates ou retirez un filtre.'}',
+      action: _activeFilters == 0 ? null : FilledButton.icon(onPressed: _clearFilters, icon: const Icon(Icons.filter_alt_off_rounded), label: const Text('Effacer les filtres')),
     );
   }
-}
 
-class _Dropdown extends StatelessWidget {
-  final String label;
-  final String? value;
-  final List<String> options;
-  final ValueChanged<String?> onChanged;
-  const _Dropdown({required this.label, required this.value, required this.options, required this.onChanged});
-  @override
-  Widget build(BuildContext context) {
-    return InputChip(
-      avatar: const Icon(Icons.tune_rounded, size: 18),
-      label: Text(value == null ? label : '$label : $value'),
-      selected: value != null,
-      onDeleted: value == null ? null : () => onChanged(null),
-      deleteButtonTooltipMessage: 'Retirer le filtre $label',
-      onPressed: () async {
-        final v = await showModalBottomSheet<String>(
-          context: context,
-          showDragHandle: true,
-          builder: (c) => SafeArea(
-            child: ListView(shrinkWrap: true, children: [
-              Padding(padding: const EdgeInsets.all(Space.m), child: Text(label, style: Theme.of(c).textTheme.titleMedium)),
-              for (final o in options) ListTile(title: Text(o), selected: o == value, onTap: () => Navigator.pop(c, o)),
-            ]),
-          ),
+  Widget _body(Palette p, Widget header) {
+    final state = _state();
+    return RefreshIndicator(
+      onRefresh: () => _load(reset: true),
+      child: ListView.builder(
+      key: const PageStorageKey('events-list'),
+      padding: const EdgeInsets.only(bottom: Space.m),
+      itemCount: state != null ? 2 : _items.length + 2 + (_hasMore ? 1 : 0),
+      itemBuilder: (context, i) {
+        if (i == 0) return header;
+        if (state != null) return state;
+        if (i == 1) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text('${plural(_total, 'événement')} · source DATAtourisme (Licence Ouverte)', style: TextStyle(color: p.muted)),
+            ),
+          );
+        }
+        if (i == _items.length + 2) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
+            child: OutlinedButton.icon(
+              onPressed: _loading ? null : () => _load(),
+              icon: _loading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.expand_more_rounded),
+              label: Text('Afficher plus (${plural(_total - _items.length, 'restant')})'),
+            ),
+          );
+        }
+        final e = _items[i - 2];
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+          child: Column(children: [if (i > 2) const Divider(), EventCard(event: e, flat: true, onTap: () => context.push('/events/${e.id}'))]),
         );
-        if (v != null) onChanged(v);
       },
+      ),
     );
   }
 }
@@ -222,13 +223,15 @@ class _Dropdown extends StatelessWidget {
 class EventCard extends StatelessWidget {
   final EventSummary event;
   final VoidCallback onTap;
-  const EventCard({super.key, required this.event, required this.onTap});
+  /// Ligne d'une longue liste, sans carte ni ombre.
+  final bool flat;
+  const EventCard({super.key, required this.event, required this.onTap, this.flat = false});
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
     final e = event;
-    return GlassCard(
+    return (flat ? ListRow.new : GlassCard.new)(
       onTap: onTap,
       semanticLabel: '${e.title}. ${eventWhen(e)}. ${[e.venueName, e.city].whereType<String>().join(', ')}. ${e.hasAccessibilityInfo ? 'Accessibilité publiée par la source' : 'Accessibilité non communiquée'}.',
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -271,10 +274,10 @@ class _Tag extends StatelessWidget {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: p.surfaceHigh, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(color: p.surfaceHigh, borderRadius: BorderRadius.circular(Radii.chip)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 14, color: p.muted), const SizedBox(width: 4)],
-        Flexible(child: Text(text, style: TextStyle(color: p.onSurface, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(text, style: TextStyle(color: p.onSurface, fontSize: 13))),
       ]),
     );
   }
@@ -308,36 +311,34 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   Widget build(BuildContext context) {
     final detail = ref.watch(eventDetailProvider(widget.id));
     return Scaffold(
-      appBar: AppBar(title: const Text('Événement'), actions: [
+      appBar: AppBar(title: const BarTitle('Événement'), actions: [
         if (detail.value != null)
           IconButton(
             tooltip: detail.value!.summary.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
             icon: Icon(detail.value!.summary.favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded),
             onPressed: () async {
-              await ref.read(repositoryProvider).setEventFavorite(widget.id, !detail.value!.summary.favorite);
-              ref.invalidate(eventDetailProvider(widget.id));
-              ref.invalidate(eventFavoritesProvider);
+              final was = detail.value!.summary.favorite;
+              try {
+                await ref.read(repositoryProvider).setEventFavorite(widget.id, !was);
+                ref.invalidate(eventDetailProvider(widget.id));
+                ref.invalidate(eventFavoritesProvider);
+                if (context.mounted) showDone(context, was ? 'Retiré des favoris' : 'Ajouté aux favoris');
+              } catch (e) {
+                if (context.mounted) showMessage(context, ApiException.from(e).message);
+              }
             },
           ),
       ]),
       body: AsyncView<EventDetail>(
         value: detail,
+        skeleton: SkeletonKind.detail,
+        loadingLabel: 'Chargement de la sortie',
         onRetry: () => ref.invalidate(eventDetailProvider(widget.id)),
         builder: (d) => _content(context, d),
       ),
       bottomNavigationBar: detail.value == null
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
-                child: FilledButton.icon(
-                  key: const Key('organise-outing'),
-                  onPressed: _busy ? null : _organise,
-                  icon: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome_rounded),
-                  label: const Text('Organiser ma sortie'),
-                ),
-              ),
-            ),
+          : BottomActionBar(children: [PrimaryAction(key: const Key('organise-outing'), busy: _busy, onPressed: _organise, icon: Icons.auto_awesome_rounded, label: 'Organiser ma sortie')]),
     );
   }
 
@@ -361,11 +362,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           if (d.placeId != null)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(onPressed: () => context.push('/places/${d.placeId}'), icon: const Icon(Icons.storefront_rounded), label: const Text('Voir la fiche accessibilité du lieu')),
+              child: TextButton.icon(onPressed: () => context.push('/places/${d.placeId}'), icon: const Icon(Icons.storefront_rounded), label: const Text('Accessibilité du lieu')),
             ),
         ]),
       ),
-      SectionHeader('Accessibilité, places PMR et accompagnant·e'),
+      const SectionHeader('Accessibilité et accompagnement'),
       GlassCard(
         tint: d.accessibilityStatus == 'published_by_source' ? null : p.declared.withValues(alpha: 0.10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -374,7 +375,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           Text(d.accessibilityAdvice, style: TextStyle(color: d.accessibilityText == null ? p.onSurface : p.muted)),
         ]),
       ),
-      SectionHeader('Billets et tarifs'),
+      const SectionHeader('Billets et tarifs'),
       GlassCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(d.priceText != null ? 'Tarifs publiés : ${d.priceText}' : 'Tarifs : non communiqués par la source.'),
@@ -391,7 +392,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             Text('Aucun lien de réservation publié : contactez l’organisateur.', style: TextStyle(color: p.muted)),
         ]),
       ),
-      SectionHeader('Contacts de l’organisateur'),
+      MoreContent(about: 'contacts, présentation, source', children: [
+      const SectionHeader('Contacts de l’organisateur'),
       GlassCard(
         child: d.phone == null && d.email == null && d.website == null
             ? const Text('Aucun contact publié par la source.')
@@ -404,10 +406,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               ]),
       ),
       if (d.description != null) ...[
-        SectionHeader('Présentation'),
+        const SectionHeader('Présentation'),
         Text(d.description!),
       ],
-      SectionHeader('Source'),
+      const SectionHeader('Source'),
       Text(
         'DATAtourisme (${d.license})${d.sourceUpdatedAt != null ? ', mise à jour par l’organisme le ${DateFormat('d MMMM yyyy', 'fr_FR').format(d.sourceUpdatedAt!)}' : ''}. Les informations peuvent changer : vérifiez auprès de l’organisateur.',
         style: TextStyle(color: p.muted),
@@ -417,6 +419,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(onPressed: () => launchUrl(Uri.parse(d.sourceUrl!), mode: LaunchMode.externalApplication), icon: const Icon(Icons.link_rounded), label: const Text('Fiche source')),
         ),
+      ]),
       const SizedBox(height: Space.m),
       Text('« Organiser ma sortie » prépare un brouillon de plan (trajet, horaires, points à vérifier). Rien n’est réservé.', style: TextStyle(color: p.muted)),
     ]);

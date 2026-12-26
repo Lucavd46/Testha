@@ -128,6 +128,9 @@ void main() {
       await tester.tap(medical);
       await tester.pumpAndSettle();
       expect(h.repo.calls, contains('checklist:form:true'));
+      await tester.scrollUntilVisible(find.text('Comprendre'), -200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Comprendre'));
+      await tester.pumpAndSettle();
       await reveal(tester, find.textContaining('Vérifiée par l’éditeur le 14 septembre 2026'));
       expect(find.textContaining('Relue par UNLIMITED le 24 décembre 2026'), findsWidgets);
       // Les actions principales restent en bas, sans geste complexe.

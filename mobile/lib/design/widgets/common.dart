@@ -1,6 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
-import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../labels.dart';
 import '../theme.dart';
@@ -8,7 +6,11 @@ import '../tokens.dart';
 import 'forms.dart';
 import 'place_visuals.dart';
 
+export 'actions.dart';
+export 'feedback.dart';
+export 'filters.dart';
 export 'forms.dart';
+export 'states.dart';
 
 /// Carte de surface « Horizon » : fond tonal opaque, sans contour, ombre douce en mode clair.
 /// En contraste élevé : fond uni et contour net de 2 px (pas d'ombre).
@@ -61,6 +63,30 @@ class GlassCard extends StatelessWidget {
   }
 }
 
+/// Ligne d'une longue liste : le texte seul, un trait fin entre deux. Réserver les cartes à ce qui doit ressortir.
+class ListRow extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+  const ListRow({super.key, required this.child, this.onTap, this.semanticLabel});
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(Radii.button),
+          child: Semantics(
+            label: semanticLabel,
+            button: onTap != null,
+            excludeSemantics: semanticLabel != null,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: context.u.primaryTap),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 14, horizontal: Space.xs), child: child),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Badge d'accessibilité : icône + texte + couleur (jamais la couleur seule).
 class AccessBadge extends StatelessWidget {
   final String level;
@@ -108,7 +134,7 @@ class InfoStatusChip extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(i, size: 14, color: c),
       const SizedBox(width: 4),
-      Text(l, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12)),
+      Flexible(child: Text(l, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12))),
     ]);
   }
 }
@@ -137,76 +163,15 @@ class SectionHeader extends StatelessWidget {
   final Widget? trailing;
   const SectionHeader(this.title, {super.key, this.trailing});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, Space.l, 4, Space.s),
-        child: Row(children: [
-          Expanded(child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge))),
-          ?trailing,
-        ]),
-      );
-}
-
-/// Gestion uniforme des états chargement / erreur / contenu.
-class AsyncView<T> extends StatelessWidget {
-  final AsyncValue<T> value;
-  final Widget Function(T data) builder;
-  final VoidCallback onRetry;
-  final String loadingLabel;
-  const AsyncView({super.key, required this.value, required this.builder, required this.onRetry, this.loadingLabel = 'Chargement'});
-
-  @override
   Widget build(BuildContext context) {
-    return value.when(
-      skipLoadingOnRefresh: true,
-      data: builder,
-      loading: () => Center(
-        child: Semantics(
-          label: loadingLabel,
-          liveRegion: true,
-          child: const Padding(padding: EdgeInsets.all(Space.xl), child: CircularProgressIndicator()),
-        ),
-      ),
-      error: (e, _) => ErrorPanel(message: ApiException.from(e).message, onRetry: onRetry),
+    final head = Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge));
+    // Texte agrandi : le bouton passe sous le titre au lieu de sortir de l'écran.
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 15;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, Space.l, 4, Space.s),
+      child: large ? Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Space.s, children: [head, ?trailing]) : Row(children: [Expanded(child: head), ?trailing]),
     );
   }
-}
-
-class ErrorPanel extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const ErrorPanel({super.key, required this.message, required this.onRetry});
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.cloud_off_rounded, size: 48, color: context.palette.muted),
-            const SizedBox(height: Space.m),
-            Semantics(liveRegion: true, child: Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge)),
-            const SizedBox(height: Space.m),
-            FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: const Text('Réessayer')),
-          ]),
-        ),
-      );
-}
-
-class EmptyState extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? body;
-  final Widget? action;
-  const EmptyState({super.key, required this.icon, required this.title, this.body, this.action});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(Space.l),
-        child: Column(children: [
-          Icon(icon, size: 40, color: context.palette.primary),
-          const SizedBox(height: Space.s),
-          Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
-          if (body != null) ...[const SizedBox(height: Space.xs), Text(body!, textAlign: TextAlign.center, style: TextStyle(color: context.palette.muted))],
-          if (action != null) ...[const SizedBox(height: Space.m), action!],
-        ]),
-      );
 }
 
 /// Texte d'un bouton répété dans une liste (« Inviter », « Retirer »…). À l'écran il reste court ;
@@ -214,17 +179,13 @@ class EmptyState extends StatelessWidget {
 /// texte visible, pour que la commande vocale fonctionne avec ce qui est écrit (WCAG 2.5.3).
 Text actionLabel(String visible, String subject) => Text(visible, semanticsLabel: '$visible : $subject');
 
-void showMessage(BuildContext context, String msg) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
-}
-
 /// Carte de lieu réutilisable (liste Explorer, recommandations, favoris).
 class PlaceCard extends StatelessWidget {
   final PlaceSummary place;
   final VoidCallback onTap;
-  const PlaceCard({super.key, required this.place, required this.onTap});
+  /// Ligne d'une longue liste, sans carte ni ombre (voir [ListRow]).
+  final bool flat;
+  const PlaceCard({super.key, required this.place, required this.onTap, this.flat = false});
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +201,9 @@ class PlaceCard extends StatelessWidget {
       if (place.distanceKm != null) 'à ${place.distanceKm} kilomètres',
       place.isDemo ? 'donnée de démonstration' : 'lieu réel, source ${place.provenance.source ?? 'ouverte'}',
     ].join(', ');
-    return GlassCard(
+    // Texte agrandi : la source passe sous le nom, en entier.
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 15;
+    return (flat ? ListRow.new : GlassCard.new)(
       onTap: onTap,
       semanticLabel: label,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -257,8 +220,10 @@ class PlaceCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(place.name, style: Theme.of(context).textTheme.titleMedium)),
-              const SizedBox(width: 6),
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: ProvenanceBadge(provenance: place.provenance)),
+              if (!large) ...[
+                const SizedBox(width: 6),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: ProvenanceBadge(provenance: place.provenance)),
+              ],
             ]),
             const SizedBox(height: 2),
             Text('${categoryLabels[place.category] ?? place.category} · ${place.city}${place.distanceKm != null ? ' · ${place.distanceKm} km' : ''}',
@@ -266,6 +231,7 @@ class PlaceCard extends StatelessWidget {
             const SizedBox(height: Space.s),
             Wrap(spacing: 8, runSpacing: 6, children: [
               AccessBadge(level: place.accessLevel, compact: true),
+              if (large) ProvenanceBadge(provenance: place.provenance),
               if (unmet > 0) _Pill(text: plural(unmet, 'besoin non satisfait', 'besoins non satisfaits'), color: p.danger, icon: Icons.close_rounded),
               if (unknown > 0) _Pill(text: '$unknown à confirmer', color: p.unknown, icon: Icons.help_outline_rounded),
             ]),

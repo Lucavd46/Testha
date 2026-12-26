@@ -21,7 +21,7 @@ class PlaceDetailScreen extends ConsumerWidget {
     final detail = ref.watch(placeDetailProvider(id));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fiche du lieu'),
+        title: const BarTitle('Fiche du lieu'),
         actions: [
           if (detail.hasValue)
             IconButton(
@@ -32,7 +32,7 @@ class PlaceDetailScreen extends ConsumerWidget {
                   await ref.read(repositoryProvider).setFavorite(id, !detail.value!.isFavorite);
                   ref.invalidate(placeDetailProvider(id));
                   ref.invalidate(favoritesProvider);
-                  if (context.mounted) showMessage(context, detail.value!.isFavorite ? 'Retiré des favoris' : 'Ajouté aux favoris');
+                  if (context.mounted) showDone(context, detail.value!.isFavorite ? 'Retiré des favoris' : 'Ajouté aux favoris');
                 } catch (e) {
                   if (context.mounted) showMessage(context, ApiException.from(e).message);
                 }
@@ -40,8 +40,19 @@ class PlaceDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
+      bottomNavigationBar: detail.value == null
+          ? null
+          : BottomActionBar(children: [
+              PrimaryAction(
+                icon: Icons.auto_awesome_rounded,
+                label: 'Planifier une sortie ici',
+                onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[detail.value!.summary.category] ?? 'sortie'} samedi soir')}&placeId=${detail.value!.summary.id}'),
+              ),
+            ]),
       body: AsyncView<PlaceDetail>(
         value: detail,
+        skeleton: SkeletonKind.detail,
+        loadingLabel: 'Chargement de la fiche',
         onRetry: () => ref.invalidate(placeDetailProvider(id)),
         builder: (d) => _Body(d: d, refresh: () => ref.invalidate(placeDetailProvider(id))),
       ),
@@ -86,12 +97,6 @@ class _Body extends ConsumerWidget {
         ],
         if (d.description != null) ...[const SizedBox(height: Space.m), Text(d.description!, style: t.bodyLarge)],
         const SizedBox(height: Space.m),
-        FilledButton.icon(
-          icon: const Icon(Icons.auto_awesome_rounded),
-          label: const Text('Planifier une sortie ici'),
-          onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[s.category] ?? 'sortie'} samedi soir')}&placeId=${s.id}'),
-        ),
-        const SizedBox(height: Space.s),
         // Actions rapides : grandes zones tactiles, libellées (jamais une icône seule).
         Wrap(spacing: Space.s, runSpacing: Space.s, children: [
           if (d.phone != null)
@@ -146,6 +151,7 @@ class _Body extends ConsumerWidget {
             ]),
           ),
         ],
+        MoreContent(about: 'tous les détails d’accessibilité', children: [
         SectionHeader('Accessibilité en détail', trailing: TextButton(onPressed: () => _report(context, ref), child: const Text('Signaler'))),
         GlassCard(
           padding: const EdgeInsets.symmetric(vertical: Space.s),
@@ -171,6 +177,7 @@ class _Body extends ConsumerWidget {
             ]),
           ),
         ],
+        ]),
         if (d.upcomingEvents.isNotEmpty) ...[
           const SectionHeader('Événements à venir'),
           for (final e in d.upcomingEvents)
@@ -225,7 +232,7 @@ class _Body extends ConsumerWidget {
   }
 
   Future<void> _report(BuildContext context, WidgetRef ref) async {
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
+    final ok = await showAppSheet<bool>(context, title: 'Signaler un problème', form: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
     if (ok == true) refresh();
   }
 }
@@ -254,7 +261,7 @@ class _FreedomScoreCard extends StatelessWidget {
       _ => (p.muted, Icons.tune_rounded, 'Besoins non renseignés'),
     };
     return GlassCard(
-      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${score.summary}',
+      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${accord(score.summary)}',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Freedom Score', style: t.titleMedium),
         const SizedBox(height: Space.s),
@@ -274,7 +281,7 @@ class _FreedomScoreCard extends StatelessWidget {
           child: LinearProgressIndicator(value: score.confidence / 100, minHeight: 8, color: p.primary, backgroundColor: p.surfaceHigh),
         ),
         const SizedBox(height: Space.s),
-        Text(score.summary, style: TextStyle(color: p.muted)),
+        Text(accord(score.summary), style: TextStyle(color: p.muted)),
       ]),
     );
   }
@@ -458,11 +465,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text('Signaler un problème', style: Theme.of(context).textTheme.titleLarge)),
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           RadioGroup<String>(
             groupValue: _type,
             onChanged: (v) => setState(() => _type = v),
@@ -487,9 +490,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                   },
             child: const Text('Envoyer le signalement'),
           ),
-        ]),
-      ),
-    );
+        ]);
   }
 }
 

@@ -9,7 +9,11 @@ class UnlimitedTheme extends ThemeExtension<UnlimitedTheme> {
   final Brightness brightness;
   /// Zone tactile minimale effective (48 dp, ou davantage en mode autonomie maximale).
   final double minTap;
-  const UnlimitedTheme({required this.palette, required this.glass, required this.reduceMotion, this.brightness = Brightness.light, this.minTap = kMinTap});
+  /// Main utilisée : côté de l'action principale.
+  final Hand hand;
+  /// Affichage simplifié (option du mode autonomie) : l'essentiel d'abord, le reste derrière « Voir plus ».
+  final bool simplified;
+  const UnlimitedTheme({required this.palette, required this.glass, required this.reduceMotion, this.brightness = Brightness.light, this.minTap = kMinTap, this.hand = Hand.none, this.simplified = false});
 
   /// Action principale : 56 dp, ou la taille choisie si elle est plus grande.
   /// Boutons icônes : suivent la taille choisie, plafonnés à 64 dp pour que quatre tiennent dans une barre.
@@ -34,7 +38,7 @@ class UnlimitedTheme extends ThemeExtension<UnlimitedTheme> {
 
   @override
   UnlimitedTheme copyWith({Palette? palette, bool? glass, bool? reduceMotion}) =>
-      UnlimitedTheme(palette: palette ?? this.palette, glass: glass ?? this.glass, reduceMotion: reduceMotion ?? this.reduceMotion, brightness: brightness, minTap: minTap);
+      UnlimitedTheme(palette: palette ?? this.palette, glass: glass ?? this.glass, reduceMotion: reduceMotion ?? this.reduceMotion, brightness: brightness, minTap: minTap, hand: hand, simplified: simplified);
 
   @override
   UnlimitedTheme lerp(UnlimitedTheme? other, double t) => t < 0.5 ? this : (other ?? this);
@@ -45,9 +49,18 @@ double iconTapFor(double minTap) => minTap > 64 ? 64 : minTap;
 extension UnlimitedContext on BuildContext {
   UnlimitedTheme get u => Theme.of(this).extension<UnlimitedTheme>()!;
   Palette get palette => u.palette;
+
+  /// Vrai en affichage simplifié : ne montrer que l'essentiel et mettre le reste dans `MoreContent`.
+  bool get simplified => u.simplified;
+
+  /// Main qui tient le téléphone (voir `HandRow`, `BottomActionBar`).
+  Hand get hand => u.hand;
+
+  /// Feuilles et dialogues : aucune animation si la personne les réduit.
+  AnimationStyle? get motionStyle => u.reduceMotion ? AnimationStyle.noAnimation : null;
 }
 
-ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap}) {
+ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap, Hand hand = Hand.none, bool simplified = false, bool largeText = false}) {
   final primaryTap = minTap > kPrimaryTap ? minTap : kPrimaryTap;
   final p = highContrast
       ? (brightness == Brightness.dark ? Palette.highContrastDark : Palette.highContrastLight)
@@ -88,10 +101,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     pageTransitionsTheme: reduceMotion
-        ? const PageTransitionsTheme(builders: {
-            TargetPlatform.android: _NoTransition(),
-            TargetPlatform.iOS: _NoTransition(),
-          })
+        ? PageTransitionsTheme(builders: {for (final t in TargetPlatform.values) t: const _NoTransition()})
         : base.pageTransitionsTheme,
     appBarTheme: AppBarTheme(
       backgroundColor: p.background,
@@ -139,7 +149,15 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.button), borderSide: focusSide),
       labelStyle: TextStyle(color: p.muted),
       hintStyle: TextStyle(color: p.muted),
+      // Aide et erreur entières, même en texte agrandi : par défaut elles étaient abrégées sur une ligne.
+      // Texte agrandi : le nom du champ reste au-dessus, en entier, au lieu d'être abrégé dans le champ.
+      floatingLabelBehavior: largeText ? FloatingLabelBehavior.always : FloatingLabelBehavior.auto,
+      helperMaxLines: 6,
+      errorMaxLines: 6,
     ),
+    // Un appui un peu long (plus d'une demi-seconde) ouvrait l'info-bulle et l'action ne partait pas.
+    // Le nom du bouton reste lu par TalkBack et s'affiche toujours au survol d'une souris.
+    tooltipTheme: const TooltipThemeData(triggerMode: TooltipTriggerMode.manual),
     // Piste discrète : par défaut elle prenait la couleur lagon, aussi forte que la progression.
     progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primary, linearTrackColor: p.primary.withValues(alpha: 0.18)),
     chipTheme: base.chipTheme.copyWith(
@@ -152,7 +170,12 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       // Moins de contours : puces sur fond tonal ; contour net seulement en contraste élevé.
       side: highContrast ? BorderSide(color: p.outline) : BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10 + (minTap - kMinTap) / 2),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: minTap > kMinTap ? (minTap - 14) / 2 : 10),
+    ),
+    tabBarTheme: TabBarThemeData(
+      dividerColor: p.outline.withValues(alpha: highContrast ? 1 : 0.22),
+      labelStyle: text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+      unselectedLabelStyle: text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
     ),
     // Mode autonomie : lignes de liste au moins aussi hautes que la zone tactile choisie.
     listTileTheme: ListTileThemeData(minTileHeight: minTap > kMinTap ? minTap : null),
@@ -193,12 +216,17 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       side: BorderSide(color: p.outline, width: 2),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     ),
-    extensions: [UnlimitedTheme(palette: p, glass: !highContrast, reduceMotion: reduceMotion, brightness: brightness, minTap: minTap)],
+    extensions: [UnlimitedTheme(palette: p, glass: !highContrast, reduceMotion: reduceMotion, brightness: brightness, minTap: minTap, hand: hand, simplified: simplified)],
   );
 }
 
 class _NoTransition extends PageTransitionsBuilder {
   const _NoTransition();
+  // Durée nulle aussi : sinon l'écran attendait 300 ms sans rien montrer.
+  @override
+  Duration get transitionDuration => Duration.zero;
+  @override
+  Duration get reverseTransitionDuration => Duration.zero;
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> a, Animation<double> b, Widget child) => child;
 }

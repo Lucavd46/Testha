@@ -113,6 +113,7 @@ void main() {
     testWidgets('raccourcis réordonnables sans glisser : Monter, Descendre, Retirer, Ajouter', (tester) async {
       final h = await pumpApp(tester, location: '/profile/autonomy', prefs: prefs);
       expect(h.container.read(settingsProvider).shortcuts, kDefaultShortcuts);
+      await reveal(tester, find.byTooltip('Descendre Ma journée'));
       await tester.tap(find.byTooltip('Descendre Ma journée'));
       await tester.pumpAndSettle();
       expect(h.container.read(settingsProvider).shortcuts.take(2), ['planning', 'day']);

@@ -11,6 +11,14 @@ import 'life_providers.dart';
 import 'life_screen.dart' show confirmPrescribed;
 import 'life_widgets.dart';
 
+/// Ouvre le formulaire. Vrai si quelque chose a été enregistré ou supprimé.
+Future<bool?> showEventForm(BuildContext context, {required DateTime day, AgendaItem? existing, CopilotDraft? draft}) => showAppSheet<bool>(
+      context,
+      form: true,
+      title: existing == null ? 'Nouvel élément' : 'Modifier',
+      builder: (_) => LifeEventForm(day: day, existing: existing, draft: draft),
+    );
+
 /// Ajout / modification d'un élément du planning : aide humaine, préparation, rappels, soin prescrit.
 class LifeEventForm extends ConsumerStatefulWidget {
   final DateTime day;
@@ -88,17 +96,8 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
   }
 
   Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer cet élément ?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Supprimer')),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    final ok = await confirmAction(context, title: 'Supprimer cet élément ?', body: '« ${widget.existing!.title} » et ses rappels disparaîtront du planning.', action: 'Supprimer');
+    if (!ok || !mounted) return;
     final repo = ref.read(repositoryProvider);
     try {
       await repo.deleteEvent(widget.existing!.id);
@@ -124,11 +123,7 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
     final helpers = ref.watch(helpersProvider).value ?? const <HelperPerson>[];
     return UnsavedGuard(
       value: () => '${_title.text}|${_location.text}|$_category|$_date|$_start|$_end|$_fixed|$_prescribed|$_helperId|$_prep|$_reminders',
-      child: Padding(
-      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text(widget.existing == null ? 'Nouvel élément' : 'Modifier', style: Theme.of(context).textTheme.titleLarge)),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (widget.draft != null) ...[
             const SizedBox(height: Space.xs),
             Text('Préparé par le Copilot. Rien n’est enregistré tant que vous n’avez pas touché Enregistrer.', style: TextStyle(color: context.palette.muted)),
@@ -187,13 +182,14 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
               padding: const EdgeInsets.only(top: Space.xs),
               child: Semantics(liveRegion: true, child: Text('La fin est le lendemain, ${dayLabel(DateTime(_date.year, _date.month, _date.day + 1))}.', style: TextStyle(color: context.palette.muted))),
             ),
+          MoreContent(about: 'lieu, personne, rappels', children: [
           const SizedBox(height: Space.m),
-          TextField(controller: _location, decoration: const InputDecoration(labelText: 'Lieu (facultatif)')),
+          TextField(controller: _location, decoration: const InputDecoration(labelText: 'Lieu', helperText: 'Facultatif')),
           const SizedBox(height: Space.m),
           DropdownButtonFormField<String?>(
             isExpanded: true,
             initialValue: helpers.any((h) => h.id == _helperId) ? _helperId : null,
-            decoration: const InputDecoration(labelText: 'Aide humaine ou accompagnateur (facultatif)'),
+            decoration: const InputDecoration(labelText: 'Avec qui ?', helperText: 'Facultatif : aide humaine ou accompagnateur'),
             items: [
               const DropdownMenuItem<String?>(value: null, child: Text('Personne')),
               for (final h in helpers) DropdownMenuItem<String?>(value: h.id, child: Text('${h.name} · ${helperRoleLabels[h.role] ?? h.role}')),
@@ -204,13 +200,13 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
           DropdownButtonFormField<int>(
             isExpanded: true,
             initialValue: prepChoices.containsKey(_prep) ? _prep : 0,
-            decoration: const InputDecoration(labelText: 'Temps de préparation avant'),
+            decoration: const InputDecoration(labelText: 'Préparation avant'),
             items: [for (final e in prepChoices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) => setState(() => _prep = v ?? 0),
           ),
           const SizedBox(height: Space.m),
           if (_reminders == null)
-            OutlinedButton.icon(icon: const Icon(Icons.notifications_rounded), label: const Text('Rappels : réglage par défaut (modifier)'), onPressed: () => setState(() => _reminders = [60]))
+            OutlinedButton.icon(icon: const Icon(Icons.notifications_rounded), label: const Text('Choisir les rappels'), onPressed: () => setState(() => _reminders = [60]))
           else
             ReminderPicker(value: _reminders!, onChanged: (v) => setState(() => _reminders = v)),
           SwitchListTile(
@@ -220,6 +216,7 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
             title: const Text('Non déplaçable'),
             subtitle: Text(_autoFixed ? 'Les soins et l’aide humaine ne sont jamais déplacés par l’application.' : 'L’application ne proposera jamais de le décaler.'),
           ),
+          ]),
           if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: context.palette.danger))),
           const SizedBox(height: Space.s),
           FilledButton(onPressed: _busy ? null : () => _save(), child: const Text('Enregistrer')),
@@ -231,9 +228,7 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
               onPressed: _busy ? null : _delete,
             ),
           ],
-        ]),
-      ),
-      ),
+      ]),
     );
   }
 }

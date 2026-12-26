@@ -41,7 +41,7 @@ void main() {
 
     // 2. File : le dossier de la bonne personne.
     await tapText(tester, 'Signalements de membres');
-    final card = find.ancestor(of: find.textContaining(alias), matching: find.byType(GlassCard));
+    final card = find.ancestor(of: find.text('Profil signalé : $alias'), matching: find.byType(GlassCard));
     await waitFor(tester, find.byType(GlassCard));
     await reveal(tester, card);
     await shot(tester, 'y02-moderation-file');
@@ -70,7 +70,7 @@ void main() {
     await back(tester);
     await waitFor(tester, find.text('Signalements de membres'));
     await tapText(tester, 'Mesures en cours');
-    final row = find.ancestor(of: find.textContaining(alias), matching: find.byType(GlassCard));
+    final row = find.ancestor(of: find.text('Personne concernée : $alias'), matching: find.byType(GlassCard));
     await waitFor(tester, find.byType(GlassCard));
     await reveal(tester, row);
     await shot(tester, 'y05-moderation-mesures');

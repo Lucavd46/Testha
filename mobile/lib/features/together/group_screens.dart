@@ -9,6 +9,8 @@ import '../../design/widgets/common.dart';
 import 'chat_pane.dart' show newTogetherClientId;
 import 'outing_form.dart';
 import 'poll_screens.dart';
+import 'activity.dart';
+import 'safety_actions.dart';
 import 'sharing_screen.dart' show shareLabels;
 import 'widgets.dart';
 
@@ -39,7 +41,14 @@ class _TogetherGroupsState extends ConsumerState<TogetherGroupsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    ref.listen(togetherActivityProvider.select(activitySignature), (before, now) {
+      if (before != null && before != now) _groups.reload(quiet: true);
+    });
+    return _page();
+  }
+
+  Widget _page() => Scaffold(
     appBar: AppBar(title: const Text('Mes groupes'), actions: [
       IconButton(tooltip: 'Actualiser les groupes', onPressed: _groups.reload, icon: const Icon(Icons.refresh_rounded)),
     ]),
@@ -147,7 +156,7 @@ class TogetherGroupScreen extends ConsumerStatefulWidget {
   ConsumerState<TogetherGroupScreen> createState() => _TogetherGroupState();
 }
 
-class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAction {
+class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAction, SafetyActions {
   late String _section = widget.section;
   late final Live<({TogetherGroup group, List<TogetherPoll> polls})> _live = Live(() async {
     final repo = ref.read(repositoryProvider);
@@ -182,6 +191,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
   Future<void> _act(Future<void> Function(Repository) action, String? success, {bool leave = false}) async {
     final ok = await run(action, success: success);
     if (!mounted) return;
+    if (ok) refreshTogether(ref);
     if (ok && leave) {
       if (context.canPop()) {
         context.pop(true);
@@ -215,8 +225,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
   Future<void> _personOptions(TogetherProfile person, {TogetherGroupMember? removable}) async {
     final choice = await showOptions<String>(context, title: person.alias, options: [
       if (removable != null) (icon: Icons.person_remove_rounded, label: 'Retirer du groupe', value: 'remove', danger: false),
-      (icon: Icons.flag_rounded, label: 'Signaler ${person.alias}', value: 'report', danger: false),
-      (icon: Icons.block_rounded, label: 'Bloquer ${person.alias}', value: 'block', danger: true),
+      ...SafetyActions.optionsFor(person),
     ]);
     if (!mounted || choice == null) return;
     switch (choice) {
@@ -225,12 +234,36 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
           await _act((r) => r.removeTogetherGroupMember(widget.id, removable!.id), 'Membre ou invitation retiré');
         }
       case 'report':
-        final reason = await askReportReason(context);
-        if (reason != null && mounted) await _act((r) => r.reportTogether(person.id, reason), 'Signalement envoyé à la modération');
+        await reportPerson(person);
       case 'block':
-        if (await confirmTogether(context, 'Bloquer ${person.alias} ?', 'Vos relations et échanges privés seront retirés. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') && mounted) {
-          await _act((r) => r.blockTogether(person.id), 'Compte bloqué');
-        }
+        if (await blockPerson(person) && mounted) await _live.reload(quiet: true);
+    }
+  }
+
+  Future<void> _leaveGroup(TogetherGroup g) async {
+    final title = g.isOwner ? 'Supprimer ce groupe ?' : 'Quitter ce groupe ?';
+    final body = g.isOwner ? 'La discussion, les sondages, les invitations, les sorties et les réponses seront supprimés pour tous.' : 'Vous ne pourrez plus consulter le groupe. Vos messages, votes, trajets, réponses et informations partagées seront supprimés.';
+    if (await confirmTogether(context, title, body) && mounted) {
+      await _act((r) => g.isOwner ? r.deleteTogetherGroup(widget.id) : r.leaveTogetherGroup(widget.id), g.isOwner ? 'Groupe supprimé' : 'Vous avez quitté le groupe', leave: true);
+    }
+  }
+
+  /// Quitter, signaler ou bloquer en deux appuis depuis n'importe quelle section.
+  Future<void> _groupOptions(TogetherGroup g) async {
+    final choice = await showOptions<String>(context, title: g.name, options: [
+      if (!g.isOwner) ...SafetyActions.optionsFor(g.owner),
+      (icon: Icons.logout_rounded, label: g.isOwner ? 'Supprimer le groupe' : g.state == 'ACTIVE' ? 'Quitter le groupe' : 'Refuser l’invitation', value: 'leave', danger: true),
+    ]);
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'report':
+        await reportPerson(g.owner);
+      case 'block':
+        if (await blockPerson(g.owner) && mounted) await _live.reload(quiet: true);
+      case 'leave' when g.state != 'ACTIVE':
+        await _act((r) => r.leaveTogetherGroup(widget.id), 'Invitation refusée', leave: true);
+      case 'leave':
+        await _leaveGroup(g);
     }
   }
 
@@ -272,13 +305,18 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
       if (open.isEmpty) EmptyState(icon: Icons.celebration_outlined, title: 'Aucune sortie prévue',
         body: g.canPropose ? 'Proposez la première idée, ou lancez un sondage pour choisir ensemble.' : 'Lancez un sondage pour choisir ensemble une activité, un lieu ou une date.'),
       for (final o in open) _outing(o),
-      Text('Vos réponses sont volontaires. Aucun ajout au planning ni aucune réservation automatique. Les membres voient uniquement les totaux de réponses et leur propre choix.', style: TextStyle(color: context.palette.muted)),
+      Text('Vos réponses sont volontaires. Aucun ajout au planning ni aucune réservation automatique. Les membres voient les totaux de réponses. Votre pseudo n’apparaît que si vous l’acceptez dans les réglages du groupe.', style: TextStyle(color: context.palette.muted)),
+      const SizedBox(height: Space.m),
+      ActionTile(icon: Icons.fact_check_rounded, title: 'Récapitulatif du groupe', subtitle: 'Ce qui vous attend, ce qui est décidé', onTap: busy ? null : () => _open('/together/groups/${widget.id}/summary')),
+      _ideas(),
       if (past.isNotEmpty) ...[
         const SectionHeader('Passées ou annulées'),
         for (final o in past) _outing(o),
       ],
     ];
   }
+
+  Widget _ideas() => ActionTile(icon: Icons.lightbulb_outline_rounded, title: 'Idées de sorties', subtitle: 'D’après vos centres d’intérêt. Rien n’est envoyé.', onTap: busy ? null : () => _open('/together/groups/${widget.id}/ideas'));
 
   // ── Membres et réglages ──
   Widget _memberCard(TogetherGroup g, TogetherGroupMember m) {
@@ -324,17 +362,13 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
       GlassCard(padding: EdgeInsets.zero, child: Column(children: [
         SettingSwitch(title: 'Notifications de ce groupe', subtitle: 'Personnel : les autres membres ne le voient pas', value: !g.muted,
           onChanged: busy ? null : (v) => _act((r) => r.setTogetherGroupMuted(widget.id, !v), v ? 'Notifications activées' : 'Notifications coupées')),
+        SettingSwitch(title: 'Montrer mon pseudo quand je participe', subtitle: 'Désactivé : le groupe voit seulement le total', value: g.showRsvp,
+          onChanged: busy ? null : (v) => _act((r) => r.setTogetherGroupShowRsvp(widget.id, v), v ? 'Le groupe verra quand vous participez' : 'Seul le total est affiché')),
         if (g.isOwner) SettingSwitch(title: 'Les membres peuvent proposer des sorties', value: g.membersCanPropose,
           onChanged: busy ? null : (v) => _act((r) => r.setTogetherGroupSettings(widget.id, membersCanPropose: v), 'Réglage enregistré')),
       ])),
       const SizedBox(height: Space.l),
-      OutlinedButton(onPressed: busy ? null : () async {
-        final title = g.isOwner ? 'Supprimer ce groupe ?' : 'Quitter ce groupe ?';
-        final body = g.isOwner ? 'La discussion, les sondages, les invitations, les sorties et les réponses seront supprimés pour tous.' : 'Vous ne pourrez plus consulter le groupe. Vos messages, votes, trajets, réponses et informations partagées seront supprimés.';
-        if (await confirmTogether(context, title, body) && mounted) {
-          await _act((r) => g.isOwner ? r.deleteTogetherGroup(widget.id) : r.leaveTogetherGroup(widget.id), g.isOwner ? 'Groupe supprimé' : 'Vous avez quitté le groupe', leave: true);
-        }
-      }, child: Text(g.isOwner ? 'Supprimer le groupe' : 'Quitter le groupe')),
+      OutlinedButton(onPressed: busy ? null : () => _leaveGroup(g), child: Text(g.isOwner ? 'Supprimer le groupe' : 'Quitter le groupe')),
     ];
   }
 
@@ -384,9 +418,21 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
   };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    // Message, sondage ou sortie reçus pendant que l'écran est ouvert : compteurs à jour sans recharger.
+    ref.listen(togetherActivityProvider.select((a) => activitySignature(a, groupId: widget.id)), (before, now) {
+      if (before != null && before != now && !busy) _live.reload(quiet: true);
+    });
+    return _page();
+  }
+
+  Widget _page() => Scaffold(
     appBar: AppBar(title: const Text('Groupe privé'), actions: [
       IconButton(tooltip: 'Actualiser le groupe', onPressed: busy ? null : _live.reload, icon: const Icon(Icons.refresh_rounded)),
+      ListenableBuilder(listenable: _live, builder: (context, _) {
+        final g = _live.data?.group;
+        return g == null ? const SizedBox.shrink() : IconButton(tooltip: 'Options du groupe', onPressed: busy ? null : () => _groupOptions(g), icon: const Icon(Icons.more_vert_rounded));
+      }),
     ]),
     body: LiveView(live: _live, loadingLabel: 'Chargement du groupe', builder: (context, data) {
       final g = data.group;
@@ -412,6 +458,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
                   },
                   onPlan: (draft) => _open('/together/groups/${widget.id}/outing', extra: draft),
                 ),
+                _ideas(),
               ],
               'members' => _members(g),
               _ => _outings(g),

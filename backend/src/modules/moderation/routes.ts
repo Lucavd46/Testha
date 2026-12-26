@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
+import { serial } from '../together/core';
+import { assertModerator } from './access';
+import { assertFree, claimsFor, claimsRouter, dropClaim } from './claims';
+import { textsRouter } from './texts';
 import { togetherModerationRouter } from './together';
 import { workspaceRouter } from './workspace';
 
@@ -33,13 +37,15 @@ moderationRouter.get(
   ah(async (req, res) => {
     const { status } = listSchema.parse(req.query);
     const items = await prisma.contribution.findMany({
-      where: { status },
+      // Mes propres contributions reviennent à une autre personne.
+      where: { status, userId: { not: uid(req) } },
       orderBy: { createdAt: 'asc' },
       take: 100,
       include: { place: { select: { id: true, name: true, city: true, origin: true } } },
     });
-    // Le contributeur n'est pas exposé (minimisation) : seul son identifiant interne est conservé en base.
-    res.json({ items: items.map(({ userId: _u, ...c }) => c) });
+    const claims = await claimsFor(prisma, 'CONTRIBUTION', items.map((c) => c.id), uid(req));
+    // Ni le contributeur ni le modérateur ne sont exposés (minimisation) : leurs identifiants restent en base.
+    res.json({ items: items.map(({ userId: _u, moderatorId: _m, ...c }) => ({ ...c, claim: claims.get(c.id) ?? null })) });
   }),
 );
 
@@ -51,16 +57,19 @@ moderationRouter.post(
     const id = z.string().uuid().parse(req.params.id);
     const { decision, note } = decisionSchema.parse(req.body);
     const moderatorId = uid(req);
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await serial(async (tx) => {
+      await assertModerator(tx, moderatorId);
       const c = await tx.contribution.findUnique({ where: { id } });
       if (!c) throw notFound('Contribution');
       if (c.userId === moderatorId) throw new HttpError(403, 'self_moderation', 'Impossible de modérer sa propre contribution');
+      if (c.status === 'PENDING') await assertFree(tx, 'CONTRIBUTION', id, moderatorId);
       // Idempotent et sûr en concurrence : une seule décision passe.
       const r = await tx.contribution.updateMany({
         where: { id, status: 'PENDING' },
         data: { status: decision === 'approve' ? 'APPROVED' : 'REJECTED', moderatorId, moderationNote: note ?? null, moderatedAt: new Date() },
       });
       if (!r.count) throw new HttpError(409, 'already_moderated', 'Cette contribution a déjà été traitée');
+      await dropClaim(tx, 'CONTRIBUTION', id);
       if (decision === 'approve') {
         // Approuvée = information « déclarée » (jamais « vérifiée » : seule une visite vérifie).
         await tx.accessibilityAttribute.upsert({
@@ -86,12 +95,13 @@ moderationRouter.get(
   ah(async (req, res) => {
     const { status } = z.object({ status: z.enum(['OPEN', 'RESOLVED', 'REJECTED']).default('OPEN') }).parse(req.query);
     const items = await prisma.report.findMany({
-      where: { status },
+      where: { status, userId: { not: uid(req) } },
       orderBy: { createdAt: 'asc' },
       take: 100,
       include: { place: { select: { id: true, name: true, city: true } } },
     });
-    res.json({ items: items.map(({ userId: _u, ...r }) => r) });
+    const claims = await claimsFor(prisma, 'PLACE_REPORT', items.map((r) => r.id), uid(req));
+    res.json({ items: items.map(({ userId: _u, moderatorId: _m, ...r }) => ({ ...r, claim: claims.get(r.id) ?? null })) });
   }),
 );
 
@@ -100,15 +110,19 @@ moderationRouter.post(
   ah(async (req, res) => {
     const id = z.string().uuid().parse(req.params.id);
     const { decision, note } = z.object({ decision: z.enum(['resolve', 'reject']), note: z.string().trim().max(500).optional() }).parse(req.body);
-    const r = await prisma.report.updateMany({
-      where: { id, status: 'OPEN' },
-      data: { status: decision === 'resolve' ? 'RESOLVED' : 'REJECTED', moderatorId: uid(req), moderationNote: note ?? null, moderatedAt: new Date() },
+    const moderatorId = uid(req);
+    const result = await serial(async (tx) => {
+      await assertModerator(tx, moderatorId);
+      const report = await tx.report.findUnique({ where: { id } });
+      if (!report) throw notFound('Signalement');
+      if (report.userId === moderatorId) throw new HttpError(403, 'self_moderation', 'Impossible de modérer son propre signalement');
+      if (report.status !== 'OPEN') throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
+      await assertFree(tx, 'PLACE_REPORT', id, moderatorId);
+      await dropClaim(tx, 'PLACE_REPORT', id);
+      await dropClaim(tx, 'PLACE_TEXT', id);
+      return tx.report.update({ where: { id }, data: { status: decision === 'resolve' ? 'RESOLVED' : 'REJECTED', moderatorId, moderationNote: note ?? null, moderatedAt: new Date() } });
     });
-    if (!r.count) {
-      if (!(await prisma.report.findUnique({ where: { id } }))) throw notFound('Signalement');
-      throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
-    }
-    const { userId: _u, ...out } = await prisma.report.findUniqueOrThrow({ where: { id } });
+    const { userId: _u, ...out } = result;
     res.json(out);
   }),
 );
@@ -118,8 +132,9 @@ moderationRouter.get(
   '/obstacles',
   ah(async (req, res) => {
     const { status } = z.object({ status: z.enum(['PENDING', 'PUBLISHED', 'REJECTED', 'RESOLVED']).default('PENDING') }).parse(req.query);
-    const items = await prisma.obstacleReport.findMany({ where: { status }, orderBy: { createdAt: 'asc' }, take: 100 });
-    res.json({ items: items.map(({ userId: _u, ...o }) => o) });
+    const items = await prisma.obstacleReport.findMany({ where: { status, userId: { not: uid(req) } }, orderBy: { createdAt: 'asc' }, take: 100 });
+    const claims = await claimsFor(prisma, 'OBSTACLE', items.map((o) => o.id), uid(req));
+    res.json({ items: items.map(({ userId: _u, moderatorId: _m, ...o }) => ({ ...o, claim: claims.get(o.id) ?? null })) });
   }),
 );
 
@@ -129,15 +144,17 @@ moderationRouter.post(
     const id = z.string().uuid().parse(req.params.id);
     const { decision, note } = decisionSchema.parse(req.body);
     const moderatorId = uid(req);
-    const o = await prisma.obstacleReport.findUnique({ where: { id } });
-    if (!o) throw notFound('Signalement');
-    if (o.userId === moderatorId) throw new HttpError(403, 'self_moderation', 'Impossible de modérer son propre signalement');
-    const r = await prisma.obstacleReport.updateMany({
-      where: { id, status: 'PENDING' },
-      data: { status: decision === 'approve' ? 'PUBLISHED' : 'REJECTED', moderatorId, moderationNote: note ?? null, moderatedAt: new Date() },
+    const result = await serial(async (tx) => {
+      await assertModerator(tx, moderatorId);
+      const o = await tx.obstacleReport.findUnique({ where: { id } });
+      if (!o) throw notFound('Signalement');
+      if (o.userId === moderatorId) throw new HttpError(403, 'self_moderation', 'Impossible de modérer son propre signalement');
+      if (o.status !== 'PENDING') throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
+      await assertFree(tx, 'OBSTACLE', id, moderatorId);
+      await dropClaim(tx, 'OBSTACLE', id);
+      return tx.obstacleReport.update({ where: { id }, data: { status: decision === 'approve' ? 'PUBLISHED' : 'REJECTED', moderatorId, moderationNote: note ?? null, moderatedAt: new Date() } });
     });
-    if (!r.count) throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
-    const { userId: _u, ...out } = await prisma.obstacleReport.findUniqueOrThrow({ where: { id } });
+    const { userId: _u, ...out } = result;
     res.json(out);
   }),
 );
@@ -145,3 +162,6 @@ moderationRouter.post(
 // ── Freedom Together : signalements, mesures graduées et recours ──
 moderationRouter.use(togetherModerationRouter);
 moderationRouter.use(workspaceRouter);
+// ── Vague 8 : textes de lieux à relire et prise en charge des autres files ──
+moderationRouter.use(textsRouter);
+moderationRouter.use(claimsRouter);

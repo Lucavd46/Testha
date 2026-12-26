@@ -42,11 +42,14 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   copilotMemory: ['content'],
   // Vague 8 : retours de bêta
   betaFeedback: ['message'],
+  // Vague 8 : motif de refus d'un texte de lieu
+  review: ['commentReason'],
+  report: ['descriptionReason'],
 };
 const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'] };
 const READ_JSON = new Set(['content', 'payload']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
-const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message']);
+const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
 
 type Data = Record<string, unknown>;
@@ -81,7 +84,8 @@ const WRITE_OPS = new Set(['create', 'createMany', 'createManyAndReturn', 'updat
 
 function createClient() {
   // Erreurs courtes : le format par défaut recopie les valeurs envoyées (e-mail, textes) dans le message.
-  return new PrismaClient({ errorFormat: 'minimal' }).$extends({
+  // L'identité de la personne qui a relu un texte n'est jamais lue par défaut, y compris dans l'export.
+  return new PrismaClient({ errorFormat: 'minimal', omit: { review: { commentModeratorId: true }, report: { descriptionModeratorId: true } } }).$extends({
     name: 'field-encryption',
     query: {
       $allModels: {

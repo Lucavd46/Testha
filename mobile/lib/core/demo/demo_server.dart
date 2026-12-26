@@ -138,6 +138,8 @@ class DemoData {
         return (200, _home());
       case '/places':
         return (200, _places(q));
+      case '/places/reports/mine':
+        return (200, _noReports);
       case '/life/agenda':
         return (200, _agendaRange(DateTime.parse(q['from']!), DateTime.parse(q['to']!)));
       case '/life/day':
@@ -167,6 +169,10 @@ class DemoData {
         });
       case '/me/export':
         return (200, {'mode': 'essai', 'donnees': 'fictives', 'profile': _get['/me/profile']});
+    }
+    if (path.startsWith('/together/')) {
+      final reply = _togetherRead(path.substring('/together/'.length).split('/'));
+      if (reply != null) return reply;
     }
     return _get.containsKey(path) ? (200, _get[path]) : _error(404, 'not_found', 'Contenu absent du mode essai.');
   }
@@ -517,6 +523,82 @@ class DemoData {
     return null;
   }
 
+  // ── Lectures Together de la vague 8, calculées depuis les mêmes données que les autres écrans ──
+  static const _noReports = {'items': <dynamic>[]};
+
+  DemoReply? _togetherRead(List<String> s) {
+    final home = _m('/together'), me = (home['me'] as Map).cast<String, dynamic>();
+    final contacts = (home['connections'] as List).cast<DemoJson>(), groups = _items('/together/groups');
+    switch (s) {
+      case ['reports']:
+        return (200, _noReports);
+      case ['activity']:
+        // Lire une conversation ou accepter une invitation retire l'élément, comme sur le serveur.
+        final unread = {for (final x in [...contacts, ...groups]) x['id']: (x['unread'] as num?)?.toInt() ?? 0};
+        final pending = {for (final c in contacts) if (c['state'] == 'INCOMING') c['id']};
+        return (200, {
+          ..._m('/together/activity'), 'prefs': _m('/together/notifications'),
+          'items': [
+            for (final i in (_m('/together/activity')['items'] as List).cast<DemoJson>())
+              if (switch (i['kind']) { 'MESSAGE' => unread[i['connectionId']] != 0, 'GROUP_MESSAGE' => unread[i['groupId']] != 0, 'CONTACT_INVITE' => pending.contains(i['connectionId']), _ => true }) i,
+          ],
+          'unreadMessages': unread.values.fold(0, (a, b) => a + b),
+        });
+      case ['invitations']:
+        List<DemoJson> links(String state) => [for (final c in contacts) if (c['state'] == state) {'id': c['id'], 'profile': c['profile'], 'createdAt': _stamp()}];
+        return (200, {
+          'received': {'contacts': links('INCOMING'), 'groups': [for (final g in groups) if (g['state'] == 'INVITED') {'id': g['id'], 'name': g['name'], 'owner': g['owner'], 'createdAt': _stamp()}]},
+          'sent': {'contacts': links('OUTGOING'), 'groups': const <dynamic>[]},
+        });
+      case ['visibility']:
+        return (200, {
+          'preview': {'id': me['id'], 'alias': me['alias'], 'interests': me['interests']},
+          'directory': {'chosen': me['discoverable'] == true, 'listed': me['discoverable'] == true},
+          'contacts': [for (final c in contacts) if (c['state'] == 'FRIEND') (c['profile'] as Map)['alias']],
+          'pending': contacts.where((c) => c['state'] != 'FRIEND').length,
+          'groups': [
+            for (final g in groups) if (g['state'] == 'ACTIVE') {
+              'id': g['id'], 'name': g['name'], 'memberCount': g['memberCount'], 'showRsvp': g['showRsvp'] == true,
+              'shared': [for (final m in _m('/together/groups/${g['id']}')['members'] as List) if ((m as Map)['mine'] == true) ...m['shared'] as List],
+            },
+          ],
+          'placeReviews': {'name': _m('/me/profile')['displayName'], 'count': 0},
+        });
+      case ['groups', final id, 'summary'] when _get.containsKey('/together/groups/$id'):
+        final g = _m('/together/groups/$id');
+        final outings = [
+          for (final o in (g['outings'] as List).cast<DemoJson>()) if (DateTime.parse(o['startAt'] as String).isAfter(_now())) {
+            ...o, 'attendees': const <dynamic>[], 'others': 0,
+            if (_get['/together/groups/$id/outings/${o['id']}'] case final Map d) ...{'tasks': d['tasks'], 'rides': d['rides']} else ...{'tasks': const <dynamic>[], 'rides': const <dynamic>[]},
+          },
+        ];
+        final open = [for (final p in _items('/together/groups/$id/polls')) if (p['closed'] != true) p];
+        return (200, {
+          'groupName': g['name'], 'showRsvp': g['showRsvp'] == true,
+          'waiting': [
+            for (final o in outings) if (o['myDecision'] == null) {'kind': 'OUTING', 'id': o['id'], 'title': o['title'], 'startAt': o['startAt']},
+            for (final p in open) if (!(p['options'] as List).any((x) => (x as Map)['mine'] == true)) {'kind': 'POLL', 'id': p['id'], 'title': p['title'], 'startAt': null},
+          ],
+          'confirmed': [for (final o in outings) if ((o['going'] as int) >= 2) o], 'upcoming': [for (final o in outings) if ((o['going'] as int) < 2) o],
+          'cancelled': const <dynamic>[], 'closedPolls': const <dynamic>[],
+        });
+      case ['groups', final id, 'suggestions'] when _get.containsKey('/together/groups/$id'):
+        final city = _m('/me/profile')['city'], mine = me['interests'] as List;
+        const match = {'concerts': ('CONCERT_VENUE', 'les concerts'), 'cinema': ('CINEMA', 'le cinéma')};
+        return (200, {
+          'canPropose': _m('/together/groups/$id')['membersCanPropose'] == true, 'city': city, 'cityFrom': 'PROFILE', 'missing': null,
+          'items': [
+            for (final e in match.entries) if (mine.contains(e.key))
+              for (final p in _items('/places')) if (p['category'] == e.value.$1 && p['city'] == city) {
+                'id': p['id'], 'kind': 'PLACE', 'interest': e.key, 'why': 'Vous avez indiqué aimer ${e.value.$2}.', 'title': p['name'], 'location': p['name'], 'startAt': null, 'allDay': false, 'isDemo': true,
+                'place': {'id': p['id'], 'name': p['name'], 'city': p['city'], 'isDemo': true, 'accessLevel': p['accessLevel']},
+              },
+          ],
+        });
+    }
+    return null;
+  }
+
   DemoReply? _together(String method, List<String> s, DemoJson body) {
     final me = _m('/together')['me'] as Map;
     DemoJson message() => {'id': _id(), 'mine': true, 'author': me['alias'], 'content': body['content'], 'createdAt': _stamp(), 'canDelete': true};
@@ -576,6 +658,11 @@ class DemoData {
             t.addAll({'assignee': me['alias'], 'mine': true, 'done': true});
           case 'undone':
             t['done'] = false;
+        }
+        return _noContent;
+      case ['groups', final id, 'preferences'] when _get.containsKey('/together/groups/$id'):
+        for (final g in [_m('/together/groups/$id'), ?_find(_items('/together/groups'), id)]) {
+          g.addAll(body);
         }
         return _noContent;
       case ['notifications']:

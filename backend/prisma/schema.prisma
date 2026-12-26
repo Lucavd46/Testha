@@ -65,6 +65,10 @@ model User {
   consentRecords    ConsentRecord[]
   passwordResets    PasswordResetCode[]
   betaFeedback      BetaFeedback[]
+  // Vague 8 : textes de lieux relus et prises en charge.
+  reviewTextsModerated Review[] @relation("reviewTextModerator")
+  reportTextsModerated Report[] @relation("reportTextModerator")
+  moderationClaims     ModerationClaim[]
 }
 
 enum UserRole {
@@ -269,7 +273,15 @@ model Review {
   place               Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  /// Vague 8 : le commentaire n'est montré aux autres qu'après relecture. Motif de refus chiffré, lu par l'auteur.
+  commentStatus      PlaceTextStatus @default(PENDING)
+  commentReason      String?
+  commentModeratedAt DateTime?
+  commentModeratorId String?
+  commentModerator   User?           @relation("reviewTextModerator", fields: [commentModeratorId], references: [id], onDelete: SetNull)
+
   @@unique([placeId, userId])
+  @@index([commentStatus, createdAt])
 }
 
 enum ReportType {
@@ -301,7 +313,15 @@ model Report {
   place          Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  /// Vague 8 : la description n'est montrée aux autres qu'après relecture ; le type reste visible tout de suite.
+  descriptionStatus      PlaceTextStatus @default(PENDING)
+  descriptionReason      String?
+  descriptionModeratedAt DateTime?
+  descriptionModeratorId String?
+  descriptionModerator   User?           @relation("reportTextModerator", fields: [descriptionModeratorId], references: [id], onDelete: SetNull)
+
   @@index([placeId, status])
+  @@index([descriptionStatus, createdAt])
 }
 
 model Favorite {
@@ -990,6 +1010,8 @@ model TogetherGroupMember {
   rideRequests   TogetherRideRequest[]
   shares         TogetherShareItem[]
   outingsCreated TogetherGroupOuting[]
+  /// Accord explicite, pour ce groupe : montrer mon pseudo parmi les personnes qui viennent.
+  showRsvp Boolean @default(false)
 
   @@unique([groupId, profileId])
   @@unique([id, groupId])
@@ -1402,4 +1424,30 @@ model BetaFeedback {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+/// Vague 8 : relecture des textes libres sur les lieux.
+enum PlaceTextStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ModerationQueue {
+  APPEAL
+  CONTRIBUTION
+  PLACE_REPORT
+  OBSTACLE
+  PLACE_TEXT
+}
+
+/// Prise en charge d'un dossier de modération pendant 30 minutes (les signalements Together ont la leur).
+model ModerationClaim {
+  queue     ModerationQueue
+  targetId  String
+  userId    String
+  claimedAt DateTime        @default(now())
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([queue, targetId])
+  @@index([userId])
 }

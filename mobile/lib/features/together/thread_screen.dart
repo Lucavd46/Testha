@@ -6,6 +6,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'chat_pane.dart';
+import 'safety_actions.dart';
 import 'widgets.dart';
 
 /// Conversation privée entre deux amis : messages et propositions de sortie.
@@ -38,13 +39,14 @@ class _TogetherThreadState extends ConsumerState<TogetherThreadScreen> with Busy
     fetch: (before) async {
       final t = await _fetch(before);
       return (items: [
-        for (final m in t.messages) ChatMessage(id: m.id, mine: m.mine, author: t.peer.alias, content: m.content, at: m.createdAt.toLocal(), canDelete: m.mine),
+        for (final m in t.messages) ChatMessage(id: m.id, mine: m.mine, author: t.peer.alias, content: m.content, at: m.createdAt.toLocal(), canDelete: m.mine, person: m.mine ? null : t.peer),
       ], next: t.nextCursor);
     },
     send: (key, content) => ref.read(repositoryProvider).sendTogetherMessage(widget.connectionId, key, content),
     markRead: (id) => ref.read(repositoryProvider).readTogetherThread(widget.connectionId, id),
     delete: (id) => ref.read(repositoryProvider).deleteTogetherMessage(widget.connectionId, id),
     report: (id, reason) => ref.read(repositoryProvider).reportTogetherMessage(widget.connectionId, id, reason),
+    blocked: () async { if (mounted) _leave(); },
   );
 
   void _refresh() => _outings ? _thread.reload() : _chat.currentState?.refresh();
@@ -73,14 +75,12 @@ class _TogetherThreadState extends ConsumerState<TogetherThreadScreen> with Busy
     }
     if (!await confirmTogether(context, 'Bloquer ${peer.alias} ?', 'La relation, les messages et les propositions de sortie seront supprimés pour vous deux. Les signalements déjà transmis sont conservés. Une invitation de groupe peut être retirée ; si vous êtes tous deux membres actifs, vous quitterez le groupe sauf si vous en êtes propriétaire.') || !mounted) return;
     if (await run((r) => r.blockTogether(peer.id)) && mounted) {
-      ref.invalidate(togetherProvider);
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/together');
-      }
+      refreshTogether(ref);
+      _leave();
     }
   }
+
+  void _leave() => context.canPop() ? context.pop() : context.go('/together');
 
   Widget _outingCard(TogetherOuting outing) {
     final future = outing.startAt.isAfter(DateTime.now());

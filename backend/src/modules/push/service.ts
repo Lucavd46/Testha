@@ -7,6 +7,7 @@ import { logger } from '../../lib/logger';
 import { localParts } from '../../lib/tz';
 import { activityFor } from '../together/activity';
 import { snapshot } from '../together/core';
+import { togetherOpen } from '../together/launch';
 import { accessStatus } from '../together/safety';
 import { pushEnabled, sendPush } from './fcm';
 
@@ -27,12 +28,10 @@ const activeSessions = async (sessionIds: string[]) =>
     where: { familyId: { in: sessionIds }, revokedAt: null, expiresAt: { gt: new Date() } }, select: { familyId: true },
   })).map((r) => r.familyId));
 
-/** Prévient une personne s'il y a, pour elle, une nouveauté pas encore annoncée. */
-export async function notifyUser(userId: string, now = new Date()) {
-  const devices = await prisma.pushDevice.findMany({ where: { userId } });
-  if (!devices.length) return;
-  const sessions = await activeSessions(devices.map((d) => d.sessionId));
-  const newest = await snapshot(async (tx) => {
+/** Nouveauté la plus récente que la personne verrait en ouvrant Together maintenant, ou rien. */
+async function newestFor(userId: string, now: Date) {
+  if (!await togetherOpen()) return null;
+  return snapshot(async (tx) => {
     const me = await tx.togetherProfile.findUnique({ where: { userId }, select: { id: true, userId: true } });
     if (!me) return null;
     // Même barrière que les routes Together : accès suspendu, ou âge et règles à confirmer.
@@ -41,6 +40,14 @@ export async function notifyUser(userId: string, now = new Date()) {
     const [{ items, prefs }, profile] = [await activityFor(tx, me), await tx.profile.findUnique({ where: { userId }, select: { timeZone: true } })];
     return isQuiet(prefs, now, profile?.timeZone ?? 'Europe/Paris') ? null : items[0] ?? null;
   });
+}
+
+/** Prévient une personne s'il y a, pour elle, une nouveauté pas encore annoncée. */
+export async function notifyUser(userId: string, now = new Date()) {
+  const devices = await prisma.pushDevice.findMany({ where: { userId } });
+  if (!devices.length) return;
+  const sessions = await activeSessions(devices.map((d) => d.sessionId));
+  const newest = await newestFor(userId, now);
   if (!newest) return;
   for (const d of devices) {
     if (!sessions.has(d.sessionId) || newest.at <= d.notifiedAt) continue;
@@ -48,9 +55,15 @@ export async function notifyUser(userId: string, now = new Date()) {
     // Réservation atomique : deux actions simultanées n'envoient qu'une notification.
     const claim = await prisma.pushDevice.updateMany({ where: { id: d.id, notifiedAt: d.notifiedAt }, data: { notifiedAt: newest.at } });
     if (!claim.count) continue;
-    const result = await sendPush(decryptText(d.fidEnc)!);
+    // Juste avant l'envoi : l'appareil, la session et la nouveauté sont relus (blocage, déconnexion ou suspension entre-temps).
+    const still = async () => {
+      if (!await prisma.pushDevice.count({ where: { id: d.id, userId, sessionId: d.sessionId } }) || !(await activeSessions([d.sessionId])).size) return false;
+      const again = await newestFor(userId, new Date());
+      return again !== null && again.at >= newest.at;
+    };
+    const result = await sendPush(decryptText(d.fidEnc)!, still);
     if (result === 'gone') await prisma.pushDevice.deleteMany({ where: { id: d.id } });
-    if (result === 'failed') await prisma.pushDevice.updateMany({ where: { id: d.id, notifiedAt: newest.at }, data: { notifiedAt: d.notifiedAt } });
+    if (result === 'failed' || result === 'cancelled') await prisma.pushDevice.updateMany({ where: { id: d.id, notifiedAt: newest.at }, data: { notifiedAt: d.notifiedAt } });
   }
 }
 

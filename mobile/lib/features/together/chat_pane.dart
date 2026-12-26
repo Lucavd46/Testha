@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
+import '../../core/api/repository.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../assistant/voice_input.dart';
-import 'activity.dart';
+import 'safety_actions.dart';
 import 'widgets.dart';
 
 /// Identifiant stable de soumission pour un même brouillon. Pas de dépendance supplémentaire.
@@ -30,7 +31,9 @@ class ChatMessage {
   final String content;
   final DateTime at;
   final bool canDelete;
-  const ChatMessage({required this.id, required this.mine, required this.author, required this.content, required this.at, required this.canDelete});
+  /// Auteur, pour pouvoir le bloquer depuis son message.
+  final TogetherProfile? person;
+  const ChatMessage({required this.id, required this.mine, required this.author, required this.content, required this.at, required this.canDelete, this.person});
 }
 
 typedef ChatPage = ({List<ChatMessage> items, String? next});
@@ -42,7 +45,9 @@ class ChatSource {
   final Future<void> Function(String messageId) markRead;
   final Future<void> Function(String messageId) delete;
   final Future<void> Function(String messageId, String reason) report;
-  const ChatSource({required this.fetch, required this.send, required this.markRead, required this.delete, required this.report});
+  /// Appelé après un blocage : la conversation a pu disparaître.
+  final Future<void> Function() blocked;
+  const ChatSource({required this.fetch, required this.send, required this.markRead, required this.delete, required this.report, required this.blocked});
 }
 
 /// Brouillons gardés en mémoire (jamais écrits sur le disque) : quitter l'écran ne perd pas le texte.
@@ -126,7 +131,7 @@ class ChatPaneState extends ConsumerState<ChatPane> {
     unawaited(() async {
       try {
         await widget.source.markRead(newest.id);
-        if (mounted) await ref.read(togetherActivityProvider.notifier).refresh();
+        if (mounted) refreshTogether(ref);
       } on ApiException {
         _readUpTo = null; // Repris au prochain rechargement.
       }
@@ -223,6 +228,7 @@ class ChatPaneState extends ConsumerState<ChatPane> {
     final choice = await showOptions<String>(context, title: m.mine ? 'Mon message' : 'Message de ${m.author}', options: [
       (icon: Icons.copy_rounded, label: 'Copier le texte', value: 'copy', danger: false),
       if (!m.mine) (icon: Icons.flag_rounded, label: 'Signaler ce message', value: 'report', danger: false),
+      if (m.person != null) (icon: Icons.block_rounded, label: 'Bloquer ${m.person!.alias}', value: 'block', danger: true),
       if (m.canDelete) (icon: Icons.delete_outline_rounded, label: m.mine ? 'Supprimer mon message' : 'Retirer ce message', value: 'delete', danger: true),
     ]);
     if (!mounted || choice == null) return;
@@ -234,6 +240,17 @@ class ChatPaneState extends ConsumerState<ChatPane> {
         if (await confirmTogether(context, 'Supprimer ce message ?', 'Le message sera retiré de la conversation pour tout le monde. Une copie déjà signalée pourra rester auprès de la modération.')) {
           await _act(() => widget.source.delete(m.id), 'Message supprimé', removed: m.id);
         }
+      case 'block':
+        final person = m.person!;
+        if (!await confirmTogether(context, 'Bloquer ${person.alias} ?', SafetyActions.blockBody) || !mounted) return;
+        var done = false;
+        await _act(() async {
+          await ref.read(repositoryProvider).blockTogether(person.id);
+          done = true;
+        }, 'Compte bloqué');
+        if (!done || !mounted) return;
+        refreshTogether(ref);
+        await widget.source.blocked();
       case 'report':
         final reason = await askReportReason(context, message: true);
         if (reason == null || !mounted) return;

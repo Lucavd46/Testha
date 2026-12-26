@@ -297,6 +297,21 @@ class Repository {
   Future<void> setTogetherGroupSettings(String id, {required bool membersCanPropose}) => api.put('/together/groups/$id/settings', {'membersCanPropose': membersCanPropose});
   Future<void> setTogetherGroupMuted(String id, bool muted) => api.put('/together/groups/$id/preferences', {'muted': muted});
 
+  Future<void> setTogetherGroupShowRsvp(String id, bool show) => api.put('/together/groups/$id/preferences', {'showRsvp': show});
+
+  // ── Vague 8 : invitations, visibilité, récapitulatif, suggestions, suivi et relecture ──
+  Future<TogetherInvitations> togetherInvitations() async => TogetherInvitations.fromJson((await api.get('/together/invitations') as Map).cast<String, dynamic>());
+  Future<TogetherVisibility> togetherVisibility() async => TogetherVisibility.fromJson((await api.get('/together/visibility') as Map).cast<String, dynamic>());
+  Future<TogetherSummary> togetherSummary(String id) async => TogetherSummary.fromJson((await api.get('/together/groups/$id/summary') as Map).cast<String, dynamic>());
+  Future<TogetherIdeas> togetherIdeas(String id) async => TogetherIdeas.fromJson((await api.get('/together/groups/$id/suggestions') as Map).cast<String, dynamic>());
+  Future<List<MyReport>> myReports({required bool places}) async =>
+      ((await api.get(places ? '/places/reports/mine' : '/together/reports') as Map)['items'] as List).map((v) => MyReport.fromJson((v as Map).cast<String, dynamic>())).toList();
+  Future<void> claimModeration(String kind, String id) => api.post('/moderation/$kind/$id/claim');
+  Future<void> releaseModeration(String kind, String id) => api.delete('/moderation/$kind/$id/claim');
+  /// [version] : le texte relu. S'il a changé entre-temps, le serveur refuse la décision.
+  Future<void> decideText(String id, String version, {String? refusal}) =>
+      api.post('/moderation/texts/$id/decision', {'decision': refusal == null ? 'approve' : 'reject', 'version': version, 'reason': ?refusal});
+
   Future<TogetherActivity> togetherActivity() async => TogetherActivity.fromJson((await api.get('/together/activity') as Map).cast<String, dynamic>());
   Future<TogetherPrefs> saveTogetherPrefs(TogetherPrefs prefs) async =>
       TogetherPrefs.fromJson((await api.put('/together/notifications', prefs.toJson()) as Map).cast<String, dynamic>());

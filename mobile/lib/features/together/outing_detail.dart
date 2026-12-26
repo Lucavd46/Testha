@@ -8,6 +8,7 @@ import '../../design/widgets/common.dart';
 import 'chat_pane.dart' show newTogetherClientId;
 import 'group_screens.dart' show RsvpPanel;
 import 'outing_form.dart';
+import 'safety_actions.dart';
 import 'widgets.dart';
 
 /// Tout pour préparer une sortie de groupe : réponse, accessibilité du lieu, tâches et trajets volontaires.
@@ -19,7 +20,7 @@ class TogetherGroupOutingScreen extends ConsumerStatefulWidget {
   ConsumerState<TogetherGroupOutingScreen> createState() => _TogetherGroupOutingState();
 }
 
-class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen> with BusyAction {
+class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen> with BusyAction, SafetyActions {
   static const _taskIdeas = ['Vérifier l’accès avec le lieu', 'Réserver les places', 'Choisir un point de rendez-vous', 'Prévoir le retour'];
   final _task = TextEditingController();
   String? _taskKey;
@@ -46,6 +47,17 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
     if (mounted) await _live.reload(quiet: true);
     return ok;
   }
+
+  /// Signaler ou bloquer depuis la sortie ou un trajet. Après un blocage, l'accès au groupe a pu changer.
+  Future<void> _person(TogetherProfile person) async {
+    if (!await personSafety(person) || !mounted) return;
+    context.canPop() ? context.pop(true) : context.go('/together/groups');
+  }
+
+  Widget _personButton(String? profileId, String alias, String where) => profileId == null ? const SizedBox.shrink() : IconButton(
+    tooltip: 'Options pour $alias, $where', icon: const Icon(Icons.more_vert_rounded),
+    onPressed: busy ? null : () => _person(TogetherProfile(id: profileId, alias: alias, interests: const [])),
+  );
 
   Future<void> _addTask(String label) async {
     if (label.trim().length < 2) return;
@@ -172,6 +184,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
             if (r.kind == 'OFFER') Text('${r.seatsLeft} place${r.seatsLeft > 1 ? 's' : ''} encore libre${r.seatsLeft > 1 ? 's' : ''}', style: TextStyle(color: p.muted)),
             if (r.note != null) Text(r.note!),
           ])),
+          if (!r.mine) _personButton(r.profileId, r.alias, 'trajet'),
         ]),
         if (!r.mine) switch (r.myRequest) {
           'PENDING' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -189,7 +202,10 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
               child: FilledButton(onPressed: busy ? null : () => _act((x) => x.requestTogetherRide(_g, _o, r.id), 'Demande envoyée'), child: actionLabel(ask, r.alias))),
         },
         for (final q in r.requests) Padding(padding: const EdgeInsets.only(top: Space.m), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${q.alias} : ${switch (q.state) { 'ACCEPTED' => 'accepté', 'DECLINED' => 'refusé', _ => 'en attente de votre réponse' }}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Row(children: [
+            Expanded(child: Text('${q.alias} : ${switch (q.state) { 'ACCEPTED' => 'accepté', 'DECLINED' => 'refusé', _ => 'en attente de votre réponse' }}', style: const TextStyle(fontWeight: FontWeight.w700))),
+            _personButton(q.profileId, q.alias, 'demande de trajet'),
+          ]),
           if (open && q.state == 'PENDING') ...[
             const SizedBox(height: Space.xs),
             FilledButton(onPressed: busy ? null : () => _act((x) => x.answerTogetherRide(_g, _o, r.id, q.id, true), 'Demande acceptée'), child: Text('Accepter ${q.alias}')),
@@ -233,6 +249,10 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Organiser la sortie'), actions: [
       IconButton(tooltip: 'Actualiser la sortie', onPressed: busy ? null : _live.reload, icon: const Icon(Icons.refresh_rounded)),
+      ListenableBuilder(listenable: _live, builder: (context, _) {
+        final author = _live.data?.outing.author;
+        return author == null ? const SizedBox.shrink() : _personButton(author.id, author.alias, 'sortie');
+      }),
     ]),
     body: LiveView<TogetherOutingDetail>(live: _live, loadingLabel: 'Chargement de la sortie', builder: (context, d) {
       final o = d.outing;
@@ -244,6 +264,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
             Semantics(header: true, child: Text(o.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: ink))),
             Text(togetherDate(o.startAt)),
             Text(o.location),
+            if (o.author != null) Text('Proposée par ${o.author!.alias}'),
             if (!o.open) Text(o.status == 'CANCELLED' ? 'Sortie annulée' : 'Sortie passée', style: const TextStyle(fontWeight: FontWeight.w800)),
           ])),
           const SizedBox(height: Space.m),

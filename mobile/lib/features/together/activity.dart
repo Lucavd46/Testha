@@ -21,6 +21,10 @@ String activityLabel(TogetherActivityItem i) => switch (i.kind) {
       _ => i.title,
     };
 
+/// Ce qui change à l'écran quand l'activité change (nul : pas encore chargée). Limité à un groupe si demandé.
+String? activitySignature(TogetherActivity? a, {String? groupId}) =>
+    a?.items.where((i) => groupId == null || i.groupId == groupId).map((i) => '${i.key}:${i.count}').join('|');
+
 /// Activité Together (null : pas de profil, ou pas encore chargée). Rafraîchie tant que l'application est active.
 class TogetherActivityController extends Notifier<TogetherActivity?> {
   Map<String, TogetherActivityItem>? _seen;

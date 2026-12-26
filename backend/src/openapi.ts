@@ -6,6 +6,7 @@ import { feedbackSchema, feedbackStatusSchema, inboxQuery } from './modules/beta
 import { decisionSchema } from './modules/moderation/routes';
 import { appealDecisionSchema, togetherDecisionSchema } from './modules/moderation/together';
 import { historyQuery, liftSchema } from './modules/moderation/workspace';
+import { textDecisionSchema } from './modules/moderation/texts';
 import { appealSchema } from './modules/together/safety';
 import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherOutingSchema, togetherOutingDecisionSchema, togetherGroupSchema, togetherGroupOutingSchema, togetherRsvpSchema } from './modules/together/routes';
 import { messageReportSchema as togetherMessageReportSchema, messageSchema as togetherMessageSchema, readSchema as togetherReadSchema, threadQuery as togetherThreadQuery } from './modules/together/core';
@@ -194,7 +195,7 @@ export const OPERATIONS: Record<string, Op> = {
   'GET /api/v1/together/notifications': { tag: 'Freedom Together', summary: 'Mes préférences de notification' },
   'PUT /api/v1/together/notifications': { tag: 'Freedom Together', summary: 'Modifier mes préférences de notification et heures calmes', body: notificationPrefsSchema },
   'PUT /api/v1/together/groups/{id}/settings': { tag: 'Freedom Together', summary: 'Autoriser les membres à proposer des sorties (propriétaire)', body: groupSettingsSchema, status: 204 },
-  'PUT /api/v1/together/groups/{id}/preferences': { tag: 'Freedom Together', summary: 'Mettre un groupe en sourdine, pour moi seul', body: groupPreferencesSchema, status: 204 },
+  'PUT /api/v1/together/groups/{id}/preferences': { tag: 'Freedom Together', summary: 'Mes réglages dans ce groupe : sourdine, montrer mon pseudo parmi les personnes qui viennent', body: groupPreferencesSchema, status: 204 },
   'GET /api/v1/together/groups/{id}/messages': { tag: 'Freedom Together', summary: 'Discussion du groupe depuis mon arrivée, paginée', query: togetherThreadQuery },
   'POST /api/v1/together/groups/{id}/messages': { tag: 'Freedom Together', summary: 'Écrire au groupe (idempotent)', body: togetherMessageSchema },
   'POST /api/v1/together/groups/{id}/read': { tag: 'Freedom Together', summary: 'Marquer la discussion comme lue (repère personnel)', body: togetherReadSchema, status: 204 },
@@ -249,6 +250,25 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/beta/feedback/{id}': { tag: 'Bêta', summary: 'Supprimer un de mes retours', status: 204 },
   'GET /api/v1/beta/inbox': { tag: 'Bêta', summary: 'Retours reçus, sans l’identité des auteurs', query: inboxQuery, moderator: true },
   'PATCH /api/v1/beta/inbox/{id}': { tag: 'Bêta', summary: 'Changer l’état d’un retour', body: feedbackStatusSchema, moderator: true },
+  // Vague 8 : invitations, visibilité, suggestions, récapitulatif, suivi des signalements, relecture et prise en charge
+  'GET /api/v1/together/invitations': { tag: 'Freedom Together', summary: 'Invitations en attente, reçues et envoyées, contacts et groupes' },
+  'GET /api/v1/together/visibility': { tag: 'Freedom Together', summary: 'Qui voit quoi : aperçu de mon profil, annuaire, contacts et partages par groupe' },
+  'GET /api/v1/together/reports': { tag: 'Freedom Together', summary: 'Suivi de mes signalements de membres : reçu, en cours, traité (sans détail sur la mesure)' },
+  'GET /api/v1/together/groups/{id}/summary': { tag: 'Freedom Together', summary: 'Récapitulatif du groupe : ce qui attend ma réponse, sorties, sondages terminés, trajets et tâches' },
+  'GET /api/v1/together/groups/{id}/suggestions': { tag: 'Freedom Together', summary: 'Idées de sorties d’après les centres d’intérêt visibles ; rien n’est envoyé' },
+  'GET /api/v1/places/reports/mine': { tag: 'Lieux', summary: 'Suivi de mes signalements de lieux : reçu, en cours, traité' },
+  'GET /api/v1/moderation/texts': { tag: 'Modération', summary: 'Commentaires et descriptions de lieux à relire', moderator: true },
+  'POST /api/v1/moderation/texts/{id}/decision': { tag: 'Modération', summary: 'Publier ou refuser un texte (motif obligatoire en cas de refus)', body: textDecisionSchema, moderator: true, status: 204 },
+  'POST /api/v1/moderation/appeals/{id}/claim': { tag: 'Modération', summary: 'Prendre en charge une demande de réexamen pendant 30 minutes', moderator: true },
+  'DELETE /api/v1/moderation/appeals/{id}/claim': { tag: 'Modération', summary: 'Libérer une demande de réexamen', moderator: true, status: 204 },
+  'POST /api/v1/moderation/contributions/{id}/claim': { tag: 'Modération', summary: 'Prendre en charge une contribution pendant 30 minutes', moderator: true },
+  'DELETE /api/v1/moderation/contributions/{id}/claim': { tag: 'Modération', summary: 'Libérer une contribution', moderator: true, status: 204 },
+  'POST /api/v1/moderation/reports/{id}/claim': { tag: 'Modération', summary: 'Prendre en charge un signalement de lieu pendant 30 minutes', moderator: true },
+  'DELETE /api/v1/moderation/reports/{id}/claim': { tag: 'Modération', summary: 'Libérer un signalement de lieu', moderator: true, status: 204 },
+  'POST /api/v1/moderation/obstacles/{id}/claim': { tag: 'Modération', summary: 'Prendre en charge un obstacle pendant 30 minutes', moderator: true },
+  'DELETE /api/v1/moderation/obstacles/{id}/claim': { tag: 'Modération', summary: 'Libérer un obstacle', moderator: true, status: 204 },
+  'POST /api/v1/moderation/texts/{id}/claim': { tag: 'Modération', summary: 'Prendre en charge un texte à relire pendant 30 minutes', moderator: true },
+  'DELETE /api/v1/moderation/texts/{id}/claim': { tag: 'Modération', summary: 'Libérer un texte à relire', moderator: true, status: 204 },
   // Vague 3 : Freedom Admin
   'GET /api/v1/admin/guide': { tag: 'Freedom Admin', summary: 'Informations officielles sourcées et datées (MDPH, AAH, PCH, RQTH, CMI), pièces, modèles de courriers' },
   'GET /api/v1/admin/cases': { tag: 'Freedom Admin', summary: 'Mes démarches et leur prochaine échéance' },

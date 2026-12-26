@@ -174,6 +174,35 @@ class FakeRepository extends Repository {
     return prefs;
   }
 
+  // ── Vague 8 ──
+  TogetherInvitations invitations = const TogetherInvitations();
+  TogetherVisibility? visibility;
+  TogetherSummary? summary;
+  TogetherIdeas ideas = const TogetherIdeas();
+  List<MyReport> memberReports = const [], placeReports = const [];
+  @override
+  Future<TogetherInvitations> togetherInvitations() async { _togetherNet(); return invitations; }
+  @override
+  Future<TogetherVisibility> togetherVisibility() async { _togetherNet(); return visibility!; }
+  @override
+  Future<TogetherSummary> togetherSummary(String id) async { _togetherNet(); return summary!; }
+  @override
+  Future<TogetherIdeas> togetherIdeas(String id) async { _togetherNet(); return ideas; }
+  @override
+  Future<List<MyReport>> myReports({required bool places}) async => places ? placeReports : memberReports;
+  @override
+  Future<void> setTogetherGroupShowRsvp(String id, bool show) async => calls.add('showRsvp:$id:$show');
+  @override
+  Future<void> removeTogetherGroupMember(String id, String memberId) async => calls.add('removeGroupMember:$id:$memberId');
+  @override
+  Future<void> leaveTogetherGroup(String id) async => calls.add('leaveGroup:$id');
+  @override
+  Future<void> claimModeration(String kind, String id) async => calls.add('claim:$kind:$id');
+  @override
+  Future<void> releaseModeration(String kind, String id) async => calls.add('release:$kind:$id');
+  @override
+  Future<void> decideText(String id, String version, {String? refusal}) async => calls.add('text:$id:$version:$refusal');
+
   TogetherDashboard togetherData = const TogetherDashboard();
   TogetherDirectory directoryData = const TogetherDirectory();
 
@@ -298,7 +327,7 @@ class FakeRepository extends Repository {
   List<List<Map<String, dynamic>>> historyPages = [];
   @override
   Future<Map<String, dynamic>> moderationOverview() async => overview ?? {
-    for (final k in ['together', 'appeals', 'contributions', 'reports', 'obstacles']) k: {'count': moderation[k]?.length ?? 0, 'oldestAt': null, 'urgent': 0, 'forMe': moderation[k]?.length ?? 0, 'claimedByMe': 0, 'claimedByOthers': 0},
+    for (final k in ['together', 'appeals', 'contributions', 'reports', 'obstacles', 'texts']) k: {'count': moderation[k]?.length ?? 0, 'oldestAt': null, 'urgent': 0, 'forMe': moderation[k]?.length ?? 0, 'claimedByMe': 0, 'claimedByOthers': 0},
     'activeMeasures': 0, 'team': {'moderators': 2, 'needsMore': false},
   };
   @override

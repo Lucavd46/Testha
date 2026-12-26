@@ -22,11 +22,20 @@ export const groupLifeRouter = Router();
 
 const id = (req: Request, name = 'id') => z.string().uuid().parse(req.params[name]);
 const lifeLimit = (what: string) => new HttpError(409, 'together_group_limit', `Limite atteinte : ${what}.`);
-const aliasOf = (a: GroupAccess, memberId: string | null) => a.group.members.find((m) => m.id === memberId)?.profile.alias ?? null;
+/** Personne du groupe, telle que les autres membres la voient déjà : de quoi l'afficher, la signaler ou la bloquer. */
+const personOf = (a: GroupAccess, memberId: string | null) => {
+  const p = a.group.members.find((m) => m.id === memberId)?.profile;
+  return p ? { id: p.id, alias: p.alias } : null;
+};
+const aliasOf = (a: GroupAccess, memberId: string | null) => personOf(a, memberId)?.alias ?? null;
 
 // ── Schémas ──
 export const groupSettingsSchema = z.object({ membersCanPropose: z.boolean() }).strict();
-export const groupPreferencesSchema = z.object({ muted: z.boolean() }).strict();
+export const groupPreferencesSchema = z.object({
+  muted: z.boolean().optional(),
+  /** Accord explicite : montrer mon pseudo parmi les personnes qui viennent, dans ce groupe. */
+  showRsvp: z.boolean().optional(),
+}).strict().refine((p) => p.muted !== undefined || p.showRsvp !== undefined, 'Choisissez un réglage');
 export const pollSchema = z.object({
   clientId: z.string().uuid(),
   kind: z.enum(['ACTIVITY', 'PLACE', 'DATE']),
@@ -72,7 +81,7 @@ export const notificationPrefsSchema = z.object({
 }).strict().refine((p) => (p.quietStart === null) === (p.quietEnd === null), 'Indiquez le début et la fin des heures calmes');
 
 // ── Lieux ──
-const placeInclude = { attributes: true, reports: OPEN_REPORTS_INCLUDE } as const;
+export const placeInclude = { attributes: true, reports: OPEN_REPORTS_INCLUDE } as const;
 
 /** Un lieu lié doit exister et être visible (données fictives exclues selon la configuration). */
 export async function visiblePlace(tx: Tx, placeId: string) {
@@ -82,7 +91,7 @@ export async function visiblePlace(tx: Tx, placeId: string) {
 
 type LinkedPlace = Prisma.PlaceGetPayload<{ include: typeof placeInclude }>;
 /** Informations publiques du lieu ; « inconnu » reste inconnu, jamais supposé accessible. */
-const placeBrief = (p: LinkedPlace | null) => p && {
+export const placeBrief = (p: LinkedPlace | null) => p && {
   id: p.id, name: p.name, city: p.city, isDemo: p.isDemo,
   accessLevel: accessLevel(p.attributes, new Date(), p.reports.map((r) => r.type)),
 };
@@ -106,6 +115,8 @@ export function groupOutingDto(o: OutingDetailRow, a: GroupAccess) {
     notGoing: o.rsvps.filter((r) => r.decision === 'NOT_GOING').length,
     canManage: canManage(a, o),
     place: placeBrief(o.place),
+    // Nul pour ma propre sortie : sert à signaler ou bloquer la personne qui propose.
+    author: o.creatorId === a.own.id ? null : personOf(a, o.creatorId),
   };
 }
 
@@ -148,7 +159,7 @@ groupLifeRouter.put('/groups/:id/preferences', ah(async (req, res) => {
 const groupMessageSelect = { id: true, memberId: true, content: true, createdAt: true } as const;
 type GroupMessageRow = { id: string; memberId: string; content: string; createdAt: Date };
 const groupMessageDto = (m: GroupMessageRow, a: GroupAccess) => ({
-  id: m.id, mine: m.memberId === a.own.id, memberId: m.memberId, author: aliasOf(a, m.memberId) ?? '', content: m.content, createdAt: m.createdAt,
+  id: m.id, mine: m.memberId === a.own.id, memberId: m.memberId, author: aliasOf(a, m.memberId) ?? '', profileId: personOf(a, m.memberId)?.id ?? null, content: m.content, createdAt: m.createdAt,
   canDelete: a.isOwner || m.memberId === a.own.id,
 });
 /** Un membre ne voit que les messages envoyés depuis son arrivée. */
@@ -224,7 +235,7 @@ groupLifeRouter.post('/groups/:id/messages/:messageId/report', ah(async (req, re
 }));
 
 // ── Sondages ──
-const pollSelect = {
+export const pollSelect = {
   id: true, kind: true, title: true, multiple: true, closedAt: true, createdAt: true, creatorId: true,
   options: {
     orderBy: { position: 'asc' },
@@ -233,7 +244,7 @@ const pollSelect = {
 } satisfies Prisma.TogetherPollSelect;
 type PollRow = Prisma.TogetherPollGetPayload<{ select: typeof pollSelect }>;
 /** Totaux et votes personnels seulement : personne ne voit qui a choisi quoi. */
-const pollDto = (p: PollRow, a: GroupAccess) => ({
+export const pollDto = (p: PollRow, a: GroupAccess) => ({
   id: p.id, kind: p.kind, title: p.title, multiple: p.multiple, createdAt: p.createdAt, closed: p.closedAt !== null,
   canManage: canManage(a, p), voters: new Set(p.options.flatMap((o) => o.votes.map((v) => v.memberId))).size,
   options: p.options.map((o) => ({
@@ -317,7 +328,7 @@ groupLifeRouter.delete('/groups/:id/polls/:pollId', ah(async (req, res) => {
 }));
 
 // ── Organisation d'une sortie : lieu, tâches, trajets ──
-async function organisation(tx: Tx, a: GroupAccess, outingId: string) {
+export async function organisation(tx: Tx, a: GroupAccess, outingId: string) {
   const [tasks, rides] = await Promise.all([
     tx.togetherOutingTask.findMany({ where: { outingId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
     tx.togetherRide.findMany({ where: { outingId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { requests: { orderBy: { createdAt: 'asc' } } } }),
@@ -331,11 +342,11 @@ async function organisation(tx: Tx, a: GroupAccess, outingId: string) {
       const own = r.requests.find((x) => x.memberId === a.own.id);
       const accepted = r.requests.filter((x) => x.state === 'ACCEPTED').length;
       return {
-        id: r.id, kind: r.kind, alias: aliasOf(a, r.memberId), mine, location: r.location, seats: r.seats, seatsLeft: Math.max(0, r.seats - accepted),
+        id: r.id, kind: r.kind, alias: aliasOf(a, r.memberId), profileId: personOf(a, r.memberId)?.id ?? null, mine, location: r.location, seats: r.seats, seatsLeft: Math.max(0, r.seats - accepted),
         // Les précisions ne sont montrées qu'à l'auteur et aux personnes qu'il a acceptées.
         note: mine || own?.state === 'ACCEPTED' ? r.note : null,
         myRequest: own?.state ?? null,
-        requests: mine ? r.requests.map((x) => ({ id: x.id, alias: aliasOf(a, x.memberId), state: x.state })) : [],
+        requests: mine ? r.requests.map((x) => ({ id: x.id, alias: aliasOf(a, x.memberId), profileId: personOf(a, x.memberId)?.id ?? null, state: x.state })) : [],
       };
     }),
   };

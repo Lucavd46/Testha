@@ -43,6 +43,8 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
       ? 'Rien à traiter.'
       : [...more, if (q['oldestAt'] != null) 'Attente la plus longue : ${waitingFor(q['oldestAt'])}.', if (more.isEmpty && q['oldestAt'] == null) '${_n(q, 'count')} à traiter.'].join('\n');
 
+  static List<String> _mine(Map q) => [if (_n(q, 'claimedByMe') > 0) 'Vous vous occupez de ${_n(q, 'claimedByMe')} dossier${_n(q, 'claimedByMe') > 1 ? 's' : ''}.'];
+
   Widget _tile(String kind, IconData icon, String title, Map q, [List<String> more = const []]) =>
       ActionTile(icon: icon, title: title, subtitle: _sentences(q, more), count: _n(q, 'count'), messages: false, onTap: () => _open('/moderation/$kind'));
 
@@ -69,6 +71,14 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
             ])),
           ]),
         ),
+        if (data['launch'] case final Map launch when launch['open'] != true) GlassCard(
+          tint: p.declared.withValues(alpha: 0.10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Semantics(header: true, child: Text('Together est fermé aux membres', style: Theme.of(context).textTheme.titleMedium)),
+            Text(launch['enabled'] != true ? 'L’ouverture n’est pas activée sur ce serveur.' : 'Il faut au moins deux comptes de modération.'),
+            const Text('Les signalements et réexamens déjà reçus restent à traiter.'),
+          ]),
+        ),
         const SectionHeader('Together'),
         if (urgent > 0) ActionTile(
           icon: Icons.priority_high_rounded, title: 'À traiter d’abord',
@@ -80,13 +90,15 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
         ]),
         _tile('appeals', Icons.rate_review_rounded, 'Réexamens', appeals, [
           forMe == 0 ? 'Aucun ne peut être traité par vous.' : 'Vous pouvez en traiter $forMe.',
+          ..._mine(appeals),
         ]),
         ActionTile(icon: Icons.gavel_rounded, title: 'Mesures en cours', subtitle: active == 0 ? 'Aucune mesure en cours.' : '$active en cours.\nVous pouvez en lever une avant la fin.', onTap: () => _open('/moderation/history?filter=active')),
         ActionTile(icon: Icons.history_rounded, title: 'Historique des décisions', subtitle: 'Mesures, classements, réexamens et levées depuis un an.', onTap: () => _open('/moderation/history')),
         const SectionHeader('Lieux et trajets'),
-        _tile('contributions', Icons.edit_location_alt_rounded, 'Contributions', data['contributions'] as Map),
-        _tile('reports', Icons.flag_rounded, 'Signalements de lieux', data['reports'] as Map),
-        _tile('obstacles', Icons.warning_amber_rounded, 'Obstacles', data['obstacles'] as Map),
+        _tile('contributions', Icons.edit_location_alt_rounded, 'Contributions', data['contributions'] as Map, _mine(data['contributions'] as Map)),
+        _tile('reports', Icons.flag_rounded, 'Signalements de lieux', data['reports'] as Map, _mine(data['reports'] as Map)),
+        _tile('obstacles', Icons.warning_amber_rounded, 'Obstacles', data['obstacles'] as Map, _mine(data['obstacles'] as Map)),
+        if (data['texts'] case final Map texts) _tile('texts', Icons.rate_review_outlined, 'Textes à relire', texts, _mine(texts)),
       ]));
     }),
   );

@@ -147,6 +147,8 @@ class Review {
   final String author;
   final DateTime createdAt;
   final bool mine;
+  /// Pour mon avis seulement : PENDING | APPROVED | REJECTED, et le motif d'un refus.
+  final String? textStatus, textReason;
   Review.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
         rating = j['rating'] as int,
@@ -154,6 +156,8 @@ class Review {
         comment = j['comment'] as String?,
         author = j['author'] as String,
         createdAt = _d(j['createdAt']),
+        textStatus = j['textStatus'] as String?,
+        textReason = j['textReason'] as String?,
         mine = j['mine'] as bool? ?? false;
 }
 

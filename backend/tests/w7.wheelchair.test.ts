@@ -564,6 +564,9 @@ describe('Parcours émulateur (mobile/integration_test/wheelchair_journey_test.d
     expect(p.content.place.name).toBe('Chez Margot');
     expect(p.content.feasibility).toBe('needs_confirmation');
     expect(p.content.feasibilityReasons.filter((r: string) => r.includes('Durée de trajet forfaitaire (45 min), non calculée'))).toHaveLength(1);
+    // Constats et phrase de tête affichés à la place des raisons (vague 8).
+    expect(p.content.headline).toContain('Information indispensable manquante : transport à réserver');
+    expect(p.content.findings.map((f: any) => f.text)).toContain('Transport adapté : disponibilité non vérifiée.');
     expect(step(p.content, 'accessibility')).toMatchObject({ title: "Vérification de l'accessibilité", status: 'ok' });
     expect(step(p.content, 'accessibility').details.filter((d) => d.includes('Porte assez large (≥ 85 cm)'))).toHaveLength(1);
     expect(step(p.content, 'transport').title).toBe('Organisation du transport');

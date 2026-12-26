@@ -101,6 +101,7 @@ void main() {
         await _auditAll(tester);
         h.router.go('/plans/p1/imprevu');
         await tester.pumpAndSettle();
+        await _show(tester, find.text('Mon transport'));
         await tester.tap(find.text('Mon transport'));
         await tester.pumpAndSettle();
         await _show(tester, find.text('Chercher des solutions'));
@@ -222,7 +223,7 @@ void main() {
       await _show(tester, find.text('Choisir cette solution').first);
       await tester.tap(find.text('Choisir cette solution').first);
       await tester.pumpAndSettle();
-      expect(find.textContaining('n’est plus possible'), findsOneWidget);
+      expect(find.textContaining('Cette solution n’est plus possible'), findsOneWidget);
       expect(find.text('2 solutions possibles'), findsNothing);
       repo.planJson = null;
       await tester.tap(find.text('Chercher des solutions'));
@@ -265,7 +266,7 @@ void main() {
     DemoData demo(DateTime now) => DemoData(jsonDecode(File('assets/demo/snapshot.json').readAsStringSync()) as Map<String, dynamic>, () => now);
     test('un imprévu : solution enregistrée, brouillon, puis remplacement à la validation', () {
       final raw = jsonDecode(File('assets/demo/snapshot.json').readAsStringSync()) as Map<String, dynamic>;
-      final d = demo(DateTime.parse('${raw['monday']}T10:00:00').add(const Duration(days: 8)));
+      final d = demo(DateTime.parse('${raw['monday']}T10:00:00').add(const Duration(days: 1)));
       final plan = ((d.handle('GET', '/planner/plans', {}, {}).$2 as Map)['items'] as List).first as Map;
       final path = '/planner/plans/${plan['id']}';
       final r = d.handle('POST', '$path/fallbacks', {}, {'issues': ['transport']}).$2 as Map;

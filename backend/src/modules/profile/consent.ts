@@ -13,8 +13,8 @@ export async function assertNeedsConsent(userId: string) {
   if (p?.needsConsentVersion !== NEEDS_CONSENT_VERSION) throw consentRequired();
 }
 
-/** Étapes d'un plan dont les textes découlent des besoins, du fauteuil ou des moyens de transport. */
-const FROM_NEEDS = new Set(['accessibility', 'tickets', 'transport', 'routines', 'preparation', 'alternatives']);
+/** Étapes d'un plan dont les textes découlent des besoins, du fauteuil ou des transports, ou citent un soin du planning. */
+const FROM_NEEDS = new Set(['accessibility', 'tickets', 'transport', 'timing', 'routines', 'preparation', 'alternatives']);
 
 /** Plan réduit à ce que l'accord ne couvrait pas : le lieu et les horaires. */
 export function withoutNeeds({ travel: _travel, needReasons: _reasons, newRuleReasons: _rules, findings: _findings, headline: _headline, adjustments: _adjustments, ...c }: PlanContent): PlanContent {

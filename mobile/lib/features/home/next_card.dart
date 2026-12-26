@@ -57,7 +57,8 @@ class _NextCardState extends State<NextCard> {
           const SizedBox(height: Space.m),
           HorizonButton(icon: Icons.add_rounded, label: 'Préparer une sortie', onPressed: () => context.push('/planner')),
         ] else ...[
-          Text(n.title, style: t.headlineSmall?.copyWith(color: ink)),
+          // Le titre d'un plan finit par sa date, écrite juste dessous.
+          Text(n.planId == null ? n.title : n.title.replaceFirst(RegExp(r' · [^·]*$'), ''), style: t.headlineSmall?.copyWith(color: ink)),
           const SizedBox(height: Space.xs),
           Text(
             !n.startAt.isAfter(now) ? 'En cours, jusqu’à ${hm(n.endAt)}' : '${dayLabel(n.startAt)} à ${hm(n.startAt)}, ${timeLeft(n.startAt, now)}',

@@ -154,12 +154,17 @@ describe('Constats : vérifié, incertain, manquant, obstacle', () => {
     const v = await account();
     const p = await planned(v);
     expect(p.content.findings.length).toBeGreaterThan(0);
+    // Un soin cité dans l'étape « Contraintes horaires » ne doit pas survivre au retrait.
+    await v.post('/api/v1/calendar', { title: 'Soin secret fictif', category: 'CARE', startAt: day(3, '20:00'), endAt: day(3, '20:30') });
+    const cited = (await v.post(PLANS, { intent: `restaurant ${wd(3)} à 19h` })).body;
+    expect(JSON.stringify(cited.content)).toContain('Soin secret fictif');
     const { solutions } = await ask(v, p.id, ['transport']);
     const draft = (await apply(v, p.id, ['transport'], solutions[0].id)).body;
     expect(draft.content.adjustments).toBeTruthy();
     expect((await v.del('/api/v1/me/consents/needs')).status).toBe(200);
     for (const row of await prisma.plan.findMany({ where: { userId: v.userId } })) {
       expect(Object.keys(row.content as object)).not.toEqual(expect.arrayContaining(['findings']));
+      expect(JSON.stringify(row.content)).not.toContain('Soin secret fictif');
       expect(row.content).not.toHaveProperty('headline');
       expect(row.content).not.toHaveProperty('adjustments');
       expect(row.content).not.toHaveProperty('newRuleReasons');

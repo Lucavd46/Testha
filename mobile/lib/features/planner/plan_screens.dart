@@ -350,11 +350,16 @@ class _PlanBodyState extends State<_PlanBody> {
         GlassCard(
           tint: fColor.withValues(alpha: 0.10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(fIcon, color: fColor),
               const SizedBox(width: Space.s),
-              Expanded(child: Text(fLabel, style: t.titleMedium?.copyWith(color: fColor))),
-              Text(_statusLabel(plan.status), style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+              // L'un sous l'autre dès que la place manque (grands textes, petit écran).
+              Expanded(
+                child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: Space.s, children: [
+                  Text(fLabel, style: t.titleMedium?.copyWith(color: fColor)),
+                  Text(_statusLabel(plan.status), style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                ]),
+              ),
             ]),
             // Information indispensable non sûre : dite avant tout le reste.
             if (plan.headline != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(plan.headline!, key: const Key('plan-headline'), style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -590,7 +595,7 @@ class _StepNode extends StatelessWidget {
                   subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const SizedBox(height: 4),
                     Wrap(spacing: 10, runSpacing: 4, children: [
-                      Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700))]),
+                      Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Flexible(child: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700)))]),
                       if (items.isNotEmpty) Text('${plural(doneCount, 'cochée')} sur ${items.length}', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
                     ]),
                     const SizedBox(height: 4),

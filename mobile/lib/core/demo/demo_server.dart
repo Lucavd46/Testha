@@ -422,7 +422,7 @@ class DemoData {
   ({DemoJson? next, List<DemoJson> toConfirm}) _nextUp(DateTime now) {
     final plans = [
       for (final p in _items('/planner/plans'))
-        if (p['status'] != 'CANCELLED' && DateTime.parse(p['date'] as String).isAfter(now) && DateTime.parse(p['date'] as String).difference(now).inDays < 7) p,
+        if (p['status'] != 'CANCELLED' && DateTime.parse(p['date'] as String).isAfter(now) && DateTime.parse(p['date'] as String).difference(now).inDays < 14) p,
     ];
     final coming = <DemoJson>[
       for (final i in (_agendaRange(now, now.add(const Duration(days: 7)))['items'] as List).cast<DemoJson>())

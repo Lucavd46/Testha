@@ -154,9 +154,6 @@ void main() {
     testWidgets('profil à compléter, sorties, déplacements et suggestions non tronquées', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester, size: const Size(360, 1600));
-      expect(find.text('Pour des plans plus justes'), findsOneWidget);
-      expect(find.text('Besoins indispensables'), findsOneWidget);
-      expect(find.text('Sorties à venir'), findsOneWidget);
       // Chaque suggestion est affichée en entier (le texte passe à la ligne).
       for (final s in (fixture('home')['suggestions'] as List).take(4).cast<String>()) {
         final f = find.text(s);
@@ -165,7 +162,12 @@ void main() {
         expect(para.didExceedMaxLines, isFalse);
       }
       await expectAccessibleScreen(tester);
-      await tester.scrollUntilVisible(find.text('Choisir mon arrêt de départ'), 200, scrollable: find.byType(Scrollable).first);
+      // Ordre de la vague 8 : sorties, déplacements, puis profil à compléter en dernier.
+      for (final s in ['Sorties à venir', 'Choisir mon arrêt de départ', 'Pour des plans plus justes', 'Besoins indispensables']) {
+        await tester.scrollUntilVisible(find.text(s), 200, scrollable: find.byType(Scrollable).first);
+        expect(find.text(s), findsOneWidget);
+      }
+      await expectAccessibleScreen(tester);
       handle.dispose();
     });
   });

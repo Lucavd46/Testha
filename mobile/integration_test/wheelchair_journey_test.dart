@@ -55,15 +55,19 @@ void main() {
 
     // 2. L'envie, puis le plan : un lieu compatible, jamais « prêt » tant que le trajet n'est pas vérifié.
     await tester.tap(find.text('Accueil'));
-    await waitFor(tester, find.widgetWithText(TextField, 'Votre envie'));
+    // « Ensuite » et « À confirmer » passent avant le Planner : on descend jusqu'au champ.
+    await waitFor(tester, find.text('Ensuite'));
+    await reveal(tester, find.byTooltip('Créer le plan'));
     await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'restaurant samedi prochain à 19h');
     await tester.tap(find.byTooltip('Créer le plan'));
     await waitFor(tester, find.text('Votre plan'));
     await waitFor(tester, find.text('Chez Margot'));
     expect(find.text('Plan prêt'), findsNothing);
     expect(find.text('Quelques points à confirmer'), findsOneWidget);
-    expect(find.textContaining('Durée de trajet forfaitaire (45 min), non calculée'), findsOneWidget);
+    expect(find.textContaining('Information indispensable manquante : transport à réserver'), findsOneWidget);
     await shot(tester, 'x03-plan-a-confirmer');
+    await reveal(tester, find.text('Informations manquantes'));
+    await reveal(tester, find.text('Transport adapté : disponibilité non vérifiée.'));
 
     // 3. Étape accessibilité : chaque besoin et sa fiabilité.
     await reveal(tester, find.text("Vérification de l'accessibilité"));
@@ -97,7 +101,7 @@ void main() {
     await reveal(tester, find.text(plan['title'] as String));
     await tester.tap(find.text(plan['title'] as String));
     await waitFor(tester, find.text('Changé depuis votre validation'));
-    expect(find.textContaining('Signalement(s) en cours sur ce lieu, non vérifié(s) : travaux'), findsWidgets);
+    expect(find.textContaining('Signalement en cours sur ce lieu, non vérifié : travaux'), findsWidgets);
     await shot(tester, 'x08-alerte-apres-validation');
 
     // 7. Annulation : la barre d'actions disparaît, plus rien au planning.

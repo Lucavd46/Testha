@@ -49,6 +49,8 @@ model User {
   togetherSanctions  TogetherSanction[] @relation("togetherSanctioned")
   togetherSanctionsDecided TogetherSanction[] @relation("togetherSanctionModerator")
   togetherAppealsDecided TogetherAppeal[] @relation("togetherAppealModerator")
+  togetherReportsClaimed TogetherReport[] @relation("togetherReportClaim")
+  togetherSanctionsLifted TogetherSanction[] @relation("togetherSanctionLift")
   adminCases        AdminCase[]
   copilotSettings   CopilotSettings?
   copilotMemories   CopilotMemory[]
@@ -805,12 +807,17 @@ model TogetherReport {
   reason         TogetherReportReason
   status         TogetherReportStatus @default(OPEN)
   moderatorId    String?
+  /// Note interne, chiffrée depuis la vague 7 (les anciennes notes en clair restent lisibles).
   moderationNote String?
   moderatedAt    DateTime?
+  /// Prise en charge par une personne de la modération : expire seule, effacée à la décision.
+  claimedById    String?
+  claimedAt      DateTime?
   createdAt      DateTime @default(now())
   reporter       User @relation("togetherReporter", fields: [reporterId], references: [id], onDelete: Cascade)
   reported       User @relation("togetherReported", fields: [reportedId], references: [id], onDelete: Cascade)
   moderator      User? @relation("togetherModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+  claimedBy      User? @relation("togetherReportClaim", fields: [claimedById], references: [id], onDelete: SetNull)
   sanction       TogetherSanction?
 
   @@index([reporterId, reportedId])
@@ -856,9 +863,13 @@ model TogetherSanction {
   endsAt         DateTime?
   acknowledgedAt DateTime?
   liftedAt       DateTime?
+  /// Levée anticipée, hors réexamen : motif lu par la personne (chiffré) et auteur, jamais transmis.
+  liftReasonEnc  String?
+  liftedById     String?
   user           User                 @relation("togetherSanctioned", fields: [userId], references: [id], onDelete: Cascade)
   report         TogetherReport?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
   moderator      User?                @relation("togetherSanctionModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+  liftedBy       User?                @relation("togetherSanctionLift", fields: [liftedById], references: [id], onDelete: SetNull)
   appeal         TogetherAppeal?
 
   @@index([userId, createdAt])

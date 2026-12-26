@@ -3,6 +3,7 @@ import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './
 import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
 import { decisionSchema } from './modules/moderation/routes';
 import { appealDecisionSchema, togetherDecisionSchema } from './modules/moderation/together';
+import { historyQuery, liftSchema } from './modules/moderation/workspace';
 import { appealSchema } from './modules/together/safety';
 import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, togetherReportSchema, togetherOutingSchema, togetherOutingDecisionSchema, togetherGroupSchema, togetherGroupOutingSchema, togetherRsvpSchema } from './modules/together/routes';
 import { messageReportSchema as togetherMessageReportSchema, messageSchema as togetherMessageSchema, readSchema as togetherReadSchema, threadQuery as togetherThreadQuery } from './modules/together/core';
@@ -212,6 +213,12 @@ export const OPERATIONS: Record<string, Op> = {
   'GET /api/v1/together/sanctions': { tag: 'Freedom Together', summary: 'Mes mesures de modération : motif, durée et recours' },
   'POST /api/v1/together/sanctions/{id}/acknowledge': { tag: 'Freedom Together', summary: 'Indiquer que j’ai lu une mesure', status: 204 },
   'POST /api/v1/together/sanctions/{id}/appeal': { tag: 'Freedom Together', summary: 'Demander le réexamen d’une mesure (une fois, sous 183 jours)', body: appealSchema, status: 204 },
+  'GET /api/v1/moderation/overview': { tag: 'Modération', summary: 'Vue d’ensemble : files, priorités, ancienneté, réexamens que je peux traiter, taille de l’équipe', moderator: true },
+  'GET /api/v1/moderation/history': { tag: 'Modération', summary: 'Décisions Together des 365 derniers jours, ou mesures en cours (pages de 20)', query: historyQuery, moderator: true },
+  'GET /api/v1/moderation/together/{id}': { tag: 'Modération', summary: 'Dossier d’un signalement et mesures déjà prises envers la personne', moderator: true },
+  'POST /api/v1/moderation/together/{id}/claim': { tag: 'Modération', summary: 'Prendre en charge un signalement pendant 30 minutes', moderator: true },
+  'DELETE /api/v1/moderation/together/{id}/claim': { tag: 'Modération', summary: 'Libérer un signalement que j’ai pris en charge', moderator: true, status: 204 },
+  'POST /api/v1/moderation/sanctions/{id}/lift': { tag: 'Modération', summary: 'Lever une mesure avant la fin, avec un motif lu par la personne', body: liftSchema, moderator: true, status: 204 },
   'GET /api/v1/moderation/together': { tag: 'Modération', summary: 'File des signalements communautaires (mineurs en premier) avec les mesures précédentes', moderator: true },
   'GET /api/v1/moderation/appeals': { tag: 'Modération', summary: 'Demandes de réexamen à traiter', moderator: true },
   'POST /api/v1/moderation/appeals/{id}/decision': { tag: 'Modération', summary: 'Maintenir ou annuler une mesure, par une autre personne que son auteur si possible', body: appealDecisionSchema, moderator: true, status: 204 },

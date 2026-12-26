@@ -80,7 +80,7 @@ async function dropUncheckedProfile(tx: Tx, userId: string, minor: boolean) {
 
 // ── Sanctions ──
 const LOCKING: TogetherSanctionKind[] = ['SUSPENSION', 'EXCLUSION'];
-const running = (now = new Date()) => ({ liftedAt: null, OR: [{ endsAt: null }, { endsAt: { gt: now } }] });
+export const running = (now = new Date()) => ({ liftedAt: null, OR: [{ endsAt: null }, { endsAt: { gt: now } }] });
 
 /** Mesure la plus grave en cours (un avertissement ne limite rien). */
 export function activeSanction(tx: Tx, userId: string) {
@@ -111,13 +111,20 @@ export async function canMeet(tx: Tx, a: string, b: string) {
   return ready(await tx.togetherEligibility.findUnique({ where: { userId: b } })) && !await isLocked(tx, b);
 }
 
+/** Mesure qui limite réellement quelque chose : la seule que l'on peut lever avant la fin. */
+export const effectiveSanction = () => ({ kind: { in: ['RESTRICTION', ...LOCKING] as TogetherSanctionKind[] }, ...running() });
+export const sanctionState = (s: { liftedAt: Date | null; endsAt: Date | null }, now = new Date()) =>
+  s.liftedAt ? 'LIFTED' : s.endsAt && s.endsAt <= now ? 'ENDED' : 'ACTIVE';
+
 type SanctionRow = NonNullable<Awaited<ReturnType<typeof activeSanction>>>;
 /** Ce que la personne sanctionnée peut lire : jamais l'auteur du signalement, ni la note interne, ni le modérateur. */
 export function sanctionDto(s: SanctionRow) {
   const now = new Date();
   return {
     id: s.id, kind: s.kind, reason: s.reason, explanation: decryptText(s.explanationEnc), createdAt: s.createdAt, endsAt: s.endsAt,
-    state: s.liftedAt ? 'LIFTED' : s.endsAt && s.endsAt <= now ? 'ENDED' : 'ACTIVE',
+    state: sanctionState(s, now),
+    // Levée anticipée décidée par la modération, hors réexamen.
+    liftReason: decryptText(s.liftReasonEnc),
     acknowledged: s.acknowledgedAt !== null,
     canAppeal: !s.appeal && !s.liftedAt && now.getTime() - s.createdAt.getTime() < APPEAL_DAYS * DAY,
     appeal: s.appeal ? { status: s.appeal.status, message: decryptText(s.appeal.messageEnc), reply: decryptText(s.appeal.replyEnc), createdAt: s.appeal.createdAt, decidedAt: s.appeal.decidedAt } : null,

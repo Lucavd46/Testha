@@ -9,7 +9,8 @@ import { decryptText, encryptText } from '../../lib/crypto';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { logger } from '../../lib/logger';
 import { serial } from '../together/core';
-import { activeSanction, APPEAL_DAYS, isMinor } from '../together/safety';
+import { APPEAL_DAYS } from '../together/safety';
+import { assertNotClaimed, canReview, moderators, openAppeals, openReports, reportDto, reportSelect, urgentReports } from './access';
 
 const DAY = 86400_000;
 export const togetherModerationRouter = Router();
@@ -31,35 +32,15 @@ export const togetherDecisionSchema = z.object({
   if (d.decision === 'reject' && d.explanation) ctx.addIssue({ code: 'custom', path: ['explanation'], message: 'Un refus n’envoie rien à la personne signalée' });
 });
 
-const eligibility = { select: { togetherEligibility: { select: { adultFrom: true } } } } as const;
-const reportSelect = {
-  id: true, reason: true, reportedAlias: true, createdAt: true, evidenceEnc: true, reportedId: true,
-  reporter: eligibility, reported: { select: { ...eligibility.select, togetherProfile: { select: { alias: true } } } },
-} as const;
-
 togetherModerationRouter.get('/together', ah(async (req, res) => {
   const me = uid(req);
-  const open = { status: 'OPEN' as const, reporterId: { not: me }, reportedId: { not: me } };
-  const minor = { togetherEligibility: { is: { adultFrom: { gt: new Date() } } } };
-  const urgent = { OR: [{ reason: 'MINOR_SAFETY' as const }, { reporter: { is: minor } }, { reported: { is: minor } }] };
+  const open = openReports(me), urgent = urgentReports();
   const page = { orderBy: { createdAt: 'asc' as const }, select: reportSelect };
   // Les signalements qui concernent un mineur passent en premier, même dans une longue file.
   const first = await prisma.togetherReport.findMany({ where: { AND: [open, urgent] }, take: 100, ...page });
   const rest = first.length < 100 ? await prisma.togetherReport.findMany({ where: { AND: [open, { id: { notIn: first.map((r) => r.id) } }] }, take: 100 - first.length, ...page }) : [];
   const items = [];
-  for (const { reported, reporter, evidenceEnc, reportedId, ...r } of [...first, ...rest]) {
-    const [past, active] = await Promise.all([
-      prisma.togetherSanction.groupBy({ by: ['kind'], where: { userId: reportedId, liftedAt: null, createdAt: { gt: new Date(Date.now() - 365 * DAY) } }, _count: true }),
-      activeSanction(prisma, reportedId),
-    ]);
-    items.push({
-      ...r, currentAlias: reported.togetherProfile?.alias ?? null, evidence: decryptText(evidenceEnc),
-      minorInvolved: isMinor(reported.togetherEligibility) || isMinor(reporter.togetherEligibility),
-      previous: Object.fromEntries(past.map((p) => [p.kind, p._count])),
-      active: active ? { kind: active.kind, endsAt: active.endsAt } : null,
-    });
-  }
-  res.set('Cache-Control', 'no-store');
+  for (const r of [...first, ...rest]) items.push(await reportDto(prisma, r, me));
   res.json({ items });
 }));
 
@@ -68,13 +49,14 @@ togetherModerationRouter.post('/together/:id/decision', ah(async (req, res) => {
   const { decision, days, explanation, note } = togetherDecisionSchema.parse(req.body);
   const moderatorId = uid(req);
   await serial(async (tx) => {
-    const report = await tx.togetherReport.findUnique({ where: { id } });
+    const report = await tx.togetherReport.findUnique({ where: { id }, include: { claimedBy: { select: { role: true } } } });
     if (!report) throw notFound('Signalement');
     if ([report.reporterId, report.reportedId].includes(moderatorId)) throw new HttpError(403, 'self_moderation', 'Impossible de modérer son propre signalement');
     const now = new Date();
+    if (report.status === 'OPEN') assertNotClaimed(report, moderatorId, now);
     const changed = await tx.togetherReport.updateMany({
       where: { id, status: 'OPEN' },
-      data: { status: decision === 'reject' ? 'REJECTED' : 'RESOLVED', moderatorId, moderationNote: note ?? null, moderatedAt: now },
+      data: { status: decision === 'reject' ? 'REJECTED' : 'RESOLVED', moderatorId, moderationNote: encryptText(note), moderatedAt: now, claimedById: null, claimedAt: null },
     });
     if (!changed.count) throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
     if (decision === 'reject') return;
@@ -96,25 +78,21 @@ export const appealDecisionSchema = z.object({
   reply: z.string().trim().min(10, 'Expliquez votre décision').max(1000),
 }).strict();
 
-/** Vrai si une autre personne que l'auteur de la mesure peut traiter ce recours. */
-const hasOtherModerator = async (tx: { user: { count: typeof prisma.user.count } }, author: string, appellant: string) =>
-  (await tx.user.count({ where: { role: 'MODERATOR', id: { notIn: [author, appellant] } } })) > 0;
-
 togetherModerationRouter.get('/appeals', ah(async (req, res) => {
   const me = uid(req);
   const rows = await prisma.togetherAppeal.findMany({
-    where: { status: 'OPEN', sanction: { userId: { not: me } } }, orderBy: { createdAt: 'asc' }, take: 100,
-    include: { sanction: { include: { report: { select: { reportedAlias: true, evidenceEnc: true, moderationNote: true } } } } },
+    where: openAppeals(me), orderBy: { createdAt: 'asc' }, take: 100,
+    include: { sanction: { include: { report: { select: { reportedAlias: true, evidenceEnc: true, moderationNote: true, reporterId: true } } } } },
   });
+  const team = await moderators(prisma);
   const items = [];
   for (const { sanction: s, ...a } of rows) {
     items.push({
       id: a.id, createdAt: a.createdAt, message: decryptText(a.messageEnc), kind: s.kind, reason: s.reason, decidedAt: s.createdAt, endsAt: s.endsAt,
-      explanation: decryptText(s.explanationEnc), reportedAlias: s.report?.reportedAlias ?? null, evidence: decryptText(s.report?.evidenceEnc), note: s.report?.moderationNote ?? null,
-      mine: s.moderatorId === me, canDecide: s.moderatorId !== me || !(await hasOtherModerator(prisma, me, s.userId)),
+      explanation: decryptText(s.explanationEnc), reportedAlias: s.report?.reportedAlias ?? null, evidence: decryptText(s.report?.evidenceEnc), note: decryptText(s.report?.moderationNote),
+      mine: s.moderatorId === me, canDecide: canReview(team, me, s),
     });
   }
-  res.set('Cache-Control', 'no-store');
   res.json({ items });
 }));
 
@@ -123,10 +101,11 @@ togetherModerationRouter.post('/appeals/:id/decision', ah(async (req, res) => {
   const { decision, reply } = appealDecisionSchema.parse(req.body);
   const moderatorId = uid(req);
   await serial(async (tx) => {
-    const appeal = await tx.togetherAppeal.findUnique({ where: { id }, include: { sanction: true } });
+    const appeal = await tx.togetherAppeal.findUnique({ where: { id }, include: { sanction: { include: { report: { select: { reporterId: true } } } } } });
     if (!appeal) throw notFound('Recours');
-    if (appeal.sanction.userId === moderatorId) throw new HttpError(403, 'self_moderation', 'Impossible de traiter son propre recours');
-    if (appeal.sanction.moderatorId === moderatorId && await hasOtherModerator(tx, moderatorId, appeal.sanction.userId)) {
+    // Ni la personne concernée, ni celle qui l'avait signalée.
+    if ([appeal.sanction.userId, appeal.sanction.report?.reporterId].includes(moderatorId)) throw new HttpError(403, 'self_moderation', 'Impossible de traiter son propre recours');
+    if (!canReview(await moderators(tx), moderatorId, appeal.sanction)) {
       throw new HttpError(403, 'same_moderator', 'Une autre personne de la modération doit réexaminer cette mesure');
     }
     const now = new Date();

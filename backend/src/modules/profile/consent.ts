@@ -27,26 +27,38 @@ export function withoutNeeds({ travel: _travel, needReasons: _reasons, ...c }: P
   };
 }
 
-/** Retrait : l'accord disparaît, et avec lui tout ce qu'il couvrait, partages du Freedom Pass et du planning compris. */
+/** Retrait : l'accord cesse (sa trace reste dans l'historique), et avec lui tout ce qu'il couvrait, partages du Freedom Pass et du planning compris. */
 export async function withdrawNeedsConsent(userId: string, { everything = false } = {}) {
   const { sensitive } = await getFullProfile(userId);
   const kept = everything ? EMPTY_SENSITIVE : { ...sensitive, ...Object.fromEntries(COVERED.map((k) => [k, EMPTY_SENSITIVE[k]])) };
   const now = new Date();
   const plans = await prisma.plan.findMany({ where: { userId }, select: { id: true, content: true } });
-  await prisma.$transaction([
-    // Date de retrait : seulement s'il y avait un accord à retirer.
-    prisma.profile.updateMany({ where: { userId, NOT: { needsConsentAt: null } }, data: { needsConsentWithdrawnAt: now } }),
-    prisma.profile.update({
+  await prisma.$transaction(async (tx) => {
+    // Date de retrait et trace dans l'historique : seulement s'il y avait un accord à retirer.
+    const before = await tx.profile.findUniqueOrThrow({ where: { userId }, select: { needsConsentVersion: true } });
+    const withdrawn = await tx.profile.updateMany({ where: { userId, NOT: { needsConsentAt: null } }, data: { needsConsentWithdrawnAt: now, needsConsentAt: null } });
+    if (withdrawn.count) await tx.consentRecord.create({ data: { userId, type: 'NEEDS', version: before.needsConsentVersion ?? 'non enregistrée', granted: false, createdAt: now } });
+    await tx.profile.update({
       where: { userId },
-      data: { sensitiveEnc: encryptJson(kept), mobilityModes: [], transportPrefs: [], needsConsentVersion: null, needsConsentAt: null },
-    }),
-    prisma.shareLink.updateMany({ where: { userId, kind: { in: ['PASS', 'SCHEDULE'] }, revokedAt: null }, data: { revokedAt: now, snapshotEnc: null } }),
-    prisma.freedomPass.deleteMany({ where: { userId } }),
+      data: { sensitiveEnc: encryptJson(kept), mobilityModes: [], transportPrefs: [], needsConsentVersion: null },
+    });
+    await tx.shareLink.updateMany({ where: { userId, kind: { in: ['PASS', 'SCHEDULE'] }, revokedAt: null }, data: { revokedAt: now, snapshotEnc: null } });
+    await tx.freedomPass.deleteMany({ where: { userId } });
     // Soins et aides : avant les aides elles-mêmes, dont la suppression détacherait les éléments liés.
-    prisma.calendarEvent.deleteMany({ where: { userId, ...CARE_ITEMS } }),
-    prisma.lifeRoutine.deleteMany({ where: { userId, ...CARE_ITEMS } }),
-    prisma.helper.deleteMany({ where: { userId } }),
-    prisma.adminCase.deleteMany({ where: { userId } }),
-    ...plans.map((p) => prisma.plan.updateMany({ where: { id: p.id, userId }, data: { content: withoutNeeds(p.content as unknown as PlanContent) as unknown as Prisma.InputJsonValue } })),
+    await tx.calendarEvent.deleteMany({ where: { userId, ...CARE_ITEMS } });
+    await tx.lifeRoutine.deleteMany({ where: { userId, ...CARE_ITEMS } });
+    await tx.helper.deleteMany({ where: { userId } });
+    await tx.adminCase.deleteMany({ where: { userId } });
+    for (const p of plans) await tx.plan.updateMany({ where: { id: p.id, userId }, data: { content: withoutNeeds(p.content as unknown as PlanContent) as unknown as Prisma.InputJsonValue } });
+  }, { timeout: 20_000 });
+}
+
+/** Historique des accords, le plus récent d'abord. Les règles de Together gardent leur dernière acceptation à part. */
+export async function consentHistory(userId: string) {
+  const [records, rules] = await Promise.all([
+    prisma.consentRecord.findMany({ where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], select: { type: true, version: true, granted: true, createdAt: true } }),
+    prisma.togetherEligibility.findUnique({ where: { userId }, select: { rulesVersion: true, rulesAcceptedAt: true } }),
   ]);
+  const together = rules?.rulesVersion && rules.rulesAcceptedAt ? [{ type: 'TOGETHER_RULES' as const, version: rules.rulesVersion, granted: true, createdAt: rules.rulesAcceptedAt }] : [];
+  return [...records, ...together].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }

@@ -18,7 +18,7 @@ describe('Authentification', () => {
   });
   it('inscription, connexion, e-mail en double', async () => {
     const u = await newUser();
-    const dup = await request(app).post('/api/v1/auth/register').send({ email: u.email, password: 'motdepasse123', displayName: 'Y', acceptPrivacy: true });
+    const dup = await request(app).post('/api/v1/auth/register').send({ email: u.email, password: 'motdepasse123', displayName: 'Y', acceptPrivacy: true, confirmMinAge: 15 });
     expect(dup.status).toBe(409);
     const bad = await request(app).post('/api/v1/auth/login').send({ email: u.email, password: 'mauvais12345' });
     expect(bad.status).toBe(401);

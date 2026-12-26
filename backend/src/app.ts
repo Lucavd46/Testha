@@ -26,6 +26,7 @@ import { passRouter } from './modules/pass/routes';
 import { togetherRouter } from './modules/together/routes';
 import { adminRouter } from './modules/admin/routes';
 import { pushRouter } from './modules/push/routes';
+import { betaRouter } from './modules/beta/routes';
 import { copilotRouter } from './modules/copilot/routes';
 import { publicApiRouter, publicPagesRouter } from './modules/share/public';
 
@@ -81,6 +82,7 @@ export function createApp() {
   api.use('/together', togetherRouter);
   api.use('/admin', adminRouter);
   api.use('/copilot', copilotRouter);
+  api.use('/beta', betaRouter);
   app.use('/api/v1', api);
 
   app.use((_req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Route inconnue' } }));

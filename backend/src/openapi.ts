@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
-import { loginSchema, refreshSchema, registerSchema } from './modules/auth/routes';
+import { loginSchema, refreshSchema, registerSchema, resetSchema } from './modules/auth/routes';
+import { passwordChangeSchema } from './modules/auth/sessionRoutes';
+import { feedbackSchema, feedbackStatusSchema, inboxQuery } from './modules/beta/service';
 import { decisionSchema } from './modules/moderation/routes';
 import { appealDecisionSchema, togetherDecisionSchema } from './modules/moderation/together';
 import { historyQuery, liftSchema } from './modules/moderation/workspace';
@@ -63,19 +65,22 @@ const err = { $ref: '#/components/responses/Error' };
 export const OPERATIONS: Record<string, Op> = {
   'GET /health': { tag: 'Système', summary: 'État du service et de la base', public: true },
   'GET /api/v1/openapi.json': { tag: 'Système', summary: 'Cette spécification', public: true },
-  'GET /api/v1/auth/config': { tag: 'Authentification', summary: 'Réglages publics de l’inscription (code d’invitation exigé pendant la bêta privée)', public: true },
-  'POST /api/v1/auth/register': { tag: 'Authentification', summary: 'Créer un compte (acceptation de la politique de confidentialité requise ; code d’invitation si BETA_INVITE_CODE est défini)', body: registerSchema, public: true, status: 201 },
+  'GET /api/v1/auth/config': { tag: 'Authentification', summary: 'Réglages publics de l’inscription (code d’invitation exigé pendant la bêta privée, âge minimal)', public: true },
+  'GET /api/v1/auth/privacy': { tag: 'Authentification', summary: 'Information « Vos données » : texte provisoire, version et champs à compléter', public: true },
+  'POST /api/v1/auth/password-reset': { tag: 'Authentification', summary: 'Mot de passe oublié : code à usage unique remis par l’équipe (réponse identique si le compte n’existe pas)', body: resetSchema, public: true, status: 204 },
+  'POST /api/v1/auth/register': { tag: 'Authentification', summary: 'Créer un compte (information « Vos données » lue, âge minimal déclaré ; code d’invitation pendant la bêta privée)', body: registerSchema, public: true, status: 201 },
   'POST /api/v1/auth/login': { tag: 'Authentification', summary: 'Se connecter', body: loginSchema, public: true },
   'POST /api/v1/auth/refresh': { tag: 'Authentification', summary: 'Renouveler les jetons (rotation, détection de réutilisation)', body: refreshSchema, public: true },
   'POST /api/v1/auth/logout': { tag: 'Authentification', summary: 'Se déconnecter (révoque la session)', body: refreshSchema, public: true },
   'GET /api/v1/me/sessions': { tag: 'Compte', summary: 'Sessions actives (une par appareil)' },
   'DELETE /api/v1/me/sessions/{id}': { tag: 'Compte', summary: 'Révoquer une session', status: 204 },
   'POST /api/v1/me/sessions/revoke-others': { tag: 'Compte', summary: 'Déconnecter tous les autres appareils' },
-  'POST /api/v1/me/password': { tag: 'Compte', summary: 'Changer de mot de passe (révoque les autres sessions)', status: 204 },
+  'POST /api/v1/me/password': { tag: 'Compte', summary: 'Changer de mot de passe (révoque les autres sessions)', body: passwordChangeSchema, status: 204 },
   'GET /api/v1/me/profile': { tag: 'Profil', summary: 'Profil complet (besoins déchiffrés pour le seul titulaire)' },
   'PATCH /api/v1/me/profile': { tag: 'Profil', summary: 'Mise à jour partielle : fuseau, besoins indispensables, mobilité, consentements…', body: profileUpdateSchema },
   'DELETE /api/v1/me/profile/sensitive': { tag: 'Profil', summary: 'Effacer toutes les informations sensibles et retirer l’accord qui les couvrait' },
   'GET /api/v1/me/consents/needs': { tag: 'Profil', summary: 'Texte et version de l’accord pour les besoins d’accessibilité' },
+  'GET /api/v1/me/consents/history': { tag: 'Profil', summary: 'Historique de mes accords : type, version, donné ou retiré, date' },
   'DELETE /api/v1/me/consents/needs': { tag: 'Profil', summary: 'Retirer cet accord : besoins, déplacements, routines du profil et Freedom Pass effacés' },
   'GET /api/v1/me/push': { tag: 'Compte', summary: 'Notifications push : disponibles sur ce serveur ? actives pour cette session ?' },
   'PUT /api/v1/me/push': { tag: 'Compte', summary: 'Accepter les notifications push sur cet appareil (passent par Google, sans contenu personnel)', body: pushDeviceSchema, status: 204 },
@@ -235,6 +240,12 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/moderation/reports/{id}/decision': { tag: 'Modération', summary: 'Traiter un signalement', moderator: true },
   'GET /api/v1/moderation/obstacles': { tag: 'Modération', summary: 'Obstacles à traiter', moderator: true },
   'POST /api/v1/moderation/obstacles/{id}/decision': { tag: 'Modération', summary: 'Publier / rejeter un obstacle', body: decisionSchema, moderator: true },
+  // Vague 8 : retours de bêta
+  'GET /api/v1/beta/feedback': { tag: 'Bêta', summary: 'Mes retours (bug, idée, obstacle d’accessibilité) et leur état' },
+  'POST /api/v1/beta/feedback': { tag: 'Bêta', summary: 'Envoyer un retour (rien n’est ajouté automatiquement)', body: feedbackSchema, status: 201 },
+  'DELETE /api/v1/beta/feedback/{id}': { tag: 'Bêta', summary: 'Supprimer un de mes retours', status: 204 },
+  'GET /api/v1/beta/inbox': { tag: 'Bêta', summary: 'Retours reçus, sans l’identité des auteurs', query: inboxQuery, moderator: true },
+  'PATCH /api/v1/beta/inbox/{id}': { tag: 'Bêta', summary: 'Changer l’état d’un retour', body: feedbackStatusSchema, moderator: true },
   // Vague 3 : Freedom Admin
   'GET /api/v1/admin/guide': { tag: 'Freedom Admin', summary: 'Informations officielles sourcées et datées (MDPH, AAH, PCH, RQTH, CMI), pièces, modèles de courriers' },
   'GET /api/v1/admin/cases': { tag: 'Freedom Admin', summary: 'Mes démarches et leur prochaine échéance' },

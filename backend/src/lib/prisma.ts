@@ -40,11 +40,13 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   adminDeadline: ['label'],
   adminHistory: ['note'],
   copilotMemory: ['content'],
+  // Vague 8 : retours de bêta
+  betaFeedback: ['message'],
 };
 const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'] };
 const READ_JSON = new Set(['content', 'payload']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
-const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference']);
+const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
 
 type Data = Record<string, unknown>;
@@ -78,7 +80,8 @@ export function decryptResult(value: unknown, key?: string): unknown {
 const WRITE_OPS = new Set(['create', 'createMany', 'createManyAndReturn', 'update', 'updateMany', 'updateManyAndReturn']);
 
 function createClient() {
-  return new PrismaClient().$extends({
+  // Erreurs courtes : le format par défaut recopie les valeurs envoyées (e-mail, textes) dans le message.
+  return new PrismaClient({ errorFormat: 'minimal' }).$extends({
     name: 'field-encryption',
     query: {
       $allModels: {

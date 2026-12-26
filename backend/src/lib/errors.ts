@@ -11,6 +11,15 @@ export class HttpError extends Error {
 
 export const notFound = (what = 'Ressource') => new HttpError(404, 'not_found', `${what} introuvable`);
 
+/** Erreur telle qu'on peut la journaliser : une erreur de la base peut citer les valeurs envoyées, on n'en garde que le nom, le code et la pile. */
+export function loggedError(err: unknown) {
+  if (!(err instanceof Error)) return { name: typeof err };
+  const fromDb = err.name.startsWith('PrismaClient');
+  const code = (err as Error & { code?: unknown }).code;
+  const frames = (err.stack ?? '').split('\n').filter((l) => /^\s+at /.test(l)).join('\n');
+  return { name: err.name, ...(typeof code === 'string' ? { code } : {}), ...(fromDb ? {} : { message: err.message }), stack: frames };
+}
+
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: { code: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) } });
@@ -37,7 +46,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
       ? res.status(413).json({ error: { code: 'too_large', message: 'Contenu trop volumineux' } })
       : res.status(status).json({ error: { code: 'bad_request', message: 'Requête invalide' } });
   }
-  logger.error({ err: err instanceof Error ? { message: err.message, stack: err.stack } : String(err) }, 'unhandled');
+  logger.error({ err: loggedError(err) }, 'unhandled');
   return res.status(500).json({ error: { code: 'internal', message: 'Une erreur inattendue est survenue' } });
 }
 

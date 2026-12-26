@@ -24,6 +24,10 @@ const schema = z.object({
   PUBLIC_BASE_URL: z.string().url().optional(),
   /** Bêta privée : si défini, l'inscription exige ce code d'invitation (12 caractères minimum). */
   BETA_INVITE_CODE: z.string().trim().min(12).optional().or(z.literal('').transform(() => undefined)),
+  /** Bêta privée sur invitations personnelles (`npm run invite`) : l'inscription exige un code, même sans code commun. */
+  BETA_INVITE_ONLY: z.enum(['true', 'false']).default('false'),
+  /** Âge minimal déclaré à l'inscription. 15 = règle actuelle de Together ; 18 = bêta réservée aux adultes. */
+  BETA_MIN_AGE: z.coerce.number().int().min(15).max(18).default(15),
   /** Notifications push (Google FCM) : clé du compte de service, en JSON ou en base64. Vide = aucune notification push. */
   FCM_SERVICE_ACCOUNT: z.string().optional(),
   /** Production : la connexion à PostgreSQL doit être chiffrée (sslmode), sauf réseau privé déclaré. */

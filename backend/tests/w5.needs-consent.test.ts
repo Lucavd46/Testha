@@ -13,13 +13,15 @@ describe('Accord explicite pour les besoins d’accessibilité', () => {
     for (const body of [
       { mobilityModes: ['electric_wheelchair'] }, { transportPrefs: ['adapted_transport'] }, { sensitive: { accessNeeds: ['elevator'] } }, { sensitive: { minDoorWidthCm: 80 } },
       { sensitive: { needsCompanion: true } }, { sensitive: { companionNotes: 'Sam' } }, { sensitive: { routines: [{ label: 'Aide', startTime: '08:00', endTime: '09:00', days: [1] }] } },
+      // Vague 8 : ces quatre réglages sont couverts par l'accord.
+      { sensitive: { maxWalkMinutes: 5 } }, { sensitive: { prepTimeMinutes: 20 } }, { sensitive: { homeStopId: 'tcl:F1' } }, { sensitive: { returnBy: '22:00' } },
     ]) {
       const r = await u.patch(profile, body);
       expect([r.status, r.body.error?.code]).toEqual([403, 'needs_consent_required']);
     }
     expect((await u.put('/api/v1/pass', { access: { needs: ['elevator'] } })).body.error.code).toBe('needs_consent_required');
     // Refuser ne bloque rien d'autre, et l'accueil se termine avec des listes vides.
-    const r = await u.patch(profile, { city: 'Nancy', interests: ['concerts'], mobilityModes: [], transportPrefs: [], sensitive: { accessNeeds: [], needsCompanion: false, routines: [], prepTimeMinutes: 20 }, onboardingCompleted: true });
+    const r = await u.patch(profile, { city: 'Nancy', interests: ['concerts'], mobilityModes: [], transportPrefs: [], sensitive: { accessNeeds: [], needsCompanion: false, routines: [], prepTimeMinutes: null, maxWalkMinutes: 10 }, onboardingCompleted: true });
     expect(r.status).toBe(200);
     expect((await u.get('/api/v1/home')).status).toBe(200);
   });
@@ -45,13 +47,13 @@ describe('Accord explicite pour les besoins d’accessibilité', () => {
     await grantNeeds(other);
     await other.patch(profile, { sensitive: { accessNeeds: ['elevator'] } });
     await grantNeeds(u);
-    await u.patch(profile, { city: 'Nancy', mobilityModes: ['walking_aid'], transportPrefs: ['taxi'], sensitive: { accessNeeds: ['elevator'], needsCompanion: true, companionNotes: 'Sam', prepTimeMinutes: 40 } });
+    await u.patch(profile, { city: 'Nancy', mobilityModes: ['walking_aid'], transportPrefs: ['taxi'], sensitive: { accessNeeds: ['elevator'], needsCompanion: true, companionNotes: 'Sam', prepTimeMinutes: 40, maxWalkMinutes: 5, returnBy: '22:00', transferBufferMinutes: 8 } });
     await u.put('/api/v1/pass', { access: { needs: ['elevator'] } });
     const share = await u.post('/api/v1/pass/shares', { sections: ['access'], expiresInMinutes: 60 });
     expect(share.status).toBe(201);
     const r = await u.del(consent);
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ city: 'Nancy', mobilityModes: [], transportPrefs: [], sensitive: { accessNeeds: [], needsCompanion: false, companionNotes: null, prepTimeMinutes: 40 }, needsConsent: { granted: false, acceptedAt: null } });
+    expect(r.body).toMatchObject({ city: 'Nancy', mobilityModes: [], transportPrefs: [], sensitive: { accessNeeds: [], needsCompanion: false, companionNotes: null, prepTimeMinutes: null, maxWalkMinutes: 10, homeStopId: null, returnBy: null, transferBufferMinutes: 8 }, needsConsent: { granted: false, acceptedAt: null } });
     expect(r.body.needsConsent.withdrawnAt).not.toBeNull();
     expect((await u.get('/api/v1/pass')).body.content.access.needs).toEqual([]);
     expect(await prisma.shareLink.count({ where: { userId: u.userId, revokedAt: null } })).toBe(0);

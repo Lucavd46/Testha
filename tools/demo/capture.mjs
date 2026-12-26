@@ -29,7 +29,7 @@ const at = (day, h, m = 0) => new Date(monday.getFullYear(), monday.getMonth(), 
 const iso = (d) => d.toISOString();
 
 async function account(name) {
-  const r = await call(null, 'POST', '/auth/register', { email: `essai-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName: name, acceptPrivacy: true });
+  const r = await call(null, 'POST', '/auth/register', { email: `essai-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName: name, acceptPrivacy: true, confirmMinAge: 15 });
   return user(r.accessToken);
 }
 

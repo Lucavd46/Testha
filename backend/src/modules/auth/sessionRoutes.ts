@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid, type AuthedRequest } from '../../lib/auth';
-import { revokeFamily } from './sessions';
+import { passwordSchema } from './routes';
+import { revokeFamily, revokeOthers } from './sessions';
 
 export const sessionRouter = Router();
 
@@ -40,35 +42,38 @@ sessionRouter.post(
   '/sessions/revoke-others',
   ah(async (req, res) => {
     const current = (req as AuthedRequest).sessionId!;
-    const r = await prisma.refreshToken.updateMany({
-      where: { userId: uid(req), revokedAt: null, familyId: { not: current } },
-      data: { revokedAt: new Date(), revokeReason: 'revoked_by_user' },
-    });
-    res.json({ revokedTokens: r.count });
+    res.json({ revokedTokens: await revokeOthers(uid(req), current, 'revoked_by_user') });
   }),
 );
 
-const pwd = z
-  .string()
-  .min(10, 'Au moins 10 caractères')
-  .max(200)
-  .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), 'Au moins une lettre et un chiffre');
+export const passwordChangeSchema = z.object({ currentPassword: z.string().min(1, 'Mot de passe actuel requis').max(200), newPassword: passwordSchema });
+
+/** Une session ouverte sur un téléphone oublié ne doit pas servir à deviner le mot de passe. */
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => uid(req),
+  message: { error: { code: 'rate_limited', message: 'Trop de tentatives, réessayez dans quelques minutes' } },
+});
 
 /** Changement de mot de passe : toutes les autres sessions sont révoquées. */
 sessionRouter.post(
   '/password',
+  passwordLimiter,
   ah(async (req, res) => {
-    const { currentPassword, newPassword } = z.object({ currentPassword: z.string().min(1), newPassword: pwd }).parse(req.body);
+    const { currentPassword, newPassword } = passwordChangeSchema.parse(req.body);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: uid(req) } });
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) throw new HttpError(403, 'invalid_password', 'Mot de passe actuel incorrect');
+    if (currentPassword === newPassword) throw new HttpError(400, 'same_password', 'Choisissez un mot de passe différent de l’actuel');
     const current = (req as AuthedRequest).sessionId!;
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(newPassword, 12) } }),
-      prisma.refreshToken.updateMany({
-        where: { userId: user.id, revokedAt: null, familyId: { not: current } },
-        data: { revokedAt: new Date(), revokeReason: 'password_changed' },
-      }),
-    ]);
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+      await tx.passwordResetCode.deleteMany({ where: { userId: user.id } });
+      await revokeOthers(user.id, current, 'password_changed', tx);
+    });
     res.status(204).end();
   }),
 );

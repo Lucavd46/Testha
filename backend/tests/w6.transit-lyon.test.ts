@@ -138,7 +138,7 @@ describe('Deux réseaux côte à côte', () => {
     const u = await newUser();
     const stops = (await u.get('/api/v1/move/stops?q=par')).body.items;
     expect(new Set(stops.map((s: any) => s.network))).toEqual(new Set(['STAN', 'TCL']));
-    expect((await u.patch('/api/v1/me/profile', { sensitive: { homeStopId: 'tcl:F1' } })).status).toBe(200);
+    expect((await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { homeStopId: 'tcl:F1' } })).status).toBe(200);
     const src = (await u.get('/api/v1/move/source')).body;
     expect(src.transit.network).toBe('TCL');
     expect(src.networks.map((n: any) => n.network)).toEqual(['STAN', 'TCL']);

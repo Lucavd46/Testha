@@ -2,6 +2,7 @@ import { config } from './config';
 import { createApp } from './app';
 import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
+import { scheduleAccountRetention } from './modules/auth/retention';
 import { scheduleRetention } from './modules/assistant/retention';
 import { scheduleEvidenceRetention } from './modules/moderation/together';
 import { schedulePushRetention } from './modules/push/service';
@@ -13,6 +14,7 @@ scheduleRetention();
 scheduleEvidenceRetention();
 schedulePushRetention();
 scheduleShareRetention();
+scheduleAccountRetention();
 
 const shutdown = () => {
   server.close(() => prisma.$disconnect().finally(() => process.exit(0)));

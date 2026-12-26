@@ -43,7 +43,8 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpApp(tester, location: '/profile/mobility');
     await tester.scrollUntilVisible(find.textContaining('6 min sont comptées'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Marge de correspondance : 4 min'), findsOneWidget);
+    expect(find.text('Marge de correspondance'), findsOneWidget);
+    expect(find.text('4 min'), findsOneWidget);
     await expectAccessibleScreen(tester);
     handle.dispose();
   });

@@ -352,7 +352,7 @@ class DemoData {
       final main = left.where((i) => (i as Map)['kind'] != 'prep').length;
       d
         ..['items'] = left
-        ..['lines'] = ['$main élément(s) dans votre planning.']
+        ..['lines'] = ['$main ${main < 2 ? 'élément' : 'éléments'} dans votre planning.']
         ..['conflicts'] = <dynamic>[]
         ..['issues'] = <dynamic>[]
         ..['counts'] = {'items': main, 'care': 0, 'helperVisits': 0, 'conflicts': 0, 'issues': 0};

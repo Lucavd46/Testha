@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { plural } from '../../lib/plural';
 import type { PlaceCategory, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { HttpError } from '../../lib/errors';
@@ -111,7 +112,7 @@ export const searchPlacesTool = tool({
         ...note,
         ...items.map((p, i) => {
           const unknown = p.needs.filter((n) => n.result === 'unknown').length;
-          return `${i + 1}. ${p.name} — ${LEVEL[p.accessLevel]}${unknown ? `, ${unknown} point(s) à confirmer` : ''}${p.isDemo ? ' (démo)' : ''}`;
+          return `${i + 1}. ${p.name} — ${LEVEL[p.accessLevel]}${unknown ? `, ${plural(unknown, 'point')} à confirmer` : ''}${p.isDemo ? ' (démo)' : ''}`;
         }),
       ].join('\n'),
       payload: { type: 'places', places },
@@ -179,7 +180,7 @@ export const searchEventsTool = tool({
     }
     return {
       text: [
-        `${total} événement(s) trouvé(s)${total > rows.length ? `, voici les ${rows.length} premiers` : ''} (source : DATAtourisme) :`,
+        `${plural(total, 'événement trouvé', 'événements trouvés')}${total > rows.length ? `, voici les ${rows.length} premiers` : ''} (source : DATAtourisme) :`,
         ...rows.map((e, i) => `${i + 1}. ${e.title} — ${when(e)}${e.venueName ? `, ${e.venueName}` : ''}${e.city ? ` (${e.city})` : ''}`),
         ...(rows.some((e) => e.accessibilityText || e.accessibilityLabels.length) ? [] : ['Accessibilité et places PMR : non communiquées par la source, à demander à l’organisateur.']),
         'Disponibilité des billets non vérifiée : seul le lien officiel publié fait foi.',
@@ -292,7 +293,7 @@ export const proposeScenariosTool = tool({
     const feas = { ready: 'prêt', needs_confirmation: 'à confirmer', blocked: 'bloqué' } as Record<string, string>;
     return {
       text: [
-        `${scenarios.length} scénario(s) pour « ${base.intent.activityLabel} », ${base.intent.dateLabel} :`,
+        `${plural(scenarios.length, 'scénario')} pour « ${base.intent.activityLabel} », ${base.intent.dateLabel} :`,
         ...scenarios.map(
           (s) =>
             `${s.index}. ${s.name} — ${LEVEL[s.accessLevel]}, ${feas[s.feasibility]}${s.departure ? `, départ ${fmtHm(new Date(s.departure), tz)}, retour ${fmtHm(new Date(s.homeArrival!), tz)}` : ''} (${s.travel})`,

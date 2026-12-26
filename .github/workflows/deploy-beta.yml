@@ -101,6 +101,9 @@ jobs:
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
           FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
           BETA_INVITE_CODE: ${{ secrets.BETA_INVITE_CODE }}
+          # Variables du dépôt (Settings > Variables), facultatives : âge minimal et ouverture de Freedom Together.
+          BETA_MIN_AGE: ${{ vars.BETA_MIN_AGE }}
+          TOGETHER_ENABLED: ${{ vars.TOGETHER_ENABLED }}
         run: |
           set -f # pas d'expansion de motifs (« ? » dans DATABASE_URL)
           id=$(scw container container list namespace-id=$NS_ID name=$CONTAINER_NAME -o json | jq -r '.[0].id // empty')
@@ -109,6 +112,8 @@ jobs:
             privacy=public protocol=http1 https-connections-only=true \
             environment-variables.NODE_ENV=production environment-variables.TZ=Europe/Paris \
             environment-variables.AI_PROVIDER=local environment-variables.SHOW_DEMO_DATA=false \
+            environment-variables.BETA_INVITE_ONLY=true environment-variables.BETA_MIN_AGE=${BETA_MIN_AGE:-15} \
+            environment-variables.TOGETHER_ENABLED=${TOGETHER_ENABLED:-false} \
             environment-variables.PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 \
             secret-environment-variables.DATABASE_URL=$DATABASE_URL \
             secret-environment-variables.JWT_ACCESS_SECRET=$JWT_ACCESS_SECRET \

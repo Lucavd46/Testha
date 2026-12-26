@@ -1,4 +1,5 @@
 import { addLocalDays, atLocalTime, fmtDayFr, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
+import { plural } from '../../lib/plural';
 import { agendaFor, freeWindows, type AgendaItem } from './agenda';
 import { prisma } from '../../lib/prisma';
 import { getFullProfile } from '../profile/service';
@@ -28,14 +29,14 @@ export async function daySummary(userId: string, date: string | undefined, now =
   else if (!upcoming.length) lines.push(`${dayLabel}, tout ce qui était prévu est passé.`);
   else {
     const first = upcoming[0];
-    lines.push(`${dayLabel} : ${upcoming.length} élément(s)${isToday ? ' à venir' : ''}. ${isToday && first.startAt <= now ? 'En cours' : 'Premier'} : « ${first.title} » à ${fmt(first.startAt)}.`);
+    lines.push(`${dayLabel} : ${plural(upcoming.length, 'élément')}${isToday ? ' à venir' : ''}. ${isToday && first.startAt <= now ? 'En cours' : 'Premier'} : « ${first.title} » à ${fmt(first.startAt)}.`);
   }
   if (care.length) lines.push(`Soins prévus : ${care.map((c) => `${c.title} (${fmt(c.startAt)})`).join(', ')}. Ils ne sont jamais déplacés par l’application.`);
   const helperVisits = aid.filter((i) => i.helperName);
   if (helperVisits.length) lines.push(`Passages prévus : ${helperVisits.map((i) => `${i.helperName} à ${fmt(i.startAt)}`).join(', ')}.`);
   if (preps.length) lines.push(`Temps de préparation réservé : ${preps.reduce((s, p) => s + (p.endAt.getTime() - p.startAt.getTime()) / 60_000, 0)} min au total.`);
-  if (a.conflicts.length) lines.push(`${a.conflicts.length} conflit(s) à regarder.`);
-  if (a.issues.length) lines.push(`${a.issues.length} point(s) d’attention.`);
+  if (a.conflicts.length) lines.push(`${plural(a.conflicts.length, 'conflit')} à regarder.`);
+  if (a.issues.length) lines.push(`${plural(a.issues.length, 'point')} d’attention.`);
   if (windows.length) {
     const longest = [...windows].sort((x, y) => y.endAt.getTime() - y.startAt.getTime() - (x.endAt.getTime() - x.startAt.getTime()))[0];
     lines.push(`Plus long moment libre : ${fmt(longest.startAt)}–${fmt(longest.endAt)}.`);

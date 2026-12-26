@@ -244,7 +244,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
               ),
             ),
             const SectionHeader('Marche ou fauteuil'),
-            Text('Trajet à pied maximal : ${_walk.round()} min', style: Theme.of(context).textTheme.titleMedium),
+            StepperField(label: 'Trajet à pied maximal', value: _walk.round(), min: 2, max: 30, format: (v) => '$v min', onChanged: (v) => setState(() => _walk = v.toDouble())),
             Slider(
               key: const Key('max-walk'),
               value: _walk,
@@ -255,7 +255,7 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
               semanticFormatterCallback: (v) => '${v.round()} minutes',
               onChanged: (v) => setState(() => _walk = v),
             ),
-            Text('Marge de correspondance : ${_buffer.round()} min', style: Theme.of(context).textTheme.titleMedium),
+            StepperField(label: 'Marge de correspondance', value: _buffer.round(), min: 1, max: 20, format: (v) => '$v min', onChanged: (v) => setState(() => _buffer = v.toDouble())),
             Slider(
               value: _buffer,
               min: 1,
@@ -447,7 +447,7 @@ class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
             },
           ),
           TextField(controller: _desc, maxLength: 500, maxLines: 3, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
-          Text('Durée prévue : ${plural(_days, 'jour')}'),
+          StepperField(label: 'Durée prévue', value: _days, min: 1, max: 90, step: 5, format: (v) => plural(v, 'jour'), onChanged: (v) => setState(() => _days = v)),
           Slider(value: _days.toDouble(), min: 1, max: 90, divisions: 89, label: '$_days j', onChanged: (v) => setState(() => _days = v.round())),
           if (!_hasLocation) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text('Choisissez d’abord l’arrêt concerné.', style: TextStyle(color: p.muted))),
           FilledButton(

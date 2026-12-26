@@ -24,6 +24,12 @@ services:
         sync: false
       - key: CORS_ORIGINS # https://unlimited-api.onrender.com (adresse attribuée par Render)
         sync: false
+      - key: BETA_INVITE_ONLY
+        value: "true"
+      - key: BETA_MIN_AGE # 15 ou 18 : décision de luca
+        value: "15"
+      - key: TOGETHER_ENABLED # à ouvrir seulement avec deux modérateurs
+        value: "false"
       - key: BETA_INVITE_CODE
         sync: false
       - key: JWT_ACCESS_SECRET

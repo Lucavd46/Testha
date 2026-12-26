@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import { plural } from '../../lib/plural';
 import { addLocalDays, localDateStr as localDate, startOfLocalDay } from '../../lib/tz';
 import { knownCities } from '../places/service';
 import { parseIntent } from '../planner/intent';
@@ -352,7 +353,7 @@ async function startPlan(ctx: ToolContext, text: string, dctx: DialogContext, go
     const n = await prisma.cultureEvent.count({
       where: { AND: [eventVisibility(ctx.now), { startDate: { gte: intent.date, lt: addLocalDays(intent.date, 1, ctx.profile.timeZone) } }] },
     });
-    if (n) eventsNote = `\nIl y a aussi ${n} événement(s) réel(s) ce jour-là dans l'agenda ouvert (DATAtourisme) : demandez « quels concerts ${intent.dateLabel} ? » pour les voir.`;
+    if (n) eventsNote = `\nIl y a aussi ${plural(n, 'événement réel', 'événements réels')} ce jour-là dans l'agenda ouvert (DATAtourisme) : demandez « quels concerts ${intent.dateLabel} ? » pour les voir.`;
   }
   if (goal === 'scenarios') {
     const r = await proposeScenariosTool.run(ctx, { request: text });

@@ -22,6 +22,8 @@ const RULES: Array<[SensitiveCategory, RegExp]> = [
   ['health', /(?<!\p{L})(?:j'ai|jai|je suis|je souffre d['e]|atteinte? d['e]|diagnostiqu[ée]e?)\s+(?:un |une |de la |du |des )?(?:handicap\w*|maladie|syndrome|trouble|l[ée]sion|paralys\w*|amput\w*|sourde?|aveugle|malvoyante?|malentendante?|bipolaire|schizophr\w*|tsa|tdah|dys\w+|enceinte|s[ée]ropositi\w*|vih|hiv)/iu],
   ['health', /(?<!\p{L})(?:mal|douleurs?)\s+(?:au|à la|a la|aux|dans le|dans la)\s+(?:dos|t[eê]te|ventre|jambes?|bras|genou|hanche|poitrine|cou|nuque|[ée]paule)/iu],
   ['health', /(?<!\p{L})(?:ehpad|foyer m[ée]dicalis[ée]|mas|fam|esat|ime|itep|centre de r[ée][ée]ducation|unit[ée] de soins|urgences|bloc op[ée]ratoire)(?!\p{L})/iu],
+  // « Je suis en fauteuil » révèle un handicap au même titre que « mon fauteuil roulant ».
+  ['health', /(?<!\p{L})(?:suis|me d[ée]place|roule|sors|vis)\s+(?:toujours\s+|souvent\s+)?en\s+fauteuil(?!\p{L})/iu],
   ['disability_detail', /(?<!\p{L})(?:taux d'incapacit[ée]|carte (?:mobilit[ée] )?inclusion|invalidit[ée]|reconnaissance (?:de )?travailleur handicap[ée]|rqth|orientation (?:en )?(?:esat|mas|fam))(?!\p{L})/iu],
   ['religion', /(?<!\p{L})(?:je suis|en tant que|ma foi|ma religion|je pratique|pratiquante?)\s+(?:\p{L}+\s)?(?:musulmane?|juive?|chr[ée]tienne?|catholique|protestante?|bouddhiste|hindoue?|ath[ée]e|croyante?|islam|ramadan|shabbat|car[eê]me)/iu],
   ['religion', /(?<!\p{L})(?:mosqu[ée]e|synagogue|[ée]glise|temple)\s+(?:o[uù] je vais|habituelle|de mon quartier)/iu],

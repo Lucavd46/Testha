@@ -18,6 +18,7 @@ import {
   type ToolResult,
 } from './tools';
 import { getSettings } from '../copilot/service';
+import { saysWheelchair, usesWheelchair } from '../places/accessibility';
 import { upcomingDeadlines } from '../admin/routes';
 import { frDate } from '../admin/deadlines';
 
@@ -34,6 +35,8 @@ export interface DialogContext {
   last?: ToolResult['refs'] & { kind?: 'places' | 'events' | 'scenarios' | 'plan' | 'organization'; request?: string };
   /** Conversation contenant une donnée sensible : plus aucun envoi externe, même des messages suivants. */
   sensitive?: boolean;
+  /** « Je suis en fauteuil » dit dans cette conversation : pris en compte ensuite, jamais écrit dans le profil. */
+  wheelchair?: boolean;
 }
 
 export interface TurnResult {
@@ -127,6 +130,10 @@ function question(text: string, quickReplies: string[], context: DialogContext):
 /** Un tour de dialogue local. Retourne null si le message n'est pas une demande métier (questions ouvertes). */
 export async function localTurn(ctx: ToolContext, message: string, dctx: DialogContext): Promise<TurnResult | null> {
   const t = norm(message);
+  if (saysWheelchair(t)) dctx = { ...dctx, wheelchair: true };
+  if (dctx.wheelchair && !usesWheelchair(ctx.profile.mobilityModes)) {
+    ctx = { ...ctx, profile: { ...ctx.profile, mobilityModes: [...ctx.profile.mobilityModes, 'manual_wheelchair'] } };
+  }
   const last = dctx.last;
 
   // 0. Réservation, achat, paiement : jamais.

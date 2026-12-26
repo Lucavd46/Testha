@@ -7,7 +7,7 @@ import { getFullProfile } from '../profile/service';
 import { assertPlaceVisible } from '../places/service';
 import { earliestArrival, findStop, latestDepartureBefore, OutOfValidityError, searchAllStops, snapshotAt, transitSnapshots, transitSource, type Point } from './transit';
 import { journeyOptions, obstaclesNear } from './service';
-import { alternativesAt, NETWORKS } from './networks';
+import { alternativesAt, networkAt, NETWORKS } from './networks';
 
 export const moveRouter = Router();
 
@@ -83,7 +83,8 @@ moveRouter.post(
     const to = await resolvePoint(userId, body.to, profile.sensitive.homeStopId);
     const opts = journeyOptions(profile);
     const s = snapshotAt(from);
-    if (!s) throw unavailable();
+    // Départ dans une ville dont les horaires ne sont pas chargés : le dire, plutôt que « aucun trajet » d'un autre réseau.
+    if (!s || (networkAt(from) && networkAt(from)!.id !== s.network.id)) throw unavailable();
     try {
       const journey = body.departAt
         ? earliestArrival(s, from, to, body.departAt, opts)

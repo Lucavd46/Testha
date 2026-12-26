@@ -168,7 +168,7 @@ describe('Freedom Copilot — confidentialité', () => {
     expect(r.reply.payload.type).toBe('plan');
     const json = JSON.stringify(sent);
     // Ni besoins, ni score personnel, ni nom.
-    expect(json).not.toMatch(/step_free_entrance|accessible_toilet|wide_door|needs|Testeur/);
+    expect(json).not.toMatch(/step_free_entrance|accessible_toilet|wide_door|needs(?!_confirmation)|Testeur/);
     const plan = await prisma.plan.findUniqueOrThrow({ where: { id: r.reply.payload.planId } });
     expect(plan.status).toBe('DRAFT');
   });

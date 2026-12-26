@@ -8,6 +8,7 @@ import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { buildPlan, planTitle, type PlanContent } from './engine';
 import { eventVisibility } from '../events/routes';
+import { reasonLabel } from '../places/accessibility';
 
 export const plannerRouter = Router();
 
@@ -87,7 +88,35 @@ async function own(userId: string, id: string) {
   return plan;
 }
 
-plannerRouter.get('/plans/:id', ah(async (req, res) => res.json(serialize(await own(uid(req), z.string().uuid().parse(req.params.id))))));
+/**
+ * Plan validé et à venir : ce qui s'est dégradé depuis la validation (lieu, besoins, signalements, trajet, planning).
+ * Le plan enregistré n'est pas modifié ; la personne décide.
+ */
+async function planAlerts(plan: Awaited<ReturnType<typeof own>>) {
+  const shown = plan.content as unknown as PlanContent;
+  if (plan.status !== 'CONFIRMED' || !shown.place || !shown.window || new Date(shown.window.start) <= new Date()) return [];
+  // Pendant la préparation, l'heure « déjà passée » n'est pas un changement.
+  const now = new Date(Math.min(Date.now(), new Date(shown.window.prepStart).getTime()));
+  const fresh = await buildPlan(plan.userId, plan.intent, await getFullProfile(plan.userId), { ...confirmOptions(shown), now });
+  if (!fresh.place) return fresh.feasibilityReasons;
+  const rank = { met: 0, unknown: 1, unmet: 2 };
+  const before = new Map(shown.place.needs.map((n) => [n.need, n.result]));
+  const alerts = fresh.place.needs
+    .filter((n) => rank[n.result] > rank[before.get(n.need) ?? 'met'])
+    .map((n) => `${n.label} : ${n.result === 'unmet' ? 'non satisfait' : `à confirmer${n.reason ? ` (${reasonLabel(n.reason)})` : ''}`} depuis la validation.`);
+  if (fresh.place.accessLevel === 'not_accessible' && shown.place.accessLevel !== 'not_accessible') alerts.push(`${fresh.place.name} : non accessible selon les dernières informations.`);
+  // Un plan validé avant cette version n'a pas la liste des raisons à comparer.
+  if (shown.needReasons) alerts.push(...fresh.feasibilityReasons.filter((r) => !fresh.needReasons!.includes(r) && !shown.feasibilityReasons.includes(r)));
+  return alerts;
+}
+
+plannerRouter.get(
+  '/plans/:id',
+  ah(async (req, res) => {
+    const plan = await own(uid(req), z.string().uuid().parse(req.params.id));
+    res.json({ ...serialize(plan), alerts: await planAlerts(plan) });
+  }),
+);
 
 /** Recalcule le plan avec un autre lieu (alternative choisie par l'utilisateur). */
 plannerRouter.post(
@@ -119,11 +148,20 @@ export function planFingerprint(c: PlanContent) {
     window: c.window ? [c.window.prepStart, c.window.departure, c.window.start, c.window.end, c.window.homeArrival] : null,
     needs: (c.place?.needs ?? []).map((n) => `${n.need}:${n.result}:${n.essential ? 1 : 0}`).sort(),
     feasibility: c.feasibility,
+    // Une nouvelle réserve (signalement, obstacle, niveau du lieu) doit être relue, même si le plan reste « à confirmer ».
+    level: c.place?.accessLevel ?? null,
+    reasons: c.feasibilityReasons,
     conflicts: c.conflictKeys ?? [],
   });
 }
 
-const restoreIntent = (c: PlanContent) => ({ ...c.intent, date: new Date(c.intent.date) });
+/** Recalcul d'un plan affiché : même lieu, même événement, même date. */
+const confirmOptions = (c: PlanContent) => ({
+  forcePlaceId: c.place!.placeId,
+  forceEventId: c.place!.event?.id ?? null,
+  intent: { ...c.intent, date: new Date(c.intent.date) },
+  cultureEventId: c.cultureEvent?.id,
+});
 
 /**
  * Validation explicite par l'utilisateur : ajoute la sortie et les trajets à son planning.
@@ -160,12 +198,7 @@ plannerRouter.post(
       });
     const seen = await overlapping(prisma);
     const profile = await getFullProfile(userId);
-    const fresh = await buildPlan(userId, plan.intent, profile, {
-      forcePlaceId: shown.place.placeId,
-      forceEventId: shown.place.event?.id ?? null,
-      intent: restoreIntent(shown),
-      cultureEventId: shown.cultureEvent?.id,
-    });
+    const fresh = await buildPlan(userId, plan.intent, profile, confirmOptions(shown));
     if (planFingerprint(fresh) !== planFingerprint(shown)) {
       const updated = await prisma.plan.updateMany({
         where: { id: plan.id, userId, status: 'DRAFT' },

@@ -255,11 +255,16 @@ function prevYmd(date: string) {
   return ymd(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
 }
 
+/** Origine des heures GTFS d'un jour de service : midi moins 12 h (norme GTFS), minuit sauf les jours de changement d'heure. */
+const serviceDayStart = (date: string) => zoned(+date.slice(0, 4), +date.slice(4, 6), +date.slice(6, 8), 12, 0, DEFAULT_TZ).getTime() - 12 * 3600_000;
+
 /** Connexions (tronçons arrêt → arrêt suivant) circulant le jour local `date`, triées par départ. */
 function connectionsFor(s: Snapshot, date: string): DayConnections {
   const cached = s.dayCache.get(date);
   if (cached) return cached;
   const prev = prevYmd(date);
+  const prevShift = (serviceDayStart(prev) - serviceDayStart(date)) / 1000;
+  const FIRST = -3600; // le jour du passage à l'heure d'hiver, la première heure locale précède l'origine GTFS
   const runs: [number, number][] = [];
   let size = 0;
   s.raw.trips.forEach((t, ti) => {
@@ -267,9 +272,9 @@ function connectionsFor(s: Snapshot, date: string): DayConnections {
     const n = s.tripStops[ti].length - 1;
     if (svc.has(date)) runs.push([ti, 0]);
     // Trajets de la veille après minuit (horaires GTFS ≥ 24:00:00).
-    if (svc.has(prev) && s.tripDep[ti][n] >= 86400) runs.push([ti, -86400]);
+    if (svc.has(prev) && s.tripDep[ti][n] >= 86400) runs.push([ti, prevShift]);
   });
-  for (const [ti, sh] of runs) for (let k = 0; k < s.tripStops[ti].length - 1; k++) if (s.tripDep[ti][k] + sh >= 0) size++;
+  for (const [ti, sh] of runs) for (let k = 0; k < s.tripStops[ti].length - 1; k++) if (s.tripDep[ti][k] + sh >= FIRST) size++;
   // Tableaux typés de bout en bout : un grand réseau compte plusieurs centaines de milliers de tronçons par jour.
   const make = () => ({ dep: new Int32Array(size), arr: new Int32Array(size), from: new Int32Array(size), to: new Int32Array(size), trip: new Int32Array(size) });
   const u = make();
@@ -278,7 +283,7 @@ function connectionsFor(s: Snapshot, date: string): DayConnections {
     const st = s.tripStops[ti];
     for (let k = 0; k < st.length - 1; k++) {
       const dep = s.tripDep[ti][k] + sh;
-      if (dep < 0) continue;
+      if (dep < FIRST) continue;
       u.dep[i] = dep;
       u.arr[i] = s.tripArr[ti][k + 1] + sh;
       u.from[i] = st[k];
@@ -339,6 +344,8 @@ export interface Journey {
   /** « calculated » : horaires réels + marche estimée ; jamais « confirmé accessible » sans source. */
   accessibility: 'confirmed' | 'partially_declared' | 'not_confirmed';
   accessibilityNotes: string[];
+  /** Arrêts et lignes du trajet déclarés NON accessibles par la source. */
+  declaredInaccessible: string[];
 }
 
 export interface JourneyOptions {
@@ -346,6 +353,10 @@ export interface JourneyOptions {
   maxWalkMinutes: number;
   /** Marge de correspondance (s), plus longue pour un fauteuil ou une aide à la marche. */
   transferBufferS: number;
+  /** Marge (s) avant la première montée. Absente : partir tout de suite et monter dans le premier véhicule. */
+  boardingBufferS?: number;
+  /** Fauteuil : éviter les arrêts et véhicules déclarés non accessibles tant qu'un autre trajet existe. */
+  avoidInaccessible?: boolean;
   tz?: string;
 }
 
@@ -365,14 +376,21 @@ function nearbyStops(s: Snapshot, p: Point, opts: JourneyOptions) {
   return out;
 }
 
-/** Itinéraire arrivant au plus tôt, en partant de `origin` à partir de `departAt`. */
+/**
+ * Itinéraire arrivant au plus tôt, en partant de `origin` à partir de `departAt`.
+ * Avec `avoidInaccessible`, un arrêt déclaré non accessible n'est utilisé que faute d'autre solution, et signalé.
+ */
 export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departAt: Date, opts: JourneyOptions): Journey | null {
-  const tz = opts.tz ?? DEFAULT_TZ;
-  const lp = localParts(departAt, tz);
+  return (opts.avoidInaccessible ? search(s, origin, dest, departAt, opts, true) : null) ?? search(s, origin, dest, departAt, opts, false);
+}
+
+function search(s: Snapshot, origin: Point, dest: Point, departAt: Date, opts: JourneyOptions, strict: boolean): Journey | null {
+  // Les horaires sont ceux du réseau (France) : le fuseau du profil ne les décale pas.
+  const lp = localParts(departAt, DEFAULT_TZ);
   const date = ymd(lp.year, lp.month, lp.day);
   const { validFrom, validTo } = serviceWindow(s);
   if (date < validFrom || date > validTo) throw new OutOfValidityError(date);
-  const midnight = zoned(lp.year, lp.month, lp.day, 0, 0, tz).getTime();
+  const midnight = serviceDayStart(date);
   const t0 = Math.round((departAt.getTime() - midnight) / 1000);
   const toDate = (sec: number) => new Date(midnight + sec * 1000).toISOString();
 
@@ -388,7 +406,7 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
   const ptr: (Ptr | null)[] = new Array(n).fill(null);
   for (const o of nearbyStops(s, origin, opts)) {
     arr[o.stop] = t0 + o.seconds;
-    ready[o.stop] = t0 + o.seconds; // pas de marge au premier embarquement : l'heure d'arrivée à l'arrêt suffit
+    ready[o.stop] = t0 + o.seconds + (opts.boardingBufferS ?? 0);
     ptr[o.stop] = { kind: 'origin', walkS: o.seconds, meters: o.meters };
   }
   const targets = new Map<number, { seconds: number; meters: number }>();
@@ -399,6 +417,7 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
   let bestStop = -1;
   const c = connectionsFor(s, date);
   const enter = new Int32Array(s.raw.trips.length).fill(-1);
+  const closed = (stop: number) => strict && s.stops[stop].accessibility === 'declared_not_accessible';
   // Recherche binaire du premier départ ≥ t0.
   let lo = 0;
   let hi = c.count;
@@ -410,10 +429,11 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
   for (let i = lo; i < c.count; i++) {
     if (c.dep[i] >= best) break;
     const trip = c.trip[i];
-    if (enter[trip] < 0 && ready[c.from[i]] <= c.dep[i]) enter[trip] = i;
+    if (strict && s.raw.trips[trip][3] === 'no') continue;
+    if (enter[trip] < 0 && ready[c.from[i]] <= c.dep[i] && !closed(c.from[i])) enter[trip] = i;
     if (enter[trip] < 0) continue;
     const to = c.to[i];
-    if (c.arr[i] < arr[to]) {
+    if (c.arr[i] < arr[to] && !closed(to)) {
       arr[to] = c.arr[i];
       ready[to] = c.arr[i] + opts.transferBufferS;
       ptr[to] = { kind: 'ride', enter: enter[trip], exit: i };
@@ -447,6 +467,7 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
       legs: [{ kind: 'walk', from: origin.label, to: dest.label, departure: toDate(t0), arrival: toDate(best), minutes: Math.round(directS / 60), distanceM: Math.round(directM * WALK_DETOUR), estimated: true }],
       accessibility: 'not_confirmed',
       accessibilityNotes: ['Trajet direct sans transport : durée estimée à partir de la distance, état des trottoirs non vérifié.'],
+      declaredInaccessible: [],
     };
   }
 
@@ -457,11 +478,13 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
   let cur = bestStop;
   let guard = 0;
   let firstDeparture = t0;
+  let boarding = t0;
   while (guard++ < 50) {
     const p = ptr[cur]!;
     if (p.kind === 'origin') {
-      firstDeparture = arr[cur] - p.walkS;
-      rev.push({ kind: 'walk', from: origin.label, to: s.stops[cur].name, departure: toDate(arr[cur] - p.walkS), arrival: toDate(arr[cur]), minutes: Math.round(p.walkS / 60), distanceM: p.meters, estimated: true });
+      // Partir au bon moment, pas à l'heure demandée : sinon l'attente à l'arrêt (parfois des heures) resterait invisible.
+      firstDeparture = Math.max(t0, boarding - p.walkS - Math.max(opts.transferBufferS, opts.boardingBufferS ?? 0));
+      rev.push({ kind: 'walk', from: origin.label, to: s.stops[cur].name, departure: toDate(firstDeparture), arrival: toDate(firstDeparture + p.walkS), minutes: Math.round(p.walkS / 60), distanceM: p.meters, estimated: true });
       break;
     }
     if (p.kind === 'foot') {
@@ -473,6 +496,7 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
     const t = s.raw.trips[ti];
     const route = s.raw.routes[t[0]];
     const fromStop = c.from[p.enter];
+    boarding = c.dep[p.enter];
     rev.push({
       kind: 'ride',
       line: route.short,
@@ -495,8 +519,10 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
   const stopsUsed = rides.flatMap((r) => [r.from, r.to]);
   const unknownStops = stopsUsed.filter((x) => x.accessibility === 'unknown');
   const notAccessible = stopsUsed.filter((x) => x.accessibility === 'declared_not_accessible');
+  const closedLines = [...new Set(rides.filter((r) => r.vehicleAccessibility === 'declared_not_accessible').map((r) => r.line))];
   const vehiclesUnknown = rides.some((r) => r.vehicleAccessibility === 'unknown');
   if (notAccessible.length) notes.push(`Arrêt(s) déclaré(s) non accessible(s) : ${[...new Set(notAccessible.map((x) => x.name))].join(', ')}.`);
+  if (closedLines.length) notes.push(`Véhicules déclarés non accessibles sur la ligne ${closedLines.join(', ')}.`);
   if (unknownStops.length) notes.push(`Accessibilité non renseignée pour : ${[...new Set(unknownStops.map((x) => x.name))].join(', ')}.`);
   if (vehiclesUnknown) notes.push("Accessibilité des véhicules non renseignée par l'exploitant dans les données publiées.");
   notes.push('Horaires théoriques (GTFS) : retards, travaux et pannes d’ascenseur ne sont pas pris en compte.');
@@ -510,8 +536,9 @@ export function earliestArrival(s: Snapshot, origin: Point, dest: Point, departA
     transfers: Math.max(0, rides.length - 1),
     legs,
     // « confirmed » exigerait arrêts ET véhicules déclarés accessibles par une source : jamais déduit.
-    accessibility: allDeclared && !notAccessible.length ? 'confirmed' : someDeclared ? 'partially_declared' : 'not_confirmed',
+    accessibility: allDeclared ? 'confirmed' : someDeclared && !notAccessible.length && !closedLines.length ? 'partially_declared' : 'not_confirmed',
     accessibilityNotes: notes,
+    declaredInaccessible: [...new Set(notAccessible.map((x) => `arrêt ${x.name}`)), ...closedLines.map((l) => `ligne ${l}`)],
   };
 }
 
@@ -528,11 +555,20 @@ function countStops(c: DayConnections, enter: number, exit: number) {
  * recherche des départs par pas de 10 min en remontant (au plus `windowMinutes`).
  */
 export function latestDepartureBefore(s: Snapshot, origin: Point, dest: Point, notBefore: Date, arriveBy: Date, opts: JourneyOptions): Journey | null {
+  // Toute la fenêtre d'abord sans arrêt non accessible : partir 10 min plus tôt vaut mieux qu'un arrêt infranchissable.
+  if (opts.avoidInaccessible) {
+    const j = latestIn(s, origin, dest, notBefore, arriveBy, opts, true);
+    if (j) return j;
+  }
+  return latestIn(s, origin, dest, notBefore, arriveBy, opts, false);
+}
+
+function latestIn(s: Snapshot, origin: Point, dest: Point, notBefore: Date, arriveBy: Date, opts: JourneyOptions, strict: boolean): Journey | null {
   let bestJ: Journey | null = null;
   for (let t = arriveBy.getTime() - 5 * 60000; t >= notBefore.getTime(); t -= 10 * 60000) {
     let j: Journey | null;
     try {
-      j = earliestArrival(s, origin, dest, new Date(t), opts);
+      j = search(s, origin, dest, new Date(t), opts, strict);
     } catch (e) {
       if (e instanceof OutOfValidityError) return null;
       throw e;

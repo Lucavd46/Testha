@@ -233,6 +233,9 @@ class _MobilityScreenState extends ConsumerState<MobilityScreen> {
               semanticFormatterCallback: (v) => '${v.round()} minutes',
               onChanged: (v) => setState(() => _buffer = v),
             ),
+            // Même règle que le serveur (move/service.ts) : 4 min est la valeur d'origine, pas un choix.
+            if (_buffer.round() == 4 && pr.mobilityModes.any((m) => m != 'walking'))
+              Text('En fauteuil ou avec une aide à la marche, 6 min sont comptées tant que ce réglage reste sur 4 min.', style: TextStyle(color: p.muted)),
             const SectionHeader('Heure limite de retour'),
             GlassCard(
               padding: EdgeInsets.zero,

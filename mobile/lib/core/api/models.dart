@@ -355,6 +355,8 @@ class Plan {
   /// Freedom Night : événement à l'origine du plan.
   final Map<String, dynamic>? cultureEvent;
   final DateTime? returnDeadline;
+  /// Plan validé : ce qui s'est dégradé depuis la validation (vide sinon).
+  final List<String> alerts;
 
   Plan.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -362,6 +364,7 @@ class Plan {
         status = j['status'] as String,
         title = j['title'] as String,
         date = _d(j['date']),
+        alerts = _sl(j['alerts']),
         feasibility = (j['content'] as Map)['feasibility'] as String,
         feasibilityReasons = _sl((j['content'] as Map)['feasibilityReasons']),
         place = (j['content'] as Map)['place'] == null ? null : PlanPlace.fromJson((j['content'] as Map)['place'] as Map<String, dynamic>),

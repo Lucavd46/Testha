@@ -17,7 +17,9 @@ class OutingDraft {
   final String? location;
   final DateTime? startAt;
   final TogetherPlace? place;
-  const OutingDraft({this.title, this.location, this.startAt, this.place});
+  /// Date connue sans heure : l'heure reste à choisir.
+  final bool dateOnly;
+  const OutingDraft({this.title, this.location, this.startAt, this.place, this.dateOnly = false});
 }
 
 /// Recherche d'une fiche de lieu. Données réelles et fictives ne sont jamais mélangées.
@@ -114,7 +116,7 @@ class _TogetherOutingFormState extends ConsumerState<TogetherOutingFormScreen> {
   late final _place = TextEditingController(text: widget.draft.place?.name ?? widget.draft.location ?? '');
   late TogetherPlace? _linked = widget.draft.place;
   late DateTime? _date = widget.draft.startAt;
-  late TimeOfDay? _time = widget.draft.startAt == null ? null : TimeOfDay.fromDateTime(widget.draft.startAt!);
+  late TimeOfDay? _time = widget.draft.startAt == null || widget.draft.dateOnly ? null : TimeOfDay.fromDateTime(widget.draft.startAt!);
   String? _clientId;
   String? _error;
   bool _busy = false;

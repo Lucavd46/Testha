@@ -122,7 +122,8 @@ class _Body extends ConsumerWidget {
                 child: Row(children: [
                   Icon(Icons.report_rounded, color: p.declared),
                   const SizedBox(width: Space.s),
-                  Expanded(child: Text('${reportTypeLabels[r['type']] ?? r['type']}${r['description'] != null ? ' — ${r['description']}' : ''}')),
+                  Expanded(child: Text('${reportTypeLabels[r['type']] ?? r['type']}${r['description'] != null ? ' — ${r['description']}' : ''}'
+                      '${_textState(r['textStatus'] as String?, r['textReason'] as String?) == null ? '' : '\n${_textState(r['textStatus'] as String?, r['textReason'] as String?)}'}')),
                 ]),
               ),
             ),
@@ -202,7 +203,7 @@ class _Body extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s),
               child: GlassCard(
-                semanticLabel: 'Avis de ${r.author}, ${r.rating} sur 5${r.accessibilityRating != null ? ', accessibilité ${r.accessibilityRating} sur 5' : ''}. ${r.comment ?? ''}',
+                semanticLabel: 'Avis de ${r.author}, ${r.rating} sur 5${r.accessibilityRating != null ? ', accessibilité ${r.accessibilityRating} sur 5' : ''}. ${r.comment ?? ''}${_textState(r.textStatus, r.textReason) == null ? '' : '. ${_textState(r.textStatus, r.textReason)}'}',
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text(r.mine ? '${r.author} (vous)' : r.author, style: t.titleSmall)),
@@ -210,6 +211,7 @@ class _Body extends ConsumerWidget {
                   ]),
                   if (r.accessibilityRating != null) Text('Accessibilité : ${r.accessibilityRating}/5', style: TextStyle(color: p.muted)),
                   if (r.comment != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(r.comment!)),
+                  if (_textState(r.textStatus, r.textReason) case final state?) Text(state, style: TextStyle(color: p.muted)),
                 ]),
               ),
             ),
@@ -228,6 +230,12 @@ class _Body extends ConsumerWidget {
   }
 }
 
+/// État de mon propre texte ; rien pour un texte publié ou celui d'une autre personne.
+String? _textState(String? status, String? reason) => switch (status) {
+  'PENDING' => 'Votre texte est en attente de relecture. Vous seul·e le voyez.',
+  'REJECTED' => 'Votre texte n’est pas publié${reason == null ? '' : ' : $reason'}',
+  _ => null,
+};
 String _v(String v) => switch (v) { 'yes' => 'oui', 'no' => 'non', 'partial' => 'partiel', _ => v };
 String _cause(String c) => c.startsWith('import:') ? 'import ${c.substring(7) == 'acceslibre' ? 'Acceslibre' : 'OpenStreetMap'}' : c == 'moderation' ? 'contribution modérée' : c;
 
@@ -413,7 +421,7 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
           const SizedBox(height: Space.m),
           _scale('Accessibilité vécue (facultatif)', _access, (v) => setState(() => _access = v)),
           const SizedBox(height: Space.m),
-          TextField(controller: _comment, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Commentaire (facultatif)')),
+          TextField(controller: _comment, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Commentaire (facultatif)', helperText: 'Votre nom et vos notes sont visibles tout de suite. Le commentaire, après relecture.', helperMaxLines: 4)),
           FilledButton(
             onPressed: _busy || _rating == 0
                 ? null
@@ -460,7 +468,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
             onChanged: (v) => setState(() => _type = v),
             child: Column(children: [for (final e in reportTypeLabels.entries) RadioListTile<String>(value: e.key, title: Text(e.value))]),
           ),
-          TextField(controller: _desc, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
+          TextField(controller: _desc, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Précisions (facultatif)', helperText: 'Le type de problème est visible tout de suite. Vos précisions, après relecture.', helperMaxLines: 4)),
           FilledButton(
             onPressed: _busy || _type == null
                 ? null

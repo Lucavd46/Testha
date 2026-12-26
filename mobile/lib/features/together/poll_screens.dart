@@ -127,19 +127,28 @@ class PollList extends StatelessWidget {
 
 typedef _Option = ({String label, DateTime? startAt, TogetherPlace? place});
 
+/// Première proposition reprise d'une idée. Le sondage reste à compléter puis à envoyer.
+class PollDraft {
+  final String kind; // ACTIVITY | PLACE
+  final String label;
+  final TogetherPlace? place;
+  const PollDraft({required this.kind, required this.label, this.place});
+}
+
 class TogetherPollFormScreen extends ConsumerStatefulWidget {
   final String groupId;
-  const TogetherPollFormScreen({super.key, required this.groupId});
+  final PollDraft? draft;
+  const TogetherPollFormScreen({super.key, required this.groupId, this.draft});
   @override
   ConsumerState<TogetherPollFormScreen> createState() => _TogetherPollFormState();
 }
 
 class _TogetherPollFormState extends ConsumerState<TogetherPollFormScreen> {
   static const _ideas = ['Concert', 'Cinéma', 'Restaurant', 'Café', 'Musée', 'Match', 'Promenade', 'Jeux de société'];
-  String _kind = 'ACTIVITY';
+  late String _kind = widget.draft?.kind ?? 'ACTIVITY';
   late final _title = TextEditingController(text: _kinds[_kind]!.question);
   final _text = TextEditingController();
-  final List<_Option> _options = [];
+  late final List<_Option> _options = [if (widget.draft != null) (label: widget.draft!.label, startAt: null, place: widget.draft!.place)];
   bool _multiple = true;
   bool _busy = false;
   String? _clientId;

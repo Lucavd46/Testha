@@ -21,12 +21,17 @@ import 'features/together/together_screens.dart';
 import 'features/together/thread_screen.dart';
 import 'features/together/group_chat_screen.dart';
 import 'features/together/group_screens.dart';
+import 'features/together/ideas_screen.dart';
+import 'features/together/invitations_screen.dart';
+import 'features/together/my_reports_screen.dart';
 import 'features/together/notifications_screen.dart';
 import 'features/together/outing_detail.dart';
 import 'features/together/outing_form.dart';
 import 'features/together/poll_screens.dart';
 import 'features/together/safety_screens.dart';
 import 'features/together/sharing_screen.dart';
+import 'features/together/summary_screen.dart';
+import 'features/together/visibility_screen.dart';
 import 'features/moderation/history_screen.dart';
 import 'features/moderation/moderation_screen.dart';
 import 'features/moderation/queue_screen.dart';
@@ -109,8 +114,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/groups/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!, group: true, draft: s.extra is OutingDraft ? s.extra! as OutingDraft : const OutingDraft())),
       GoRoute(path: '/together/groups/:id/outings/:outingId', builder: (_, s) => TogetherGroupOutingScreen(groupId: s.pathParameters['id']!, outingId: s.pathParameters['outingId']!)),
       GoRoute(path: '/together/groups/:id/chat', builder: (_, s) => TogetherGroupChatScreen(groupId: s.pathParameters['id']!)),
-      GoRoute(path: '/together/groups/:id/poll', builder: (_, s) => TogetherPollFormScreen(groupId: s.pathParameters['id']!)),
+      GoRoute(path: '/together/groups/:id/poll', builder: (_, s) => TogetherPollFormScreen(groupId: s.pathParameters['id']!, draft: s.extra is PollDraft ? s.extra! as PollDraft : null)),
       GoRoute(path: '/together/groups/:id/sharing', builder: (_, s) => TogetherSharingScreen(groupId: s.pathParameters['id']!, group: s.extra is TogetherGroup ? s.extra! as TogetherGroup : null)),
+      GoRoute(path: '/together/groups/:id/summary', builder: (_, s) => TogetherSummaryScreen(groupId: s.pathParameters['id']!)),
+      GoRoute(path: '/together/groups/:id/ideas', builder: (_, s) => TogetherIdeasScreen(groupId: s.pathParameters['id']!)),
+      GoRoute(path: '/together/invitations', builder: (_, _) => const TogetherInvitationsScreen()),
+      GoRoute(path: '/together/visibility', builder: (_, _) => const TogetherVisibilityScreen()),
+      GoRoute(path: '/together/reports', builder: (_, _) => const MyReportsScreen()),
       GoRoute(path: '/together/notifications', builder: (_, _) => const TogetherNotificationsScreen()),
       GoRoute(path: '/together/thread/:id', builder: (_, s) => TogetherThreadScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/together/thread/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!)),

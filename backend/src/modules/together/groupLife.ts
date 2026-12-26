@@ -115,7 +115,8 @@ export function groupOutingDto(o: OutingDetailRow, a: GroupAccess) {
     notGoing: o.rsvps.filter((r) => r.decision === 'NOT_GOING').length,
     canManage: canManage(a, o),
     place: placeBrief(o.place),
-    author: personOf(a, o.creatorId),
+    // Nul pour ma propre sortie : sert à signaler ou bloquer la personne qui propose.
+    author: o.creatorId === a.own.id ? null : personOf(a, o.creatorId),
   };
 }
 

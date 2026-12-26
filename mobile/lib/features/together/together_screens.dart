@@ -9,6 +9,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'activity.dart';
+import 'safety_actions.dart';
 import 'safety_screens.dart';
 import 'widgets.dart';
 
@@ -35,11 +36,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
 
   void _refreshActivity() => unawaited(ref.read(togetherActivityProvider.notifier).refresh(force: true));
 
-  void _refresh() {
-    ref.invalidate(togetherProvider);
-    ref.invalidate(togetherGroupsProvider);
-    _refreshActivity();
-  }
+  void _refresh() => refreshTogether(ref);
 
   Future<void> _act(Future<void> Function(Repository) action, String message) async {
     if (await run(action, success: message) && mounted) _refresh();
@@ -66,10 +63,10 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
     }
   }
 
-  Future<void> _options(TogetherConnection c) async {
+  Future<void> _options(TogetherConnection c, {bool closed = false}) async {
     final person = c.profile;
     final choice = await showOptions<String>(context, title: person.alias, options: [
-      if (c.state != 'INCOMING') (icon: Icons.person_remove_rounded, label: c.state == 'OUTGOING' ? 'Annuler la demande' : 'Retirer le contact', value: 'remove', danger: false),
+      if (c.state != 'INCOMING' || closed) (icon: Icons.person_remove_rounded, label: c.state == 'OUTGOING' ? 'Annuler la demande' : c.state == 'INCOMING' ? 'Refuser l’invitation' : 'Retirer le contact', value: 'remove', danger: false),
       (icon: Icons.flag_rounded, label: 'Signaler', value: 'report', danger: false),
       (icon: Icons.block_rounded, label: 'Bloquer', value: 'block', danger: true),
     ]);
@@ -87,7 +84,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
     }
   }
 
-  Widget _connection(TogetherConnection c) => Padding(
+  Widget _connection(TogetherConnection c, {bool closed = false}) => Padding(
     padding: const EdgeInsets.only(bottom: Space.s),
     child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -95,17 +92,17 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
         const SizedBox(width: Space.m),
         Expanded(child: _PersonHeader(c.profile)),
         UnreadBadge(c.unread),
-        IconButton(tooltip: 'Options pour ${c.profile.alias}', onPressed: busy ? null : () => _options(c), icon: const Icon(Icons.more_vert_rounded)),
+        IconButton(tooltip: 'Options pour ${c.profile.alias}', onPressed: busy ? null : () => _options(c, closed: closed), icon: const Icon(Icons.more_vert_rounded)),
       ]),
       const SizedBox(height: Space.s),
-      if (c.state == 'FRIEND') FilledButton.icon(
+      if (c.state == 'FRIEND' && !closed) FilledButton.icon(
         key: ValueKey('open-thread-${c.id}'),
         onPressed: busy ? null : () => _open('/together/thread/${c.id}'),
         icon: const Icon(Icons.forum_rounded),
         label: actionLabel('Messages et sorties', c.profile.alias),
       ),
       if (c.state == 'OUTGOING') Text('En attente de sa réponse', style: TextStyle(color: context.palette.muted)),
-      if (c.state == 'INCOMING') ...[
+      if (c.state == 'INCOMING' && !closed) ...[
         FilledButton(onPressed: busy ? null : () => _act((r) => r.acceptTogether(c.id), 'Invitation acceptée'), child: actionLabel('Accepter', c.profile.alias)),
         const SizedBox(height: Space.s),
         OutlinedButton(onPressed: busy ? null : () => _remove(c), child: actionLabel('Refuser', c.profile.alias)),
@@ -204,6 +201,11 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
       ],
       const SectionHeader('Sortir à plusieurs'),
       ActionTile(icon: Icons.groups_rounded, title: 'Mes groupes privés', subtitle: 'Discuter, voter et organiser une sortie', count: groupUnread, onTap: busy ? null : () => _open('/together/groups')),
+      ActionTile(
+        icon: Icons.mail_rounded, title: 'Invitations en attente',
+        subtitle: 'Reçues et envoyées, contacts et groupes', count: incoming.length + groups.where((g) => g.state == 'INVITED').length, messages: false,
+        onTap: busy ? null : () => _open('/together/invitations'),
+      ),
       if (!data.minor) ActionTile(icon: Icons.person_search_rounded, title: 'Découvrir des membres', subtitle: 'Par centre d’intérêt, si chacun l’a choisi', onTap: busy ? null : () => _open('/together/discover')),
       _codeCard(me),
       const SectionHeader('Mes amis'),
@@ -214,12 +216,38 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
         for (final c in outgoing) _connection(c),
       ],
       const SectionHeader('Réglages et sécurité'),
+      ActionTile(icon: Icons.visibility_rounded, title: 'Qui voit quoi', subtitle: 'Mon profil vu par les autres, et mes réglages', onTap: busy ? null : () => _open('/together/visibility')),
       ActionTile(icon: Icons.notifications_rounded, title: 'Notifications Together', subtitle: 'Choisir quoi recevoir et quand', onTap: busy ? null : () => _open('/together/notifications')),
     ];
   }
 
+  /// Fonctions sociales fermées : on explique, et on laisse se protéger ou tout effacer.
+  List<Widget> _closed(TogetherDashboard data) => [
+    GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(header: true, child: Text('Together n’est pas encore ouvert', style: Theme.of(context).textTheme.titleLarge)),
+      const SizedBox(height: Space.xs),
+      const Text('Les échanges entre membres ouvriront quand une équipe de modération sera prête.'),
+      const SizedBox(height: Space.xs),
+      const Text('Le reste d’UNLIMITED fonctionne normalement.'),
+      if (data.me != null) ...[
+        const SizedBox(height: Space.xs),
+        const Text('Vous pouvez toujours bloquer, signaler, exporter vos données ou supprimer votre profil Together.'),
+      ],
+    ])),
+    if (data.connections.isNotEmpty) ...[
+      const SectionHeader('Mes contacts'),
+      for (final c in data.connections) _connection(c, closed: true),
+    ],
+  ];
+
   @override
   Widget build(BuildContext context) {
+    // Nouveau message, invitation retirée, lecture ailleurs : contacts et groupes suivent sans recharger.
+    ref.listen(togetherActivityProvider.select(activitySignature), (before, now) {
+      if (before == null || before == now) return;
+      ref.invalidate(togetherProvider);
+      ref.invalidate(togetherGroupsProvider);
+    });
     final value = ref.watch(togetherProvider);
     final data = value.value;
     return Scaffold(
@@ -244,6 +272,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
         const SizedBox(height: Space.m),
       ],
       if (data.locked) ...const []
+      else if (data.closed) ..._closed(data)
       else if (data.tooYoung) const TooYoungCard()
       else if (me != null && data.mustConfirm) GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(header: true, child: Text('Un point à confirmer', style: Theme.of(context).textTheme.titleLarge)),
@@ -265,6 +294,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
       const SectionHeader('Règles et modération'),
       ActionTile(icon: Icons.handshake_rounded, title: 'Règles de la communauté', onTap: busy ? null : () => _open('/together/rules')),
       ActionTile(icon: Icons.gavel_rounded, title: 'Décisions me concernant', subtitle: 'Motif, durée et demande de réexamen', onTap: busy ? null : () => _open('/together/sanctions')),
+      ActionTile(icon: Icons.flag_rounded, title: 'Mes signalements', subtitle: 'Reçu, en cours ou traité', onTap: busy ? null : () => _open('/together/reports')),
       const SectionHeader('Comptes bloqués'),
       if (data.blocks.isEmpty) const Text('Aucun compte bloqué.'),
       for (final block in data.blocks) Padding(
@@ -497,7 +527,7 @@ class _TogetherDiscoverScreenState extends ConsumerState<TogetherDiscoverScreen>
     try {
       await action(ref.read(repositoryProvider));
       if (!mounted) return;
-      ref.invalidate(togetherProvider);
+      refreshTogether(ref);
       _reload();
       showMessage(context, message);
     } catch (e) {

@@ -5,6 +5,8 @@
 # Usage : DATABASE_URL=postgresql://…/unlimited FIELD_ENCRYPTION_KEY=… bash tools/restore/exercise.sh
 set -euo pipefail
 : "${DATABASE_URL:?}" "${FIELD_ENCRYPTION_KEY:?}"
+# La vérification du déchiffrement charge toute la configuration : ces deux secrets n'y servent pas, une valeur jetable suffit.
+export JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-$(openssl rand -hex 32)} JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-$(openssl rand -hex 32)}
 src=${DATABASE_URL%%\?*}
 case "$src" in *@localhost[:/]*|*@127.0.0.1[:/]*) ;; *) echo "Base locale uniquement." >&2; exit 1 ;; esac
 name="restore_$(date +%s)"

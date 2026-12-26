@@ -26,6 +26,8 @@ En production, le serveur refuse de démarrer si : secrets par défaut ou identi
 
 `BETA_INVITE_CODE` (12 caractères minimum) : l'inscription exige ce code ; la connexion non. L'app interroge `GET /api/v1/auth/config` et affiche le champ « Code d'invitation ». Comparaison en temps constant ; tentatives limitées par le rate limiting de l'authentification (30 / 15 min).
 
+Depuis la vague 8, deux variables facultatives : `BETA_INVITE_ONLY=true` exige un code même sans code commun (invitations personnelles, `npm run invite`), et `BETA_MIN_AGE` fixe l'âge minimal déclaré, de 15 à 18 (15 par défaut). Le workflow `deploy-beta.yml` ne les transmet pas encore : sans elles, le code commun et 15 ans s'appliquent.
+
 ## Mise en place (une seule fois)
 
 1. **Compte Scaleway** (carte bancaire requise) ; projet dédié « unlimited-beta ».

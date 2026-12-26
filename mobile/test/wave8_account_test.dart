@@ -127,7 +127,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('Essayer sans compte'), 200, scrollable: find.byType(Scrollable).first);
       expect(h.container.read(onboardingProgressProvider).welcomeSeen, isTrue);
       await _tap(tester, find.text('Créer un compte'));
-      expect(find.text('Créer mon compte'), findsOneWidget);
+      expect(h.router.state.matchedLocation, '/register');
     });
 
     testWidgets('confort déjà réglé : on commence par les accords', (tester) async {

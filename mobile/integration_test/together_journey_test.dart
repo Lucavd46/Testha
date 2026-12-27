@@ -23,7 +23,7 @@ void main() {
     await waitFor(tester, find.text('Se connecter'));
     await shot(tester, 't01-connexion');
     await tapText(tester, 'Créer un compte');
-    await waitFor(tester, find.text('Créer mon compte'));
+    await waitFor(tester, find.text('Prénom ou pseudo'));
     await fill(tester, 'Prénom ou pseudo', 'Camille');
     await fill(tester, 'Adresse e-mail', email);
     await fill(tester, 'Mot de passe', password);

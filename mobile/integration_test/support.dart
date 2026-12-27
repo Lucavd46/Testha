@@ -5,6 +5,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Dossier privé de l'application, lu et écrit par les scripts hôtes (adb run-as).
+const e2eDir = '/data/user/0/app.unlimited.unlimited/cache';
+
+/// Résultat d'un parcours lancé sans l'outil flutter (deux téléphones).
+void result(String text) {
+  debugPrint('E2E_RESULT $text');
+  try {
+    File('$e2eDir/e2e_result').writeAsStringSync(text, flush: true);
+  } catch (_) {}
+}
+
 /// Repère lu par le script CI (adb run-as) pour nommer les captures.
 /// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
 /// on écrit donc l'étape dans le dossier privé de l'app.

@@ -1,0 +1,403 @@
+{
+ "sent": {
+  "id": "6085b5ab-79e7-45d6-880e-104febb04693",
+  "userId": "57e7eac7-e33e-406f-9a59-fa1a6f209264",
+  "kind": "MDPH",
+  "title": "Dossier fictif A",
+  "status": "SUBMITTED",
+  "organism": null,
+  "reference": "FICTIF-1",
+  "notes": null,
+  "submittedOn": "2026-12-27",
+  "decidedOn": null,
+  "rightsEndOn": null,
+  "checklist": [
+   {
+    "key": "form",
+    "label": "Formulaire de demande (cerfa 15692*01), complété et signé",
+    "required": true,
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "medical",
+    "label": "Certificat médical (cerfa 15695) de moins d’un an",
+    "required": true,
+    "maxAgeMonths": 12,
+    "hint": "Rempli par votre médecin.",
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "id",
+    "label": "Copie recto verso d’une pièce d’identité ou d’un titre de séjour en cours de validité",
+    "required": true,
+    "done": true,
+    "piece": {
+     "id": "d0252566-0981-4392-a71d-673d97cc0e78",
+     "name": "Carte d’identité fictive",
+     "category": "identity",
+     "version": {
+      "id": "bbffaf23-2a91-4279-9092-8cda3b44229d",
+      "pieceId": "d0252566-0981-4392-a71d-673d97cc0e78",
+      "number": 2,
+      "issuedOn": null,
+      "validUntil": "2035-03-15",
+      "mime": "application/pdf",
+      "size": 1234,
+      "createdAt": "2026-12-27T08:19:27.782Z",
+      "fileName": "carte-2.pdf",
+      "until": "2035-03-15",
+      "state": "ok"
+     }
+    }
+   },
+   {
+    "key": "address",
+    "label": "Copie d’un justificatif de domicile",
+    "required": true,
+    "hint": "Si vous êtes hébergé·e : attestation sur l’honneur de la personne qui vous héberge.",
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "hearing",
+    "label": "Bilan auditif (volet 1 du certificat)",
+    "required": false,
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "vision",
+    "label": "Bilan ophtalmologique (volet 2 du certificat)",
+    "required": false,
+    "done": false,
+    "piece": null
+   }
+  ],
+  "isDemo": false,
+  "createdAt": "2026-12-27T08:19:27.673Z",
+  "updatedAt": "2026-12-27T08:19:27.767Z",
+  "deadlines": [
+   {
+    "id": "ea5d228d-2184-4c4b-a936-491403886737",
+    "caseId": "6085b5ab-79e7-45d6-880e-104febb04693",
+    "label": "Sans réponse à cette date, la demande est considérée comme rejetée (4 mois après le dépôt)",
+    "dueOn": "2027-04-27",
+    "remindDays": [
+     7,
+     1
+    ],
+    "auto": true,
+    "autoKey": "silence",
+    "doneAt": null,
+    "createdAt": "2026-12-27T08:19:27.770Z"
+   }
+  ],
+  "history": [
+   {
+    "id": "810046a8-fb3b-458a-9cd9-c13b8f3de504",
+    "caseId": "6085b5ab-79e7-45d6-880e-104febb04693",
+    "kind": "pieces",
+    "note": "Dépôt noté. Statut : À préparer → Déposé",
+    "createdAt": "2026-12-27T08:19:27.769Z"
+   },
+   {
+    "id": "67759f05-be66-4869-830b-3a97f07a45af",
+    "caseId": "6085b5ab-79e7-45d6-880e-104febb04693",
+    "kind": "pieces",
+    "note": "Pièce rattachée : Copie recto verso d’une pièce d’identité ou d’un titre de séjour en cours de validité",
+    "createdAt": "2026-12-27T08:19:27.724Z"
+   },
+   {
+    "id": "5cdf4a6b-2296-4f25-bf66-03fcbb00c036",
+    "caseId": "6085b5ab-79e7-45d6-880e-104febb04693",
+    "kind": "created",
+    "note": "Démarche créée (À préparer)",
+    "createdAt": "2026-12-27T08:19:27.674Z"
+   }
+  ],
+  "statusLabel": "Déposé",
+  "mine": [],
+  "deposits": [
+   {
+    "id": "f4432fae-9328-4ed5-8b27-7030e2cb3238",
+    "on": "2026-12-27",
+    "how": "mail",
+    "createdAt": "2026-12-27T08:19:27.766Z",
+    "reference": "FICTIF-1",
+    "pieces": [
+     {
+      "slot": "id",
+      "label": "Copie recto verso d’une pièce d’identité ou d’un titre de séjour en cours de validité",
+      "pieceId": "d0252566-0981-4392-a71d-673d97cc0e78",
+      "versionId": "ee413c5a-c789-437a-8967-b4fcf2d015ca",
+      "name": "Carte d’identité fictive",
+      "number": 1,
+      "issuedOn": null,
+      "validUntil": "2028-01-31",
+      "file": "carte-1.pdf"
+     }
+    ],
+    "missing": [
+     "Formulaire de demande (cerfa 15692*01), complété et signé",
+     "Certificat médical (cerfa 15695) de moins d’un an",
+     "Copie d’un justificatif de domicile"
+    ],
+    "proof": null
+   }
+  ],
+  "checklistProgress": {
+   "done": 1,
+   "required": 4,
+   "requiredDone": 1
+  },
+  "guide": {
+   "name": "Dossier MDPH",
+   "short": "Une seule demande à la MDPH pour plusieurs droits (AAH, PCH, RQTH, CMI…).",
+   "facts": [
+    "Le même formulaire (cerfa 15692*01) sert pour une première demande ou un renouvellement.",
+    "La demande se fait en ligne si votre MDPH le propose, ou par courrier à la MDPH de votre lieu de résidence.",
+    "La MDPH répond dans un délai de 4 mois. Sans réponse au bout de 4 mois, la demande est considérée comme rejetée.",
+    "Pour contester une décision : recours administratif préalable obligatoire (RAPO) dans les 2 mois après la notification. La MDPH a 2 mois pour répondre ; sans réponse, le recours est refusé."
+   ],
+   "renewal": {
+    "monthsBefore": 6,
+    "basis": "advice",
+    "text": "Marge conseillée par UNLIMITED : le délai d’instruction est de 4 mois."
+   },
+   "sources": [
+    {
+     "label": "Service-Public : Demande ou renouvellement de prestations Handicap (cerfa 15692*01)",
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/R19993",
+     "publisherCheckedOn": "2026-07-13",
+     "readOn": "2026-12-24"
+    },
+    {
+     "label": "CNSA : contester une décision de la MDPH (fiche en Facile à lire)",
+     "url": "https://www.cnsa.fr/sites/default/files/2024-06/Fiche-accessible-en-Facile_A_lire_Voies-Recours_MDPH-Demande-Refusee.pdf",
+     "publisherCheckedOn": null,
+     "readOn": "2026-12-24"
+    }
+   ]
+  }
+ },
+ "next": {
+  "id": "7f361abc-e2b3-4758-89d3-c02a74fff081",
+  "userId": "57e7eac7-e33e-406f-9a59-fa1a6f209264",
+  "kind": "AAH",
+  "title": "Dossier fictif B",
+  "status": "TO_PREPARE",
+  "organism": null,
+  "reference": null,
+  "notes": null,
+  "submittedOn": null,
+  "decidedOn": null,
+  "rightsEndOn": null,
+  "checklist": [
+   {
+    "key": "form",
+    "label": "Formulaire de demande (cerfa 15692*01), complété et signé",
+    "required": true,
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "medical",
+    "label": "Certificat médical (cerfa 15695) de moins d’un an",
+    "required": true,
+    "maxAgeMonths": 12,
+    "hint": "Rempli par votre médecin.",
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "id",
+    "label": "Copie recto verso d’une pièce d’identité ou d’un titre de séjour en cours de validité",
+    "required": true,
+    "done": true,
+    "piece": {
+     "id": "d0252566-0981-4392-a71d-673d97cc0e78",
+     "name": "Carte d’identité fictive",
+     "category": "identity",
+     "version": {
+      "id": "bbffaf23-2a91-4279-9092-8cda3b44229d",
+      "pieceId": "d0252566-0981-4392-a71d-673d97cc0e78",
+      "number": 2,
+      "issuedOn": null,
+      "validUntil": "2035-03-15",
+      "mime": "application/pdf",
+      "size": 1234,
+      "createdAt": "2026-12-27T08:19:27.782Z",
+      "fileName": "carte-2.pdf",
+      "until": "2035-03-15",
+      "state": "ok"
+     }
+    }
+   },
+   {
+    "key": "address",
+    "label": "Copie d’un justificatif de domicile",
+    "required": true,
+    "hint": "Si vous êtes hébergé·e : attestation sur l’honneur de la personne qui vous héberge.",
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "hearing",
+    "label": "Bilan auditif (volet 1 du certificat)",
+    "required": false,
+    "done": false,
+    "piece": null
+   },
+   {
+    "key": "vision",
+    "label": "Bilan ophtalmologique (volet 2 du certificat)",
+    "required": false,
+    "done": false,
+    "piece": null
+   }
+  ],
+  "isDemo": false,
+  "createdAt": "2026-12-27T08:19:27.704Z",
+  "updatedAt": "2026-12-27T08:19:27.704Z",
+  "deadlines": [
+   {
+    "id": "ebbcf349-5a08-44f4-b33e-918537b89bb6",
+    "caseId": "7f361abc-e2b3-4758-89d3-c02a74fff081",
+    "label": "Une pièce de ce dossier ne sera plus valable après cette date",
+    "dueOn": "2035-03-15",
+    "remindDays": [
+     7,
+     1
+    ],
+    "auto": true,
+    "autoKey": "pieces",
+    "doneAt": null,
+    "createdAt": "2026-12-27T08:19:27.752Z"
+   }
+  ],
+  "history": [
+   {
+    "id": "ae960573-5078-4ade-b539-4b0b914cbd34",
+    "caseId": "7f361abc-e2b3-4758-89d3-c02a74fff081",
+    "kind": "pieces",
+    "note": "Pièce rattachée : Copie recto verso d’une pièce d’identité ou d’un titre de séjour en cours de validité",
+    "createdAt": "2026-12-27T08:19:27.749Z"
+   },
+   {
+    "id": "5cec1373-a751-4846-a0a3-90054bd4521d",
+    "caseId": "7f361abc-e2b3-4758-89d3-c02a74fff081",
+    "kind": "created",
+    "note": "Démarche créée (À préparer)",
+    "createdAt": "2026-12-27T08:19:27.706Z"
+   }
+  ],
+  "statusLabel": "À préparer",
+  "mine": [],
+  "deposits": [],
+  "checklistProgress": {
+   "done": 1,
+   "required": 4,
+   "requiredDone": 1
+  },
+  "guide": {
+   "name": "Allocation aux adultes handicapés (AAH)",
+   "short": "Revenu minimum, décidé par la CDAPH et versé par la Caf ou la MSA.",
+   "facts": [
+    "Taux d’incapacité d’au moins 80 %, ou de 50 à 79 % avec une restriction substantielle et durable d’accès à un emploi.",
+    "À partir de 20 ans (16 ans si vous n’êtes plus à la charge de vos parents pour les prestations familiales).",
+    "Durée : de 1 à 10 ans (ou à vie si le handicap ne peut pas évoluer favorablement) pour un taux d’au moins 80 % ; de 1 à 2 ans (jusqu’à 5 ans) entre 50 et 79 %.",
+    "Une demande d’AAH déclenche aussi une procédure de RQTH, sans démarche supplémentaire.",
+    "La MDPH répond dans un délai de 4 mois. Sans réponse au bout de 4 mois, la demande est considérée comme rejetée.",
+    "Pour contester une décision : recours administratif préalable obligatoire (RAPO) dans les 2 mois après la notification. La MDPH a 2 mois pour répondre ; sans réponse, le recours est refusé."
+   ],
+   "renewal": {
+    "monthsBefore": 6,
+    "basis": "advice",
+    "text": "Marge conseillée par UNLIMITED : le délai d’instruction est de 4 mois."
+   },
+   "sources": [
+    {
+     "label": "Service-Public : Allocation aux adultes handicapés (AAH)",
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+     "publisherCheckedOn": "2026-09-14",
+     "readOn": "2026-12-24"
+    },
+    {
+     "label": "Service-Public : Demande ou renouvellement de prestations Handicap (cerfa 15692*01)",
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/R19993",
+     "publisherCheckedOn": "2026-07-13",
+     "readOn": "2026-12-24"
+    },
+    {
+     "label": "CNSA : contester une décision de la MDPH (fiche en Facile à lire)",
+     "url": "https://www.cnsa.fr/sites/default/files/2024-06/Fiche-accessible-en-Facile_A_lire_Voies-Recours_MDPH-Demande-Refusee.pdf",
+     "publisherCheckedOn": null,
+     "readOn": "2026-12-24"
+    }
+   ]
+  }
+ },
+ "pieces": {
+  "items": [
+   {
+    "id": "d0252566-0981-4392-a71d-673d97cc0e78",
+    "name": "Carte d’identité fictive",
+    "category": "identity",
+    "createdAt": "2026-12-27T08:19:27.721Z",
+    "updatedAt": "2026-12-27T08:19:27.721Z",
+    "versions": [
+     {
+      "id": "bbffaf23-2a91-4279-9092-8cda3b44229d",
+      "number": 2,
+      "issuedOn": null,
+      "validUntil": "2035-03-15",
+      "mime": "application/pdf",
+      "size": 1234,
+      "createdAt": "2026-12-27T08:19:27.782Z",
+      "fileName": "carte-2.pdf",
+      "copyRemoved": false,
+      "until": "2035-03-15",
+      "state": "ok",
+      "deposits": []
+     },
+     {
+      "id": "ee413c5a-c789-437a-8967-b4fcf2d015ca",
+      "number": 1,
+      "issuedOn": null,
+      "validUntil": "2026-12-28",
+      "mime": null,
+      "size": null,
+      "createdAt": "2026-12-27T08:19:27.722Z",
+      "fileName": null,
+      "copyRemoved": true,
+      "until": "2026-12-28",
+      "state": "soon",
+      "deposits": [
+       {
+        "caseId": "6085b5ab-79e7-45d6-880e-104febb04693",
+        "title": "Dossier fictif A",
+        "on": "2026-12-27"
+       }
+      ]
+     }
+    ],
+    "cases": [
+     {
+      "id": "6085b5ab-79e7-45d6-880e-104febb04693",
+      "title": "Dossier fictif A",
+      "statusLabel": "Déposé",
+      "slot": "id"
+     },
+     {
+      "id": "7f361abc-e2b3-4758-89d3-c02a74fff081",
+      "title": "Dossier fictif B",
+      "statusLabel": "À préparer",
+      "slot": "id"
+     }
+    ]
+   }
+  ]
+ }
+}

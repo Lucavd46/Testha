@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/next_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_button"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView android:id="@+id/next_head" style="@style/NextLine" android:textSize="20sp" android:textStyle="bold" />
+    <TextView android:id="@+id/next_title" style="@style/NextLine" android:textSize="16sp" />
+    <TextView android:id="@+id/next_more" style="@style/NextLine" android:textSize="16sp" />
+    <TextView android:id="@+id/next_updated" style="@style/NextLine" android:layout_marginTop="4dp" android:textSize="13sp" />
+</LinearLayout>

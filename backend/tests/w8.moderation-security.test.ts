@@ -91,6 +91,9 @@ const bodies: Record<string, (w: World) => object> = {
   'POST /together/help/asks/{id}/decision': () => ({ accept: true }),
   'POST /together/help/received/{id}/answer': () => ({ answer: 'ACCEPT' }),
   'PUT /together/groups/{id}/members/{memberId}/role': () => ({ role: 'READER' }),
+  'POST /together/groups/{id}/outings/{outingId}/costs/changes': () => ({ change: { op: 'start', memberIds: [] } }),
+  'POST /together/groups/{id}/outings/{outingId}/costs/preview': () => ({ expense: { kind: 'planned', label: 'Billets', cents: 1000, currency: 'EUR', mode: 'equal', shares: [{ personId: randomUUID() }] } }),
+  'PUT /together/groups/{id}/outings/{outingId}/costs/private': () => ({ capCents: 2000, items: [] }),
   'PUT /together/groups/{id}/outings/{outingId}': () => ({ title: 'Titre changé' }),
   'POST /together/groups/{id}/links': () => ({ hours: 1 }),
   'POST /together/links/preview': () => ({ code: 'AAAA-AAAA-AAAA' }),
@@ -138,7 +141,7 @@ const footprint = async () => JSON.stringify(await Promise.all([
   prisma.togetherConnection.findUnique({ where: { id: w.ids.connectionId }, include: { messages: true, outings: true } }),
   prisma.togetherGroup.findUnique({ where: { id: w.ids.groupId }, include: {
     members: { orderBy: { id: 'asc' }, include: { shares: true } }, consults: { include: { answers: { orderBy: { memberId: 'asc' } } } }, polls: { include: { options: { orderBy: { position: 'asc' }, include: { votes: true } } } },
-    outings: { include: { rsvps: true, tasks: true, rides: { include: { requests: true } } } },
+    outings: { include: { ledger: true, costPrivates: true, rsvps: true, tasks: true, rides: { include: { requests: true } } } },
     meets: { include: { options: { orderBy: { position: 'asc' }, include: { choices: true } }, answers: true } }, links: true,
   } }),
   prisma.togetherGroupMessage.findMany({ where: { groupId: w.ids.groupId } }),

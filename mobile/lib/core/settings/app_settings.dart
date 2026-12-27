@@ -50,6 +50,8 @@ class AppSettings {
   final int repeatDelay;
   /// Durée minimale d'un appui (ms) pour qu'il compte ; 0 = désactivé.
   final int holdDelay;
+  /// Widget « Prochaine étape » : discreet (l'heure seulement), title ou place.
+  final String widgetDetail;
   bool get simplified => autonomy && simpleView;
 
   /// Taille effective : au moins 64 dp en mode autonomie.
@@ -73,6 +75,7 @@ class AppSettings {
     this.simpleView = false,
     this.repeatDelay = 0,
     this.holdDelay = 0,
+    this.widgetDetail = 'discreet',
   });
 
   static const defaults = AppSettings(
@@ -104,6 +107,7 @@ class AppSettings {
     bool? simpleView,
     int? repeatDelay,
     int? holdDelay,
+    String? widgetDetail,
   }) =>
       AppSettings(
         apiUrl: apiUrl ?? this.apiUrl,
@@ -123,6 +127,7 @@ class AppSettings {
         simpleView: simpleView ?? this.simpleView,
         repeatDelay: repeatDelay ?? this.repeatDelay,
         holdDelay: holdDelay ?? this.holdDelay,
+        widgetDetail: widgetDetail ?? this.widgetDetail,
       );
 }
 
@@ -155,6 +160,7 @@ class SettingsController extends Notifier<AppSettings> {
       simpleView: p.getBool('simpleView') ?? false,
       repeatDelay: kRepeatDelays.contains(p.getInt('repeatDelay')) ? p.getInt('repeatDelay')! : 0,
       holdDelay: kHoldDelays.contains(p.getInt('holdDelay')) ? p.getInt('holdDelay')! : 0,
+      widgetDetail: const {'title', 'place'}.contains(p.getString('widgetDetail')) ? p.getString('widgetDetail')! : 'discreet',
     );
   }
 
@@ -177,6 +183,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _p.setBool('simpleView', s.simpleView);
     await _p.setInt('repeatDelay', s.repeatDelay);
     await _p.setInt('holdDelay', s.holdDelay);
+    await _p.setString('widgetDetail', s.widgetDetail);
   }
 
   /// Déplace un raccourci d'un cran (boutons Monter / Descendre).

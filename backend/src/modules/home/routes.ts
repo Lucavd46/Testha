@@ -14,6 +14,7 @@ import { plural } from '../../lib/plural';
 import { dayLabel, type PlanContent } from '../planner/engine';
 import { pendingReview } from '../outing/reviews';
 import { placeChanged } from '../planner/changes';
+import { comingUp, weekItems } from './next';
 
 export const homeRouter = Router();
 
@@ -97,39 +98,17 @@ homeRouter.get(
     ];
 
     const startsToday = { startAt: dayStart, endAt: dayEnd };
-    const items = [
-      ...week.events.map((e) => ({ id: e.id, title: e.title, category: e.category as string, startAt: e.startAt, endAt: e.endAt, isFixed: e.isFixed, routine: false, planId: e.planId, helperId: e.helperId, location: e.location })),
-      ...week.occurrences.map((o) => ({ id: o.id, title: o.title, category: o.category as string, startAt: o.startAt, endAt: o.endAt, isFixed: o.isFixed, routine: true, planId: null, helperId: o.helperId, location: o.location })),
-      ...week.routines.map((r) => ({ id: r.id, title: r.title, category: 'ROUTINE', startAt: r.startAt, endAt: r.endAt, isFixed: r.isFixed, routine: true, planId: null, helperId: null, location: null })),
-    ].sort((a, b) => +a.startAt - +b.startAt);
+    const items = weekItems(week);
 
     const conflicts = detectConflicts(week.slots.filter((s) => s.endAt > now), tz, now);
 
     // ── « Ensuite » : la prochaine chose qui compte. Une sortie compte dès son heure de départ. ──
-    const planOf = new Map(soon.filter((p) => p.status === 'CONFIRMED').map((p) => [p.id, p.c]));
-    const upNext = items
-      .filter((i) => i.endAt > now && !(i.planId && i.category === 'TRANSPORT') && (i.category !== 'ROUTINE' || i.isFixed))
-      .map((i) => ({ ...i, w: i.planId && i.category === 'OUTING' ? (planOf.get(i.planId)?.window ?? null) : null }))
-      .map((i) => ({ ...i, from: i.w ? new Date(i.w.departure) : i.startAt }))
-      .sort((a, b) => +a.from - +b.from);
+    const upNext = comingUp(items, soon, now);
     // Une activité en cours ne cache pas la suivante, sauf si rien d'autre n'est prévu aujourd'hui.
     const coming = upNext.find((i) => i.startAt > now);
     const n = coming && coming.from < dayEnd ? coming : (upNext.find((i) => i.startAt <= now) ?? coming);
-    const next = n
-      ? {
-          id: n.id,
-          title: n.title,
-          category: n.category,
-          startAt: n.startAt,
-          endAt: n.endAt,
-          ongoing: n.startAt <= now,
-          prepAt: n.w && new Date(n.w.prepStart) > now ? n.w.prepStart : null,
-          departAt: n.w && new Date(n.w.departure) > now ? n.w.departure : null,
-          location: n.planId ? (planOf.get(n.planId)?.place?.name ?? n.location) : n.location,
-          planId: n.planId,
-          route: n.planId ? `/plans/${n.planId}` : '/calendar',
-        }
-      : null;
+    const { from: _from, care: _care, ...shown } = n ?? { from: null, care: null };
+    const next = n ? shown : null;
 
     // ── « À confirmer avant de partir » ──
     const toConfirm: Array<{ kind: string; text: string; detail: string | null; route: string; planId: string | null }> = [];

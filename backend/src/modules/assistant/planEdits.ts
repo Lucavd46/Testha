@@ -1,7 +1,7 @@
 import { prisma } from '../../lib/prisma';
 import { HttpError } from '../../lib/errors';
 import { plural } from '../../lib/plural';
-import { addStep, applyEdit, discardEdit, readEdit, undoStep, type EditAnswer } from '../planner/edit/service';
+import { addStep, applyEdit, discardEdit, readEdit, setActions, undoStep, type EditAnswer } from '../planner/edit/service';
 import type { ChoiceOption, Op } from '../planner/edit/ops';
 import { aboutPlan, parseEdit } from '../planner/edit/phrases';
 import type { DialogContext, TurnResult } from './dialog';
@@ -50,14 +50,17 @@ export function editReply(a: EditAnswer, planId: string, lead?: string): ToolRes
     lines.push('Aperçu : rien n’est encore enregistré.');
     for (const r of v.rows.filter((x) => x.changed)) lines.push(`${r.label} : ${r.after} (avant : ${r.before})`);
     if (v.locks.length) lines.push(`Vous gardez : ${v.rows.filter((r) => r.locked).map((r) => r.label.toLowerCase()).join(', ')}.`);
+    lines.push(...v.effects);
     lines.push(...v.blocking.map((x) => `Impossible en l’état : ${x}`));
     const clash = v.conflicts.filter((c) => c.isNew);
     if (clash.length && !v.blocking.length) lines.push(`${plural(clash.length, 'conflit')} avec votre planning : ${clash.map((c) => c.text).join(' ; ')}.`);
     if (v.uncertain.length) lines.push(`${plural(v.uncertain.length, 'point')} à confirmer dans l’aperçu.`);
+    if (v.groupMessage) lines.push(`Message préparé, à relire et à envoyer vous-même dans le groupe : « ${v.groupMessage.text} »`);
     lines.push(...v.notes.slice(0, -1));
+    if (v.repairs.length) lines.push('Vous pouvez :', ...v.repairs.map((x, i) => `${i + 1}. ${x.label}`));
     lines.push(v.verdict === 'refused' ? 'Dites « annule ce changement » pour revenir en arrière.' : 'Relisez l’aperçu, puis dites « applique » ou touchez le bouton.');
   } else if (e?.stale) lines.push(e.message);
-  const quickReplies = a.choice ? a.choice.options.map((o) => o.label) : v ? [...(v.verdict === 'refused' ? [] : ['Applique']), 'Annule ce changement'] : [];
+  const quickReplies = a.choice ? a.choice.options.map((o) => o.label) : v ? [...(v.verdict === 'refused' ? v.repairs.map((x) => x.label) : ['Applique']), 'Annule ce changement'] : [];
   return {
     text: lines.join('\n'),
     payload: {
@@ -70,15 +73,18 @@ export function editReply(a: EditAnswer, planId: string, lead?: string): ToolRes
     },
     forModel: forModel(a, planId),
     refs: { planId },
-    memory: { ...(a.choice ? { options: a.choice.options } : {}), ...(v && !a.choice ? { shown: { editId: v.id, previewId: v.previewId } } : {}) },
+    memory: { ...(a.choice ? { options: a.choice.options } : v?.repairs.length ? { options: v.repairs } : {}), ...(v && !a.choice ? { shown: { editId: v.id, previewId: v.previewId } } : {}) },
   };
 }
 
 const revisionOf = async (ctx: ToolContext, planId: string) => (await prisma.planEdit.findFirst({ where: { userId: ctx.userId, planId, status: 'OPEN' }, select: { revision: true } }))?.revision ?? 0;
 /** Une étape de plus dans l'aperçu, depuis le Copilot local ou un modèle externe. */
-export async function proposeChange(ctx: ToolContext, planId: string, ops: Op[]) {
-  return editReply(await addStep(ctx.userId, planId, ops, await revisionOf(ctx, planId), ctx.now, ctx.profile), planId);
+export async function proposeChange(ctx: ToolContext, planId: string, ops: Op[], lead?: string) {
+  return editReply(await addStep(ctx.userId, planId, ops, await revisionOf(ctx, planId), ctx.now, ctx.profile), planId, lead);
 }
+/** Réponse choisie : une étape de plus, ou des actions à décocher. */
+const take = async (ctx: ToolContext, planId: string, o: ChoiceOption) =>
+  o.off?.length ? editReply(await setActions(ctx.userId, planId, { revision: await revisionOf(ctx, planId), actions: o.off.map((ref) => ({ ref, on: false })) }, ctx.now, ctx.profile), planId) : proposeChange(ctx, planId, o.ops);
 
 export async function planEditTurn(ctx: ToolContext, message: string, dctx: DialogContext): Promise<TurnResult | null> {
   const memory = dctx.edit ?? {};
@@ -98,7 +104,7 @@ export async function planEditTurn(ctx: ToolContext, message: string, dctx: Dial
     }
     if (active && memory.options?.length) {
       const i = pick(message, memory.options.map((o) => o.label));
-      if (i >= 0) return done(await proposeChange(ctx, active, memory.options[i].ops), active);
+      if (i >= 0) return done(await take(ctx, active, memory.options[i]), active);
     }
 
     const asked = parseEdit(message, ctx.now, ctx.profile.timeZone);
@@ -115,7 +121,7 @@ export async function planEditTurn(ctx: ToolContext, message: string, dctx: Dial
 
     switch (asked.kind) {
       case 'ops':
-        return done(await proposeChange(ctx, active, asked.ops), active);
+        return done(await proposeChange(ctx, active, asked.ops, asked.assumed), active);
       case 'ask': {
         const text = [asked.question, ...asked.options.map((o, i) => `${i + 1}. ${o.label}`)].join('\n');
         return say(text, asked.discard ? [asked.discard] : asked.options.map((o) => o.label), { options: asked.options, discard: asked.discard });
@@ -132,7 +138,7 @@ export async function planEditTurn(ctx: ToolContext, message: string, dctx: Dial
         }
         const r = await applyEdit(ctx.userId, active, memory.shown, ctx.now, ctx.profile);
         return {
-          text: `C’est fait : ${r.plan.replacesId ? 'un nouveau brouillon est prêt, votre plan validé reste en place' : 'votre brouillon est à jour'}. Rien n’est ajouté à votre planning avant votre validation dans le plan.${r.friends ? ' L’invitation de vos ami·e·s reste à préparer : rien n’a été envoyé.' : ''}`,
+          text: `C’est fait : ${r.plan.replacesId ? 'un nouveau brouillon est prêt, votre plan validé reste en place' : 'votre brouillon est à jour'}. Rien n’est ajouté à votre planning avant votre validation dans le plan.${r.friends ? ' L’invitation de vos ami·e·s reste à préparer : rien n’a été envoyé.' : ''}${r.message ? ' Le message pour le groupe vous attend dans « Modifier ce plan » : il n’est pas envoyé.' : ''}`,
           payload: { type: 'plan', planId: r.plan.id, feasibility: r.plan.content.feasibility, title: r.plan.title },
           tool: 'propose_plan_change',
           context: { ...dctx, pending: undefined, edit: undefined, last: { planId: r.plan.id, kind: 'plan', places: r.plan.content.alternatives.map((p) => ({ id: p.placeId, name: p.name })) } },

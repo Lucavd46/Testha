@@ -21,6 +21,8 @@ export interface ChecklistItem {
   key: string;
   label: string;
   required: boolean;
+  /** Âge maximal du document au dépôt, quand la source officielle le fixe */
+  maxAgeMonths?: number;
   /** Précision affichée sous la pièce */
   hint?: string;
 }
@@ -54,7 +56,7 @@ const SRC_RAPO: Source = {
 /** Pièces communes à tout dossier MDPH (source : fiche R19993). */
 const COMMON: ChecklistItem[] = [
   { key: 'form', label: 'Formulaire de demande (cerfa 15692*01), complété et signé', required: true },
-  { key: 'medical', label: 'Certificat médical (cerfa 15695) de moins d’un an', required: true, hint: 'Rempli par votre médecin. UNLIMITED ne stocke pas ce document.' },
+  { key: 'medical', label: 'Certificat médical (cerfa 15695) de moins d’un an', required: true, maxAgeMonths: 12, hint: 'Rempli par votre médecin.' },
   { key: 'id', label: 'Copie recto verso d’une pièce d’identité ou d’un titre de séjour en cours de validité', required: true },
   { key: 'address', label: 'Copie d’un justificatif de domicile', required: true, hint: 'Si vous êtes hébergé·e : attestation sur l’honneur de la personne qui vous héberge.' },
   { key: 'hearing', label: 'Bilan auditif (volet 1 du certificat)', required: false },
@@ -172,5 +174,5 @@ export const guideFor = (kind: AdminKind) => GUIDE.find((g) => g.kind === kind)!
 export const DOCUMENT_STORAGE = {
   enabled: false,
   reason:
-    'Le dépôt de documents (certificats, comptes rendus, justificatifs) est désactivé : il attend une validation juridique et technique (données de santé). Gardez vos pièces chez vous ou sur le téléservice de votre MDPH.',
+    'UNLIMITED ne reçoit jamais le contenu de vos pièces : son hébergement attend une validation juridique et technique (données de santé). Une copie chiffrée peut rester sur ce téléphone. Gardez vos originaux chez vous ou sur le téléservice de votre MDPH.',
 };

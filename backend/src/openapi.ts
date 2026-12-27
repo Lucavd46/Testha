@@ -17,6 +17,7 @@ import {
 import { linkJoinSchema, linkPreviewSchema, linkSchema } from './modules/together/links';
 import { helpAnswerSchema, helpAskSchema, helpDaySchema, helpDecisionSchema, helpNeedSchema } from './modules/help/routes';
 import { meetAlternativesSchema, meetAnswerSchema, meetChooseSchema, meetFeasibilitySchema, meetOptionSchema, meetPointSchema, meetPreviewSchema, meetSchema, memberRoleSchema } from './modules/together/meets';
+import { costChangeSchema, costPreviewSchema, costPrivateSchema } from './modules/together/costs';
 import { consultAnswerSchema, consultConfirmSchema, consultGuestsSchema, consultSchema } from './modules/together/consults';
 import { pushDeviceSchema } from './modules/push/routes';
 import { messageSchema } from './modules/assistant/routes';
@@ -25,13 +26,15 @@ import { eventSchema, rangeSchema } from './modules/calendar/routes';
 import { fallbackApplySchema, fallbackSchema } from './modules/planner/routes';
 import { applySchema, remindersSchema, replanSchema, restoreSchema, startSchema, stepSchema } from './modules/outing/routes';
 import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
-import { editApplySchema, editRevisionSchema, editSchema } from './modules/planner/edit/service';
+import { editActionsSchema, editApplySchema, editRevisionSchema, editSchema } from './modules/planner/edit/service';
 import { dismissSchema, ideaCostsSchema, settingsSchema as ideaSettingsSchema } from './modules/ideas/notes';
 import { changeSchema, tripSchema } from './modules/trips/service';
 import { changeSchema as accessChangeSchema, viewQuery as accessQuery } from './modules/accesses/service';
 import { breakdownQuery, changeSchema as equipmentChangeSchema, previewQuery as equipmentPreviewQuery, switchSchema as equipmentSwitchSchema } from './modules/equipment/service';
 import { phrasesSchema } from './modules/phrases/routes';
 import { changeSchema as requestChangeSchema, readSchema as requestReadSchema, requestSchema } from './modules/requests/service';
+import { listQuery as homesQuery, readSchema as homeReadSchema } from './modules/homes/routes';
+import { homeChangeSchema, homeSchema, searchChangeSchema as homeSearchChangeSchema, visitSchema as homeVisitSchema } from './modules/homes/service';
 import { changeSchema as lodgingChangeSchema, lodgingSchema } from './modules/lodgings/service';
 import { documentSchema } from './modules/trips/routes';
 import { ideasSchema } from './modules/ideas/search';
@@ -46,7 +49,7 @@ import {
   absenceSchema,
   agendaRangeSchema,
   exceptionSchema,
-  exportQuerySchema,
+  exportQuerySchema, itemExportSchema,
   helperSchema,
   importSchema,
   remindersRangeSchema,
@@ -56,6 +59,7 @@ import {
 } from './modules/life/routes';
 import { passShareSchema, previewSchema } from './modules/pass/routes';
 import { passContentSchema } from './modules/pass/content';
+import { caseItemSchema, caseItemUpdateSchema, depositSchema, pieceDatesSchema, pieceSchema, pieceUpdateSchema, pieceVersionSchema, slotSchema } from './modules/admin/pieces';
 import { adminCaseSchema, adminCaseUpdateSchema, adminChecklistSchema, adminDeadlineSchema, adminDeadlineUpdateSchema, adminLetterSchema, adminNoteSchema, adminUpcomingSchema } from './modules/admin/routes';
 import { briefingSchema, memorySchema, settingsSchema as copilotSettingsSchema } from './modules/copilot/service';
 
@@ -153,6 +157,15 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/requests/{id}/read': { tag: 'Voyages', summary: 'Lire une réponse collée : propositions et passages justificatifs. N’enregistre rien ; le texte est une donnée non fiable.', body: requestReadSchema },
   'POST /api/v1/requests/{id}/changes': { tag: 'Voyages', summary: 'Modifier un suivi, déclarer un envoi, valider une réponse', body: requestChangeSchema },
   'DELETE /api/v1/requests/{id}': { tag: 'Voyages', summary: 'Supprimer un suivi et ses messages', status: 204 },
+  'GET /api/v1/homes': { tag: 'Logement', summary: 'Mes logements comparés, avec les raisons de chaque exclusion. Un filtre de montant garde les montants incomplets.', query: homesQuery },
+  'POST /api/v1/homes': { tag: 'Logement', summary: 'Ajouter un logement au carnet privé (accord sur les besoins exigé). Rejouable avec le même clientId.', body: homeSchema, status: 201 },
+  'POST /api/v1/homes/read': { tag: 'Logement', summary: 'Lire une annonce collée : propositions à confirmer. Rien n’est enregistré, aucune adresse web n’est ouverte.', body: homeReadSchema },
+  'GET /api/v1/homes/search': { tag: 'Logement', summary: 'Mes critères de recherche : budget, indispensables, destinations' },
+  'POST /api/v1/homes/search/changes': { tag: 'Logement', summary: 'Modifier un critère de recherche', body: homeSearchChangeSchema },
+  'GET /api/v1/homes/{id}': { tag: 'Logement', summary: 'Un logement : prix, accès, pièces, trajets, travaux et questions à poser' },
+  'POST /api/v1/homes/{id}/changes': { tag: 'Logement', summary: 'Modifier un logement. Des travaux envisagés ne lèvent jamais un point bloquant.', body: homeChangeSchema },
+  'POST /api/v1/homes/{id}/visits': { tag: 'Logement', summary: 'Ajouter les réponses d’une visite, une seule fois par visitId, même notées sans réseau', body: homeVisitSchema },
+  'DELETE /api/v1/homes/{id}': { tag: 'Logement', summary: 'Supprimer un logement', status: 204 },
   'GET /api/v1/lodgings': { tag: 'Voyages', summary: 'Mes fiches de chambres, par lieu ou par voyage' },
   'POST /api/v1/lodgings': { tag: 'Voyages', summary: 'Créer une fiche d’hébergement (accord sur les besoins exigé). Rejouable avec le même clientId.', body: lodgingSchema, status: 201 },
   'GET /api/v1/lodgings/{id}': { tag: 'Voyages', summary: 'Comparaison ligne par ligne des chambres, avec provenance, inconnues et questions à poser' },
@@ -210,6 +223,8 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/outing-sessions/{id}/end': { tag: 'En sortie', summary: 'Terminer : versions, propositions et rappels effacés' },
   'GET /api/v1/planner/plans/{id}/edit': { tag: 'Modifier un plan', summary: 'Modification en préparation et son aperçu avant/après, ou null. Lecture seule.' },
   'POST /api/v1/planner/plans/{id}/edit': { tag: 'Modifier un plan', summary: 'Ajouter une étape à l’aperçu (jour, heure, lieu, ami·e·s, départ, transport, champ gardé). Ni le plan ni le planning ne changent.', body: editSchema },
+  'POST /api/v1/planner/plans/{id}/edit/actions': { tag: 'Modifier un plan', summary: 'Cocher ou décocher des actions de l’aperçu : tout est recalculé, rien n’est appliqué', body: editActionsSchema },
+  'DELETE /api/v1/planner/plans/{id}/edit/message': { tag: 'Modifier un plan', summary: 'Écarter le message préparé pour le groupe. Aucun message n’est envoyé par cette API.', status: 204 },
   'POST /api/v1/planner/plans/{id}/edit/undo': { tag: 'Modifier un plan', summary: 'Annuler la dernière étape, ou proposer le retour à la version précédente', body: editRevisionSchema },
   'POST /api/v1/planner/plans/{id}/edit/rebase': { tag: 'Modifier un plan', summary: 'Recalculer les mêmes étapes sur le plan actuel, après un aperçu obsolète' },
   'POST /api/v1/planner/plans/{id}/edit/apply': { tag: 'Modifier un plan', summary: 'Appliquer l’aperçu relu au brouillon. Rejouable sans doublon ; refusé (409) si le plan ou l’aperçu a changé.', body: editApplySchema },
@@ -269,6 +284,8 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/life/helpers/{id}/absences': { tag: 'Freedom Life', summary: 'Déclarer une absence', body: absenceSchema, status: 201 },
   'DELETE /api/v1/life/helpers/{id}/absences/{absenceId}': { tag: 'Freedom Life', summary: 'Retirer une absence', status: 204 },
   'GET /api/v1/life/export.ics': { tag: 'Freedom Life', summary: 'Exporter le planning au format iCalendar', query: exportQuerySchema },
+  'GET /api/v1/life/next-steps': { tag: 'Freedom Life', summary: 'Prochaines étapes des sept jours, pour le widget Android' },
+  'POST /api/v1/life/export/item': { tag: 'Freedom Life', summary: 'Copier un seul élément vers un autre agenda : texte exact montré avant, identifiant stable', body: itemExportSchema },
   'POST /api/v1/life/import/ics': { tag: 'Freedom Life', summary: 'Importer un fichier iCalendar (aperçu par défaut, événements ponctuels)', body: importSchema },
   'GET /api/v1/life/shares': { tag: 'Freedom Life', summary: 'Mes partages de planning et abonnements' },
   'POST /api/v1/life/shares': { tag: 'Freedom Life', summary: 'Partager sélectivement le planning ou créer un abonnement iCalendar (expiration obligatoire)', body: scheduleShareSchema, status: 201 },
@@ -384,6 +401,10 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/together/groups/{id}/meets/{meetId}': { tag: 'Freedom Together', summary: 'Supprimer un choix de créneau', status: 204 },
   'POST /api/v1/together/groups/{id}/meets/{meetId}/feasibility': { tag: 'Freedom Together', summary: 'Faisabilité calculée pour moi seul, jamais enregistrée ni partagée', body: meetFeasibilitySchema },
   'POST /api/v1/together/groups/{id}/meets/{meetId}/alternatives': { tag: 'Freedom Together', summary: 'Autres créneaux possibles pour moi, calculés pour moi seul', body: meetAlternativesSchema },
+  'GET /api/v1/together/groups/{id}/outings/{outingId}/costs': { tag: 'Freedom Together', summary: 'Frais de la sortie : dépenses, soldes par devise et règlements proposés, pour les personnes des comptes seulement' },
+  'POST /api/v1/together/groups/{id}/outings/{outingId}/costs/changes': { tag: 'Freedom Together', summary: 'Ouvrir les comptes, noter ou corriger une dépense, déclarer un remboursement, approuver. Rejouable avec le même id. Aucune transaction.', body: costChangeSchema },
+  'POST /api/v1/together/groups/{id}/outings/{outingId}/costs/preview': { tag: 'Freedom Together', summary: 'Parts calculées et personnes qui verront le montant. N’enregistre rien.', body: costPreviewSchema },
+  'PUT /api/v1/together/groups/{id}/outings/{outingId}/costs/private': { tag: 'Freedom Together', summary: 'Mon plafond et mes frais personnels, visibles par moi seul', body: costPrivateSchema },
   'GET /api/v1/together/groups/{id}/consults': { tag: 'Freedom Together', summary: 'Consultations de disponibilités : créneaux communs et ma réponse' },
   'GET /api/v1/together/groups/{id}/consults/{consultId}': { tag: 'Freedom Together', summary: 'Une consultation : trois propositions au plus, jamais les plages des autres' },
   'POST /api/v1/together/groups/{id}/consults': { tag: 'Freedom Together', summary: 'Demander quand chacun est libre, avec des invités facultatifs', body: consultSchema, status: 201 },
@@ -431,6 +452,20 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/admin/deadlines/{id}': { tag: 'Freedom Admin', summary: 'Supprimer une échéance personnelle', status: 204 },
   'POST /api/v1/admin/cases/{id}/notes': { tag: 'Freedom Admin', summary: 'Ajouter une note à l’historique', body: adminNoteSchema, status: 201 },
   'POST /api/v1/admin/cases/{id}/letters': { tag: 'Freedom Admin', summary: 'Préparer un brouillon de courrier (jamais envoyé)', body: adminLetterSchema },
+  'GET /api/v1/admin/pieces': { tag: 'Freedom Admin', summary: 'Pièces réutilisables : versions, validité, dossiers et dépôts (jamais le contenu des fichiers)' },
+  'GET /api/v1/admin/pieces/{id}': { tag: 'Freedom Admin', summary: 'Une pièce et ses versions' },
+  'POST /api/v1/admin/pieces': { tag: 'Freedom Admin', summary: 'Ajouter une pièce, et la choisir pour une ligne d’un dossier', body: pieceSchema, status: 201 },
+  'PATCH /api/v1/admin/pieces/{id}': { tag: 'Freedom Admin', summary: 'Renommer ou reclasser une pièce', body: pieceUpdateSchema },
+  'DELETE /api/v1/admin/pieces/{id}': { tag: 'Freedom Admin', summary: 'Effacer une pièce ; les dépôts gardent la liste écrite', status: 204 },
+  'POST /api/v1/admin/pieces/{id}/versions': { tag: 'Freedom Admin', summary: 'Remplacer une pièce par une nouvelle version', body: pieceVersionSchema, status: 201 },
+  'PATCH /api/v1/admin/pieces/{id}/versions/{versionId}': { tag: 'Freedom Admin', summary: 'Corriger les dates d’une version', body: pieceDatesSchema },
+  'DELETE /api/v1/admin/pieces/{id}/versions/{versionId}/copy': { tag: 'Freedom Admin', summary: 'Noter que la copie du téléphone est retirée' },
+  'PUT /api/v1/admin/cases/{id}/pieces': { tag: 'Freedom Admin', summary: 'Choisir ou détacher la pièce d’une ligne du dossier', body: slotSchema },
+  'POST /api/v1/admin/cases/{id}/items': { tag: 'Freedom Admin', summary: 'Ajouter une pièce ou une étape à sa propre liste', body: caseItemSchema, status: 201 },
+  'PATCH /api/v1/admin/cases/{id}/items/{itemId}': { tag: 'Freedom Admin', summary: 'Cocher une ligne de sa liste', body: caseItemUpdateSchema },
+  'DELETE /api/v1/admin/cases/{id}/items/{itemId}': { tag: 'Freedom Admin', summary: 'Retirer une ligne de sa liste' },
+  'POST /api/v1/admin/cases/{id}/deposits': { tag: 'Freedom Admin', summary: 'Noter un dépôt : fige les versions remises (rien n’est envoyé)', body: depositSchema, status: 201 },
+  'DELETE /api/v1/admin/cases/{id}/deposits/{depositId}': { tag: 'Freedom Admin', summary: 'Retirer un dépôt noté par erreur' },
   'GET /api/v1/admin/upcoming': { tag: 'Freedom Admin', summary: 'Échéances à venir, toutes démarches confondues', query: adminUpcomingSchema },
   // Vague 3 : Freedom Copilot 3.0
   'GET /api/v1/copilot/settings': { tag: 'Copilot', summary: 'Permissions par module et mémoire' },

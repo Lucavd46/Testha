@@ -26,8 +26,8 @@ final _previewProvider = FutureProvider.autoDispose.family<EquipmentPreview, Str
 
 /// Enregistre un changement. Renvoie le message d'erreur, ou null.
 Future<String?> saveEquipment(WidgetRef ref, BuildContext context, int version, Json change) async {
-  if (!await ensureNeedsConsent(context, ref)) return 'Rien n’est enregistré sans votre accord.';
   try {
+    if (!await ensureNeedsConsent(context, ref)) return 'Rien n’est enregistré sans votre accord.';
     await ref.read(repositoryProvider).changeEquipment(version, change);
     ref.invalidate(equipmentProvider);
     return null;

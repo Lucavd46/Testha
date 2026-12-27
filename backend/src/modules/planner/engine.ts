@@ -193,7 +193,7 @@ function toOption(c: Candidate, profile: FullProfile, now: Date, answers: Answer
  * Heure limite de retour, rapportée à la soirée de la sortie : « 01:00 » s'entend la nuit suivante,
  * mais « 18:00 » pour une sortie à 19 h est déjà dépassée (jamais reportée au lendemain soir).
  */
-function deadlineFor(returnBy: string, start: Date, tz: string) {
+export function deadlineFor(returnBy: string, start: Date, tz: string) {
   const evening = localHour(start, tz) < 5 ? addLocalDays(start, -1, tz) : start;
   const t = atLocalTime(evening, returnBy, tz);
   return t <= start && returnBy < '12:00' ? atLocalTime(addLocalDays(evening, 1, tz), returnBy, tz) : t;

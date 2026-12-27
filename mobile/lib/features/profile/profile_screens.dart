@@ -72,6 +72,7 @@ class ProfileScreen extends ConsumerWidget {
             const SectionHeader('Organisation'),
             _NavGroup([
               const _NavTile(icon: Icons.folder_shared_rounded, title: 'Mes démarches', subtitle: 'MDPH, AAH, PCH, RQTH, CMI : pièces, délais, courriers', to: '/admin'),
+              const _NavTile(icon: Icons.home_work_rounded, title: 'Mes logements', subtitle: 'Annonces, visites, comparaison', to: '/homes'),
               const _NavTile(icon: Icons.repeat_rounded, title: 'Routines', subtitle: 'Soins, aides, routines récurrentes', to: '/life/routines'),
               const _NavTile(icon: Icons.handshake_rounded, title: 'Aides et accompagnateurs', subtitle: 'Disponibilités déclarées, absences', to: '/life/helpers'),
               const _NavTile(icon: Icons.notifications_rounded, title: 'Horaires et rappels', subtitle: 'Heures choisies, pauses, notifications', to: '/life/settings'),
@@ -105,7 +106,7 @@ class ProfileScreen extends ConsumerWidget {
                 // Se reconnecter oblige à retaper e-mail et mot de passe : un appui involontaire ne doit pas suffire.
                 final ok = ref.read(settingsProvider).demo ||
                     await confirmAction(context,
-                        title: 'Se déconnecter ?', body: 'Il faudra retaper votre e-mail et votre mot de passe. Les rappels de ce téléphone seront arrêtés.', action: 'Se déconnecter', cancel: 'Rester', danger: false);
+                        title: 'Se déconnecter ?', body: 'Il faudra retaper votre e-mail et votre mot de passe. Les rappels de ce téléphone seront arrêtés, et les copies gardées ici (pièces de vos démarches, dossiers de voyage) seront effacées.', action: 'Se déconnecter', cancel: 'Rester', danger: false);
                 if (ok) await ref.read(authProvider.notifier).logout();
               },
             ),
@@ -316,6 +317,15 @@ class DisplaySettingsScreen extends ConsumerWidget {
           subtitle: Text(s.autonomy ? 'Activé · zones tactiles de ${s.minTap.round()} dp' : 'Grandes zones tactiles, raccourcis, commande vocale'),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/profile/autonomy'),
+        ),
+        const SectionHeader('Écran d’accueil du téléphone'),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.widgets_rounded, color: context.palette.primary),
+          title: const Text('Prochaine étape'),
+          subtitle: const Text('L’heure de ce qui vient ensuite, sans ouvrir l’application'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/profile/widget'),
         ),
         const SectionHeader('Lisibilité'),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Texte plus grand'), subtitle: const Text('S’ajoute au réglage de taille du système'), value: s.largeText, onChanged: (v) => c.update(s.copyWith(largeText: v))),

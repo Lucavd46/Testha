@@ -6,6 +6,8 @@ import 'core/api/outing_check.dart';
 import 'core/api/repository.dart';
 import 'core/auth/auth_controller.dart';
 import 'features/admin/admin_screens.dart';
+import 'features/admin/deposit_screens.dart';
+import 'features/admin/piece_screens.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/assistant/copilot3_screens.dart';
 import 'features/auth/auth_screens.dart';
@@ -24,6 +26,7 @@ import 'features/help/help_screen.dart';
 import 'features/help/received_help_screen.dart';
 import 'features/life/helpers_screen.dart';
 import 'features/life/life_screen.dart';
+import 'features/life/widget_screen.dart';
 import 'features/life/life_settings_screen.dart';
 import 'features/life/routines_screen.dart';
 import 'features/life/share_schedule_screen.dart';
@@ -72,6 +75,11 @@ import 'features/say/reach_screen.dart';
 import 'features/say/say_screens.dart';
 import 'features/requests/reply_screen.dart';
 import 'features/requests/request_screens.dart';
+import 'features/costs/cost_form.dart';
+import 'features/costs/costs_screens.dart';
+import 'features/homes/home_forms.dart';
+import 'features/homes/home_screens.dart';
+import 'features/homes/home_visit_screen.dart';
 import 'features/rooms/lodging_screens.dart';
 import 'features/trips/trip_dossier_screen.dart';
 import 'features/trips/trip_item_screen.dart';
@@ -159,6 +167,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/requests/new', builder: (_, s) => NewRequestScreen(from: s.uri.queryParameters)),
       GoRoute(path: '/requests/:id', builder: (_, s) => RequestScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/requests/:id/reply', builder: (_, s) => ReplyScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/homes', builder: (_, _) => const HomesScreen()),
+      GoRoute(path: '/homes/new', builder: (_, _) => const HomeFormScreen()),
+      GoRoute(path: '/homes/search', builder: (_, _) => const HomeSearchScreen()),
+      GoRoute(path: '/homes/:id', builder: (_, s) => HomeDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/homes/:id/edit', builder: (_, s) => HomeFormScreen(id: s.pathParameters['id'])),
+      GoRoute(path: '/homes/:id/visit', builder: (_, s) => HomeVisitScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/rooms', builder: (_, s) => LodgingsScreen(placeId: s.uri.queryParameters['placeId'], name: s.uri.queryParameters['name'], tripId: s.uri.queryParameters['tripId'], itemId: s.uri.queryParameters['itemId'])),
       GoRoute(path: '/rooms/:id', builder: (_, s) => LodgingScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
@@ -176,6 +190,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
       GoRoute(path: '/profile/needs', builder: (_, _) => const NeedsEditorScreen()),
       GoRoute(path: '/profile/display', builder: (_, _) => const DisplaySettingsScreen()),
+      GoRoute(path: '/profile/widget', builder: (_, _) => const WidgetScreen()),
       GoRoute(path: '/profile/autonomy', builder: (_, _) => const AutonomySettingsScreen()),
       GoRoute(path: '/profile/privacy', builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: '/profile/mobility', builder: (_, _) => const MobilityScreen()),
@@ -214,6 +229,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/groups/new', builder: (_, _) => const TogetherGroupFormScreen()),
       GoRoute(path: '/together/groups/:id', builder: (_, s) => TogetherGroupScreen(id: s.pathParameters['id']!, section: s.uri.queryParameters['section'] ?? 'outings')),
       GoRoute(path: '/together/groups/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!, group: true, draft: s.extra is OutingDraft ? s.extra! as OutingDraft : const OutingDraft())),
+      GoRoute(path: '/together/groups/:id/outings/:outingId/costs', builder: (_, s) => OutingCostsScreen(at: _cost(s))),
+      GoRoute(path: '/together/groups/:id/outings/:outingId/costs/new', builder: (_, s) => CostFormScreen(at: _cost(s))),
+      GoRoute(path: '/together/groups/:id/outings/:outingId/costs/:expenseId', builder: (_, s) => ExpenseScreen(at: _cost(s), id: s.pathParameters['expenseId']!)),
+      GoRoute(path: '/together/groups/:id/outings/:outingId/costs/:expenseId/edit', builder: (_, s) => CostFormScreen(at: _cost(s), id: s.pathParameters['expenseId'])),
       GoRoute(path: '/together/groups/:id/outings/:outingId', builder: (_, s) => TogetherGroupOutingScreen(groupId: s.pathParameters['id']!, outingId: s.pathParameters['outingId']!)),
       GoRoute(path: '/together/groups/:id/chat', builder: (_, s) => TogetherGroupChatScreen(groupId: s.pathParameters['id']!)),
       GoRoute(path: '/together/groups/:id/poll', builder: (_, s) => TogetherPollFormScreen(groupId: s.pathParameters['id']!, draft: s.extra is PollDraft ? s.extra! as PollDraft : null)),
@@ -236,6 +255,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/thread/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!)),
       // Vague 3 : Freedom Admin et Copilot 3.0.
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
+      GoRoute(path: '/admin/pieces', builder: (_, _) => const PiecesScreen()),
+      GoRoute(path: '/admin/pieces/add', builder: (_, s) => PieceFormScreen(pieceId: s.uri.queryParameters['pieceId'], caseId: s.uri.queryParameters['caseId'], slot: s.uri.queryParameters['slot'], label: s.uri.queryParameters['label'])),
+      GoRoute(path: '/admin/pieces/:id', builder: (_, s) => PieceScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/admin/cases/:id/deposit', builder: (_, s) => DepositScreen(caseId: s.pathParameters['id']!)),
+      GoRoute(path: '/admin/cases/:id/export', builder: (_, s) => CaseExportScreen(caseId: s.pathParameters['id']!)),
       GoRoute(path: '/admin/cases/:id', builder: (_, s) => AdminCaseScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/assistant/settings', builder: (_, _) => const CopilotSettingsScreen()),
       GoRoute(path: '/assistant/briefing', builder: (_, _) => const BriefingScreen()),
@@ -264,3 +288,5 @@ class _UnknownPage extends StatelessWidget {
         ),
       );
 }
+
+({String g, String o}) _cost(GoRouterState s) => (g: s.pathParameters['id']!, o: s.pathParameters['outingId']!);

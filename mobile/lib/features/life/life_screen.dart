@@ -8,6 +8,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import 'item_export.dart';
 import 'life_event_form.dart';
 import 'life_providers.dart';
 
@@ -418,8 +419,10 @@ class _ItemTile extends ConsumerWidget {
       final action = await showActionSheet<String>(context, title: item.title, actions: const [
         (Icons.event_busy_rounded, 'Pas cette fois', 'Annule seulement ce jour-là', 'skip'),
         (Icons.edit_rounded, 'Modifier la routine', null, 'edit'),
+        (Icons.event_available_rounded, 'Copier dans un autre agenda', 'Ce jour-là seulement', 'export'),
       ]);
       if (!context.mounted || action == null) return;
+      if (action == 'export') return showItemExport(context, id: item.id, startAt: item.startAt);
       if (action == 'edit') {
         await context.push('/life/routines');
         onChanged();

@@ -23,6 +23,9 @@ abstract class PrivateFiles {
 
   Future<({Uint8List bytes, DateTime at})?> get(String name);
 
+  /// Copie présente et lisible en principe, sans la déchiffrer.
+  Future<bool> has(String name);
+
   /// Efface [name], ou tout ce qui commence par [name].
   Future<void> remove(String name);
 
@@ -89,6 +92,15 @@ class EncryptedPrivateFiles extends PrivateFiles {
   }
 
   @override
+  Future<bool> has(String name) async {
+    try {
+      return await _key() != null && (await _file(name)).existsSync();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<void> remove(String name) async {
     final d = await _dir();
     if (!d.existsSync()) return;
@@ -112,6 +124,8 @@ class MemoryPrivateFiles extends PrivateFiles {
   Future<void> write(String name, List<int> bytes) async => data[name] = (bytes: Uint8List.fromList(bytes), at: DateTime.now());
   @override
   Future<({Uint8List bytes, DateTime at})?> get(String name) async => data[name];
+  @override
+  Future<bool> has(String name) async => data.containsKey(name);
   @override
   Future<void> remove(String name) async => data.removeWhere((k, _) => k.startsWith(name));
   @override

@@ -39,6 +39,8 @@ model User {
   requestFiles RequestFile[]
   accessMaps AccessMap[]
   equipmentSet EquipmentSet?
+  homeSearch HomeSearch?
+  homeListings HomeListing[]
   phraseBoard PhraseBoard?
   venueAnswers       VenueAnswer[]
   outingSessions OutingSession[]
@@ -73,6 +75,7 @@ model User {
   togetherReportsClaimed TogetherReport[] @relation("togetherReportClaim")
   togetherSanctionsLifted TogetherSanction[] @relation("togetherSanctionLift")
   adminCases        AdminCase[]
+  adminPieces AdminPiece[]
   copilotSettings   CopilotSettings?
   copilotMemories   CopilotMemory[]
   pushDevices       PushDevice[]
@@ -1157,6 +1160,7 @@ model TogetherGroupMember {
   meetChoices  TogetherMeetChoice[]
   consults       TogetherConsult[]
   consultAnswers TogetherConsultAnswer[]
+  costPrivates   TogetherCostPrivate[]
 
   @@unique([groupId, profileId])
   @@unique([id, groupId])
@@ -1186,6 +1190,8 @@ model TogetherGroupOuting {
   meetingPoint String?
   meet         TogetherMeet?
   consult      TogetherConsult?
+  ledger       TogetherLedger?
+  costPrivates TogetherCostPrivate[]
 
   @@unique([groupId, clientId])
   @@unique([id, groupId])
@@ -1512,6 +1518,32 @@ model TogetherShareItem {
   @@id([memberId, key])
 }
 
+/// F27 : comptes partagés d'une sortie (chiffrés). Aucun nom n'y est gardé : une personne partie laisse ses montants, pas son pseudo.
+model TogetherLedger {
+  outingId  String              @id
+  groupId   String
+  content   Json
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  outing    TogetherGroupOuting @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@unique([outingId, groupId])
+  @@index([groupId])
+}
+
+/// F27 : plafond et frais personnels d'un membre pour une sortie (chiffrés). Lus par leur auteur seul.
+model TogetherCostPrivate {
+  outingId String
+  memberId String
+  groupId  String
+  content  Json
+  outing   TogetherGroupOuting @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
+  member   TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@id([outingId, memberId])
+  @@index([memberId, groupId])
+}
+
 /// Préférences de notification Together (heures calmes au format HH:mm, heure de la personne).
 model TogetherNotificationPrefs {
   profileId     String          @id
@@ -1573,6 +1605,9 @@ model AdminCase {
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   deadlines   AdminDeadline[]
   history     AdminHistory[]
+  items       AdminCaseItem[]
+  pieces      AdminCasePiece[]
+  deposits    AdminDeposit[]
 
   @@index([userId])
 }
@@ -1594,6 +1629,81 @@ model AdminDeadline {
 
   @@unique([caseId, autoKey])
   @@index([dueOn])
+}
+
+/// F25 : pièce réutilisable d'un dossier à l'autre. Le contenu du fichier n'est JAMAIS reçu : il reste sur le téléphone.
+model AdminPiece {
+  id        String              @id @default(uuid())
+  userId    String
+  /// chiffré
+  name      String
+  category  String
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions  AdminPieceVersion[]
+  uses      AdminCasePiece[]
+
+  @@index([userId])
+}
+
+model AdminPieceVersion {
+  /// Choisi par le téléphone, où il nomme aussi la copie locale.
+  id            String     @id
+  pieceId       String
+  number        Int
+  /// Dates locales AAAA-MM-JJ, confirmées par la personne ; vides = non renseignées
+  issuedOn      String?
+  validUntil    String?
+  /// Nom du fichier d'origine (chiffré), sans son contenu
+  name          String?
+  mime          String?
+  size          Int?
+  copyRemovedAt DateTime?
+  createdAt     DateTime   @default(now())
+  piece         AdminPiece @relation(fields: [pieceId], references: [id], onDelete: Cascade)
+
+  @@unique([pieceId, number])
+}
+
+/// Pièce choisie pour une ligne d'un dossier : clé de la liste officielle, ou identifiant d'une ligne personnelle.
+model AdminCasePiece {
+  id      String     @id @default(uuid())
+  caseId  String
+  slot    String
+  pieceId String
+  case    AdminCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  piece   AdminPiece @relation(fields: [pieceId], references: [id], onDelete: Cascade)
+
+  @@unique([caseId, slot])
+  @@index([pieceId])
+}
+
+/// Liste personnelle d'un dossier : pièce demandée en plus, ou étape à faire.
+model AdminCaseItem {
+  id        String    @id @default(uuid())
+  caseId    String
+  kind      String
+  /// chiffré
+  label     String
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+  case      AdminCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+/// Dépôt noté par la personne. `content` fige les versions remises : rien ne le modifie ensuite.
+model AdminDeposit {
+  id        String    @id
+  caseId    String
+  on        String
+  how       String
+  content   Json
+  createdAt DateTime  @default(now())
+  case      AdminCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
 }
 
 model AdminHistory {
@@ -2054,6 +2164,32 @@ model EquipmentSet {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// F26 : critères de recherche de logement (budget, indispensables, destinations). Strictement privé, chiffré.
+model HomeSearch {
+  userId    String   @id
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// F26 : un logement envisagé. L'annonce collée, les réponses et les notes sont chiffrées ; les photos restent sur le téléphone.
+model HomeListing {
+  id        String   @id @default(uuid())
+  userId    String
+  clientId  String
+  /// chiffré
+  name      String
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
 }
 
 /// F24 : phrases à montrer, dans l'ordre choisi. Sauvegarde de la copie du téléphone, chiffrée.

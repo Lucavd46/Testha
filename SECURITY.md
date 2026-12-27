@@ -101,7 +101,7 @@ Chaque point ci-dessous est couvert par `backend/tests/p8.together-v4.test.ts` o
 ## Vague 3 : Freedom Admin, Copilot 3.0, widget (2026-12-24)
 Couvert par `backend/tests/w3.admin.test.ts`, `backend/tests/w3.copilot3.test.ts` et `mobile/test/launch_widget_test.dart`.
 
-- **Aucun document stocké** dans Freedom Admin : la liste de pièces ne garde qu'une case cochée. Le dépôt de justificatifs attend une validation juridique et technique.
+- **Aucun document stocké sur le serveur** par Freedom Admin. Depuis F25, le serveur garde la fiche d'une pièce (nom chiffré, dates, versions), jamais son contenu. La copie facultative est chiffrée sur le téléphone, effacée à la déconnexion et au retrait de l'accord. Un dépôt de justificatifs sur le serveur attend toujours une validation juridique et technique.
 - **Chiffrement au repos** (AES-256-GCM) : titre, organisme, numéro et notes des démarches, libellés d'échéances, historique, mémoire du Copilot.
 - **Isolation** : chaque démarche, échéance et souvenir est filtré par compte ; un autre compte reçoit 404. Limites : 50 démarches, 30 échéances par démarche, 100 souvenirs.
 - **Courriers** : générés à la demande, jamais envoyés, rien de médical inséré ; le brouillon n'est pas conservé.
@@ -135,3 +135,16 @@ Couvert par `backend/tests/w4.moderation.test.ts`. Détail : [docs/VAGUE4_MODERA
 - Nouvelles tables personnelles chiffrées, exportées, effacées au retrait de l'accord : `VenueAnswer`, `OutingSession`, `OutingRevision`, `PlanEdit`, `OutingReview`, `OutingTemplate`.
 - Un signalement passe par un filtre (adresse, téléphone, heure, habitude) puis par la relecture de son auteur. Le filtre peut laisser passer une tournure.
 - Une sortie en cours est gardée sur le téléphone dans le stockage chiffré du système, effacée à la déconnexion ou à la fermeture de la session.
+
+## F27 et F28 (2026-12-27)
+
+- **Frais d'une sortie** : `TogetherLedger` et `TogetherCostPrivate` sont chiffrés. Un membre hors des comptes ne reçoit aucun montant. Le plafond et les frais personnels ne figurent que dans la réponse faite à leur auteur (testé). Aucune transaction ni coordonnée bancaire.
+- **Widget « Prochaine étape »** : l'app n'écrit dans le stockage privé du téléphone que ce qui doit s'afficher ; par défaut, des heures seulement. Ce fichier n'est pas chiffré : son contenu est déjà visible sur l'écran d'accueil. Il est effacé à la déconnexion.
+- **Écran demandé de l'extérieur** : `/plans/<id>` n'est accepté qu'avec le compte connecté ; tout le reste passe par la liste blanche.
+- **Copie d'un événement** : un seul élément, aperçu exact, jamais de note ni de nom d'aide.
+
+## F29 (2026-12-27)
+
+- **Message de groupe préparé** : stocké chiffré avec la modification du plan, effacé quand la personne l'écarte, exporté avec ses données. L'API du planificateur n'envoie aucun message.
+- **Groupes visibles** : la sortie liée et la liste des groupes passent par les mêmes règles d'accès que Together (membre arrivé, aucun blocage). Un groupe quitté ou bloqué n'apparaît plus.
+- **Modèle externe** : il reçoit l'état de l'aperçu, jamais le texte du message, un horaire, un nom ni une limite ; il ne peut ni appliquer, ni envoyer.

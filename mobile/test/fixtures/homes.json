@@ -1,0 +1,2158 @@
+{
+ "list": {
+  "search": {
+   "version": 3,
+   "budget": {
+    "maxCents": null,
+    "must": false
+   },
+   "budgetText": null,
+   "moveIn": null,
+   "marginMm": 0,
+   "marginText": "0 cm",
+   "destinations": [],
+   "criteria": [
+    {
+     "key": "street_path",
+     "group": "building",
+     "kind": "yes",
+     "label": "Chemin sans marche depuis la rue",
+     "custom": false,
+     "level": "must",
+     "want": null
+    },
+    {
+     "key": "entrance_width",
+     "group": "building",
+     "kind": "min",
+     "label": "Largeur de l’entrée de l’immeuble",
+     "custom": false,
+     "level": "must",
+     "want": 800
+    },
+    {
+     "key": "entrance_sill",
+     "group": "building",
+     "kind": "max",
+     "label": "Seuil de l’entrée de l’immeuble",
+     "custom": false,
+     "level": "must",
+     "want": 20
+    },
+    {
+     "key": "lift",
+     "group": "building",
+     "kind": "yes",
+     "label": "Ascenseur utilisable",
+     "custom": false,
+     "level": "must",
+     "want": null
+    },
+    {
+     "key": "lift_door",
+     "group": "building",
+     "kind": "min",
+     "label": "Largeur de porte de l’ascenseur",
+     "custom": false,
+     "level": "must",
+     "want": 800
+    },
+    {
+     "key": "lift_depth",
+     "group": "building",
+     "kind": "min",
+     "label": "Profondeur de l’ascenseur",
+     "custom": false,
+     "level": "must",
+     "want": 1200
+    },
+    {
+     "key": "door_width",
+     "group": "home",
+     "kind": "min",
+     "label": "Passage de la porte du logement",
+     "custom": false,
+     "level": "must",
+     "want": 800
+    },
+    {
+     "key": "door_sill",
+     "group": "home",
+     "kind": "max",
+     "label": "Seuil de la porte du logement",
+     "custom": false,
+     "level": "must",
+     "want": 20
+    },
+    {
+     "key": "inner_door",
+     "group": "home",
+     "kind": "min",
+     "label": "Porte intérieure la plus étroite",
+     "custom": false,
+     "level": "must",
+     "want": 800
+    },
+    {
+     "key": "turning",
+     "group": "home",
+     "kind": "min",
+     "label": "Place pour tourner dans la pièce principale",
+     "custom": false,
+     "level": "wish",
+     "want": null
+    },
+    {
+     "key": "kitchen_space",
+     "group": "home",
+     "kind": "min",
+     "label": "Passage dans la cuisine",
+     "custom": false,
+     "level": "wish",
+     "want": null
+    },
+    {
+     "key": "bath_width",
+     "group": "home",
+     "kind": "min",
+     "label": "Largeur de porte de la salle d’eau",
+     "custom": false,
+     "level": "must",
+     "want": 800
+    },
+    {
+     "key": "bath_sill",
+     "group": "home",
+     "kind": "max",
+     "label": "Seuil de la salle d’eau",
+     "custom": false,
+     "level": "must",
+     "want": 20
+    },
+    {
+     "key": "shower",
+     "group": "home",
+     "kind": "yes",
+     "label": "Douche sans marche",
+     "custom": false,
+     "level": "wish",
+     "want": null
+    }
+   ]
+  },
+  "items": [
+   {
+    "id": "0aef6144-7d1b-498c-ab0c-4e44e182b4b6",
+    "name": "Rue fictive des Lilas",
+    "area": null,
+    "floorText": "2e étage",
+    "status": "open",
+    "verdict": "ok",
+    "monthlyText": "780 € par mois, charges comprises",
+    "monthlyCents": 78000,
+    "availableText": "Date inconnue",
+    "blocked": [],
+    "toCheck": [],
+    "less": [],
+    "worksText": null,
+    "questions": 3,
+    "visited": "dimanche 27 décembre",
+    "priceUnknown": false
+   },
+   {
+    "id": "aa22f525-0ea6-491e-be7a-be8c99b8ff4c",
+    "name": "Rue fictive du Port",
+    "area": null,
+    "floorText": "2e étage",
+    "status": "open",
+    "verdict": "to_check",
+    "monthlyText": "650 € par mois, charges inconnues",
+    "monthlyCents": 65000,
+    "availableText": "Date inconnue",
+    "blocked": [],
+    "toCheck": [
+     "Profondeur de l’ascenseur"
+    ],
+    "less": [],
+    "worksText": null,
+    "questions": 5,
+    "visited": "dimanche 27 décembre",
+    "priceUnknown": false
+   },
+   {
+    "id": "48e59722-a820-4eff-b2d2-2e25de14a097",
+    "name": "Rue fictive Haute",
+    "area": null,
+    "floorText": "2e étage",
+    "status": "open",
+    "verdict": "blocked",
+    "monthlyText": "500 € par mois, charges comprises",
+    "monthlyCents": 50000,
+    "availableText": "Date inconnue",
+    "blocked": [
+     {
+      "kind": "criterion",
+      "key": "entrance_sill",
+      "label": "Seuil de l’entrée de l’immeuble",
+      "why": "15 cm. 13 cm de trop.",
+      "works": []
+     }
+    ],
+    "toCheck": [],
+    "less": [],
+    "worksText": null,
+    "questions": 3,
+    "visited": "dimanche 27 décembre",
+    "priceUnknown": false
+   }
+  ],
+  "hidden": 0
+ },
+ "home": {
+  "id": "aa22f525-0ea6-491e-be7a-be8c99b8ff4c",
+  "name": "Rue fictive du Port",
+  "version": 3,
+  "updatedAt": "2026-12-27T08:47:05.205Z",
+  "status": "open",
+  "ad": null,
+  "area": null,
+  "floor": 2,
+  "floorText": "2e étage",
+  "money": {
+   "rentCents": 65000,
+   "chargesCents": null,
+   "depositCents": null
+  },
+  "monthlyText": "650 € par mois, charges inconnues",
+  "monthlyCents": 65000,
+  "monthlyComplete": false,
+  "depositText": null,
+  "availableFrom": null,
+  "availableText": "Date inconnue",
+  "verdict": "to_check",
+  "blocked": [],
+  "toCheck": [
+   "Profondeur de l’ascenseur"
+  ],
+  "less": [],
+  "price": null,
+  "rows": [
+   {
+    "key": "street_path",
+    "group": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "question": "peut-on aller de la rue à la porte du logement sans aucune marche ?",
+    "range": null,
+    "custom": false,
+    "level": "must",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "aec6323b-7257-4e3b-95f8-a537471fc63e"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "entrance_width",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée de l’immeuble",
+    "question": "quelle est la largeur de passage de l’entrée, porte ouverte, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "95 cm",
+     "why": null,
+     "factIds": [
+      "d84e942a-d6a8-412f-aaaf-9f3f8725bc1e"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "entrance_sill",
+    "group": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée de l’immeuble",
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "0 cm",
+     "why": null,
+     "factIds": [
+      "74148e47-e755-4b0f-8f22-43785c7bcc03"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift",
+    "group": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "question": "l’ascenseur est-il en service, et dessert-il l’étage du logement ?",
+    "range": null,
+    "custom": false,
+    "level": "must",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "c382329d-3f86-4487-9d38-733e86d9e8ea"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift_door",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "85 cm",
+     "why": null,
+     "factIds": [
+      "8181d475-8aab-4ab8-8365-a69808cabbab"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift_depth",
+    "group": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 1200,
+    "wantText": "Au moins 120 cm",
+    "cell": {
+     "state": "unknown",
+     "text": "Inconnu",
+     "why": null,
+     "factIds": []
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "door_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage de la porte du logement",
+    "question": "quelle est la largeur de passage de la porte du logement, une fois ouverte, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "84 cm",
+     "why": null,
+     "factIds": [
+      "631b3be4-8951-48b1-8351-2c825ce0d7a5"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "door_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la porte du logement",
+    "question": "quelle est la hauteur du seuil de la porte du logement, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "1 cm",
+     "why": null,
+     "factIds": [
+      "adb50359-afc4-43d6-95d7-71e446acb848"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "inner_door",
+    "group": "home",
+    "kind": "min",
+    "label": "Porte intérieure la plus étroite",
+    "question": "quelle est la largeur de passage de la porte intérieure la plus étroite, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "82 cm",
+     "why": null,
+     "factIds": [
+      "11126f33-94d9-4166-8386-3e573b73a244"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "turning",
+    "group": "home",
+    "kind": "min",
+    "label": "Place pour tourner dans la pièce principale",
+    "question": "quel est le diamètre libre au sol dans la pièce principale, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "unknown",
+     "text": "Inconnu",
+     "why": null,
+     "factIds": []
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "kitchen_space",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage dans la cuisine",
+    "question": "quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "unknown",
+     "text": "Inconnu",
+     "why": null,
+     "factIds": []
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "bath_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "83 cm",
+     "why": null,
+     "factIds": [
+      "5339b7be-7c51-4107-a005-f93e7456edda"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "bath_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "0 cm",
+     "why": null,
+     "factIds": [
+      "6fa7bb20-a203-4981-9d1a-56171e005986"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "shower",
+    "group": "home",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "range": null,
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "0119d865-cf95-4e01-b727-7cc6545e4d52"
+     ]
+    },
+    "remark": null,
+    "works": []
+   }
+  ],
+  "travels": [],
+  "facts": [
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "aec6323b-7257-4e3b-95f8-a537471fc63e",
+    "key": "street_path",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 950,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "d84e942a-d6a8-412f-aaaf-9f3f8725bc1e",
+    "key": "entrance_width",
+    "given": {
+     "value": 95,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "95 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 0,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "74148e47-e755-4b0f-8f22-43785c7bcc03",
+    "key": "entrance_sill",
+    "given": {
+     "value": 0,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "0 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "c382329d-3f86-4487-9d38-733e86d9e8ea",
+    "key": "lift",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 850,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "8181d475-8aab-4ab8-8365-a69808cabbab",
+    "key": "lift_door",
+    "given": {
+     "value": 85,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "85 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 840,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "631b3be4-8951-48b1-8351-2c825ce0d7a5",
+    "key": "door_width",
+    "given": {
+     "value": 84,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "84 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 10,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "adb50359-afc4-43d6-95d7-71e446acb848",
+    "key": "door_sill",
+    "given": {
+     "value": 1,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "1 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 820,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "11126f33-94d9-4166-8386-3e573b73a244",
+    "key": "inner_door",
+    "given": {
+     "value": 82,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "82 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 830,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "5339b7be-7c51-4107-a005-f93e7456edda",
+    "key": "bath_width",
+    "given": {
+     "value": 83,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "83 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 0,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "6fa7bb20-a203-4981-9d1a-56171e005986",
+    "key": "bath_sill",
+    "given": {
+     "value": 0,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "0 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "0119d865-cf95-4e01-b727-7cc6545e4d52",
+    "key": "shower",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   }
+  ],
+  "works": [],
+  "worksText": null,
+  "notes": "Note privée fictive : agence pressée",
+  "visits": [
+   {
+    "id": "347640e8-93d4-4b6a-aa0c-a034fc4ba680",
+    "on": "2026-12-27",
+    "answers": 11,
+    "dayText": "dimanche 27 décembre"
+   }
+  ],
+  "questions": [
+   {
+    "key": "charges",
+    "question": "quel est le montant mensuel des charges, et que comprennent-elles ?"
+   },
+   {
+    "key": "available",
+    "question": "à partir de quelle date le logement est-il libre ?"
+   },
+   {
+    "key": "lift_depth",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?"
+   },
+   {
+    "key": "turning",
+    "question": "quel est le diamètre libre au sol dans la pièce principale, en cm ?"
+   },
+   {
+    "key": "kitchen_space",
+    "question": "quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?"
+   }
+  ],
+  "message": "Bonjour,\n\nJe m’intéresse à votre logement. Pouvez-vous me préciser ces points ?\n\n1. Quel est le montant mensuel des charges, et que comprennent-elles ?\n2. À partir de quelle date le logement est-il libre ?\n3. Quelle est la profondeur intérieure de l’ascenseur, en cm ?\n4. Quel est le diamètre libre au sol dans la pièce principale, en cm ?\n5. Quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?\n\nMerci d’indiquer si une mesure a été prise sur place.",
+  "note": "Carnet privé : le bailleur ne le voit pas. Une information peut être fausse ou avoir changé."
+ },
+ "blocked": {
+  "id": "48e59722-a820-4eff-b2d2-2e25de14a097",
+  "name": "Rue fictive Haute",
+  "version": 2,
+  "updatedAt": "2026-12-27T08:47:05.143Z",
+  "status": "open",
+  "ad": null,
+  "area": null,
+  "floor": 2,
+  "floorText": "2e étage",
+  "money": {
+   "rentCents": 48000,
+   "chargesCents": 2000,
+   "depositCents": null
+  },
+  "monthlyText": "500 € par mois, charges comprises",
+  "monthlyCents": 50000,
+  "monthlyComplete": true,
+  "depositText": null,
+  "availableFrom": null,
+  "availableText": "Date inconnue",
+  "verdict": "blocked",
+  "blocked": [
+   {
+    "kind": "criterion",
+    "key": "entrance_sill",
+    "label": "Seuil de l’entrée de l’immeuble",
+    "why": "15 cm. 13 cm de trop.",
+    "works": []
+   }
+  ],
+  "toCheck": [],
+  "less": [],
+  "price": null,
+  "rows": [
+   {
+    "key": "street_path",
+    "group": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "question": "peut-on aller de la rue à la porte du logement sans aucune marche ?",
+    "range": null,
+    "custom": false,
+    "level": "must",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "1f023266-bf3e-40af-9486-97bb1a0881a3"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "entrance_width",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée de l’immeuble",
+    "question": "quelle est la largeur de passage de l’entrée, porte ouverte, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "95 cm",
+     "why": null,
+     "factIds": [
+      "fd8a873a-48da-438f-939e-6c09b32a65e3"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "entrance_sill",
+    "group": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée de l’immeuble",
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "no",
+     "text": "15 cm",
+     "why": "13 cm de trop.",
+     "factIds": [
+      "1d3f84ef-6a36-4fff-aee3-23af102cbb98"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift",
+    "group": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "question": "l’ascenseur est-il en service, et dessert-il l’étage du logement ?",
+    "range": null,
+    "custom": false,
+    "level": "must",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "09416caa-e086-453e-be0d-5ae2692c09be"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift_door",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "85 cm",
+     "why": null,
+     "factIds": [
+      "cb6a1391-e615-48b1-a323-16252b3477c0"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift_depth",
+    "group": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 1200,
+    "wantText": "Au moins 120 cm",
+    "cell": {
+     "state": "ok",
+     "text": "130 cm",
+     "why": null,
+     "factIds": [
+      "6e6937fa-8936-4c44-b1d9-6f85b8081a29"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "door_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage de la porte du logement",
+    "question": "quelle est la largeur de passage de la porte du logement, une fois ouverte, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "84 cm",
+     "why": null,
+     "factIds": [
+      "e243aca5-850b-4af5-9b76-b8c2c0b68621"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "door_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la porte du logement",
+    "question": "quelle est la hauteur du seuil de la porte du logement, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "1 cm",
+     "why": null,
+     "factIds": [
+      "71ab5465-2c85-4012-a003-12518c595243"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "inner_door",
+    "group": "home",
+    "kind": "min",
+    "label": "Porte intérieure la plus étroite",
+    "question": "quelle est la largeur de passage de la porte intérieure la plus étroite, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "82 cm",
+     "why": null,
+     "factIds": [
+      "e113826a-1d3d-4f6e-84e4-2bde4ee35a35"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "turning",
+    "group": "home",
+    "kind": "min",
+    "label": "Place pour tourner dans la pièce principale",
+    "question": "quel est le diamètre libre au sol dans la pièce principale, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "unknown",
+     "text": "Inconnu",
+     "why": null,
+     "factIds": []
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "kitchen_space",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage dans la cuisine",
+    "question": "quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "unknown",
+     "text": "Inconnu",
+     "why": null,
+     "factIds": []
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "bath_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "83 cm",
+     "why": null,
+     "factIds": [
+      "aae0e88c-0ba8-4017-933f-9d806d69bf61"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "bath_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "0 cm",
+     "why": null,
+     "factIds": [
+      "d6681da3-9325-41bd-89db-9ab9d1526d5f"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "shower",
+    "group": "home",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "range": null,
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "6f38d270-7608-4266-a6de-82ece1477be7"
+     ]
+    },
+    "remark": null,
+    "works": []
+   }
+  ],
+  "travels": [],
+  "facts": [
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "1f023266-bf3e-40af-9486-97bb1a0881a3",
+    "key": "street_path",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 950,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "fd8a873a-48da-438f-939e-6c09b32a65e3",
+    "key": "entrance_width",
+    "given": {
+     "value": 95,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "95 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 150,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "1d3f84ef-6a36-4fff-aee3-23af102cbb98",
+    "key": "entrance_sill",
+    "given": {
+     "value": 15,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "15 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "09416caa-e086-453e-be0d-5ae2692c09be",
+    "key": "lift",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 850,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "cb6a1391-e615-48b1-a323-16252b3477c0",
+    "key": "lift_door",
+    "given": {
+     "value": 85,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "85 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 1300,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "6e6937fa-8936-4c44-b1d9-6f85b8081a29",
+    "key": "lift_depth",
+    "given": {
+     "value": 130,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "130 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 840,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "e243aca5-850b-4af5-9b76-b8c2c0b68621",
+    "key": "door_width",
+    "given": {
+     "value": 84,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "84 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 10,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "71ab5465-2c85-4012-a003-12518c595243",
+    "key": "door_sill",
+    "given": {
+     "value": 1,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "1 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 820,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "e113826a-1d3d-4f6e-84e4-2bde4ee35a35",
+    "key": "inner_door",
+    "given": {
+     "value": 82,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "82 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 830,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "aae0e88c-0ba8-4017-933f-9d806d69bf61",
+    "key": "bath_width",
+    "given": {
+     "value": 83,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "83 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 0,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "d6681da3-9325-41bd-89db-9ab9d1526d5f",
+    "key": "bath_sill",
+    "given": {
+     "value": 0,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "0 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "6f38d270-7608-4266-a6de-82ece1477be7",
+    "key": "shower",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   }
+  ],
+  "works": [],
+  "worksText": null,
+  "notes": null,
+  "visits": [
+   {
+    "id": "4713ed20-fc7c-49e5-8383-657c78b2ca91",
+    "on": "2026-12-27",
+    "answers": 12,
+    "dayText": "dimanche 27 décembre"
+   }
+  ],
+  "questions": [
+   {
+    "key": "available",
+    "question": "à partir de quelle date le logement est-il libre ?"
+   },
+   {
+    "key": "turning",
+    "question": "quel est le diamètre libre au sol dans la pièce principale, en cm ?"
+   },
+   {
+    "key": "kitchen_space",
+    "question": "quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?"
+   }
+  ],
+  "message": "Bonjour,\n\nJe m’intéresse à votre logement. Pouvez-vous me préciser ces points ?\n\n1. À partir de quelle date le logement est-il libre ?\n2. Quel est le diamètre libre au sol dans la pièce principale, en cm ?\n3. Quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?\n\nMerci d’indiquer si une mesure a été prise sur place.",
+  "note": "Carnet privé : le bailleur ne le voit pas. Une information peut être fausse ou avoir changé."
+ },
+ "good": {
+  "id": "0aef6144-7d1b-498c-ab0c-4e44e182b4b6",
+  "name": "Rue fictive des Lilas",
+  "version": 2,
+  "updatedAt": "2026-12-27T08:47:05.122Z",
+  "status": "open",
+  "ad": null,
+  "area": null,
+  "floor": 2,
+  "floorText": "2e étage",
+  "money": {
+   "rentCents": 72000,
+   "chargesCents": 6000,
+   "depositCents": null
+  },
+  "monthlyText": "780 € par mois, charges comprises",
+  "monthlyCents": 78000,
+  "monthlyComplete": true,
+  "depositText": null,
+  "availableFrom": null,
+  "availableText": "Date inconnue",
+  "verdict": "ok",
+  "blocked": [],
+  "toCheck": [],
+  "less": [],
+  "price": null,
+  "rows": [
+   {
+    "key": "street_path",
+    "group": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "question": "peut-on aller de la rue à la porte du logement sans aucune marche ?",
+    "range": null,
+    "custom": false,
+    "level": "must",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "b278974c-026f-430e-a034-73fc01d201cd"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "entrance_width",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée de l’immeuble",
+    "question": "quelle est la largeur de passage de l’entrée, porte ouverte, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "95 cm",
+     "why": null,
+     "factIds": [
+      "e8f6ea41-8d31-480a-94fa-2b07c7ebcbf0"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "entrance_sill",
+    "group": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée de l’immeuble",
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "0 cm",
+     "why": null,
+     "factIds": [
+      "22a2b1d4-d2fa-47a2-8b8a-6206e65583f6"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift",
+    "group": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "question": "l’ascenseur est-il en service, et dessert-il l’étage du logement ?",
+    "range": null,
+    "custom": false,
+    "level": "must",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "0a5f86fb-9bfc-4d7c-9277-b7abd8f65942"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift_door",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "85 cm",
+     "why": null,
+     "factIds": [
+      "4d1af48d-ab6f-44e6-9f88-5ca7503167b0"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "lift_depth",
+    "group": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 1200,
+    "wantText": "Au moins 120 cm",
+    "cell": {
+     "state": "ok",
+     "text": "130 cm",
+     "why": null,
+     "factIds": [
+      "fcc70de8-59e3-486c-a895-085ce65eed4a"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "door_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage de la porte du logement",
+    "question": "quelle est la largeur de passage de la porte du logement, une fois ouverte, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "84 cm",
+     "why": null,
+     "factIds": [
+      "9f8daa44-507d-43d2-8368-bc49e1953b91"
+     ]
+    },
+    "remark": "Note privée fictive : odeur de peinture",
+    "works": []
+   },
+   {
+    "key": "door_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la porte du logement",
+    "question": "quelle est la hauteur du seuil de la porte du logement, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "1 cm",
+     "why": null,
+     "factIds": [
+      "2fd2bb52-797e-4988-98cc-5f0b9ffe214f"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "inner_door",
+    "group": "home",
+    "kind": "min",
+    "label": "Porte intérieure la plus étroite",
+    "question": "quelle est la largeur de passage de la porte intérieure la plus étroite, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "82 cm",
+     "why": null,
+     "factIds": [
+      "6687efbf-53d9-45fa-9f47-ec4cba776f0b"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "turning",
+    "group": "home",
+    "kind": "min",
+    "label": "Place pour tourner dans la pièce principale",
+    "question": "quel est le diamètre libre au sol dans la pièce principale, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "unknown",
+     "text": "Inconnu",
+     "why": null,
+     "factIds": []
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "kitchen_space",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage dans la cuisine",
+    "question": "quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?",
+    "range": [
+     300,
+     5000
+    ],
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "unknown",
+     "text": "Inconnu",
+     "why": null,
+     "factIds": []
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "bath_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "range": [
+     300,
+     2500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cell": {
+     "state": "ok",
+     "text": "83 cm",
+     "why": null,
+     "factIds": [
+      "65bf887e-8847-4eb1-a2cc-00231d3b39dc"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "bath_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "range": [
+     0,
+     500
+    ],
+    "custom": false,
+    "level": "must",
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cell": {
+     "state": "ok",
+     "text": "0 cm",
+     "why": null,
+     "factIds": [
+      "b5894210-6873-45b7-8864-61d79362d5a0"
+     ]
+    },
+    "remark": null,
+    "works": []
+   },
+   {
+    "key": "shower",
+    "group": "home",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "range": null,
+    "custom": false,
+    "level": "wish",
+    "want": null,
+    "wantText": null,
+    "cell": {
+     "state": "ok",
+     "text": "Oui",
+     "why": null,
+     "factIds": [
+      "4400b7c8-8a81-4895-9f40-e9e22b5ef80d"
+     ]
+    },
+    "remark": null,
+    "works": []
+   }
+  ],
+  "travels": [],
+  "facts": [
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "b278974c-026f-430e-a034-73fc01d201cd",
+    "key": "street_path",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 950,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "e8f6ea41-8d31-480a-94fa-2b07c7ebcbf0",
+    "key": "entrance_width",
+    "given": {
+     "value": 95,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "95 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 0,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "22a2b1d4-d2fa-47a2-8b8a-6206e65583f6",
+    "key": "entrance_sill",
+    "given": {
+     "value": 0,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "0 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "0a5f86fb-9bfc-4d7c-9277-b7abd8f65942",
+    "key": "lift",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 850,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "4d1af48d-ab6f-44e6-9f88-5ca7503167b0",
+    "key": "lift_door",
+    "given": {
+     "value": 85,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "85 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 1300,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "fcc70de8-59e3-486c-a895-085ce65eed4a",
+    "key": "lift_depth",
+    "given": {
+     "value": 130,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "130 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 840,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "9f8daa44-507d-43d2-8368-bc49e1953b91",
+    "key": "door_width",
+    "given": {
+     "value": 84,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "84 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 10,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "2fd2bb52-797e-4988-98cc-5f0b9ffe214f",
+    "key": "door_sill",
+    "given": {
+     "value": 1,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "1 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 820,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "6687efbf-53d9-45fa-9f47-ec4cba776f0b",
+    "key": "inner_door",
+    "given": {
+     "value": 82,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "82 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 830,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "65bf887e-8847-4eb1-a2cc-00231d3b39dc",
+    "key": "bath_width",
+    "given": {
+     "value": 83,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "83 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": 0,
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "b5894210-6873-45b7-8864-61d79362d5a0",
+    "key": "bath_sill",
+    "given": {
+     "value": 0,
+     "unit": "cm"
+    },
+    "aside": false,
+    "text": "0 cm",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   },
+   {
+    "value": "yes",
+    "source": "seen",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "id": "4400b7c8-8a81-4895-9f40-e9e22b5ef80d",
+    "key": "shower",
+    "given": null,
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Vu pendant la visite",
+    "dayText": "dimanche 27 décembre",
+    "old": false
+   }
+  ],
+  "works": [],
+  "worksText": null,
+  "notes": null,
+  "visits": [
+   {
+    "id": "82b1db00-a669-4630-94da-029b6e676260",
+    "on": "2026-12-27",
+    "answers": 12,
+    "dayText": "dimanche 27 décembre"
+   }
+  ],
+  "questions": [
+   {
+    "key": "available",
+    "question": "à partir de quelle date le logement est-il libre ?"
+   },
+   {
+    "key": "turning",
+    "question": "quel est le diamètre libre au sol dans la pièce principale, en cm ?"
+   },
+   {
+    "key": "kitchen_space",
+    "question": "quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?"
+   }
+  ],
+  "message": "Bonjour,\n\nJe m’intéresse à votre logement. Pouvez-vous me préciser ces points ?\n\n1. À partir de quelle date le logement est-il libre ?\n2. Quel est le diamètre libre au sol dans la pièce principale, en cm ?\n3. Quelle est la largeur libre dans la cuisine, entre les meubles, en cm ?\n\nMerci d’indiquer si une mesure a été prise sur place.",
+  "note": "Carnet privé : le bailleur ne le voit pas. Une information peut être fausse ou avoir changé."
+ },
+ "search": {
+  "version": 0,
+  "budget": {
+   "maxCents": null,
+   "must": false
+  },
+  "budgetText": null,
+  "moveIn": null,
+  "marginMm": 0,
+  "marginText": "0 cm",
+  "destinations": [],
+  "criteria": [
+   {
+    "key": "street_path",
+    "group": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "custom": false,
+    "level": "must",
+    "want": null
+   },
+   {
+    "key": "entrance_width",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée de l’immeuble",
+    "custom": false,
+    "level": "must",
+    "want": 800
+   },
+   {
+    "key": "entrance_sill",
+    "group": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée de l’immeuble",
+    "custom": false,
+    "level": "must",
+    "want": 20
+   },
+   {
+    "key": "lift",
+    "group": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "custom": false,
+    "level": "must",
+    "want": null
+   },
+   {
+    "key": "lift_door",
+    "group": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "custom": false,
+    "level": "must",
+    "want": 800
+   },
+   {
+    "key": "lift_depth",
+    "group": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "custom": false,
+    "level": "wish",
+    "want": null
+   },
+   {
+    "key": "door_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage de la porte du logement",
+    "custom": false,
+    "level": "must",
+    "want": 800
+   },
+   {
+    "key": "door_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la porte du logement",
+    "custom": false,
+    "level": "must",
+    "want": 20
+   },
+   {
+    "key": "inner_door",
+    "group": "home",
+    "kind": "min",
+    "label": "Porte intérieure la plus étroite",
+    "custom": false,
+    "level": "must",
+    "want": 800
+   },
+   {
+    "key": "turning",
+    "group": "home",
+    "kind": "min",
+    "label": "Place pour tourner dans la pièce principale",
+    "custom": false,
+    "level": "wish",
+    "want": null
+   },
+   {
+    "key": "kitchen_space",
+    "group": "home",
+    "kind": "min",
+    "label": "Passage dans la cuisine",
+    "custom": false,
+    "level": "wish",
+    "want": null
+   },
+   {
+    "key": "bath_width",
+    "group": "home",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "custom": false,
+    "level": "must",
+    "want": 800
+   },
+   {
+    "key": "bath_sill",
+    "group": "home",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "custom": false,
+    "level": "must",
+    "want": 20
+   },
+   {
+    "key": "shower",
+    "group": "home",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "custom": false,
+    "level": "wish",
+    "want": null
+   }
+  ]
+ }
+}

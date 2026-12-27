@@ -48,7 +48,7 @@ class _LodgingsScreenState extends ConsumerState<LodgingsScreen> {
     name ??= await showAppSheet<String>(context, title: 'Quel hébergement ?', form: true, builder: (_) => const TextSheet(label: 'Nom', action: 'Continuer', max: 120));
     if (name == null || !mounted) return;
     // Les repères personnels sont des besoins : même accord qu'ailleurs.
-    if (!await ensureNeedsConsent(context, ref) || !mounted) return;
+    if (!await askNeedsConsent(context, ref) || !mounted) return;
     setState(() => _busy = true);
     try {
       final l = await ref.read(repositoryProvider).createLodging({'clientId': _clientId, 'name': name, 'placeId': widget.placeId, 'tripId': widget.tripId, 'itemId': widget.itemId});

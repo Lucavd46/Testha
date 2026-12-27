@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../launch/app_info.dart';
+import '../launch/next_step.dart';
 import '../notifications/reminders.dart';
 import '../offline/offline_cache.dart';
 import '../offline/private_files.dart';
@@ -107,6 +108,7 @@ class AuthController extends Notifier<AuthState> {
     final steps = [ref.read(offlineCacheProvider).clear, ref.read(privateFilesProvider).clear, ref.read(reminderSchedulerProvider).cancelAll, ref.read(onboardingProgressProvider).clear];
     // Sans attendre : la réponse du téléphone ne doit jamais retenir la déconnexion.
     unawaited(clearSharedCopies());
+    unawaited(clearNextStep());
     for (final step in steps) {
       try {
         await step();

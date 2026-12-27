@@ -154,7 +154,7 @@ class _FormState extends ConsumerState<_Form> {
       'booking': _state == null ? null : {'state': _state, if (_keepRef) 'keepRef': true else 'ref': text(_ref)},
     };
     // Une aide renseigne sur un besoin : même accord que pour le planning.
-    if (widget.kind == 'assist' && !await ensureNeedsConsent(context, ref)) return;
+    if (widget.kind == 'assist' && !await askNeedsConsent(context, ref)) return;
     if (!mounted) return;
     final done = await applyChange(context, ref, widget.trip, widget.item == null ? {'op': 'add', 'item': item} : {'op': 'edit', 'id': widget.item!.id, 'item': item}, (b) => setState(() => _busy = b));
     if (!mounted) return;

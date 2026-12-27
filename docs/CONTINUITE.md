@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F25 : relire le prompt 25 du fichier. Lire d'abord dans la CI du commit qui ajoute F20 à F24 la suite `vagues2` (`trips_test.dart`, captures f1901 à f1910, et `lodgings_test.dart`, captures f2001 à f2008, et `requests_test.dart`, captures f2101 à f2107, et `accesses_test.dart`, captures f2201 à f2207, et `equipment_test.dart`, captures f2301 à f2308, et `say_test.dart`, captures f2401 à f2407) et la vidéo de `duo`.
+F30 : relire le prompt 30 du fichier. Lire d'abord dans la CI du commit qui ajoute F25 à F29 : `vagues2` (`trips_test.dart`, captures f1909 et f1910, dossier en mode avion), la nouvelle suite `vagues3` (`pieces_test.dart` f2501 à f2508, `homes_test.dart` f2601 à f2609, `costs_test.dart` f2701 à f2708, `widget_test.dart` f2801 à f2809, `linked_changes_test.dart` f2901 à f2908), et la vidéo de `duo`.
 
 ## Avancement
 
@@ -25,11 +25,16 @@ F25 : relire le prompt 25 du fichier. Lire d'abord dans la CI du commit qui ajou
 | F17 | Créneau commun à partir des heures libres | oui | `f17.common-slot.test.ts` (14), matrice de sécurité, `f17_common_slot_test.dart` (39), audit d'écran | **réussi** sur Android 14 (commit d957b8e, suite `vagues2`, captures f1701 à f1707). Un écran, deux autres comptes par l'API | téléphone réel ; vrai groupe |
 | F18 | « J'ai 2 heures » : temps limité, hypothèses, déblocages | oui | `f18.spontaneous.test.ts` (14), `f18_spontaneous_test.dart` (28), audit d'écran | **réussi** sur Android 14 (commit d957b8e, suite `vagues2`, captures f1801 à f1807) | téléphone réel ; vrais horaires d'ouverture et vrais trajets à Lyon |
 | F19 | Voyage de plusieurs jours, dossier hors ligne | oui | `f19.trips.test.ts` (14), `f19_trips_test.dart` (66), audit d'écran | huit premières étapes réussies sur Android 14 (commit 4050fae, captures f1901 à f1908) ; **échec** à l'ouverture du dossier en mode avion, corrigé ensuite, à repasser | téléphone réel ; vrais billets ; horaires de train non connectés |
-| F20 | Vérifier une chambre avant de la réserver | oui | `f20.lodgings.test.ts` (10), `f20_lodgings_test.dart` (54), audit d'écran | parcours `lodgings_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; vraies réponses d'un hôtel |
-| F21 | Suivre une demande de place PMR ou d'assistance | oui | `f21.requests.test.ts` (33), `f21_requests_test.dart` (64), audit d'écran | parcours `requests_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; vrais messages de services |
-| F22 | Relier l'arrêt à la bonne porte, aller et retour | oui | `f22.accesses.test.ts` (7), `f22_accesses_test.dart` (42), audit d'écran | parcours `accesses_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; aucune source réelle d'accès branchée |
-| F23 | Mes équipements, distance, recharge, panne | oui | `f23.equipment.test.ts` (7), `f23_equipment_test.dart` (48), audit d'écran | parcours `equipment_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; mesures et distances réelles à saisir par la personne |
-| F24 | Demander de l'aide en un ou deux appuis, sans réseau | oui | `f24.phrases.test.ts` (2), `f24_say_test.dart` (38), audit d'écran | parcours `say_test.dart` (suite `vagues2`, réseau et position coupés), à lire dans la CI | téléphone réel, TalkBack réel, voix française réelle |
+| F20 | Vérifier une chambre avant de la réserver | oui | `f20.lodgings.test.ts` (10), `f20_lodgings_test.dart` (54), audit d'écran | réussi sur émulateur Android 14 (`lodgings_test.dart`, CI du commit 8bcbea3) | téléphone réel ; vraies réponses d'un hôtel |
+| F21 | Suivre une demande de place PMR ou d'assistance | oui | `f21.requests.test.ts` (33), `f21_requests_test.dart` (64), audit d'écran | réussi sur émulateur Android 14 (`requests_test.dart`, CI du commit 8bcbea3) | téléphone réel ; vrais messages de services |
+| F22 | Relier l'arrêt à la bonne porte, aller et retour | oui | `f22.accesses.test.ts` (7), `f22_accesses_test.dart` (42), audit d'écran | réussi sur émulateur Android 14 (`accesses_test.dart`, CI du commit 8bcbea3) | téléphone réel ; aucune source réelle d'accès branchée |
+| F23 | Mes équipements, distance, recharge, panne | oui | `f23.equipment.test.ts` (7), `f23_equipment_test.dart` (48), audit d'écran | réussi sur émulateur Android 14 (`equipment_test.dart`, CI du commit 8bcbea3) | téléphone réel ; mesures et distances réelles à saisir par la personne |
+| F24 | Demander de l'aide en un ou deux appuis, sans réseau | oui | `f24.phrases.test.ts` (2), `f24_say_test.dart` (38), audit d'écran | réussi sur émulateur Android 14 (`say_test.dart`, CI du commit 8bcbea3) | téléphone réel, TalkBack réel, voix française réelle |
+| F25 | Dossier administratif réutilisable | oui | `f25.pieces.test.ts` (6), `f25_pieces_test.dart` (39), `papers_test.dart` (2, vrai moteur PDF), `piece_reading_test.dart` (3), audit d'écran | parcours `pieces_test.dart` (suite `vagues3`), à lire dans la CI | déverrouillage réel, choix de fichier et partage réels, TalkBack réel |
+| F26 | Comparer des logements pendant une visite | oui | `f26.homes.test.ts` (11), `f26_homes_test.dart` (17), audit d'écran | parcours `homes_test.dart` (suite `vagues3`), à lire dans la CI | partage réel depuis une autre app, choix de photo réel, app tuée par le système, TalkBack réel |
+| F27 | Partager les frais d'une sortie | oui | `f27.costs.test.ts` (8), `f27_costs_test.dart` (11), matrice des droits, audit d'écran | parcours `costs_test.dart` (suite `vagues3`), à lire dans la CI | téléphone réel, TalkBack réel |
+| F28 | Planning utilisable depuis Android | oui | `f28.widget-export.test.ts` (4), `f28_widget_test.dart` (9), `launch_widget_test.dart`, audit d'écran | parcours `widget_test.dart` (suite `vagues3`), à lire dans la CI | redémarrage du téléphone, démarrage à froid par le widget, lanceurs autres que celui de l'émulateur, téléphone réel, TalkBack réel |
+| F29 | Plusieurs actions liées avec le Copilot | oui | `f29.linked-changes.test.ts` (23), `f29_linked_changes_test.dart` (28), `f13` rejoué des deux côtés | parcours `linked_changes_test.dart` (suite `vagues3`), à lire dans la CI | téléphone réel ; vrai groupe ; vrais horaires TCL |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -195,9 +200,83 @@ F25 : relire le prompt 25 du fichier. Lire d'abord dans la CI du commit qui ajou
 - **Limites** : une phrase libre n'est pas gardée. Voix et position jamais essayées sur un vrai téléphone.
 - **Retour arrière** : retirer la section `say` de l'accueil et les routes ; la table peut rester.
 
+## F25 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : démarches avec statut, liste officielle à cocher, échéances calculées, rappels au texte neutre, courriers. Le dépôt de fichiers sur le serveur est interdit (données de santé) et le reste.
+- **Ajouté côté serveur** : `admin/pieces.ts` et les tables `AdminPiece`, `AdminPieceVersion`, `AdminCasePiece`, `AdminCaseItem`, `AdminDeposit`. Le serveur garde la fiche (nom chiffré, dates, versions), **jamais le contenu**. Un dépôt fige la liste des versions remises.
+- **Ajouté dans l'app** : `features/admin/{piece_screens,deposit_screens,paper_view,piece_reading,pieces_store}.dart`, `core/device/{papers,phone_lock}.dart`. Les copies sont chiffrées sur le téléphone et effacées à la déconnexion (dit dans « Mes pièces » et dans la confirmation).
+- **Lecture** : seulement le texte déjà présent dans un PDF, par des règles locales. Pas de reconnaissance de caractères : une photo ou un scan se classe à la main. Une date à deux lectures n'est jamais choisie d'avance.
+- **Photos** : redressées, réduites, position GPS et autres données cachées retirées.
+- **Envoi** : un seul PDF assemblé sur le téléphone ; l'aperçu montre ce même fichier. L'app ne sait pas si la personne l'a vraiment envoyé.
+- **Protection** : facultative, par le déverrouillage du téléphone. Si le téléphone n'a plus de code, les copies restent fermées ou s'effacent, au choix.
+- **Rappel de validité** : pour un dossier à préparer seulement, sans nommer la pièce. Le certificat médical compte un an (source officielle).
+- **Dépendances** : `pdfrx_engine` et `pdfium_flutter` (MIT, moteur PDFium), `local_auth` (BSD), `image` (MIT). Tests sur ordinateur : `export PDFIUM_PATH=$(bash mobile/tool/pdfium_host.sh)`.
+- **Limites** : pas de prise de photo dans l'app, pas de recadrage, pas de copie de secours des fichiers (changer de téléphone les perd).
+- **Retour arrière** : retirer les routes `/admin/pieces` et les tables ; l'ancienne liste à cocher continue de marcher.
+
+## F26 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : fiches de chambres d'hôtel (F20) avec critères, sources, contradictions et questions ; accès d'un lieu (F22).
+- **Ajouté côté serveur** : `modules/homes/{calc,read,service,routes}.ts`, tables `HomeSearch` et `HomeListing` (contenu chiffré). Le verdict d'une mesure vient de `lodgings/calc.cell` : un seul calcul.
+- **Ajouté dans l'app** : `features/homes/` (liste, fiche, critères, formulaire, visite, photos), `core/api/homes.dart`. Entrées : Profil, « Mes logements », et les raccourcis.
+- **Règles** : un indispensable non respecté bloque quel que soit le prix ; des travaux envisagés ne le lèvent pas ; un avantage dit par l'annonce reste à vérifier ; des charges inconnues ne valent pas zéro ; au rez-de-chaussée, l'ascenseur est sans objet.
+- **Annonce** : texte collé, ou partagé depuis une autre application (« Ajouter un logement » dans la feuille de partage d'Android). Lecture par des règles, propositions à confirmer une par une. Aucun lien n'est ouvert.
+- **Visite** : la fiche déjà ouverte une fois est gardée chiffrée sur le téléphone. Chaque réponse est écrite au fur et à mesure ; la visite terminée sans réseau part à la prochaine ouverture de la fiche, une seule fois (`visitId`).
+- **Photos** : sur le téléphone seulement, sans position GPS, effacées à la déconnexion et avec la fiche.
+- **Trajets** : durée notée par la personne. L'app ne calcule pas de trajet depuis un logement : elle n'a pas son adresse exacte ni toutes les villes.
+- **Limites** : la photo se choisit dans la galerie, pas d'appareil photo dans l'app ; une fiche jamais ouverte n'est pas disponible sans réseau.
+- **Corrigé au passage** : sans réseau, l'enregistrement d'un équipement, d'une porte, d'une chambre ou d'une demande échouait sans message, parfois avec un bouton bloqué (`askNeedsConsent`). Le texte de retrait de l'accord cite maintenant tout ce qui est effacé.
+- **Retour arrière** : retirer les routes `/homes` et les deux tables.
+
+## F27 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : sorties de groupe, réponses, tâches et trajets sans paiement (Together). Aucun montant n'était partagé.
+- **Ajouté côté serveur** : `modules/together/costCalc.ts` (parts, soldes, règlements : le seul calcul) et `costs.ts`, tables `TogetherLedger` et `TogetherCostPrivate` (contenus chiffrés).
+- **Ajouté dans l'app** : `features/costs/`, `core/api/costs.dart`. Entrée : page de la sortie de groupe, « Partager les frais ».
+- **Centimes** : nombres entiers ; les centimes restants vont aux premières personnes dans l'ordre des comptes. 10 € à trois : 3,34 €, 3,33 €, 3,33 €. La somme des soldes vaut toujours zéro, par devise.
+- **Qui voit quoi** : seules les personnes des comptes et l'organisateur lisent les montants, et l'app le dit avant l'enregistrement. Les autres membres savent seulement que des comptes existent. Le plafond et les frais personnels sont dans une autre table, lus par leur auteur seul.
+- **Accompagnateur** : une personne sans compte est rattachée à quelqu'un ; ses parts vont à cette personne, sauf exonération dépense par dépense.
+- **Remboursements** : déclarés, comptés quand la personne qui reçoit confirme. Aucune transaction.
+- **Corrections** : chaque version reste lisible, avec sa raison. Un accord garde les montants approuvés et reste à redonner si un solde change. Une prévision ne change aucun solde.
+- **Départ** : une personne qui se retire n'entre plus dans les prochaines dépenses ; celles d'avant ne bougent pas. Si elle quitte le groupe ou supprime son compte, ses montants restent sous « Personne partie 1 », sans pseudo.
+- **Devises** : soldes séparés. La conversion est faite par la personne, qui note le montant d'origine à côté.
+- **Limites** : rien n'est lisible ni modifiable sans réseau ; pas de justificatif joint ; le plafond ne compte que les euros.
+- **Retour arrière** : retirer `costsRouter`, l'entrée de la sortie et les deux tables.
+
+## F28 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : widget « Raccourcis », raccourcis de l'icône, export `.ics` de tout le planning, règle « Ensuite » de l'accueil.
+- **Ajouté côté serveur** : `home/next.ts`, la règle « Ensuite » mise en commun avec l'accueil ; `GET /life/next-steps` (huit étapes, sept jours) ; `POST /life/export/item` (un seul élément, texte exact montré avant).
+- **Ajouté sur Android** : `NextStepWidgetProvider.kt`. Le widget ne fait aucune requête : il garde les étapes transmises, calcule les heures dans le fuseau du téléphone et se redessine au début, à la fin de l'étape et à minuit (alarme inexacte).
+- **Ajouté dans l'app** : Profil, Affichage, « Prochaine étape » (`/profile/widget`), pose du widget sans appui long ; raccourci « Sortie en cours », à côté de « Demander de l'aide » ; « Copier dans un autre agenda » sur un élément du planning.
+- **Discret par défaut** : l'heure seulement. Le titre et le lieu ne sont transmis au téléphone que sur choix. Un soin ou une aide y reste « Rendez-vous », sans lieu.
+- **Comptes** : le widget transmet le compte avec l'écran demandé. Un autre compte connecté n'ouvre rien et l'app le dit ; le serveur revérifie les droits. Déconnexion, session expirée ou compte supprimé : contenu effacé, y compris après un redémarrage.
+- **Copie, pas synchronisation** : l'app le dit. L'identifiant reste le même après un déplacement ; une annulation n'est pas transmise à l'autre agenda. Aucun accès à l'agenda du téléphone n'est demandé.
+- **Limites** : mise à jour à l'ouverture et en quittant l'app ; un changement fait ailleurs attend ce moment, d'où l'heure de mise à jour affichée. Au-delà de sept jours, le widget demande d'ouvrir l'app.
+- **Retour arrière** : retirer le receveur du manifeste et les deux routes. Aucune table.
+
+## F29 : ce qui existait, ce qui a été ajouté
+
+- **Existait (F13)** : opérations typées partagées par le Copilot et les boutons, aperçu avant/après lié à une version du plan, étapes, champs gardés, recalcul après un changement ailleurs, application en transaction et rejouable, retour en arrière.
+- **Manquait** : garder le retour, plusieurs actions dans une phrase avec un message, décocher une action, dire ce qui a changé ailleurs, une issue quand le dernier trajet est manqué, un message de groupe.
+- **Serveur** : aucune table. Deux opérations de plus (`message`, champ gardé `home`). `POST /planner/plans/:id/edit/actions` coche ou décoche des actions et recalcule tout ; `DELETE /planner/plans/:id/edit/message` écarte le texte préparé. L'aperçu porte `actions`, `effects` (conséquences indirectes), `repairs`, `groupMessage` ; un aperçu dépassé porte `differences`.
+- **Garder le retour** : le début change, la fin sur place non. S'il reste moins de 30 min sur place, le plus grand décalage possible est proposé, ou le retour est libéré, au choix de la personne.
+- **Dernier trajet** : refus d'un changement qui supprime le dernier retour publié ou dépasse l'heure limite, avec deux issues : quitter le lieu à l'heure la plus tardive qui permet de rentrer (pas de 5 min, recalculé par le moteur), ou renoncer au changement d'heure. Avec une durée seulement estimée, c'est un point à confirmer, pas un refus.
+- **Autre membre** : la sortie de groupe née du plan fait partie de la version de l'aperçu. Si elle change, l'application est refusée, l'avant et l'après sont montrés, et il faut recalculer puis confirmer. La sortie du groupe n'est jamais modifiée d'ici.
+- **Message** : jour, heure et lieu seulement, jamais le trajet, l'heure du retour, un besoin ni une limite. Il est placé dans la zone de saisie de la discussion ; la personne l'envoie. Son identifiant est fixé à l'application : un second envoi ne crée pas de doublon.
+- **Phrase de la vague** : « décale » sans « plus tôt » ni « plus tard » pose toujours la question quand la demande est seule. Avec d'autres actions, elle est comprise comme « plus tard », c'est dit dans la réponse, et l'action se décoche.
+- **Sans modèle externe** : tout fonctionne avec le Copilot local et avec les boutons de « Modifier ce plan » (« Le retour », « Un message pour le groupe »).
+- **Défaut ancien corrigé** : quitter une discussion dont les messages n'avaient jamais chargé (hors ligne) provoquait une erreur interne.
+- **Limites** : la modification reste personnelle ; changer la sortie du groupe se fait dans le groupe, par qui en a le droit.
+
+## Défauts trouvés sur l'émulateur (commit 8bcbea3)
+
+- **Défaut de l'app, F19** : le dossier gardé, rouvert en mode avion depuis la page du voyage, s'affichait bien, mais sans dire « Hors ligne ». La page restée dessous gardait l'ancienne lecture en vie. Reproduit par un test, puis corrigé : le dossier est relu à chaque ouverture.
+- F20 à F24 : réussis.
+
 ## Défauts trouvés sur l'émulateur (commit 4050fae)
 
-- F19, mode avion : le dossier gardé ne s'affichait pas en moins de 60 secondes, car l'app épuisait d'abord toutes ses tentatives réseau. Avec une copie sur le téléphone, elle attend maintenant 5 secondes au plus. À confirmer sur émulateur.
+- F19, mode avion : le dossier gardé ne s'affichait pas en moins de 60 secondes, car l'app épuisait d'abord toutes ses tentatives réseau. Avec une copie sur le téléphone, elle attend maintenant 5 secondes au plus. Au commit 8bcbea3, le dossier s'affiche ; un second défaut, ci-dessus, restait à corriger.
 
 ## Défauts trouvés sur l'émulateur (commit 65ac453)
 
@@ -221,5 +300,5 @@ F25 : relire le prompt 25 du fichier. Lire d'abord dans la CI du commit qui ajou
 
 - Serveur : `cd backend && npm test`. App : `cd mobile && flutter test`.
 - Répétition d'un parcours sans émulateur : `mobile/tool/e2e_local.sh outing_check_test.dart` (API locale sur le port 3000). Ce n'est pas un test Android.
-- Émulateurs : CI, suites `app`, `together`, `duo`, `vagues` (F8 à F14), `vagues2` (à partir de F16), `recette` (soirée complète). Captures dans les journaux (`E2E_IMG nom base64`).
+- Émulateurs : CI, suites `app`, `together`, `duo`, `vagues` (F8 à F14), `vagues2` (F16 à F24), `vagues3` (à partir de F25), `recette` (soirée complète). Captures dans les journaux (`E2E_IMG nom base64`).
 - Mode essai : `TZ=Europe/Paris node tools/demo/capture.mjs` après tout changement d'API.

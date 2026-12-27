@@ -4,6 +4,7 @@
   "edit": null,
   "choice": null,
   "canUndoApplied": false,
+  "pendingMessage": null,
   "current": {
    "day": "2027-01-16",
    "startTime": "19:30",
@@ -15,7 +16,7 @@
    "place": "Table fictive",
    "alternatives": [
     {
-     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
      "name": "Autre table fictive"
     }
    ]
@@ -23,18 +24,29 @@
  },
  "move": {
   "edit": {
-   "id": "dc2771f4-b1e2-4b76-bd17-5bf5a11a21a6",
+   "id": "525572b2-a36d-4485-bcee-5f59d313604b",
    "planId": "00000000-0000-4000-8000-0000000000f3",
    "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
    "planStatus": "DRAFT",
    "revision": 1,
-   "startedAt": "2026-12-27T02:11:23.458Z",
+   "startedAt": "2026-12-27T09:26:41.243Z",
    "steps": [
     "Jour : vendredi 15 janvier"
    ],
    "stale": false,
-   "previewId": "225091f8da884bdf",
+   "previewId": "f5f381a39ca3c322",
    "verdict": "to_confirm",
+   "actions": [
+    {
+     "ref": "0.0",
+     "type": "move",
+     "label": "Aller vendredi 15 janvier",
+     "on": true
+    }
+   ],
+   "effects": [],
+   "repairs": [],
+   "groupMessage": null,
    "rows": [
     {
      "field": "date",
@@ -96,7 +108,7 @@
      "before": "22 h 15, à votre arrêt",
      "after": "22 h 15, à votre arrêt",
      "changed": false,
-     "lock": null,
+     "lock": "home",
      "locked": false
     },
     {
@@ -133,7 +145,7 @@
     "place": "Table fictive",
     "alternatives": [
      {
-      "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+      "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
       "name": "Autre table fictive"
      }
     ]
@@ -142,6 +154,7 @@
   },
   "choice": null,
   "canUndoApplied": false,
+  "pendingMessage": null,
   "current": {
    "day": "2027-01-15",
    "startTime": "19:30",
@@ -153,7 +166,7 @@
    "place": "Table fictive",
    "alternatives": [
     {
-     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
      "name": "Autre table fictive"
     }
    ]
@@ -161,12 +174,12 @@
  },
  "chain": {
   "edit": {
-   "id": "dc2771f4-b1e2-4b76-bd17-5bf5a11a21a6",
+   "id": "525572b2-a36d-4485-bcee-5f59d313604b",
    "planId": "00000000-0000-4000-8000-0000000000f3",
    "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
    "planStatus": "DRAFT",
    "revision": 4,
-   "startedAt": "2026-12-27T02:11:23.458Z",
+   "startedAt": "2026-12-27T09:26:41.243Z",
    "steps": [
     "Jour : vendredi 15 janvier",
     "Garder le lieu",
@@ -174,8 +187,37 @@
     "Départ : 18 h 09, de votre arrêt"
    ],
    "stale": false,
-   "previewId": "5cce7af375a45ebf",
+   "previewId": "181e494b0a2349ef",
    "verdict": "to_confirm",
+   "actions": [
+    {
+     "ref": "0.0",
+     "type": "move",
+     "label": "Aller vendredi 15 janvier",
+     "on": true
+    },
+    {
+     "ref": "1.0",
+     "type": "lock",
+     "label": "Garder le lieu",
+     "on": true
+    },
+    {
+     "ref": "2.0",
+     "type": "friends",
+     "label": "Ajouter 2 ami·e·s",
+     "on": true
+    },
+    {
+     "ref": "3.0",
+     "type": "departure",
+     "label": "Partir 20 min plus tôt",
+     "on": true
+    }
+   ],
+   "effects": [],
+   "repairs": [],
+   "groupMessage": null,
    "rows": [
     {
      "field": "date",
@@ -237,7 +279,7 @@
      "before": "22 h 15, à votre arrêt",
      "after": "22 h 15, à votre arrêt",
      "changed": false,
-     "lock": null,
+     "lock": "home",
      "locked": false
     },
     {
@@ -279,7 +321,7 @@
     "place": "Table fictive",
     "alternatives": [
      {
-      "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+      "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
       "name": "Autre table fictive"
      }
     ]
@@ -288,6 +330,7 @@
   },
   "choice": null,
   "canUndoApplied": false,
+  "pendingMessage": null,
   "current": {
    "day": "2027-01-15",
    "startTime": "19:30",
@@ -301,7 +344,7 @@
    "place": "Table fictive",
    "alternatives": [
     {
-     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
      "name": "Autre table fictive"
     }
    ]
@@ -309,12 +352,12 @@
  },
  "stale": {
   "edit": {
-   "id": "dc2771f4-b1e2-4b76-bd17-5bf5a11a21a6",
+   "id": "525572b2-a36d-4485-bcee-5f59d313604b",
    "planId": "00000000-0000-4000-8000-0000000000f3",
    "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
    "planStatus": "DRAFT",
    "revision": 4,
-   "startedAt": "2026-12-27T02:11:23.458Z",
+   "startedAt": "2026-12-27T09:26:41.243Z",
    "steps": [
     "Jour : vendredi 15 janvier",
     "Garder le lieu",
@@ -323,10 +366,12 @@
    ],
    "stale": true,
    "previewId": null,
+   "differences": [],
    "message": "Votre plan a changé depuis cet aperçu. Recalculez-le avant de continuer : rien n’a été appliqué."
   },
   "choice": null,
   "canUndoApplied": false,
+  "pendingMessage": null,
   "current": {
    "day": "2027-01-16",
    "startTime": "19:30",
@@ -340,7 +385,7 @@
    "place": "Table fictive",
    "alternatives": [
     {
-     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
      "name": "Autre table fictive"
     }
    ]
@@ -348,18 +393,29 @@
  },
  "refused": {
   "edit": {
-   "id": "64864474-88a9-43de-9686-0056cf220b73",
+   "id": "c79566e6-bf23-434c-95f5-55d94b7c6c77",
    "planId": "00000000-0000-4000-8000-0000000000f3",
    "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
    "planStatus": "DRAFT",
    "revision": 1,
-   "startedAt": "2026-12-27T02:11:23.593Z",
+   "startedAt": "2026-12-27T09:26:41.375Z",
    "steps": [
     "Jour : vendredi 15 janvier"
    ],
    "stale": false,
-   "previewId": "714682fc0aea6799",
+   "previewId": "265840a5f402efc5",
    "verdict": "refused",
+   "actions": [
+    {
+     "ref": "0.0",
+     "type": "move",
+     "label": "Aller vendredi 15 janvier",
+     "on": true
+    }
+   ],
+   "effects": [],
+   "repairs": [],
+   "groupMessage": null,
    "rows": [
     {
      "field": "date",
@@ -421,7 +477,7 @@
      "before": "22 h 15, à votre arrêt",
      "after": "22 h 15, à votre arrêt",
      "changed": false,
-     "lock": null,
+     "lock": "home",
      "locked": false
     },
     {
@@ -465,7 +521,7 @@
     "place": "Table fictive",
     "alternatives": [
      {
-      "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+      "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
       "name": "Autre table fictive"
      }
     ]
@@ -474,6 +530,7 @@
   },
   "choice": null,
   "canUndoApplied": false,
+  "pendingMessage": null,
   "current": {
    "day": "2027-01-15",
    "startTime": "19:30",
@@ -485,7 +542,7 @@
    "place": "Table fictive",
    "alternatives": [
     {
-     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "placeId": "f1ad7988-3618-4cfe-accd-5dd339ee520d",
      "name": "Autre table fictive"
     }
    ]
@@ -501,7 +558,7 @@
      "ops": [
       {
        "type": "event",
-       "cultureEventId": "49df5363-e213-4b50-92dd-7ad14427b739"
+       "cultureEventId": "edb55958-8beb-47a4-a46d-a6eb55287737"
       }
      ]
     },
@@ -518,6 +575,7 @@
    ]
   },
   "canUndoApplied": false,
+  "pendingMessage": null,
   "current": {
    "day": "2027-01-16",
    "startTime": "20:00",

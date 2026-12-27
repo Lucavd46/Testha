@@ -63,7 +63,7 @@ class _VenueQuestionsScreenState extends ConsumerState<VenueQuestionsScreen> {
       builder: (_) => _NoteForm(topic: q.topic(topic), outingDay: q.outingDay, edit: edit),
     );
     if (body == null || !mounted) return;
-    if (!await ensureNeedsConsent(context, ref)) return;
+    if (!await askNeedsConsent(context, ref)) return;
     final repo = ref.read(repositoryProvider);
     await _run(
       () => edit == null ? repo.addPlanAnswer(widget.planId, {'topic': topic, ...body}) : repo.updatePlanAnswer(widget.planId, edit.id, body),

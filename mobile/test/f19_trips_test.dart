@@ -186,6 +186,20 @@ void main() {
     expect(h.files.data, isEmpty);
   });
 
+  testWidgets('dossier rouvert après une coupure, la page du voyage restée dessous : il se dit hors ligne', (tester) async {
+    final repo = FakeRepository();
+    await pumpApp(tester, location: '/trips/t', repoOverride: repo, size: _tall);
+    await _tap(tester, find.byKey(const Key('dossier')));
+    await _tap(tester, find.byKey(const Key('dossier-keep')));
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    repo.tripsError = _offline;
+    await _tap(tester, find.byKey(const Key('dossier')));
+    expect(find.byKey(const Key('dossier-offline')), findsOneWidget);
+    expect(find.byKey(const Key('dossier-keep')), findsNothing);
+  });
+
   testWidgets('hors ligne sans copie : l’app le dit, sans dossier vide', (tester) async {
     final repo = FakeRepository()..tripsError = _offline;
     await pumpApp(tester, location: '/trips/t/dossier', repoOverride: repo);

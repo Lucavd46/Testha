@@ -23,7 +23,7 @@ abstract class OfflineCache {
   }
 
   /// Lus justement quand le réseau manque, et modifiés rarement : ils ne vieillissent pas.
-  static const kept = {'phrases', 'breakdown', 'contacts'};
+  static const kept = {'phrases', 'breakdown', 'contacts', 'pieces-lock'};
 
   /// Retire ce qui n'a pas été mis à jour depuis [age], sauf [kept] : chaque jour consulté ajoute une entrée.
   Future<void> prune(Duration age);

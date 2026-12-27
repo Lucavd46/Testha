@@ -284,6 +284,19 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
           ..._place(d),
           ..._tasks(d),
           ..._rides(d),
+          const SectionHeader('Frais'),
+          GlassCard(
+            key: const Key('open-costs'), onTap: busy ? null : () => context.push('/together/groups/$_g/outings/$_o/costs'),
+            child: const Row(children: [
+              Icon(Icons.receipt_long_rounded),
+              SizedBox(width: Space.m),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Partager les frais', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text('Qui a payé, la part de chacun, et mon budget que personne d’autre ne voit.'),
+              ])),
+              Icon(Icons.chevron_right_rounded),
+            ]),
+          ),
           if (o.canManage) ..._manage(o),
         ])),
       ]);

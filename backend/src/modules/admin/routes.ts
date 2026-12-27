@@ -7,12 +7,13 @@ import { LOCAL_DATE_RE, localDateStr } from '../../lib/tz';
 import { assertNeedsConsent } from '../profile/consent';
 import { DOCUMENT_STORAGE, GUIDE, guideFor } from './guide';
 import { autoDeadlines } from './deadlines';
+import { caseLists, pieceDeadlines } from './pieces';
 import { draftLetter, LETTER_TEMPLATES } from './letters';
 
 /**
  * Freedom Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI…).
  * Tout est privé (jamais partagé, ni dans Together ni dans le Freedom Pass), chiffré au repos,
- * et aucun document n'est stocké.
+ * et aucun fichier n'est reçu : les copies restent sur le téléphone (voir pieces.ts).
  */
 export const adminRouter = Router();
 
@@ -46,7 +47,7 @@ export const adminNoteSchema = z.object({ note: text(1000).min(1) });
 export const adminLetterSchema = z.object({ template: z.enum(LETTER_TEMPLATES) });
 export const adminUpcomingSchema = z.object({ days: z.coerce.number().int().min(1).max(365).default(60) });
 
-const STATUS_FR: Record<(typeof STATUSES)[number], string> = {
+export const STATUS_FR: Record<(typeof STATUSES)[number], string> = {
   TO_PREPARE: 'À préparer',
   SUBMITTED: 'Déposé',
   IN_REVIEW: 'En cours d’instruction',
@@ -55,15 +56,15 @@ const STATUS_FR: Record<(typeof STATUSES)[number], string> = {
   CLOSED: 'Terminé',
 };
 
-async function ownCase(userId: string, id: string) {
+export async function ownCase(userId: string, id: string) {
   const c = await prisma.adminCase.findFirst({ where: { id, userId } });
   if (!c) throw notFound('Démarche');
   return c;
 }
 
 /** Recalcule les échéances automatiques ; celles déjà faites sont conservées, les obsolètes supprimées. */
-async function syncAuto(tx: Tx, c: Parameters<typeof autoDeadlines>[0] & { id: string }) {
-  const wanted = autoDeadlines(c);
+export async function syncAuto(tx: Tx, c: Parameters<typeof autoDeadlines>[0] & { id: string }) {
+  const wanted = [...autoDeadlines(c), ...(await pieceDeadlines(tx, c))];
   const keys = wanted.map((w) => w.autoKey);
   await tx.adminDeadline.deleteMany({ where: { caseId: c.id, auto: true, doneAt: null, autoKey: { notIn: keys } } });
   for (const w of wanted) {
@@ -73,19 +74,21 @@ async function syncAuto(tx: Tx, c: Parameters<typeof autoDeadlines>[0] & { id: s
   }
 }
 
-async function fullCase(userId: string, id: string) {
+export async function fullCase(userId: string, id: string) {
   const c = await prisma.adminCase.findFirst({
     where: { id, userId },
     include: { deadlines: { orderBy: { dueOn: 'asc' } }, history: { orderBy: { createdAt: 'desc' }, take: 100 } },
   });
   if (!c) throw notFound('Démarche');
   const g = guideFor(c.kind);
-  const checked = (c.checklist ?? {}) as Record<string, boolean>;
-  const checklist = g.checklist.map((i) => ({ ...i, done: checked[i.key] === true }));
+  const profile = await prisma.profile.findUnique({ where: { userId }, select: { timeZone: true } });
+  const { official: checklist, mine, deposits } = await caseLists(c, localDateStr(new Date(), profile?.timeZone ?? 'Europe/Paris'));
   return {
     ...c,
     statusLabel: STATUS_FR[c.status],
     checklist,
+    mine,
+    deposits,
     checklistProgress: { done: checklist.filter((i) => i.done).length, required: checklist.filter((i) => i.required).length, requiredDone: checklist.filter((i) => i.required && i.done).length },
     guide: { name: g.name, short: g.short, facts: g.facts, renewal: g.renewal, sources: g.sources },
   };

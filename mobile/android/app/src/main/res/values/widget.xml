@@ -7,6 +7,25 @@
     <string name="widget_copilot">Copilot</string>
     <string name="widget_open">%1$s, ouvrir dans UNLIMITED</string>
 
+    <string name="next_label">Prochaine étape</string>
+    <string name="next_description">L’heure de votre prochaine étape. Le titre et le lieu ne s’affichent que si vous le choisissez dans l’application.</string>
+    <string name="next_open_app">Ouvrez UNLIMITED pour l’afficher</string>
+    <string name="next_nothing">Rien de prévu dans les prochains jours</string>
+    <string name="next_today">Aujourd’hui</string>
+    <string name="next_tomorrow">Demain</string>
+    <string name="next_at">%1$s à %2$s</string>
+    <string name="next_until">En cours, jusqu’à %1$s</string>
+    <string name="next_leave">Partir à %1$s</string>
+    <string name="next_updated">Mis à jour à %1$s</string>
+    <string name="next_updated_old">Mis à jour %1$s à %2$s. Ouvrez l’application pour vérifier.</string>
+
+    <style name="NextLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
     <style name="WidgetButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
@@ -24,4 +43,6 @@
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>
+    <!-- Nom montré dans la feuille de partage d'Android, pour un texte. -->
+    <string name="share_home_label">Ajouter un logement</string>
 </resources>

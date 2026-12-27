@@ -13,7 +13,8 @@ import { ALWAYS_FIXED, overlaps } from '../calendar/conflicts';
 import { agendaFor, loadAgendaItems, type AgendaItem } from './agenda';
 import { daySummary, remindersFor } from './summary';
 import { describeRecurrence, occursOn } from './recurrence';
-import { buildIcs, IMPORT_CATEGORY, parseIcs } from './ics';
+import { buildIcs, buildItemIcs, IMPORT_CATEGORY, itemUid, parseIcs } from './ics';
+import { nextSteps } from '../home/next';
 import { createShare, listShares, publicBase, revokeShare } from '../share/service';
 
 /**
@@ -352,6 +353,31 @@ lifeRouter.get(
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-planning.ics"');
     res.setHeader('Cache-Control', 'no-store');
     res.send(buildIcs(items, { name: 'UNLIMITED — mon planning', detail: q.detail, includeLocation: q.detail === 'titles' }));
+  }),
+);
+
+/** Prochaines étapes pour le widget d'écran d'accueil : le téléphone les garde et choisit celle à montrer, même sans réseau. */
+lifeRouter.get('/next-steps', ah(async (req, res) => void res.set('Cache-Control', 'no-store').json(await nextSteps(uid(req)))));
+
+export const itemExportSchema = z.object({
+  id: z.string().min(1).max(200),
+  /** Début lu par la personne : s'il a changé entre-temps, elle doit relire avant d'exporter. */
+  startAt: z.coerce.date(),
+  detail: z.enum(['busy', 'title', 'place']),
+  title: z.string().trim().min(1).max(120).nullable().default(null),
+}).strict();
+/** Un élément choisi, avec le texte exact qui en sortira. Ni note, ni aide, ni besoin. Aucun accès à l'agenda du téléphone. */
+lifeRouter.post(
+  '/export/item',
+  ah(async (req, res) => {
+    const b = itemExportSchema.parse(req.body);
+    const { items, profile } = await loadAgendaItems(uid(req), new Date(b.startAt.getTime() - 86400_000), new Date(b.startAt.getTime() + 86400_000));
+    const i = items.find((x) => x.id === b.id && x.kind !== 'prep');
+    if (!i || +i.startAt !== +b.startAt) throw new HttpError(409, 'item_changed', 'Cet élément a changé ou n’existe plus : relisez votre planning.');
+    const title = b.detail === 'busy' ? 'Occupé' : (b.title ?? (revealsCare(i) ? 'Rendez-vous' : i.title));
+    const location = b.detail === 'place' ? i.location : null;
+    // Un soin ou une aide sort sous un nom neutre, sauf si la personne écrit elle-même un titre.
+    res.set('Cache-Control', 'no-store').json({ title, neutral: b.detail !== 'busy' && !b.title && revealsCare(i), location, startAt: i.startAt, endAt: i.endAt, timeZone: profile.timeZone, uid: itemUid(i.id), ics: buildItemIcs({ id: i.id, title, location, startAt: i.startAt, endAt: i.endAt }) });
   }),
 );
 

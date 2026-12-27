@@ -164,6 +164,9 @@ class DemoData {
         return (200, {'timeZone': 'Europe/Paris', 'items': <dynamic>[], 'coverage': {'gaps': <dynamic>[], 'overlaps': <dynamic>[]}});
       case '/together/help/received':
         return (200, {'items': <dynamic>[]});
+      case '/life/next-steps':
+        final n = _nextUp(_now()).next;
+        return (200, {'items': [?n]});
       case '/life/agenda':
         return (200, _agendaRange(DateTime.parse(q['from']!), DateTime.parse(q['to']!)));
       case '/life/day':
@@ -329,6 +332,10 @@ class DemoData {
         return (200, {'version': 0, 'board': null});
       case ['phrases']:
         return _error(403, 'needs_consent_required', 'En mode essai, vos phrases restent sur ce téléphone.');
+      case ['admin', 'pieces'] when method == 'GET':
+        return (200, {'items': const []});
+      case ['admin', 'pieces', ...] || ['admin', 'cases', _, 'items' || 'pieces' || 'deposits', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, les pièces et les dépôts ne sont pas gardés : ils sont liés à votre compte.');
       case ['equipment', 'breakdown']:
         return _error(422, 'demo_unavailable', 'En mode essai, la fiche de panne n’est pas disponible : elle vient de vos équipements et de vos contacts.');
       case ['equipment', ...]:
@@ -339,6 +346,10 @@ class DemoData {
         return (200, {'items': const []});
       case ['requests', ...]:
         return _error(422, 'demo_unavailable', 'En mode essai, une demande ne peut pas être suivie : les réponses sont relues sur le serveur.');
+      case ['homes'] when method == 'GET':
+        return (200, {'search': const {'version': 0, 'budget': {'maxCents': null, 'must': false}, 'budgetText': null, 'moveIn': null, 'marginMm': 0, 'marginText': '0 cm', 'destinations': [], 'criteria': []}, 'items': const [], 'hidden': 0});
+      case ['homes', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, les logements ne sont pas gardés : ils sont comparés à vos critères sur le serveur.');
       case ['lodgings'] when method == 'GET':
         return (200, {'items': const []});
       case ['lodgings', ...]:
@@ -764,6 +775,8 @@ class DemoData {
           o['notGoing'] = body['decision'] == 'NOT_GOING' ? 1 : 0;
         }
         return _noContent;
+      case ['groups', _, 'outings', _, 'costs', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, les frais d’une sortie ne sont pas disponibles : les parts sont calculées sur le serveur.');
       case ['groups', final id, 'outings', final oid, 'tasks', final tid] when method == 'PUT':
         final t = _find((_m('/together/groups/$id/outings/$oid')['tasks'] as List).cast(), tid);
         if (t == null) return null;

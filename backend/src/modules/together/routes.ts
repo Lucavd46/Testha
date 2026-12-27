@@ -14,6 +14,7 @@ import { insightsRouter } from './insights';
 import { linksRouter } from './links';
 import { meetsRouter } from './meets';
 import { consultsRouter } from './consults';
+import { costsRouter } from './costs';
 import { launchGuard, togetherOpen } from './launch';
 import { accessStatus, activeSanction, birthSchema, canMeet, confirmAccess, isLocked, listedUser, lockedError, safetyGuard, safetyRouter, sameAgeGroup, tooYoung } from './safety';
 import { canManage, groupLifeExport, groupLifeRouter, groupOutingDto, outingRowSelect, visiblePlace, withdrawFromOuting } from './groupLife';
@@ -686,4 +687,5 @@ togetherRouter.use(insightsRouter);
 // ── F11 : créneaux à plusieurs, rôles et liens d'invitation ──
 togetherRouter.use(meetsRouter);
 togetherRouter.use(consultsRouter);
+togetherRouter.use(costsRouter);
 togetherRouter.use(linksRouter);

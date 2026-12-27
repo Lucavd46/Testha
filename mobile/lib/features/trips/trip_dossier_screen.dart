@@ -37,6 +37,16 @@ class _TripDossierScreenState extends ConsumerState<TripDossierScreen> {
   /// Références montrées à la demande, et masquées à nouveau en quittant l'écran.
   final _shown = <String>{};
 
+  /// La page du voyage, restée dessous, garde l'ancienne lecture en vie : relire à l'ouverture, sinon le mode avion ne se voit pas.
+  @override
+  void initState() {
+    super.initState();
+    if (!ref.exists(dossierProvider(widget.id))) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(dossierProvider(widget.id));
+    });
+  }
+
   Future<void> _run(Future<void> Function() f, [String? done]) async {
     if (_busy) return;
     setState(() => _busy = true);

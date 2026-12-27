@@ -38,6 +38,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Texte d'une annonce partagé par la personne : montré dans un formulaire, jamais enregistré seul. -->
+            <intent-filter android:label="@string/share_home_label">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
         </activity>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
@@ -53,6 +59,16 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/shortcuts_widget_info" />
+        </receiver>
+        <!-- Widget « Prochaine étape » : effacé à la déconnexion, discret par défaut. -->
+        <receiver android:name=".NextStepWidgetProvider" android:exported="false" android:label="@string/next_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_step_widget_info" />
         </receiver>
         <!-- Notifications push : rien n'est enregistré chez Google avant l'accord de la personne (Notifications Together). -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />

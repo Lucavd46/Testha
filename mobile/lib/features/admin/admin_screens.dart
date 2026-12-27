@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
+import '../../core/api/pieces.dart';
 import '../../core/api/repository.dart';
 import '../../core/notifications/reminders.dart';
 import '../../design/theme.dart';
@@ -14,11 +15,14 @@ import '../../design/widgets/common.dart';
 import '../life/life_providers.dart' show syncReminders;
 import '../together/widgets.dart' show showOptions;
 import '../profile/needs_consent.dart';
+import 'deposit_screens.dart' show depositHow;
+import 'piece_screens.dart' show ValidityLine, showCopy;
+import 'pieces_store.dart';
 
 export '../../design/widgets/actions.dart' show BottomActionBar;
 
 /// Freedom Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI).
-/// Privé, jamais partagé ; aucun document stocké ; actions principales en bas de l'écran.
+/// Privé, jamais partagé ; aucun document reçu par le serveur ; actions principales en bas de l'écran.
 
 const adminKindLabels = {
   'MDPH': 'Dossier MDPH',
@@ -92,6 +96,17 @@ class AdminScreen extends ConsumerWidget {
           builder: (items) => ListView(
             padding: const EdgeInsets.all(Space.m),
             children: [
+              GlassCard(
+                key: const Key('my-pieces'),
+                onTap: () => context.push('/admin/pieces'),
+                child: Row(children: [
+                  Icon(Icons.description_rounded, color: p.primary),
+                  const SizedBox(width: Space.m),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Mes pièces', style: TextStyle(fontWeight: FontWeight.w700)), Text('Enregistrées une fois, utilisables dans plusieurs dossiers', style: TextStyle(color: p.muted))])),
+                  const Icon(Icons.chevron_right_rounded),
+                ]),
+              ),
+              const SizedBox(height: Space.m),
               if (items.isEmpty)
                 const EmptyState(
                   icon: Icons.folder_open_rounded,
@@ -232,6 +247,49 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
     );
   }
 
+  /// Choisir la pièce d'une ligne : déjà enregistrée, nouvelle, ou aucune.
+  Future<void> _slot(AdminCase c, String slot, String label, SlotPiece? now, {MyItem? item}) async {
+    var known = const <Piece>[];
+    if (item?.kind != 'step') {
+      try {
+        known = await ref.read(piecesProvider.future);
+      } catch (e) {
+        if (mounted) showMessage(context, ApiException.from(e).message);
+        return;
+      }
+    }
+    if (!mounted) return;
+    final a = await showActionSheet<String>(context, title: label, actions: [
+      if (now != null) (Icons.description_rounded, 'Ouvrir « ${now.name} »', 'Voir, remplacer, corriger les dates', 'open'),
+      if (item?.kind != 'step') ...[
+        (Icons.add_rounded, 'Ajouter une nouvelle pièce', null, 'new'),
+        for (final x in known) if (x.id != now?.id) (Icons.link_rounded, 'Utiliser « ${x.name} »', x.cases.isEmpty ? null : 'Déjà dans ${plural(x.cases.length, 'dossier')}', x.id),
+      ],
+      if (now != null) (Icons.link_off_rounded, 'Ne plus utiliser cette pièce ici', 'Elle reste dans « Mes pièces »', 'none'),
+      if (item != null) (Icons.delete_outline_rounded, 'Retirer cette ligne de ma liste', null, 'remove'),
+    ]);
+    if (a == null || !mounted) return;
+    switch (a) {
+      case 'open':
+        await context.push('/admin/pieces/${now!.id}');
+      case 'new':
+        // Le nom proposé reste court : le libellé officiel est une phrase.
+        await context.push(Uri(path: '/admin/pieces/add', queryParameters: {'caseId': c.id, 'slot': slot, if (item != null) 'label': label.length > 80 ? label.substring(0, 80) : label}).toString());
+      case 'remove':
+        await _do((r) => r.deleteCaseItem(c.id, slot), done: 'Ligne retirée');
+      default:
+        await _do((r) => r.setCasePiece(c.id, slot, a == 'none' ? null : a), done: a == 'none' ? 'Pièce détachée' : 'Pièce choisie');
+    }
+    ref.invalidate(piecesProvider);
+  }
+
+  Future<void> _addItem(AdminCase c) async {
+    final kind = await showActionSheet<String>(context, title: 'Ajouter à ma liste', actions: const [(Icons.description_rounded, 'Une pièce', 'Un document demandé en plus', 'piece'), (Icons.checklist_rounded, 'Une étape', 'Un rendez-vous, un appel, une copie à faire', 'step')]);
+    if (kind == null || !mounted) return;
+    final label = await _ask(title: kind == 'piece' ? 'Pièce en plus' : 'Étape', label: 'Quoi ?', example: kind == 'piece' ? 'Exemple : attestation de l’employeur' : 'Exemple : prendre rendez-vous avec le médecin', action: 'Ajouter');
+    if (label != null) await _do((r) => r.addCaseItem(c.id, kind, label), done: 'Ajouté à votre liste');
+  }
+
   Future<void> _addDeadline(AdminCase c) async {
     final label = await _ask(title: 'Nouvelle échéance', label: 'Quoi ?', example: 'Exemple : envoyer la photo d’identité', action: 'Choisir la date');
     if (label == null || !mounted) return;
@@ -347,25 +405,43 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
               ),
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _busy ? null : () => _addDeadline(c), icon: const Icon(Icons.add_alarm_rounded), label: const Text('Ajouter une échéance'))),
             if (c.checklist.isNotEmpty) ...[
-              SectionHeader('Pièces à rassembler (${c.requiredDone}/${c.requiredCount} obligatoires)'),
+              SectionHeader('Liste officielle (${c.requiredDone}/${c.requiredCount} obligatoires)'),
+              if (c.sources.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text('Relue par UNLIMITED le ${frDate(c.sources.first.readOn)}. Votre organisme peut demander autre chose.', style: TextStyle(color: p.muted))),
               GlassCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(children: [
                   for (final i in c.checklist)
-                    CheckboxListTile(
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: i.done,
-                      onChanged: _busy ? null : (v) => _do((r) => r.setAdminChecklist(c.id, i.key, v ?? false)),
-                      title: Text('${i.label}${i.required ? '' : ' (facultatif)'}'),
-                      subtitle: i.hint == null ? null : Text(i.hint!),
+                    _PieceRow(
+                      key: Key('slot-${i.key}'), label: '${i.label}${i.required ? '' : ' (facultatif)'}', hint: i.hint, done: i.done, piece: i.piece,
+                      onDone: _busy ? null : (v) => _do((r) => r.setAdminChecklist(c.id, i.key, v)),
+                      onPiece: _busy ? null : () => _slot(c, i.key, i.label, i.piece),
                     ),
                 ]),
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: Space.xs),
-                child: Text('Cocher une pièce indique seulement que vous l’avez. Aucun document n’est déposé dans UNLIMITED.', style: TextStyle(color: p.muted)),
-              ),
             ],
+            const SectionHeader('Ma liste'),
+            if (c.mine.isEmpty) const Text('Une pièce demandée en plus, une étape à ne pas oublier : ajoutez-la ici.'),
+            if (c.mine.isNotEmpty)
+              GlassCard(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(children: [
+                  for (final i in c.mine)
+                    _PieceRow(
+                      key: Key('slot-${i.key}'), label: i.label, hint: i.kind == 'step' ? 'Étape' : null, done: i.done, piece: i.piece, step: i.kind == 'step',
+                      onDone: _busy ? null : (v) => _do((r) => r.setCaseItem(c.id, i.key, v)),
+                      onPiece: _busy ? null : () => _slot(c, i.key, i.label, i.piece, item: i),
+                    ),
+                ]),
+              ),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(key: const Key('item-add'), onPressed: _busy ? null : () => _addItem(c), icon: const Icon(Icons.playlist_add_rounded), label: const Text('Ajouter à ma liste'))),
+            const SizedBox(height: Space.s),
+            OutlinedButton.icon(key: const Key('case-export'), onPressed: () => context.push('/admin/cases/${c.id}/export'), icon: const Icon(Icons.picture_as_pdf_rounded), label: const Text('Réunir les pièces dans un PDF')),
+            const SizedBox(height: Space.s),
+            OutlinedButton.icon(key: const Key('case-deposit'), onPressed: () => context.push('/admin/cases/${c.id}/deposit'), icon: const Icon(Icons.outbox_rounded), label: const Text('Noter un dépôt')),
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s),
+              child: Text('Cocher une pièce indique seulement que vous l’avez. Aucun document n’est déposé dans UNLIMITED : les copies restent sur ce téléphone.', style: TextStyle(color: p.muted)),
+            ),
           ];
           final file = <Widget>[
             const SectionHeader('Dates du dossier'),
@@ -377,6 +453,11 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
                 _DateRow(label: 'Fin des droits', value: c.rightsEndOn, onTap: () => _date(c, 'rightsEndOn', 'Date de fin des droits')),
               ]),
             ),
+            const SectionHeader('Dépôts notés'),
+            if (c.deposits.isEmpty) const Text('Aucun. Après avoir remis votre dossier, notez-le pour garder la liste de ce que vous avez donné.'),
+            for (final d in c.deposits) _DepositCard(deposit: d, busy: _busy, onOpen: (x) => showCopy(context, ref, x.name, x.versionId), onDelete: () async {
+              if (await confirmAction(context, title: 'Retirer ce dépôt noté ?', body: 'La liste de ce qui a été remis sera perdue. Le statut et la date du dossier ne changent pas.', action: 'Retirer') && mounted) await _do((r) => r.deleteDeposit(c.id, d.id), done: 'Dépôt retiré');
+            }),
             const SectionHeader('Historique'),
             GlassCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -438,6 +519,72 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
             const SizedBox(height: Space.l),
           ]);
         },
+      ),
+    );
+  }
+}
+
+/// Une ligne à cocher et, à côté, la pièce qui y répond. Une pièce choisie coche la ligne.
+class _PieceRow extends StatelessWidget {
+  final String label;
+  final String? hint;
+  final bool done, step;
+  final SlotPiece? piece;
+  final ValueChanged<bool>? onDone;
+  final VoidCallback? onPiece;
+  const _PieceRow({super.key, required this.label, this.hint, required this.done, this.piece, this.step = false, required this.onDone, required this.onPiece});
+  @override
+  Widget build(BuildContext context) {
+    final x = piece;
+    return CheckboxListTile(
+      controlAffinity: ListTileControlAffinity.leading,
+      value: done,
+      onChanged: onDone == null || x != null ? null : (v) => onDone!(v ?? false),
+      title: Text(label, style: TextStyle(color: context.palette.onSurface)),
+      subtitle: x == null
+          ? hint == null ? null : Text(hint!)
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x.name}, version ${x.version.number}', style: TextStyle(color: context.palette.onSurface, fontWeight: FontWeight.w700)), ValidityLine(x.version)]),
+      secondary: IconButton(tooltip: step ? 'Options : $label' : x == null ? 'Choisir une pièce : $label' : 'Pièce choisie : $label', icon: Icon(step ? Icons.more_horiz_rounded : x == null ? Icons.attach_file_rounded : Icons.description_rounded), onPressed: onPiece),
+    );
+  }
+}
+
+class _DepositCard extends ConsumerWidget {
+  final Deposit deposit;
+  final bool busy;
+  final ValueChanged<DepositedPiece> onOpen;
+  final VoidCallback onDelete;
+  const _DepositCard({required this.deposit, required this.busy, required this.onOpen, required this.onDelete});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final d = deposit, p = context.palette;
+    Widget line(DepositedPiece x, String under) {
+      final here = ref.watch(hasCopyProvider(x.versionId)).value == true;
+      return ListRow(
+        key: Key('given-${d.id}-${x.versionId}'),
+        onTap: here ? () => onOpen(x) : null,
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x.name}, version ${x.number}', style: const TextStyle(fontWeight: FontWeight.w700)), if (under.isNotEmpty) Text(under, style: TextStyle(color: p.muted)), if (!here) Text('Copie absente de ce téléphone', style: TextStyle(color: p.muted))])),
+          if (here) const Icon(Icons.visibility_rounded),
+        ]),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s),
+      child: GlassCard(
+        key: Key('deposit-${d.id}'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('${frDate(d.on)}, ${depositHow[d.how]?.$1.toLowerCase() ?? 'autrement'}', style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(tooltip: 'Retirer le dépôt du ${frDate(d.on)}', onPressed: busy ? null : onDelete, icon: const Icon(Icons.delete_outline_rounded)),
+          ]),
+          if (d.reference != null) Text('Référence : ${d.reference}'),
+          if (d.proof case final x?) line(x, 'Preuve de dépôt'),
+          if (d.pieces.isEmpty) const Text('Aucune pièce notée.'),
+          for (final x in d.pieces) line(x, x.label),
+          if (d.missing.isNotEmpty) Text('Manquait : ${d.missing.join(', ')}', style: TextStyle(color: p.declared)),
+        ]),
       ),
     );
   }

@@ -88,10 +88,7 @@ class _HelpFormState extends ConsumerState<HelpFormScreen> with BusyAction {
           body: 'Si l’horaire ou la tâche change, chaque personne devra répondre à nouveau. Le créneau reste à couvrir en attendant.');
       if (!sure || !mounted) return;
     }
-    if (!await ensureNeedsConsent(context, ref)) {
-      if (mounted) setState(() => _error = consentMissing);
-      return;
-    }
+    if (!await askNeedsConsent(context, ref) || !mounted) return;
     HelpNeed? saved;
     final ok = await run((r) async => saved = await r.saveHelp({
           'clientId': _clientId, 'mode': _mode, 'title': _title.text.trim(), 'note': _note.text.trim(), 'helperId': _mode == 'NOTED' ? _helperId : null,

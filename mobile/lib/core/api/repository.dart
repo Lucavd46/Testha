@@ -6,6 +6,10 @@ import 'field_reports.dart';
 import 'ideas.dart';
 import 'spontaneous.dart';
 import 'trips.dart';
+import 'costs.dart';
+import 'homes.dart';
+import '../launch/next_step.dart' show WidgetStep, widgetStepOf;
+import '../../features/life/item_export.dart' show ItemExport, itemExportOf;
 import 'lodgings.dart';
 import 'requests.dart';
 import 'accesses.dart';
@@ -20,6 +24,7 @@ import 'group_meets.dart';
 import 'common_slot.dart';
 import 'help.dart';
 import 'together_models.dart';
+import 'pieces.dart';
 import 'wave3_models.dart';
 import 'account_models.dart';
 export 'account_models.dart';
@@ -104,12 +109,17 @@ class Repository {
   Future<PlanEditAnswer> planEdit(String id) async => PlanEditAnswer.fromJson(await api.get('/planner/plans/$id/edit') as Map<String, dynamic>);
   Future<PlanEditAnswer> addPlanEdit(String id, List<Map<String, dynamic>> ops, int revision) async =>
       PlanEditAnswer.fromJson(await api.post('/planner/plans/$id/edit', {'ops': ops, 'revision': revision}) as Map<String, dynamic>);
+  /// Coche ou décoche des actions de l'aperçu (référence donnée par le serveur).
+  Future<PlanEditAnswer> setPlanActions(String id, Map<String, bool> actions, int revision) async => PlanEditAnswer.fromJson(
+      await api.post('/planner/plans/$id/edit/actions', {'revision': revision, 'actions': [for (final a in actions.entries) {'ref': a.key, 'on': a.value}]}) as Map<String, dynamic>);
+  /// Écarte le message préparé pour le groupe. N'envoie et n'efface rien dans une discussion.
+  Future<void> dropPlanMessage(String id) => api.delete('/planner/plans/$id/edit/message');
   Future<PlanEditAnswer> undoPlanEdit(String id, int revision) async => PlanEditAnswer.fromJson(await api.post('/planner/plans/$id/edit/undo', {'revision': revision}) as Map<String, dynamic>);
   Future<PlanEditAnswer> rebasePlanEdit(String id) async => PlanEditAnswer.fromJson(await api.post('/planner/plans/$id/edit/rebase') as Map<String, dynamic>);
   /// Rejouable sans doublon : même [editId] et même [previewId], même résultat.
-  Future<({Plan plan, int friends})> applyPlanEdit(String id, String editId, String previewId) async {
+  Future<({Plan plan, int friends, PendingMessage? message})> applyPlanEdit(String id, String editId, String previewId) async {
     final r = await api.post('/planner/plans/$id/edit/apply', {'editId': editId, 'previewId': previewId}) as Map<String, dynamic>;
-    return (plan: Plan.fromJson((r['plan'] as Map).cast()), friends: r['friends'] as int);
+    return (plan: Plan.fromJson((r['plan'] as Map).cast()), friends: r['friends'] as int, message: r['message'] == null ? null : PendingMessage.fromJson((r['message'] as Map).cast()));
   }
   Future<void> discardPlanEdit(String id) => api.delete('/planner/plans/$id/edit');
 
@@ -151,6 +161,17 @@ class Repository {
   Future<ReplyReading> readReply(String id, String text) async => ReplyReading.fromJson(await _json(api.post('/requests/$id/read', {'text': text})));
   Future<RequestFile> changeRequest(String id, int version, Map<String, dynamic> change) async => RequestFile.fromJson(await _json(api.post('/requests/$id/changes', {'version': version, 'change': change})));
   Future<void> deleteRequest(String id) => api.delete('/requests/$id');
+  Future<HomeList> homes(int? maxCents) async => HomeList.fromJson(await _json(api.get('/homes${maxCents == null ? '' : '?maxCents=$maxCents'}')));
+  Future<HomeSearch> homeSearch() async => HomeSearch.fromJson(await _json(api.get('/homes/search')));
+  Future<void> changeHomeSearch(int version, Map<String, dynamic> change) => api.post('/homes/search/changes', {'version': version, 'change': change});
+  /// Annonce collée : propositions à confirmer, rien n'est enregistré.
+  Future<List<AdFound>> readAd(String text) async => adFoundOf((await _json(api.post('/homes/read', {'text': text})))['found']);
+  Future<String> createHome(Map<String, dynamic> body) async => (await _json(api.post('/homes', body)))['id'] as String;
+  /// Telle que reçue : gardée sur le téléphone pour visiter sans réseau.
+  Future<Map<String, dynamic>> homeJson(String id) => _json(api.get('/homes/$id'));
+  Future<void> changeHome(String id, int version, Map<String, dynamic> change) => api.post('/homes/$id/changes', {'version': version, 'change': change});
+  Future<Map<String, dynamic>> sendHomeVisit(String id, Map<String, dynamic> body) => _json(api.post('/homes/$id/visits', body));
+  Future<void> deleteHome(String id) => api.delete('/homes/$id');
   Future<List<LodgingBrief>> lodgings() async => [for (final i in (await api.get('/lodgings') as Map)['items'] as List) LodgingBrief.fromJson((i as Map).cast())];
   Future<Lodging> createLodging(Map<String, dynamic> body) async => Lodging.fromJson(await _json(api.post('/lodgings', body)));
   Future<Lodging> lodging(String id) async => Lodging.fromJson(await _json(api.get('/lodgings/$id')));
@@ -313,6 +334,10 @@ class Repository {
   Future<void> revokeLifeShare(String id) => api.delete('/life/shares/$id');
   Future<Map<String, dynamic>> importIcs(String ics, {required bool dryRun}) async =>
       (await api.post('/life/import/ics', {'ics': ics, 'dryRun': dryRun}) as Map).cast<String, dynamic>();
+  Future<List<WidgetStep>> nextSteps() async => [for (final s in (await _json(api.get('/life/next-steps')))['items'] as List) widgetStepOf((s as Map).cast())];
+  /// [detail] : busy, title ou place. Rien n'est enregistré ni envoyé.
+  Future<ItemExport> exportItem(String id, DateTime startAt, String detail) async =>
+      itemExportOf(await _json(api.post('/life/export/item', {'id': id, 'startAt': startAt.toUtc().toIso8601String(), 'detail': detail})));
   Future<String> exportIcs({int days = 31, String detail = 'titles'}) async => (await api.get('/life/export.ics', query: {'days': '$days', 'detail': detail})).toString();
 
   // ── Phase 3 : Freedom Pass ──
@@ -469,6 +494,12 @@ class Repository {
 
   Future<TogetherOutingDetail> togetherGroupOuting(String id, String outingId) async =>
       TogetherOutingDetail.fromJson((await api.get('/together/groups/$id/outings/$outingId') as Map).cast<String, dynamic>());
+  Future<OutingCosts> outingCosts(String g, String o) async => OutingCosts.fromJson(await _json(api.get('/together/groups/$g/outings/$o/costs')));
+  Future<void> changeOutingCosts(String g, String o, Map<String, dynamic> change) => api.post('/together/groups/$g/outings/$o/costs/changes', {'change': change});
+  /// N'enregistre rien : parts calculées et personnes qui verront le montant.
+  Future<CostPreview> previewOutingCost(String g, String o, Map<String, dynamic> expense, String? id) async =>
+      costPreviewOf(await _json(api.post('/together/groups/$g/outings/$o/costs/preview', {'expense': expense, 'id': id})));
+  Future<void> saveMyOutingCosts(String g, String o, Map<String, dynamic> body) => api.put('/together/groups/$g/outings/$o/costs/private', body);
   Future<void> linkTogetherPlace(String id, String outingId, String? placeId) => api.put('/together/groups/$id/outings/$outingId/place', {'placeId': placeId});
   Future<void> addTogetherTask(String id, String outingId, String clientId, String label) =>
       api.post('/together/groups/$id/outings/$outingId/tasks', {'clientId': clientId, 'label': label});
@@ -547,6 +578,19 @@ class Repository {
   Future<void> deleteAdminCase(String id) => api.delete('/admin/cases/$id');
   Future<AdminCase> setAdminChecklist(String id, String key, bool done) async =>
       AdminCase.fromJson((await api.put('/admin/cases/$id/checklist', {'key': key, 'done': done}) as Map).cast());
+  Future<List<Piece>> pieces() async => [for (final p in (await api.get('/admin/pieces') as Map)['items'] as List) Piece.fromJson((p as Map).cast())];
+  Future<Piece> addPiece(Map<String, dynamic> body) async => Piece.fromJson(await _json(api.post('/admin/pieces', body)));
+  Future<Piece> addPieceVersion(String id, Map<String, dynamic> version) async => Piece.fromJson(await _json(api.post('/admin/pieces/$id/versions', version)));
+  Future<void> updatePiece(String id, Map<String, dynamic> body) => api.patch('/admin/pieces/$id', body);
+  Future<void> setPieceDates(String id, String versionId, {String? issuedOn, String? validUntil}) => api.patch('/admin/pieces/$id/versions/$versionId', {'issuedOn': issuedOn, 'validUntil': validUntil});
+  Future<void> removePieceCopy(String id, String versionId) => api.delete('/admin/pieces/$id/versions/$versionId/copy');
+  Future<void> deletePiece(String id) => api.delete('/admin/pieces/$id');
+  Future<void> setCasePiece(String caseId, String slot, String? pieceId) => api.put('/admin/cases/$caseId/pieces', {'slot': slot, 'pieceId': pieceId});
+  Future<void> addCaseItem(String caseId, String kind, String label) => api.post('/admin/cases/$caseId/items', {'kind': kind, 'label': label});
+  Future<void> setCaseItem(String caseId, String itemId, bool done) => api.patch('/admin/cases/$caseId/items/$itemId', {'done': done});
+  Future<void> deleteCaseItem(String caseId, String itemId) => api.delete('/admin/cases/$caseId/items/$itemId');
+  Future<void> addDeposit(String caseId, Map<String, dynamic> body) => api.post('/admin/cases/$caseId/deposits', body);
+  Future<void> deleteDeposit(String caseId, String id) => api.delete('/admin/cases/$caseId/deposits/$id');
   Future<void> addAdminDeadline(String caseId, String label, String dueOn) => api.post('/admin/cases/$caseId/deadlines', {'label': label, 'dueOn': dueOn});
   Future<void> setAdminDeadlineDone(String id, bool done) => api.patch('/admin/deadlines/$id', {'done': done});
   Future<void> deleteAdminDeadline(String id) => api.delete('/admin/deadlines/$id');

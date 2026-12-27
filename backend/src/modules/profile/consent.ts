@@ -6,7 +6,9 @@ import { consentRequired, COVERED, NEEDS_CONSENT_VERSION } from './consentText';
 import { EMPTY_SENSITIVE, getFullProfile } from './service';
 import { eraseLodgings } from '../lodgings/service';
 import { eraseAccesses } from '../accesses/service';
+import { erasePieces } from '../admin/pieces';
 import { erasePhrases } from '../phrases/routes';
+import { eraseHomes } from '../homes/service';
 import { eraseEquipment } from '../equipment/service';
 import { eraseRequests } from '../requests/service';
 import { withoutAssistance } from '../trips/service';
@@ -57,12 +59,14 @@ export async function withdrawNeedsConsent(userId: string, { everything = false 
     await tx.helpNeed.deleteMany({ where: { userId } });
     await tx.helper.deleteMany({ where: { userId } });
     await tx.adminCase.deleteMany({ where: { userId } });
+    await erasePieces(tx, userId);
     // Les réponses des lieux disent quels besoins ont été demandés.
     await tx.venueAnswer.deleteMany({ where: { userId } });
     await eraseLodgings(tx, userId);
     await eraseRequests(tx, userId);
     await eraseAccesses(tx, userId);
     await eraseEquipment(tx, userId);
+    await eraseHomes(tx, userId);
     await erasePhrases(tx, userId);
     await tx.outingSession.deleteMany({ where: { userId } });
     await tx.planEdit.deleteMany({ where: { userId } });

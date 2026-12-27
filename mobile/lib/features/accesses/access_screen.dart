@@ -26,8 +26,8 @@ final accessProvider = FutureProvider.autoDispose.family<Accesses, AccessQuery>(
 /// Enregistre un changement. Renvoie le message d'erreur, ou null.
 Future<String?> saveAccess(WidgetRef ref, BuildContext context, Accesses a, Json change) async {
   // Les portes notées disent ce dont la personne a besoin : même accord qu'ailleurs.
-  if (!await ensureNeedsConsent(context, ref)) return 'Rien n’est enregistré sans votre accord.';
   try {
+    if (!await ensureNeedsConsent(context, ref)) return 'Rien n’est enregistré sans votre accord.';
     await ref.read(repositoryProvider).changeAccess(a.placeId, a.version, change);
     ref.invalidate(accessProvider);
     return null;

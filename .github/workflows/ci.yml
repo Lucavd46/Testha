@@ -55,7 +55,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
+      - run: PDFIUM_PATH=$(bash tool/pdfium_host.sh) flutter test
 
   apk:
     needs: mobile
@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [app, together, duo, vagues, vagues2, recette]
+        suite: [app, together, duo, vagues, vagues2, vagues3, recette]
     services:
       postgres:
         image: postgres:16

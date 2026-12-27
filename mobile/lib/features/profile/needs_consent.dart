@@ -1,6 +1,7 @@
 import '../say/phrases_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../../core/api/repository.dart';
 import '../../core/notifications/reminders.dart';
@@ -91,11 +92,21 @@ Future<bool> ensureNeedsConsent(BuildContext context, WidgetRef ref) async {
   return true;
 }
 
+/// Comme [ensureNeedsConsent], hors d'un bloc qui traite les erreurs : sans réseau, dit pourquoi et renvoie faux.
+Future<bool> askNeedsConsent(BuildContext context, WidgetRef ref) async {
+  try {
+    return await ensureNeedsConsent(context, ref);
+  } catch (e) {
+    if (context.mounted) showMessage(context, ApiException.from(e).message);
+    return false;
+  }
+}
+
 /// Demande confirmation, retire l'accord et efface tout ce qu'il couvrait. Vrai si c'est fait. Laisse remonter les erreurs réseau.
 Future<bool> withdrawNeeds(BuildContext context, WidgetRef ref) async {
   final ok = await confirmAction(context,
       title: 'Retirer votre accord ?',
-      body: 'Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre marche maximale, votre temps de préparation, votre arrêt habituel, votre heure de retour, votre accompagnement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning, vos démarches et vos liens de partage. '
+      body: 'Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre marche maximale, votre temps de préparation, votre arrêt habituel, votre heure de retour, votre accompagnement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning, vos démarches et vos pièces, vos équipements, vos fiches de chambres et de logements, les accès et demandes que vous avez notés et vos liens de partage. '
           'Votre compte et le reste de votre planning sont gardés. La date du retrait reste dans l’historique de vos accords.',
       action: 'Retirer et effacer',
       cancel: 'Garder');

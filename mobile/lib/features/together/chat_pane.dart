@@ -54,6 +54,8 @@ class ChatSource {
 class ChatDraft {
   String text = '';
   String? clientId;
+  /// Identifiant donné avec un texte préparé ailleurs : gardé pour le premier envoi, même si la personne retouche le texte.
+  String? seed;
 }
 
 final chatDraftsProvider = Provider<Map<String, ChatDraft>>((ref) {
@@ -94,6 +96,8 @@ class ChatPaneState extends ConsumerState<ChatPane> {
   void initState() {
     super.initState();
     _timer;
+    // Lu ici : si les messages ne chargent jamais, quitter l'écran ne doit pas chercher le brouillon trop tard.
+    _text;
     _latest.addListener(_markRead);
     _latest.reload();
   }
@@ -183,7 +187,8 @@ class ChatPaneState extends ConsumerState<ChatPane> {
     final content = _text.text.trim();
     if (content.isEmpty || _busy) return;
     // Même identifiant tant que le texte ne change pas : un nouvel essai ne crée pas de doublon.
-    final key = _draft.clientId ??= newTogetherClientId();
+    final key = _draft.clientId ??= _draft.seed ?? newTogetherClientId();
+    _draft.seed = null;
     setState(() { _busy = true; _status = null; });
     ApiException? failure;
     try {

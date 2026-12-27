@@ -47,6 +47,10 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   adminCase: ['title', 'organism', 'reference', 'notes'],
   adminDeadline: ['label'],
   adminHistory: ['note'],
+  // F25 : pièces réutilisables. Le nom d'un fichier peut dire un diagnostic.
+  adminPiece: ['name'],
+  adminPieceVersion: ['name'],
+  adminCaseItem: ['label'],
   copilotMemory: ['content'],
   // Vague 8 : retours de bêta
   betaFeedback: ['message'],
@@ -54,12 +58,13 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   trip: ['title'],
   tripDocument: ['name'],
   lodging: ['name'],
+  homeListing: ['name'],
   requestFile: ['title'],
   // Vague 8 : motif de refus d'un texte de lieu
   review: ['commentReason'],
   report: ['descriptionReason'],
 };
-const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'], outingSession: ['content', 'pending'], outingRevision: ['content'], ideaNote: ['content'], planEdit: ['content'], outingReview: ['content'], outingTemplate: ['content'], togetherConsultAnswer: ['content'], trip: ['content'], lodging: ['content'], requestFile: ['content'], accessMap: ['content'], equipmentSet: ['content'], phraseBoard: ['content'] };
+const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'], outingSession: ['content', 'pending'], outingRevision: ['content'], ideaNote: ['content'], planEdit: ['content'], outingReview: ['content'], outingTemplate: ['content'], togetherConsultAnswer: ['content'], trip: ['content'], lodging: ['content'], homeSearch: ['content'], homeListing: ['content'], togetherLedger: ['content'], togetherCostPrivate: ['content'], requestFile: ['content'], accessMap: ['content'], equipmentSet: ['content'], phraseBoard: ['content'], adminDeposit: ['content'] };
 const READ_JSON = new Set(['content', 'payload', 'pending']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
 const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason', 'meetingPoint']);

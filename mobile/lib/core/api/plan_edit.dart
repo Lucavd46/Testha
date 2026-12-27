@@ -23,6 +23,29 @@ typedef EditPoint = ({String text, bool isNew});
 List<EditPoint> _points(Object? v) => [for (final p in v as List? ?? const []) (text: (p as Map)['text'] as String, isNew: p['isNew'] as bool)];
 List<String> _texts(Object? v) => (v as List? ?? const []).cast<String>();
 
+/// Action de l'aperçu, à cocher ou décocher : tout est recalculé par le serveur.
+typedef EditAction = ({String ref, String type, String label, bool on});
+
+/// Issue proposée quand un changement ferait manquer le retour : une étape de plus, ou des actions à décocher.
+typedef EditRepair = ({String label, List<Json> ops, List<String> off});
+
+/// Ce qui a changé ailleurs depuis l'aperçu.
+typedef EditDifference = ({String label, String before, String after});
+
+typedef MessageGroup = ({String id, String name});
+List<MessageGroup> _groups(Object? v) => [for (final g in v as List? ?? const []) (id: (g as Map)['id'] as String, name: g['name'] as String)];
+
+/// Texte préparé pour un groupe : jamais envoyé d'ici, la personne l'envoie elle-même dans la discussion.
+class PendingMessage {
+  /// [clientId] : même message, même identifiant ; un second envoi ne crée pas de doublon.
+  final String clientId, text;
+  final List<MessageGroup> groups;
+  PendingMessage.fromJson(Json j)
+      : clientId = j['clientId'] as String,
+        text = j['text'] as String,
+        groups = _groups(j['groups']);
+}
+
 class PlanEdit {
   final String id, planId, planTitle, planStatus;
   final int revision;
@@ -33,6 +56,13 @@ class PlanEdit {
   /// ok | to_confirm | refused
   final String? verdict;
   final List<EditRow> rows;
+  final List<EditAction> actions;
+  /// Conséquences indirectes, puis issues possibles si le retour serait manqué.
+  final List<String> effects;
+  final List<EditRepair> repairs;
+  final List<EditDifference> differences;
+  /// Texte pour le groupe, tel qu'il sera préparé après application ; null : rien à annoncer.
+  final String? groupText;
   final List<String> blocking, notes;
   final List<EditPoint> conflicts, uncertain;
   final int friends;
@@ -49,6 +79,11 @@ class PlanEdit {
         previewId = j['previewId'] as String?,
         verdict = j['verdict'] as String?,
         rows = [for (final r in j['rows'] as List? ?? const []) EditRow.fromJson((r as Map).cast())],
+        actions = [for (final a in j['actions'] as List? ?? const []) (ref: (a as Map)['ref'] as String, type: a['type'] as String, label: a['label'] as String, on: a['on'] as bool)],
+        effects = _texts(j['effects']),
+        repairs = [for (final r in j['repairs'] as List? ?? const []) (label: (r as Map)['label'] as String, ops: [for (final x in r['ops'] as List) (x as Map).cast<String, dynamic>()], off: _texts(r['off']))],
+        differences = [for (final d in j['differences'] as List? ?? const []) (label: (d as Map)['label'] as String, before: d['before'] as String, after: d['after'] as String)],
+        groupText = (j['groupMessage'] as Map?)?['text'] as String?,
         blocking = _texts(j['blocking']),
         notes = _texts(j['notes']),
         conflicts = _points(j['conflicts']),
@@ -92,12 +127,15 @@ class PlanEditAnswer {
   /// La dernière modification appliquée peut encore être annulée.
   final bool canUndoApplied;
   final EditValues current;
-  const PlanEditAnswer._(this.edit, this.choice, this.canUndoApplied, this.current);
+  /// Préparé avec la dernière modification appliquée, ni envoyé ni écarté.
+  final PendingMessage? pending;
+  const PlanEditAnswer._(this.edit, this.choice, this.canUndoApplied, this.current, this.pending);
   /// « Ne rien changer » : la question disparaît, l'aperçu en cours reste.
-  PlanEditAnswer withoutChoice() => PlanEditAnswer._(edit, null, canUndoApplied, current);
+  PlanEditAnswer withoutChoice() => PlanEditAnswer._(edit, null, canUndoApplied, current, pending);
   PlanEditAnswer.fromJson(Json j)
       : edit = j['edit'] == null ? null : PlanEdit.fromJson((j['edit'] as Map).cast()),
         choice = j['choice'] == null ? null : EditChoice.fromJson((j['choice'] as Map).cast()),
         canUndoApplied = j['canUndoApplied'] as bool,
+        pending = j['pendingMessage'] == null ? null : PendingMessage.fromJson((j['pendingMessage'] as Map).cast()),
         current = EditValues.fromJson((j['current'] as Map).cast());
 }

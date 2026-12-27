@@ -120,7 +120,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
     if (_title.text.trim().isEmpty) return setState(() => _error = 'Donnez un nom à cette demande.');
     setState(() => _error = null);
     // Demander une assistance révèle un besoin : même accord qu'ailleurs.
-    if (!await ensureNeedsConsent(context, ref) || !mounted) return;
+    if (!await askNeedsConsent(context, ref) || !mounted) return;
     setState(() => _busy = true);
     try {
       final r = await ref.read(repositoryProvider).createRequest({

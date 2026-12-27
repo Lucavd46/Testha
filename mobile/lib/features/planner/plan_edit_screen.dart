@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -9,6 +10,7 @@ import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../together/chat_pane.dart' show chatDraftsProvider, ChatDraft;
 import '../together/meet_form.dart' show MeetDraft;
 
 typedef _Op = Map<String, dynamic>;
@@ -20,7 +22,7 @@ const _modes = {
   'car': (Icons.directions_car_rounded, 'Voiture'),
   'driven_by_relative': (Icons.people_alt_rounded, 'Un proche me conduit'),
 };
-const _locks = {'date': 'Le jour', 'time': 'L’heure', 'place': 'Le lieu', 'transport': 'Le transport'};
+const _locks = {'date': 'Le jour', 'time': 'L’heure', 'place': 'Le lieu', 'transport': 'Le transport', 'home': 'Le retour'};
 
 String _hm(String t) => t.replaceFirst(':', ' h ');
 TimeOfDay _time(String t) => TimeOfDay(hour: int.parse(t.substring(0, 2)), minute: int.parse(t.substring(3)));
@@ -43,7 +45,7 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
   AsyncValue<PlanEditAnswer> _data = const AsyncLoading();
   bool _busy = false;
   String? _error;
-  ({Plan plan, int friends})? _done;
+  ({Plan plan, int friends, PendingMessage? message})? _done;
 
   Repository get _repo => ref.read(repositoryProvider);
   PlanEditAnswer? get _answer => _data.value;
@@ -103,6 +105,18 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
       });
 
   void _add(List<_Op> ops) => _run(() => _repo.addPlanEdit(widget.planId, ops, _answer?.edit?.revision ?? 0));
+  void _set(Map<String, bool> actions) => _run(() => _repo.setPlanActions(widget.planId, actions, _answer?.edit?.revision ?? 0), show: false);
+  void _repair(EditRepair x) => x.off.isEmpty ? _add(x.ops) : _run(() => _repo.setPlanActions(widget.planId, {for (final o in x.off) o: false}, _answer?.edit?.revision ?? 0));
+
+  Future<void> _drop() async {
+    if (!await confirmAction(context, title: 'Ne pas envoyer ce message ?', body: 'Le texte préparé est effacé. Le groupe n’a rien reçu.', action: 'Effacer le texte')) return;
+    await _run(() async {
+      await _repo.dropPlanMessage(widget.planId);
+      return _repo.planEdit(widget.planId);
+    }, show: false);
+    if (mounted && _error == null && _done != null) setState(() => _done = (plan: _done!.plan, friends: _done!.friends, message: null));
+  }
+
   void _undo() => _run(() => _repo.undoPlanEdit(widget.planId, _answer?.edit?.revision ?? 0));
 
   Future<void> _discard() async {
@@ -201,7 +215,7 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
     return Scaffold(
       appBar: AppBar(title: const BarTitle('Modifier ce plan')),
       body: done != null
-          ? _Done(done.plan, done.friends)
+          ? _Done(done.plan, done.friends, error: _error, message: done.message == null ? null : PreparedMessage(done.message!, onDrop: _busy ? null : _drop))
           : AsyncView<PlanEditAnswer>(value: _data, onRetry: _load, loadingLabel: 'Lecture du plan', builder: (a) => _body(a)),
       bottomNavigationBar: ready && edit.verdict != 'refused'
           ? BottomActionBar(children: [
@@ -228,6 +242,7 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
             padding: const EdgeInsets.only(bottom: Space.m),
             child: GlassCard(tint: p.danger.withValues(alpha: 0.10), child: Semantics(liveRegion: true, child: Text(_error!, key: const Key('edit-error'), style: const TextStyle(fontWeight: FontWeight.w600)))),
           ),
+        if (a.pending != null && e == null) PreparedMessage(a.pending!, onDrop: on(_drop)),
         if (choice != null) _ChoiceCard(choice, busy: _busy, onPick: _add, onKeep: () => setState(() => _data = AsyncData(a.withoutChoice()))),
         if (e == null && choice == null) ...[
           Text('Essayez un changement : vous verrez l’avant et l’après. Rien n’est enregistré tant que vous n’appliquez pas.', style: t.bodyLarge?.copyWith(color: p.muted)),
@@ -245,6 +260,12 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
               const SizedBox(height: Space.xs),
               Semantics(liveRegion: true, child: Text(e.message ?? '')),
               const SizedBox(height: Space.s),
+              if (e.differences.isNotEmpty) ...[
+                Semantics(header: true, child: Text('Ce qui a changé ailleurs', style: t.titleSmall)),
+                for (final d in e.differences) Padding(padding: const EdgeInsets.only(top: Space.s), child: BeforeAfter(label: d.label, before: d.before, after: d.after)),
+                const SizedBox(height: Space.m),
+                Semantics(header: true, child: Text('Vos changements, à recalculer', style: t.titleSmall)),
+              ],
               for (final s in e.steps) Text('• $s'),
               const SizedBox(height: Space.m),
               PrimaryAction(key: const Key('edit-rebase'), icon: Icons.refresh_rounded, label: 'Recalculer', busy: _busy, onPressed: () => _run(() => _repo.rebasePlanEdit(widget.planId))),
@@ -252,7 +273,7 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
               OutlinedButton(onPressed: on(_discard), child: const Text('Abandonner ces changements')),
             ]),
           ),
-        if (e != null && !e.stale && choice == null) KeyedSubtree(key: _preview, child: _Preview(e, onUndo: on(_undo), onDiscard: on(_discard))),
+        if (e != null && !e.stale && choice == null) KeyedSubtree(key: _preview, child: _Preview(e, onUndo: on(_undo), onDiscard: on(_discard), onSet: _busy ? null : (ref, v) => _set({ref: v}), onRepair: _busy ? null : _repair)),
         if (e == null || !e.stale) ...[
           SectionHeader(e == null ? 'Que voulez-vous changer ?' : 'Changer autre chose'),
           GlassCard(
@@ -265,7 +286,8 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
               _Change('edit-leave', Icons.logout_rounded, 'Quitter le lieu', 'À ${_hm(v.leaveAt)}', on(() => _pickTime(v.leaveAt, 'Heure où vous quittez le lieu', (x) => {'type': 'leave', 'at': x}))),
               _Change('edit-friends', Icons.group_add_rounded, 'Des ami·e·s', v.friends == 0 ? 'Personne pour l’instant' : plural(v.friends, 'ami·e', 'ami·e·s'), on(() => _pickFriends(v))),
               if (v.alternatives.isNotEmpty) _Change('edit-place', Icons.place_rounded, 'Le lieu', v.place, on(() => _pickPlace(v))),
-              _Change('edit-mode', Icons.alt_route_rounded, 'Le transport', _modes[v.transport]?.$2 ?? 'Selon votre profil', on(() => _pickMode(v)), last: true),
+              _Change('edit-mode', Icons.alt_route_rounded, 'Le transport', _modes[v.transport]?.$2 ?? 'Selon votre profil', on(() => _pickMode(v))),
+              _Change('edit-message', Icons.chat_bubble_outline_rounded, 'Un message pour le groupe', (e?.actions.any((x) => x.type == 'message' && x.on) ?? false) ? 'Préparé avec ces changements' : 'Un texte à relire, jamais envoyé d’ici', on(() => _add([{'type': 'message', 'on': true}])), last: true),
             ]),
           ),
           const SectionHeader('Ce que je garde'),
@@ -345,7 +367,9 @@ class BeforeAfter extends StatelessWidget {
 class _Preview extends StatelessWidget {
   final PlanEdit e;
   final VoidCallback? onUndo, onDiscard;
-  const _Preview(this.e, {required this.onUndo, required this.onDiscard});
+  final void Function(String ref, bool on)? onSet;
+  final ValueChanged<EditRepair>? onRepair;
+  const _Preview(this.e, {required this.onUndo, required this.onDiscard, required this.onSet, required this.onRepair});
 
   @override
   Widget build(BuildContext context) {
@@ -370,6 +394,24 @@ class _Preview extends StatelessWidget {
           Expanded(child: Semantics(header: true, liveRegion: true, child: Text(title, style: t.titleMedium))),
         ]),
         for (final b in e.blocking) Padding(padding: const EdgeInsets.only(top: Space.s), child: Text(b, style: TextStyle(color: p.danger, fontWeight: FontWeight.w600))),
+        for (final (i, x) in e.repairs.indexed) ...[
+          const SizedBox(height: Space.s),
+          FilledButton.tonal(key: Key('repair-$i'), onPressed: onRepair == null ? null : () => onRepair!(x), child: Text(x.label, textAlign: TextAlign.center)),
+        ],
+        // Une seule action : « Annuler le dernier changement » suffit.
+        if (e.actions.length > 1 || e.actions.any((x) => !x.on)) ...[
+          head('Ce que vous demandez', p.onSurface),
+          Text('Décochez une action : tout est recalculé sans elle.', style: TextStyle(color: p.muted)),
+          for (final x in e.actions)
+            CheckboxListTile(
+              key: Key('action-${x.ref}'),
+              value: x.on,
+              onChanged: onSet == null ? null : (v) => onSet!(x.ref, v ?? false),
+              title: Text(x.label),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+            ),
+        ],
         const SizedBox(height: Space.s),
         if (changed.isEmpty) const Text('Aucun horaire ni lieu ne change : seulement ce que vous gardez.'),
         for (final r in changed) Padding(padding: const EdgeInsets.only(top: Space.s), child: BeforeAfter(key: Key('row-${r.field}'), label: r.label, before: r.before, after: r.after)),
@@ -380,6 +422,12 @@ class _Preview extends StatelessWidget {
             const SizedBox(width: Space.s),
             Expanded(child: Text('Vous gardez : ${e.rows.where((r) => r.locked).map((r) => '${r.label.toLowerCase()} (${r.after})').join(', ')}.', key: const Key('edit-locked'))),
           ]),
+        ],
+        if (e.effects.isNotEmpty) ...[head('Ce que cela entraîne', p.onSurface), for (final x in e.effects) Padding(padding: const EdgeInsets.only(top: 2), child: Text('• $x'))],
+        if (e.groupText != null) ...[
+          head('Message pour le groupe', p.onSurface),
+          Text('« ${e.groupText} »', key: const Key('edit-group-text')),
+          Text('Vous le relirez et l’enverrez vous-même. Rien n’est envoyé en appliquant.', style: TextStyle(color: p.muted)),
         ],
         if (e.conflicts.isNotEmpty) ...[head('Dans votre planning au même moment', p.danger), for (final c in e.conflicts) point(c)],
         if (e.uncertain.isNotEmpty) ...[head('À confirmer', p.declared), for (final c in e.uncertain) point(c)],
@@ -418,10 +466,75 @@ class _ChoiceCard extends StatelessWidget {
       );
 }
 
+/// Message préparé : à relire dans la discussion choisie, à copier, ou à écarter. Aucun bouton ne l'envoie.
+class PreparedMessage extends ConsumerWidget {
+  final PendingMessage message;
+  final VoidCallback? onDrop;
+  const PreparedMessage(this.message, {super.key, required this.onDrop});
+
+  Future<void> _open(BuildContext context, WidgetRef ref, MessageGroup g) async {
+    final draft = ref.read(chatDraftsProvider).putIfAbsent('group:${g.id}', ChatDraft.new);
+    final busy = draft.text.trim().isNotEmpty && draft.text != message.text;
+    if (busy && !await confirmAction(context, title: 'Remplacer votre texte en cours ?', body: 'Vous aviez commencé à écrire dans ce groupe : « ${draft.text} »', action: 'Remplacer')) return;
+    draft
+      ..text = message.text
+      ..clientId = null
+      ..seed = message.clientId;
+    if (context.mounted) context.push('/together/groups/${g.id}/chat');
+  }
+
+  Future<void> _choose(BuildContext context, WidgetRef ref) async {
+    final id = await showActionSheet<String>(context, title: 'Dans quel groupe ?', actions: [for (final g in message.groups) (Icons.groups_rounded, g.name, null, g.id)]);
+    final g = message.groups.where((x) => x.id == id).firstOrNull;
+    if (g != null && context.mounted) await _open(context, ref, g);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final one = message.groups.length == 1 ? message.groups.single : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: GlassCard(
+        key: const Key('prepared-message'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text('Message prêt, pas envoyé', style: Theme.of(context).textTheme.titleMedium)),
+          const SizedBox(height: Space.xs),
+          Text('« ${message.text} »'),
+          const SizedBox(height: Space.s),
+          if (message.groups.isEmpty)
+            Text('Vous n’avez pas de groupe où écrire. Vous pouvez copier ce texte.', style: TextStyle(color: p.muted))
+          else
+            FilledButton.tonalIcon(
+              key: const Key('message-open'),
+              onPressed: () => one != null ? _open(context, ref, one) : _choose(context, ref),
+              icon: const Icon(Icons.edit_note_rounded),
+              label: Text(one != null ? 'Relire dans « ${one.name} »' : 'Choisir le groupe et relire', textAlign: TextAlign.center),
+            ),
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(
+            key: const Key('message-copy'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: message.text));
+              if (context.mounted) showMessage(context, 'Texte copié');
+            },
+            icon: const Icon(Icons.copy_rounded),
+            label: const Text('Copier le texte'),
+          ),
+          const SizedBox(height: Space.xs),
+          TextButton(key: const Key('message-drop'), onPressed: onDrop, child: const Text('Ne pas envoyer ce message')),
+        ]),
+      ),
+    );
+  }
+}
+
 class _Done extends StatelessWidget {
   final Plan plan;
   final int friends;
-  const _Done(this.plan, this.friends);
+  final Widget? message;
+  final String? error;
+  const _Done(this.plan, this.friends, {this.message, this.error});
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
         GlassCard(
@@ -452,5 +565,8 @@ class _Done extends StatelessWidget {
             ],
           ]),
         ),
+        const SizedBox(height: Space.m),
+        if (error != null) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Semantics(liveRegion: true, child: Text(error!, style: TextStyle(color: context.palette.danger, fontWeight: FontWeight.w600)))),
+        ?message,
       ]);
 }

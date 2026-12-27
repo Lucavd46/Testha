@@ -7,7 +7,7 @@ import type { ChoiceOption, Lock, Op } from './ops';
  * Seul le message de la personne est lu : le nom d'un lieu, un programme ou un commentaire n'est jamais une commande.
  */
 export type EditPhrase =
-  | { kind: 'ops'; ops: Op[] }
+  | { kind: 'ops'; ops: Op[]; assumed?: string }
   | { kind: 'undo' }
   | { kind: 'apply' }
   | { kind: 'other_place' }
@@ -20,6 +20,7 @@ const num = (s: string) => NUMBERS[s] ?? Number(s);
 const PEOPLE = '(?:ami|amie|amis|amies|pote|potes|copain|copains|copine|copines|personne|personnes|invite|invites)';
 const LOCK_WORDS: [RegExp, Lock][] = [
   [/\b(salle|lieu|endroit|restaurant|resto|bar|cinema|musee|adresse)\b/, 'place'],
+  [/\b(retour|rentree)\b/, 'home'],
   [/\b(jour|date)\b/, 'date'],
   [/\b(heure|horaire|horaires)\b/, 'time'],
   [/\b(transport|trajet|bus|tram|taxi|voiture)\b/, 'transport'],
@@ -59,7 +60,15 @@ export function parseEdit(message: string, now: Date, tz: string): EditPhrase | 
   if (/\b(un autre (lieu|endroit|restaurant|bar|cinema|musee)|une autre salle|ailleurs|pas ce lieu)\b/.test(t)) return { kind: 'other_place' };
 
   const ops: Op[] = [];
+  let assumed: string | undefined;
   let rest = t;
+
+  // « Prépare un message pour le groupe » : un brouillon, même si la personne dit « envoie ».
+  const write = /\b(prepare|preparer|ecris|ecrire|redige|rediger|envoie|envoyer|fais)\b[^,;.]*?\b(message|mot)\b([^,;.]*?\b(groupe|amis|amies|autres)\b)?/.exec(rest);
+  if (write) rest = rest.replace(write[0], ' ');
+  const warn = /\b(previens|prevenir|avertis) (le |mon )?groupe\b/.exec(rest);
+  if (warn) rest = rest.replace(warn[0], ' ');
+  const letter: Op[] = write || warn ? [{ type: 'message', on: true }] : [];
 
   // « Garde la salle », « libère l'heure »
   const keep = /\b(garde|gardez|garder|conserve|verrouille|bloque|ne change pas|ne touche pas)\b([^,;.]*?)(?=,|;|\.|\bmais\b|\bet (?!l|la|le)\b|$)/.exec(rest);
@@ -82,7 +91,7 @@ export function parseEdit(message: string, now: Date, tz: string): EditPhrase | 
     else if (/\bavec\b/.test(rest)) ops.push({ type: 'friends', count: n });
     rest = rest.replace(people[0], ' ');
   } else if (adding && /\b(des|mes|quelques) (amis|amies|potes|copains|copines)\b/.test(rest)) {
-    return { kind: 'ask', question: 'Combien d’ami·e·s voulez-vous ajouter ?', options: [1, 2, 3, 4].map((n) => ({ label: `${n}`, ops: [...ops, { type: 'friends', add: n }] })) };
+    return { kind: 'ask', question: 'Combien d’ami·e·s voulez-vous ajouter ?', options: [1, 2, 3, 4].map((n) => ({ label: `${n}`, ops: [...ops, ...letter, { type: 'friends', add: n }] })) };
   }
 
   // « Et si je pars 20 minutes plus tôt ? » : de chez soi, sauf si le lieu ou le retour est nommé.
@@ -96,10 +105,10 @@ export function parseEdit(message: string, now: Date, tz: string): EditPhrase | 
       ops.push({ type, minutes: d.minutes * sign });
       rest = '';
     } else if (sign && !d && !clock(rest)) {
-      return { kind: 'ask', question: `De combien de temps voulez-vous partir plus ${sign > 0 ? 'tôt' : 'tard'} ?`, options: [10, 20, 30, 60].map((m) => ({ label: `${m} minutes`, ops: [...ops, { type, minutes: m * sign }] })) };
+      return { kind: 'ask', question: `De combien de temps voulez-vous partir plus ${sign > 0 ? 'tôt' : 'tard'} ?`, options: [10, 20, 30, 60].map((m) => ({ label: `${m} minutes`, ops: [...ops, ...letter, { type, minutes: m * sign }] })) };
     } else if (clock(rest) && !/\b(plutot|decale|deplace)\b/.test(rest)) {
       // « Rentrer à 22 h » dit une arrivée chez soi, pas une sortie du lieu : le formulaire fait la différence.
-      if (/\b(rentre|rentrer)\b/.test(rest)) return { kind: 'ask', question: `${clock(rest)!.replace(':', ' h ')} : l’heure où vous quittez le lieu ?`, options: [{ label: 'Oui, je quitte le lieu', ops: [...ops, { type: 'leave', at: clock(rest)! }] }] };
+      if (/\b(rentre|rentrer)\b/.test(rest)) return { kind: 'ask', question: `${clock(rest)!.replace(':', ' h ')} : l’heure où vous quittez le lieu ?`, options: [{ label: 'Oui, je quitte le lieu', ops: [...ops, ...letter, { type: 'leave', at: clock(rest)! }] }] };
       ops.push({ type, at: clock(rest)! });
       rest = '';
     }
@@ -113,8 +122,11 @@ export function parseEdit(message: string, now: Date, tz: string): EditPhrase | 
     if (mode) ops.push({ type: 'transport', mode: mode[1] });
     const d = duration(rest);
     if (d) {
-      if (!later) return { kind: 'ask', question: 'Plus tôt ou plus tard ?', options: [{ label: 'Plus tôt', ops: [...ops, { type: 'move', shiftMinutes: -d.minutes }] }, { label: 'Plus tard', ops: [...ops, { type: 'move', shiftMinutes: d.minutes }] }] };
-      ops.push({ type: 'move', shiftMinutes: d.minutes * later });
+      // « Décale de 30 minutes et garde mon retour » : plus tard, dit tel quel dans la réponse. Seule, la même phrase pose la question.
+      const assume = !later && /\b(decale|decaler)\b/.test(rest) && (ops.length > 0 || letter.length > 0);
+      if (assume) assumed = `Compris : ${d.minutes} minutes plus tard. Si c’est plus tôt, dites « annule », puis « ${d.minutes} minutes plus tôt ».`;
+      if (!later && !assume) return { kind: 'ask', question: 'Plus tôt ou plus tard ?', options: [{ label: 'Plus tôt', ops: [...ops, ...letter, { type: 'move', shiftMinutes: -d.minutes }] }, { label: 'Plus tard', ops: [...ops, ...letter, { type: 'move', shiftMinutes: d.minutes }] }] };
+      ops.push({ type: 'move', shiftMinutes: d.minutes * (later || 1) });
       rest = d.rest;
     }
     const i = parseIntent(rest, now, [], tz);
@@ -124,7 +136,9 @@ export function parseEdit(message: string, now: Date, tz: string): EditPhrase | 
     if (!ops.length && /\b(date|jour)\b/.test(rest)) return { kind: 'ask', question: 'Quel jour voulez-vous ?', options: [] };
     if (!ops.length && /\b(heure|horaire)\b/.test(rest)) return { kind: 'ask', question: 'À quelle heure ?', options: [] };
   }
-  return ops.length ? { kind: 'ops', ops } : null;
+  // « Écris un message » tout court ne parle pas forcément d'un plan : il faut un changement avec.
+  if (!ops.length && !(write?.[3] || warn)) return null;
+  return { kind: 'ops', ops: [...ops, ...letter], ...(assumed ? { assumed } : {}) };
 }
 
 /** Demande qui parle clairement d'un plan existant, même sans plan ouvert dans la conversation. */

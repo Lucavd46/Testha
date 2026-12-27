@@ -6,6 +6,7 @@ import { addLocalDays, fmtHm, fromLocalDateStr, localDateStr, LOCAL_DATE_RE, sta
 import { eventVisibility } from '../../events/routes';
 import { demoFilter } from '../../places/service';
 import { buildPlan, dayLabel, TRANSPORT_LABEL, type BuildOptions, type PlanAdjustments, type PlanContent } from '../engine';
+import { afterStart } from '../doorToDoor';
 import type { FullProfile } from '../../profile/service';
 import type { ParsedIntent } from '../intent';
 
@@ -15,10 +16,10 @@ import type { ParsedIntent } from '../intent';
  * Chaque opération part d'un état et en rend un autre, sans rien écrire. Quand la suite dépend d'un choix
  * de la personne (concert sans autre date, champ verrouillé), l'opération s'arrête sur une question.
  */
-export const LOCKS = ['date', 'time', 'place', 'transport'] as const;
+export const LOCKS = ['date', 'time', 'place', 'transport', 'home'] as const;
 export type Lock = (typeof LOCKS)[number];
-export const LOCK_LABEL: Record<Lock, string> = { date: 'le jour', time: 'l’heure', place: 'le lieu', transport: 'le transport' };
-const FREE_LABEL: Record<Lock, string> = { date: 'Changer quand même le jour', time: 'Changer quand même l’heure', place: 'Changer quand même le lieu', transport: 'Changer quand même le transport' };
+export const LOCK_LABEL: Record<Lock, string> = { date: 'le jour', time: 'l’heure', place: 'le lieu', transport: 'le transport', home: 'le retour' };
+const FREE_LABEL: Record<Lock, string> = { date: 'Changer quand même le jour', time: 'Changer quand même l’heure', place: 'Changer quand même le lieu', transport: 'Changer quand même le transport', home: 'Changer quand même le retour' };
 
 const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure attendue : HH:MM');
 const shift = z.number().int().min(-600).max(600).refine((n) => n !== 0, 'Indiquez une durée');
@@ -33,6 +34,8 @@ export const opSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('departure'), minutes: shift.optional(), at: hm.optional() }).strict(),
   /** Heure à laquelle on quitte le lieu. */
   z.object({ type: z.literal('leave'), minutes: shift.optional(), at: hm.optional() }).strict(),
+  /** Préparer un message pour le groupe : un texte à relire, jamais envoyé d'ici. */
+  z.object({ type: z.literal('message'), on: z.boolean() }).strict(),
   z.object({ type: z.literal('transport'), mode: z.enum(Object.keys(TRANSPORT_LABEL) as [string, ...string[]]) }).strict(),
 ]);
 export type Op = z.infer<typeof opSchema>;
@@ -46,10 +49,16 @@ export interface EditState {
   eventId: string | null;
   cultureEventId: string | null;
   locks: Lock[];
+  /** Retour gardé (HH:MM) : jamais plus tard, tant que la personne ne le libère pas. */
+  homeAt?: string;
+  /** Un message pour le groupe est à préparer. */
+  message?: boolean;
 }
 export interface ChoiceOption {
   label: string;
   ops: Op[];
+  /** Actions de l'aperçu à décocher si la personne choisit cette réponse. */
+  off?: string[];
 }
 /** Il manque une décision : rien n'est changé tant que la personne n'a pas choisi. */
 export class NeedsChoice extends Error {
@@ -71,7 +80,7 @@ export interface EditContext {
   ignorePlanIds: string[];
 }
 
-export function stateOf(c: PlanContent, locks: string[]): EditState {
+export function stateOf(c: PlanContent, locks: string[], tz: string): EditState {
   return {
     intent: { ...c.intent, date: new Date(c.intent.date) },
     adjustments: c.adjustments ?? { issues: [] },
@@ -79,6 +88,7 @@ export function stateOf(c: PlanContent, locks: string[]): EditState {
     eventId: c.cultureEvent ? null : (c.place?.event?.id ?? null),
     cultureEventId: c.cultureEvent?.id ?? null,
     locks: locks.filter((l): l is Lock => (LOCKS as readonly string[]).includes(l)),
+    ...(locks.includes('home') && c.window ? { homeAt: fmtHm(new Date(c.window.homeArrival), tz) } : {}),
   };
 }
 /** Une date relue en base est un texte. */
@@ -128,7 +138,17 @@ async function applyOp(ctx: EditContext, s: EditState, op: StoredOp): Promise<Ed
   switch (op.type) {
     case 'restore':
       return reviveState(op.state);
+    case 'message':
+      return { ...s, message: op.on };
     case 'lock':
+      if (op.field === 'home') {
+        const { homeAt: _h, ...free } = s;
+        if (!op.on) return { ...free, locks: s.locks.filter((l) => l !== 'home') };
+        if (s.locks.includes('home')) return s;
+        const c = await buildState(ctx, s);
+        if (!c.window) throw new HttpError(422, 'plan_blocked', 'Ce plan n’a pas d’horaire à garder');
+        return { ...s, homeAt: fmtHm(new Date(c.window.homeArrival), tz), locks: [...s.locks, 'home'] };
+      }
       return { ...s, locks: op.on ? [...new Set([...s.locks, op.field])] : s.locks.filter((l) => l !== op.field) };
     case 'friends': {
       const count = Math.min(10, Math.max(0, op.count ?? (s.adjustments.friends ?? 0) + (op.add ?? 0)));
@@ -183,6 +203,8 @@ async function applyOp(ctx: EditContext, s: EditState, op: StoredOp): Promise<Ed
       if (!c.window) throw new HttpError(422, 'plan_blocked', 'Ce plan n’a pas d’horaire à modifier');
       const at = op.at ?? fmtHm(new Date(new Date(c.window.end).getTime() - op.minutes! * 60_000), tz);
       if (op.minutes && new Date(c.window.end).getTime() - op.minutes * 60_000 <= new Date(c.window.start).getTime()) throw new HttpError(422, 'too_early', 'Vous quitteriez le lieu avant le début de la sortie');
+      const end = new Date(c.window.end);
+      if (afterStart(at, new Date(c.window.start), tz) > end) checkLock(s, 'home', op);
       const { leaveAfter: _l, ...a } = s.adjustments;
       return { ...s, adjustments: { ...a, door: { ...a.door, leaveAt: at } } };
     }
@@ -209,13 +231,69 @@ async function move(ctx: EditContext, s: EditState, op: Extract<Op, { type: 'mov
   const delta = minutesOf(startTime) - minutesOf(s.intent.startTime);
   const door = a.door && delta ? { ...a.door, ...(a.door.leaveAt ? { leaveAt: addHm(a.door.leaveAt, delta) } : {}), ...(a.door.arriveBy ? { arriveBy: addHm(a.door.arriveBy, delta) } : {}) } : a.door;
   const at = fromLocalDateStr(date, tz);
-  return {
+  const next: EditState = {
     ...s,
     ...(op.withoutEvent ? { cultureEventId: null, eventId: null } : {}),
     adjustments: { ...a, ...(door ? { door } : {}) },
     intent: { ...s.intent, date: at, dateLabel: dayLabel(at, tz), dateExplicit: true, startTime, timeExplicit: s.intent.timeExplicit || startTime !== s.intent.startTime },
   };
+  return s.homeAt && delta ? keepReturn(ctx, s, next, op, delta) : next;
 }
+
+/** En dessous, garder le retour n'aurait plus de sens : la personne choisit. */
+export const MIN_STAY = 30;
+
+/** « Garde mon retour » : le début change, la fin sur place non. C'est le temps sur place qui absorbe le décalage. */
+async function keepReturn(ctx: EditContext, s: EditState, next: EditState, op: Extract<Op, { type: 'move' }>, delta: number): Promise<EditState> {
+  const tz = ctx.profile.timeZone;
+  const { window } = await buildState(ctx, s);
+  if (!window) throw new HttpError(422, 'plan_blocked', 'Ce plan n’a pas d’horaire à modifier');
+  const end = new Date(window.end);
+  const stay = Math.round((end.getTime() - new Date(window.start).getTime()) / 60_000);
+  const left = stay - delta;
+  if (left < MIN_STAY) {
+    const most = Math.floor((stay - MIN_STAY) / 5) * 5;
+    throw new NeedsChoice(
+      left > 0 ? `En gardant votre retour à ${pretty(s.homeAt!)}, il ne resterait que ${left} min sur place.` : `Votre retour est gardé à ${pretty(s.homeAt!)} : la sortie commencerait après votre départ du lieu.`,
+      [
+        ...(most > 0 ? [{ label: `Décaler de ${most} min seulement`, ops: [{ type: 'move' as const, shiftMinutes: most, ...(op.date ? { date: op.date } : {}), ...(op.withoutEvent ? { withoutEvent: true as const } : {}) }] }] : []),
+        { label: FREE_LABEL.home, ops: [{ type: 'lock', field: 'home', on: false }, op] },
+      ],
+    );
+  }
+  const leaving = (extra: number): EditState => ({ ...next, adjustments: { ...next.adjustments, door: { ...next.adjustments.door, leaveAt: fmtHm(new Date(end.getTime() + extra * 60_000), tz) } } });
+  // Sans heure de sortie donnée, le moteur compte 15 min de marge après la fin : on retrouve le même retour.
+  for (const extra of [0, 15]) {
+    const c = await buildState(ctx, leaving(extra));
+    if (c.window && fmtHm(new Date(c.window.homeArrival), tz) === s.homeAt) return leaving(extra);
+  }
+  return leaving(0);
+}
+
+/** Le retour gardé est dépassé dans cette version. */
+export const returnLater = (s: EditState, c: PlanContent, tz: string) => !!s.homeAt && !!c.window && new Date(c.window.homeArrival) > afterStart(s.homeAt, new Date(c.window.start), tz);
+
+/** Ce qu'une action fait, dit en une ligne : pour la cocher ou la décocher. */
+export function opLabel(o: StoredOp, tz: string): string {
+  const min = (m: number) => durationText(Math.abs(m));
+  switch (o.type) {
+    case 'restore': return 'Revenir à la version précédente';
+    case 'message': return o.on ? 'Préparer un message pour le groupe' : 'Ne pas préparer de message';
+    case 'lock': return `${o.on ? 'Garder' : 'Libérer'} ${LOCK_LABEL[o.field]}`;
+    case 'friends': return o.count != null ? `Avec ${o.count ? friendsLabel(o.count) : 'personne'}` : `${o.add! < 0 ? 'Retirer' : 'Ajouter'} ${friendsLabel(Math.abs(o.add ?? 0))}`;
+    case 'departure': return o.at ? `Partir de chez vous à ${pretty(o.at)}` : `Partir ${min(o.minutes ?? 0)} plus ${(o.minutes ?? 0) < 0 ? 'tard' : 'tôt'}`;
+    case 'leave': return o.at ? `Quitter le lieu à ${pretty(o.at)}` : `Quitter le lieu ${min(o.minutes ?? 0)} plus ${(o.minutes ?? 0) < 0 ? 'tard' : 'tôt'}`;
+    case 'transport': return `Transport : ${TRANSPORT_LABEL[o.mode]}`;
+    case 'place': return 'Changer de lieu';
+    case 'event': return 'Prendre une autre séance';
+    case 'move': return [
+      ...(o.date ? [`Aller ${dayLabel(fromLocalDateStr(o.date, tz), tz)}`] : []),
+      ...(o.startTime ? [`Commencer à ${pretty(o.startTime)}`] : o.shiftMinutes ? [`Commencer ${min(o.shiftMinutes)} plus ${o.shiftMinutes < 0 ? 'tôt' : 'tard'}`] : []),
+      ...(o.withoutEvent ? ['Sans programme connu'] : []),
+    ].join(', ') || 'Déplacer la sortie';
+  }
+}
+export const durationText = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

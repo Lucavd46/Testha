@@ -1,0 +1,993 @@
+{
+ "costs": {
+  "outingId": "916a91dd-af50-488f-abc7-0b2d41e51163",
+  "title": "Sortie fictive",
+  "startAt": "2026-12-28T09:00:37.454Z",
+  "canWrite": true,
+  "started": true,
+  "sees": true,
+  "private": null,
+  "rev": 4,
+  "count": 4,
+  "meId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+  "isOwner": true,
+  "audience": [
+   "Alba",
+   "Bilal",
+   "Cléo"
+  ],
+  "cap": null,
+  "people": [
+   {
+    "id": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+    "name": "Alba",
+    "me": true,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": 333,
+      "text": "3,33 €"
+     }
+    ],
+    "balanceText": "on vous doit 3,33 €",
+    "approved": null
+   },
+   {
+    "id": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+    "name": "Bilal",
+    "me": false,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [],
+    "balanceText": "à jour",
+    "approved": null
+   },
+   {
+    "id": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+    "name": "Cléo",
+    "me": false,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": -333,
+      "text": "−3,33 €"
+     }
+    ],
+    "balanceText": "doit 3,33 €",
+    "approved": null
+   },
+   {
+    "id": "8e5d94fb-3bcf-43ec-b04c-4927483b10a9",
+    "name": "Accompagnateur fictif",
+    "me": false,
+    "guest": true,
+    "sponsor": "Bilal",
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [],
+    "balanceText": "à la charge de Bilal",
+    "approved": null
+   }
+  ],
+  "members": [],
+  "expenses": [
+   {
+    "id": "b99514c0-c774-463a-85fd-3e04fe82338a",
+    "canEdit": true,
+    "cancelled": null,
+    "current": {
+     "n": 2,
+     "kind": "actual",
+     "label": "Billets fictifs",
+     "cents": 1000,
+     "currency": "EUR",
+     "text": "10,00 €",
+     "originalText": null,
+     "original": null,
+     "payerId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+     "payer": "Alba",
+     "mode": "equal",
+     "by": "Alba",
+     "at": "2026-12-27T09:00:37.558Z",
+     "reason": "Accompagnateur gratuit",
+     "shares": [
+      {
+       "personId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+       "cents": 334,
+       "exempt": false,
+       "name": "Alba",
+       "text": "3,34 €"
+      },
+      {
+       "personId": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+       "cents": 333,
+       "exempt": false,
+       "name": "Bilal",
+       "text": "3,33 €"
+      },
+      {
+       "personId": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+       "cents": 333,
+       "exempt": false,
+       "name": "Cléo",
+       "text": "3,33 €"
+      },
+      {
+       "personId": "8e5d94fb-3bcf-43ec-b04c-4927483b10a9",
+       "cents": 0,
+       "exempt": true,
+       "name": "Accompagnateur fictif",
+       "text": "exonéré·e"
+      }
+     ]
+    },
+    "history": [
+     {
+      "n": 1,
+      "kind": "actual",
+      "label": "Billets fictifs",
+      "cents": 1000,
+      "currency": "EUR",
+      "text": "10,00 €",
+      "originalText": null,
+      "original": null,
+      "payerId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+      "payer": "Alba",
+      "mode": "equal",
+      "by": "Alba",
+      "at": "2026-12-27T09:00:37.501Z",
+      "reason": null,
+      "shares": [
+       {
+        "personId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+        "cents": 334,
+        "exempt": false,
+        "name": "Alba",
+        "text": "3,34 €"
+       },
+       {
+        "personId": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+        "cents": 333,
+        "exempt": false,
+        "name": "Bilal",
+        "text": "3,33 €"
+       },
+       {
+        "personId": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+        "cents": 333,
+        "exempt": false,
+        "name": "Cléo",
+        "text": "3,33 €"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "payments": [
+   {
+    "id": "db4ed598-7eae-4ae2-9999-5922e74e65e4",
+    "fromId": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+    "toId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+    "from": "Bilal",
+    "to": "Alba",
+    "text": "3,33 €",
+    "on": "2026-12-27",
+    "confirmed": true,
+    "cancelled": false,
+    "canConfirm": false,
+    "canCancel": true
+   }
+  ],
+  "settle": [
+   {
+    "fromId": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+    "toId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+    "cents": 333,
+    "currency": "EUR",
+    "from": "Cléo",
+    "to": "Alba",
+    "text": "3,33 €",
+    "mine": true
+   }
+  ],
+  "totals": {
+   "planned": [],
+   "actual": [
+    {
+     "currency": "EUR",
+     "cents": 1000,
+     "text": "10,00 €"
+    }
+   ]
+  },
+  "currencies": 1,
+  "approval": {
+   "state": null,
+   "at": null,
+   "beforeText": null,
+   "nowText": "on vous doit 3,33 €"
+  }
+ },
+ "mine": {
+  "outingId": "916a91dd-af50-488f-abc7-0b2d41e51163",
+  "title": "Sortie fictive",
+  "startAt": "2026-12-28T09:00:37.454Z",
+  "canWrite": true,
+  "started": true,
+  "sees": true,
+  "private": {
+   "capCents": 300,
+   "items": [
+    {
+     "id": "eb7212b3-1a35-4fda-a773-53cf3955e901",
+     "label": "Taxi privé fictif",
+     "cents": 1234,
+     "currency": "EUR",
+     "text": "12,34 €"
+    }
+   ],
+   "capText": "3,00 €"
+  },
+  "rev": 4,
+  "count": 4,
+  "meId": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+  "isOwner": false,
+  "audience": [
+   "Alba",
+   "Bilal",
+   "Cléo"
+  ],
+  "cap": {
+   "spentText": "15,67 €",
+   "over": true,
+   "gapText": "12,67 €"
+  },
+  "people": [
+   {
+    "id": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+    "name": "Alba",
+    "me": false,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": false,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": 333,
+      "text": "3,33 €"
+     }
+    ],
+    "balanceText": "doit recevoir 3,33 €",
+    "approved": null
+   },
+   {
+    "id": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+    "name": "Bilal",
+    "me": false,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": false,
+    "balances": [],
+    "balanceText": "à jour",
+    "approved": null
+   },
+   {
+    "id": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+    "name": "Cléo",
+    "me": true,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": -333,
+      "text": "−3,33 €"
+     }
+    ],
+    "balanceText": "vous devez 3,33 €",
+    "approved": null
+   },
+   {
+    "id": "8e5d94fb-3bcf-43ec-b04c-4927483b10a9",
+    "name": "Accompagnateur fictif",
+    "me": false,
+    "guest": true,
+    "sponsor": "Bilal",
+    "out": false,
+    "gone": false,
+    "canLeave": false,
+    "balances": [],
+    "balanceText": "à la charge de Bilal",
+    "approved": null
+   }
+  ],
+  "members": [],
+  "expenses": [
+   {
+    "id": "b99514c0-c774-463a-85fd-3e04fe82338a",
+    "canEdit": false,
+    "cancelled": null,
+    "current": {
+     "n": 2,
+     "kind": "actual",
+     "label": "Billets fictifs",
+     "cents": 1000,
+     "currency": "EUR",
+     "text": "10,00 €",
+     "originalText": null,
+     "original": null,
+     "payerId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+     "payer": "Alba",
+     "mode": "equal",
+     "by": "Alba",
+     "at": "2026-12-27T09:00:37.558Z",
+     "reason": "Accompagnateur gratuit",
+     "shares": [
+      {
+       "personId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+       "cents": 334,
+       "exempt": false,
+       "name": "Alba",
+       "text": "3,34 €"
+      },
+      {
+       "personId": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+       "cents": 333,
+       "exempt": false,
+       "name": "Bilal",
+       "text": "3,33 €"
+      },
+      {
+       "personId": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+       "cents": 333,
+       "exempt": false,
+       "name": "Cléo",
+       "text": "3,33 €"
+      },
+      {
+       "personId": "8e5d94fb-3bcf-43ec-b04c-4927483b10a9",
+       "cents": 0,
+       "exempt": true,
+       "name": "Accompagnateur fictif",
+       "text": "exonéré·e"
+      }
+     ]
+    },
+    "history": [
+     {
+      "n": 1,
+      "kind": "actual",
+      "label": "Billets fictifs",
+      "cents": 1000,
+      "currency": "EUR",
+      "text": "10,00 €",
+      "originalText": null,
+      "original": null,
+      "payerId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+      "payer": "Alba",
+      "mode": "equal",
+      "by": "Alba",
+      "at": "2026-12-27T09:00:37.501Z",
+      "reason": null,
+      "shares": [
+       {
+        "personId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+        "cents": 334,
+        "exempt": false,
+        "name": "Alba",
+        "text": "3,34 €"
+       },
+       {
+        "personId": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+        "cents": 333,
+        "exempt": false,
+        "name": "Bilal",
+        "text": "3,33 €"
+       },
+       {
+        "personId": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+        "cents": 333,
+        "exempt": false,
+        "name": "Cléo",
+        "text": "3,33 €"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "payments": [
+   {
+    "id": "db4ed598-7eae-4ae2-9999-5922e74e65e4",
+    "fromId": "a383c8a0-93a0-496f-9413-42d61fc713a1",
+    "toId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+    "from": "Bilal",
+    "to": "Alba",
+    "text": "3,33 €",
+    "on": "2026-12-27",
+    "confirmed": true,
+    "cancelled": false,
+    "canConfirm": false,
+    "canCancel": false
+   }
+  ],
+  "settle": [
+   {
+    "fromId": "c2e11ea8-447b-44e1-85ef-902a2ed189b9",
+    "toId": "1d560d1b-2ab5-433c-8085-bd50144e53a3",
+    "cents": 333,
+    "currency": "EUR",
+    "from": "Cléo",
+    "to": "Alba",
+    "text": "3,33 €",
+    "mine": true
+   }
+  ],
+  "totals": {
+   "planned": [],
+   "actual": [
+    {
+     "currency": "EUR",
+     "cents": 1000,
+     "text": "10,00 €"
+    }
+   ]
+  },
+  "currencies": 1,
+  "approval": {
+   "state": null,
+   "at": null,
+   "beforeText": null,
+   "nowText": "vous devez 3,33 €"
+  }
+ },
+ "before": {
+  "outingId": "8dc1ed51-97a7-4638-b980-9d6136a5389e",
+  "title": "Sortie fictive",
+  "startAt": "2026-12-28T09:00:38.258Z",
+  "canWrite": true,
+  "started": true,
+  "sees": true,
+  "private": null,
+  "rev": 3,
+  "count": 2,
+  "meId": "f5a1afab-8343-41b1-be6f-e1b3dfcc1486",
+  "isOwner": false,
+  "audience": [
+   "Dina",
+   "Ezra"
+  ],
+  "cap": null,
+  "people": [
+   {
+    "id": "c3a9353a-3c1e-4d60-acf0-8b27f78c1d97",
+    "name": "Dina",
+    "me": false,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": false,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": 600,
+      "text": "6,00 €"
+     }
+    ],
+    "balanceText": "doit recevoir 6,00 €",
+    "approved": null
+   },
+   {
+    "id": "f5a1afab-8343-41b1-be6f-e1b3dfcc1486",
+    "name": "Ezra",
+    "me": true,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": -600,
+      "text": "−6,00 €"
+     }
+    ],
+    "balanceText": "vous devez 6,00 €",
+    "approved": "before"
+   }
+  ],
+  "members": [],
+  "expenses": [
+   {
+    "id": "9b63de26-46d7-4200-9eee-04b6beecf385",
+    "canEdit": false,
+    "cancelled": null,
+    "current": {
+     "n": 2,
+     "kind": "actual",
+     "label": "Dépense fictive",
+     "cents": 1200,
+     "currency": "EUR",
+     "text": "12,00 €",
+     "originalText": null,
+     "original": null,
+     "payerId": "c3a9353a-3c1e-4d60-acf0-8b27f78c1d97",
+     "payer": "Dina",
+     "mode": "equal",
+     "by": "Dina",
+     "at": "2026-12-27T09:00:38.363Z",
+     "reason": "Ticket relu",
+     "shares": [
+      {
+       "personId": "c3a9353a-3c1e-4d60-acf0-8b27f78c1d97",
+       "cents": 600,
+       "exempt": false,
+       "name": "Dina",
+       "text": "6,00 €"
+      },
+      {
+       "personId": "f5a1afab-8343-41b1-be6f-e1b3dfcc1486",
+       "cents": 600,
+       "exempt": false,
+       "name": "Ezra",
+       "text": "6,00 €"
+      }
+     ]
+    },
+    "history": [
+     {
+      "n": 1,
+      "kind": "actual",
+      "label": "Dépense fictive",
+      "cents": 1000,
+      "currency": "EUR",
+      "text": "10,00 €",
+      "originalText": null,
+      "original": null,
+      "payerId": "c3a9353a-3c1e-4d60-acf0-8b27f78c1d97",
+      "payer": "Dina",
+      "mode": "equal",
+      "by": "Dina",
+      "at": "2026-12-27T09:00:38.299Z",
+      "reason": null,
+      "shares": [
+       {
+        "personId": "c3a9353a-3c1e-4d60-acf0-8b27f78c1d97",
+        "cents": 500,
+        "exempt": false,
+        "name": "Dina",
+        "text": "5,00 €"
+       },
+       {
+        "personId": "f5a1afab-8343-41b1-be6f-e1b3dfcc1486",
+        "cents": 500,
+        "exempt": false,
+        "name": "Ezra",
+        "text": "5,00 €"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "3c8a912f-0791-4c9a-924b-146daa281999",
+    "canEdit": false,
+    "cancelled": null,
+    "current": {
+     "n": 1,
+     "kind": "planned",
+     "label": "Dépense fictive",
+     "cents": 5000,
+     "currency": "EUR",
+     "text": "50,00 €",
+     "originalText": null,
+     "original": null,
+     "payerId": null,
+     "payer": null,
+     "mode": "equal",
+     "by": "Dina",
+     "at": "2026-12-27T09:00:38.329Z",
+     "reason": null,
+     "shares": [
+      {
+       "personId": "c3a9353a-3c1e-4d60-acf0-8b27f78c1d97",
+       "cents": 2500,
+       "exempt": false,
+       "name": "Dina",
+       "text": "25,00 €"
+      },
+      {
+       "personId": "f5a1afab-8343-41b1-be6f-e1b3dfcc1486",
+       "cents": 2500,
+       "exempt": false,
+       "name": "Ezra",
+       "text": "25,00 €"
+      }
+     ]
+    },
+    "history": []
+   }
+  ],
+  "payments": [],
+  "settle": [
+   {
+    "fromId": "f5a1afab-8343-41b1-be6f-e1b3dfcc1486",
+    "toId": "c3a9353a-3c1e-4d60-acf0-8b27f78c1d97",
+    "cents": 600,
+    "currency": "EUR",
+    "from": "Ezra",
+    "to": "Dina",
+    "text": "6,00 €",
+    "mine": true
+   }
+  ],
+  "totals": {
+   "planned": [
+    {
+     "currency": "EUR",
+     "cents": 5000,
+     "text": "50,00 €"
+    }
+   ],
+   "actual": [
+    {
+     "currency": "EUR",
+     "cents": 1200,
+     "text": "12,00 €"
+    }
+   ]
+  },
+  "currencies": 1,
+  "approval": {
+   "state": "before",
+   "at": "2026-12-27T09:00:38.314Z",
+   "beforeText": "vous devez 5,00 €",
+   "nowText": "vous devez 6,00 €"
+  }
+ },
+ "currencies": {
+  "outingId": "bc766bea-4fc1-40c0-b15e-ba8da65c135d",
+  "title": "Sortie fictive",
+  "startAt": "2026-12-28T09:00:40.066Z",
+  "canWrite": true,
+  "started": true,
+  "sees": true,
+  "private": null,
+  "rev": 5,
+  "count": 2,
+  "meId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+  "isOwner": true,
+  "audience": [
+   "Ines",
+   "Jade"
+  ],
+  "cap": null,
+  "people": [
+   {
+    "id": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+    "name": "Ines",
+    "me": true,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": 1275,
+      "text": "12,75 €"
+     },
+     {
+      "currency": "CHF",
+      "cents": -1000,
+      "text": "−10,00 CHF"
+     }
+    ],
+    "balanceText": "on vous doit 12,75 €, vous devez 10,00 CHF",
+    "approved": null
+   },
+   {
+    "id": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+    "name": "Jade",
+    "me": false,
+    "guest": false,
+    "sponsor": null,
+    "out": false,
+    "gone": false,
+    "canLeave": true,
+    "balances": [
+     {
+      "currency": "EUR",
+      "cents": -1275,
+      "text": "−12,75 €"
+     },
+     {
+      "currency": "CHF",
+      "cents": 1000,
+      "text": "10,00 CHF"
+     }
+    ],
+    "balanceText": "doit 12,75 €, doit recevoir 10,00 CHF",
+    "approved": null
+   }
+  ],
+  "members": [],
+  "expenses": [
+   {
+    "id": "3105bc2d-7f6d-489a-990b-a0590d8bd2fb",
+    "canEdit": true,
+    "cancelled": null,
+    "current": {
+     "n": 1,
+     "kind": "actual",
+     "label": "Dépense fictive",
+     "cents": 1000,
+     "currency": "EUR",
+     "text": "10,00 €",
+     "originalText": null,
+     "original": null,
+     "payerId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+     "payer": "Ines",
+     "mode": "equal",
+     "by": "Ines",
+     "at": "2026-12-27T09:00:40.108Z",
+     "reason": null,
+     "shares": [
+      {
+       "personId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+       "cents": 500,
+       "exempt": false,
+       "name": "Ines",
+       "text": "5,00 €"
+      },
+      {
+       "personId": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+       "cents": 500,
+       "exempt": false,
+       "name": "Jade",
+       "text": "5,00 €"
+      }
+     ]
+    },
+    "history": []
+   },
+   {
+    "id": "f8c326ae-77aa-4faf-816d-2c63fbf28da2",
+    "canEdit": true,
+    "cancelled": null,
+    "current": {
+     "n": 1,
+     "kind": "actual",
+     "label": "Dépense fictive",
+     "cents": 2000,
+     "currency": "CHF",
+     "text": "20,00 CHF",
+     "originalText": null,
+     "original": null,
+     "payerId": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+     "payer": "Jade",
+     "mode": "equal",
+     "by": "Ines",
+     "at": "2026-12-27T09:00:40.123Z",
+     "reason": null,
+     "shares": [
+      {
+       "personId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+       "cents": 1000,
+       "exempt": false,
+       "name": "Ines",
+       "text": "10,00 CHF"
+      },
+      {
+       "personId": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+       "cents": 1000,
+       "exempt": false,
+       "name": "Jade",
+       "text": "10,00 CHF"
+      }
+     ]
+    },
+    "history": []
+   },
+   {
+    "id": "41864483-4064-4a14-9269-abed399e62d0",
+    "canEdit": true,
+    "cancelled": null,
+    "current": {
+     "n": 1,
+     "kind": "actual",
+     "label": "Dépense fictive",
+     "cents": 950,
+     "currency": "EUR",
+     "text": "9,50 €",
+     "originalText": "10,00 CHF",
+     "original": {
+      "cents": 1000,
+      "currency": "CHF"
+     },
+     "payerId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+     "payer": "Ines",
+     "mode": "equal",
+     "by": "Ines",
+     "at": "2026-12-27T09:00:40.138Z",
+     "reason": null,
+     "shares": [
+      {
+       "personId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+       "cents": 475,
+       "exempt": false,
+       "name": "Ines",
+       "text": "4,75 €"
+      },
+      {
+       "personId": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+       "cents": 475,
+       "exempt": false,
+       "name": "Jade",
+       "text": "4,75 €"
+      }
+     ]
+    },
+    "history": []
+   },
+   {
+    "id": "6f37b342-4bc7-4d05-bf63-1ae64624d07a",
+    "canEdit": true,
+    "cancelled": null,
+    "current": {
+     "n": 1,
+     "kind": "actual",
+     "label": "Dépense fictive",
+     "cents": 1000,
+     "currency": "EUR",
+     "text": "10,00 €",
+     "originalText": null,
+     "original": null,
+     "payerId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+     "payer": "Ines",
+     "mode": "custom",
+     "by": "Ines",
+     "at": "2026-12-27T09:00:40.170Z",
+     "reason": null,
+     "shares": [
+      {
+       "personId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+       "cents": 700,
+       "exempt": false,
+       "name": "Ines",
+       "text": "7,00 €"
+      },
+      {
+       "personId": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+       "cents": 300,
+       "exempt": false,
+       "name": "Jade",
+       "text": "3,00 €"
+      }
+     ]
+    },
+    "history": []
+   }
+  ],
+  "payments": [],
+  "settle": [
+   {
+    "fromId": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+    "toId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+    "cents": 1275,
+    "currency": "EUR",
+    "from": "Jade",
+    "to": "Ines",
+    "text": "12,75 €",
+    "mine": true
+   },
+   {
+    "fromId": "baa2c172-2301-4132-bc4f-d10d1e0ffb3d",
+    "toId": "d70087aa-7043-491e-9a0a-620b0dde4bc9",
+    "cents": 1000,
+    "currency": "CHF",
+    "from": "Ines",
+    "to": "Jade",
+    "text": "10,00 CHF",
+    "mine": true
+   }
+  ],
+  "totals": {
+   "planned": [],
+   "actual": [
+    {
+     "currency": "EUR",
+     "cents": 2950,
+     "text": "29,50 €"
+    },
+    {
+     "currency": "CHF",
+     "cents": 2000,
+     "text": "20,00 CHF"
+    }
+   ]
+  },
+  "currencies": 2,
+  "approval": {
+   "state": null,
+   "at": null,
+   "beforeText": null,
+   "nowText": "on vous doit 12,75 €, vous devez 10,00 CHF"
+  }
+ },
+ "empty": {
+  "outingId": "de070f70-c41b-4197-8694-640a9b40571d",
+  "title": "Sortie fictive",
+  "startAt": "2026-12-28T09:00:41.097Z",
+  "canWrite": true,
+  "started": false,
+  "sees": false,
+  "private": null,
+  "people": [],
+  "count": 0,
+  "members": [
+   {
+    "id": "ced80b05-a5e5-4738-9349-34bdb2faef48",
+    "name": "Karl",
+    "me": false,
+    "going": false
+   },
+   {
+    "id": "e7730956-fb44-4de6-83d5-02ed52949106",
+    "name": "Lina",
+    "me": true,
+    "going": false
+   },
+   {
+    "id": "03f5082c-efe9-4201-9fe4-48d09cb8fd7a",
+    "name": "Moïse",
+    "me": false,
+    "going": false
+   }
+  ],
+  "audience": [
+   "Karl"
+  ]
+ },
+ "outside": {
+  "outingId": "de070f70-c41b-4197-8694-640a9b40571d",
+  "title": "Sortie fictive",
+  "startAt": "2026-12-28T09:00:41.097Z",
+  "canWrite": true,
+  "started": true,
+  "sees": false,
+  "private": null,
+  "people": [],
+  "count": 1,
+  "members": [],
+  "audience": [
+   "Karl",
+   "Lina"
+  ]
+ }
+}

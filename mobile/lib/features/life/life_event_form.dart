@@ -7,6 +7,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../profile/needs_consent.dart';
+import 'item_export.dart';
 import 'life_providers.dart';
 import 'life_screen.dart' show confirmPrescribed;
 import 'life_widgets.dart';
@@ -222,6 +223,13 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
           const SizedBox(height: Space.s),
           FilledButton(onPressed: _busy ? null : () => _save(), child: const Text('Enregistrer')),
           if (widget.existing != null) ...[
+            const SizedBox(height: Space.s),
+            OutlinedButton.icon(
+              key: const Key('item-export'),
+              icon: const Icon(Icons.event_available_rounded),
+              label: const Text('Copier dans un autre agenda'),
+              onPressed: _busy ? null : () => showItemExport(context, id: widget.existing!.id, startAt: widget.existing!.startAt),
+            ),
             const SizedBox(height: Space.s),
             OutlinedButton.icon(
               icon: Icon(Icons.delete_outline_rounded, color: context.palette.danger),

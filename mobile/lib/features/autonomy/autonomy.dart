@@ -14,6 +14,7 @@ typedef Shortcut = ({String label, IconData icon, String route});
 
 const shortcutCatalog = <String, Shortcut>{
   'say': (label: 'Demander de l’aide', icon: Icons.front_hand_rounded, route: '/say'),
+  'outing': (label: 'Sortie en cours', icon: Icons.directions_walk_rounded, route: '/outing'),
   'day': (label: 'Ma journée', icon: Icons.wb_sunny_rounded, route: '/assistant/briefing'),
   'planning': (label: 'Planning', icon: Icons.calendar_month_rounded, route: '/calendar'),
   'copilot': (label: 'Copilot', icon: Icons.auto_awesome_rounded, route: '/assistant'),
@@ -22,6 +23,7 @@ const shortcutCatalog = <String, Shortcut>{
   'events': (label: 'Concerts et sorties', icon: Icons.nightlife_rounded, route: '/events'),
   'planner': (label: 'Organiser une sortie', icon: Icons.route_rounded, route: '/planner'),
   'admin': (label: 'Mes démarches', icon: Icons.folder_shared_rounded, route: '/admin'),
+  'homes': (label: 'Mes logements', icon: Icons.home_work_rounded, route: '/homes'),
   'pass': (label: 'Freedom Pass', icon: Icons.badge_rounded, route: '/pass'),
   'favorites': (label: 'Mes favoris', icon: Icons.favorite_rounded, route: '/favorites'),
 };
@@ -54,6 +56,7 @@ String? parseVoiceCommand(String said) {
   if (has(['aide', 'aidez-moi', 'phrases?'])) return '/say';
   if (has(['journee', 'resume', 'aujourd hui'])) return '/assistant/briefing';
   if (has(['demarches?', 'papiers', 'mdph', 'dossiers?'])) return '/admin';
+  if (has(['logements?', 'appartements?'])) return '/homes';
   if (has(['together', 'amis?', 'groupes?', 'sortir a plusieurs'])) return '/together';
   if (has(['pass', 'carte de besoins'])) return '/pass';
   if (has(['concerts?', 'evenements?', 'sorties'])) return '/events';

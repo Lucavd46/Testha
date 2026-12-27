@@ -21,6 +21,17 @@ adb logcat -c
 (adb logcat -v brief '*:E' > "$OUT/logcat-live.txt" 2>/dev/null || true) &
 LOGCAT_PID=$!
 
+# Appuie sur le premier élément de l'écran dont le texte ou la description correspond. Renvoie 1 s'il n'y est pas.
+tap_node() {
+  adb shell uiautomator dump /sdcard/e2e_ui.xml >/dev/null 2>&1 || return 1
+  local b
+  b=$(adb shell cat /sdcard/e2e_ui.xml | tr '>' '\n' | grep -E "$1" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
+  [ -n "$b" ] || return 1
+  set -- $b
+  adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+}
+capture() { adb exec-out screencap -p > "$OUT/frames/$1-$(date +%s).png" 2>/dev/null || true; }
+
 # Lance un parcours et prend, côté hôte, une capture toutes les 2 s nommée d'après l'étape annoncée par le test.
 status=0
 run_target() {
@@ -33,6 +44,25 @@ run_target() {
       case "$s" in
         cmd-avion) adb shell cmd connectivity airplane-mode enable || true; sleep 1; continue ;;
         cmd-reseau) adb shell cmd connectivity airplane-mode disable || true; sleep 1; continue ;;
+        # Boîte d'Android « Ajouter à l'écran d'accueil » : répéter est sans effet une fois la boîte fermée.
+        cmd-confirmer-widget) capture f2803-boite-android; tap_node '(text="(Add|Ajouter)[^"?]*"[^>]*class="android.widget.Button")' || true; sleep 2; continue ;;
+        # Accueil du téléphone, capture du vrai widget, puis un appui dessus. Une seule fois.
+        cmd-accueil-widget)
+          if [ "${did:-}" != "$s" ]; then
+            did=$s
+            adb shell input keyevent KEYCODE_HOME; sleep 6; capture f2805-accueil-du-telephone
+            tap_node 'content-desc="[^"]*ouvrir dans UNLIMITED' || { echo "Widget introuvable sur l'écran d'accueil"; adb shell am start -n app.unlimited.unlimited/.MainActivity; }
+          fi
+          sleep 1; continue ;;
+        cmd-voir-accueil)
+          if [ "${did:-}" != "$s" ]; then
+            did=$s
+            adb shell input keyevent KEYCODE_HOME; sleep 3; capture f2808-accueil-apres-deconnexion
+            adb shell am start -n app.unlimited.unlimited/.MainActivity >/dev/null 2>&1 || true
+          fi
+          sleep 1; continue ;;
+        cmd-fuseau-tokyo) adb shell cmd alarm set-timezone Asia/Tokyo || true; sleep 1; continue ;;
+        cmd-fuseau-retour) adb shell cmd alarm set-timezone Europe/Paris || true; sleep 1; continue ;;
         cmd-sans-position) adb shell settings put secure location_mode 0 || true; sleep 1; continue ;;
       esac
       if [ -n "$s" ]; then
@@ -106,6 +136,18 @@ elif [ "$SUITE" = vagues2 ]; then
   run_target equipment_test.dart
   # F24 : captures f2401 à f2407.
   run_target say_test.dart
+elif [ "$SUITE" = vagues3 ]; then
+  # F25 et suite : troisième lot, le deuxième durait déjà 35 minutes.
+  # F25 : captures f2501 à f2508.
+  run_target pieces_test.dart
+  # F26 : captures f2601 à f2609.
+  run_target homes_test.dart
+  # F27 : captures f2701 à f2708.
+  run_target costs_test.dart
+  # F28 : captures f2801 à f2809, vrai widget posé sur l'écran d'accueil.
+  run_target widget_test.dart
+  # F29 : captures f2901 à f2908.
+  run_target linked_changes_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

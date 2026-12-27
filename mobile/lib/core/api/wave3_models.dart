@@ -1,6 +1,8 @@
 /// Modèles de la vague 3 : Freedom Admin (démarches) et Freedom Copilot 3.0 (permissions, mémoire, résumé).
 library;
 
+import 'pieces.dart';
+
 typedef Json = Map<String, dynamic>;
 
 class AdminSource {
@@ -60,9 +62,10 @@ class AdminChecklistItem {
   final String key, label;
   final String? hint;
   final bool required, done;
-  const AdminChecklistItem({required this.key, required this.label, this.hint, required this.required, required this.done});
+  final SlotPiece? piece;
+  const AdminChecklistItem({required this.key, required this.label, this.hint, required this.required, required this.done, this.piece});
   factory AdminChecklistItem.fromJson(Json j) =>
-      AdminChecklistItem(key: j['key'] as String, label: j['label'] as String, hint: j['hint'] as String?, required: j['required'] as bool, done: j['done'] as bool);
+      AdminChecklistItem(key: j['key'] as String, label: j['label'] as String, hint: j['hint'] as String?, required: j['required'] as bool, done: j['done'] as bool, piece: j['piece'] == null ? null : SlotPiece.fromJson((j['piece'] as Map).cast()));
 }
 
 class AdminHistoryEntry {
@@ -95,11 +98,14 @@ class AdminCase {
   final String guideName, guideShort, renewalText;
   final List<String> facts;
   final List<AdminSource> sources;
+  final List<MyItem> mine;
+  final List<Deposit> deposits;
   const AdminCase({
     required this.id, required this.kind, required this.title, required this.status, required this.statusLabel,
     this.organism, this.reference, this.notes, this.submittedOn, this.decidedOn, this.rightsEndOn,
     required this.checklist, required this.deadlines, required this.history,
     required this.guideName, required this.guideShort, required this.renewalText, required this.facts, required this.sources,
+    this.mine = const [], this.deposits = const [],
   });
   factory AdminCase.fromJson(Json j) {
     final g = (j['guide'] as Map).cast<String, dynamic>();
@@ -121,6 +127,8 @@ class AdminCase {
       guideName: g['name'] as String,
       guideShort: g['short'] as String,
       renewalText: (g['renewal'] as Map)['text'] as String,
+      mine: [for (final e in j['mine'] as List? ?? const []) MyItem.fromJson((e as Map).cast())],
+      deposits: [for (final e in j['deposits'] as List? ?? const []) Deposit.fromJson((e as Map).cast())],
       facts: (g['facts'] as List).cast<String>(),
       sources: (g['sources'] as List).map((e) => AdminSource.fromJson((e as Map).cast())).toList(),
     );

@@ -6,6 +6,17 @@ import type { AgendaItem } from './agenda';
  * L'import ne lit que les événements ponctuels (VEVENT sans RRULE) ; les événements récurrents
  * sont comptés et signalés comme non importés plutôt que dépliés approximativement.
  */
+/** Un seul élément, copié une fois. `SEQUENCE` augmente à chaque export : un agenda qui a déjà cet UID remplace l'ancien. */
+export function buildItemIcs(i: { id: string; title: string; startAt: Date; endAt: Date; location: string | null }, now = new Date()) {
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNLIMITED//Freedom Life//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:${itemUid(i.id)}`, `DTSTAMP:${utc(now)}`, `SEQUENCE:${Math.floor(now.getTime() / 60_000)}`, `DTSTART:${utc(i.startAt)}`, `DTEND:${utc(i.endAt)}`,
+    `SUMMARY:${esc(i.title)}`, ...(i.location ? [`LOCATION:${esc(i.location)}`] : []), 'TRANSP:OPAQUE', 'CLASS:PRIVATE', 'END:VEVENT', 'END:VCALENDAR',
+  ].map(fold).join('\r\n') + '\r\n';
+}
+/** Le même d'un export à l'autre, même si l'heure change. */
+export const itemUid = (id: string) => `${id.replace(/[^\w:.-]/g, '')}@unlimited`;
+
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
@@ -37,7 +48,7 @@ export function buildIcs(items: AgendaItem[], opts: IcsOptions, now = new Date()
     if (i.kind === 'prep') continue;
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${i.id.replace(/[^\w:.-]/g, '')}@unlimited`,
+      `UID:${itemUid(i.id)}`,
       `DTSTAMP:${utc(now)}`,
       `DTSTART:${utc(i.startAt)}`,
       `DTEND:${utc(i.endAt)}`,

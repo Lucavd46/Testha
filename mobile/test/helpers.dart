@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,13 +16,23 @@ import 'package:unlimited/core/api/field_reports.dart';
 import 'package:unlimited/core/api/ideas.dart';
 import 'package:unlimited/core/api/spontaneous.dart';
 import 'package:unlimited/core/api/trips.dart';
+import 'package:unlimited/core/api/costs.dart';
+import 'package:unlimited/core/launch/next_step.dart' show WidgetStep;
+import 'package:unlimited/features/life/item_export.dart' show ItemExport;
+import 'package:unlimited/core/api/homes.dart' hide Home;
 import 'package:unlimited/core/api/lodgings.dart';
+import 'package:unlimited/features/homes/home_store.dart' show PhotoPicker, homePhotoPickerProvider;
 import 'package:unlimited/core/api/requests.dart';
 import 'package:unlimited/core/api/accesses.dart';
 import 'package:unlimited/core/api/equipment.dart';
+import 'package:unlimited/core/api/pieces.dart';
+import 'package:unlimited/core/device/papers.dart';
+import 'package:unlimited/core/export/export_file.dart';
+import 'package:unlimited/core/device/phone_lock.dart';
+import 'package:unlimited/features/admin/pieces_store.dart';
 import 'package:unlimited/core/device/local_voice.dart';
 import 'package:unlimited/core/device/locator.dart';
-import 'package:unlimited/features/say/reach_screen.dart' show openMessagesProvider;
+import 'package:unlimited/features/say/reach_screen.dart' show openMessagesProvider, shareTextProvider;
 import 'package:unlimited/core/api/phrases.dart';
 import 'package:unlimited/features/trips/trip_dossier_screen.dart' show TicketPicker, ticketPickerProvider;
 import 'package:unlimited/core/offline/private_files.dart';
@@ -156,9 +169,12 @@ class FakeRepository extends Repository {
     return (items: groupMessages, next: null);
   }
 
+  /// Messages de groupe envoyés : identifiant et texte.
+  final groupSent = <(String, String)>[];
   @override
   Future<void> sendTogetherGroupMessage(String id, String clientId, String content) async {
     calls.add('sendGroup:$id:$content');
+    groupSent.add((clientId, content));
     groupMessages = [TogetherGroupMessage(id: 'new-${groupMessages.length}', mine: true, author: 'Alex', content: content, createdAt: DateTime.now(), canDelete: true), ...groupMessages];
   }
 
@@ -550,6 +566,8 @@ class FakeRepository extends Repository {
   /// « Modifier ce plan » : réponses réelles du serveur (backend/tests/f13.plan-edit.test.ts).
   /// Clés : empty, move, chain, stale, refused, choice. Chaque écriture rend [nextEdit].
   String editScenario = 'empty', nextEdit = 'move';
+  /// Fixture des modifications : plan_edit (F13) ou linked_changes (F29 : linked, unchecked, stale, pending, missed).
+  String editFixture = 'plan_edit';
   final editCalls = <String>[];
   final editOps = <List<Map<String, dynamic>>>[];
   ApiException? editError;
@@ -559,18 +577,31 @@ class FakeRepository extends Repository {
       editError = null;
       throw e;
     }
-    return PlanEditAnswer.fromJson((fixture('plan_edit')[editScenario = nextEdit] as Map).cast());
+    return PlanEditAnswer.fromJson((fixture(editFixture)[editScenario = nextEdit] as Map).cast());
   }
   @override
   Future<PlanEditAnswer> planEdit(String id) async {
     editCalls.add('read');
-    return PlanEditAnswer.fromJson((fixture('plan_edit')[editScenario] as Map).cast());
+    return PlanEditAnswer.fromJson((fixture(editFixture)[editScenario] as Map).cast());
   }
   @override
   Future<PlanEditAnswer> addPlanEdit(String id, List<Map<String, dynamic>> ops, int revision) async {
     editOps.add(ops);
     return _edited('add:$revision');
   }
+  @override
+  Future<PlanEditAnswer> setPlanActions(String id, Map<String, bool> actions, int revision) async => _edited('set:$revision:${actions.entries.map((e) => '${e.key}=${e.value}').join(',')}');
+  @override
+  Future<void> dropPlanMessage(String id) async {
+    editCalls.add('drop');
+    editMessage = false;
+    if (editFixture == 'linked_changes') {
+      editFixture = 'plan_edit';
+      editScenario = 'empty';
+    }
+  }
+  /// L'application d'une modification rend aussi un message préparé.
+  bool editMessage = false;
   @override
   Future<PlanEditAnswer> undoPlanEdit(String id, int revision) async => _edited('undo:$revision');
   @override
@@ -582,13 +613,13 @@ class FakeRepository extends Repository {
   }
   String? editReplaces;
   @override
-  Future<({Plan plan, int friends})> applyPlanEdit(String id, String editId, String previewId) async {
+  Future<({Plan plan, int friends, PendingMessage? message})> applyPlanEdit(String id, String editId, String previewId) async {
     editCalls.add('apply:$previewId');
     if (editError case final e?) {
       editError = null;
       throw e;
     }
-    return (plan: Plan.fromJson({...fixture('plan_v8'), 'id': editReplaces == null ? id : 'neuf', 'replacesId': editReplaces}), friends: 2);
+    return (plan: Plan.fromJson({...fixture('plan_v8'), 'id': editReplaces == null ? id : 'neuf', 'replacesId': editReplaces}), friends: editMessage ? 0 : 2, message: editMessage ? PendingMessage.fromJson(((fixture('linked_changes')['applied'] as Map)['message'] as Map).cast()) : null);
   }
 
   /// Réponses réelles du serveur (backend/tests/f8.outing-check.test.ts), par scénario.
@@ -790,6 +821,163 @@ class FakeRepository extends Repository {
   String equipmentCase = 'list';
   ApiException? equipmentError, breakdownError;
   final equipmentChanges = <Map<String, dynamic>>[];
+  /// F25 : exemples du serveur. « sent » : dossier déposé ; « next » : dossier à préparer, même pièce.
+  List<Piece>? pieceList;
+  final pieceCalls = <(String, Object?)>[];
+  Object? pieceError;
+  void _pieceCall(String what, [Object? body]) {
+    if (pieceError != null) throw pieceError!;
+    pieceCalls.add((what, body));
+  }
+
+  static Map<String, dynamic> _adminFixture() {
+    final raw = File('test/fixtures/admin_pieces.json').readAsStringSync(), j = jsonDecode(raw) as Map<String, dynamic>;
+    final piece = ((j['pieces'] as Map)['items'] as List).first as Map, v = piece['versions'] as List;
+    // Identifiants lisibles à la place de ceux tirés au hasard par le serveur.
+    final names = {piece['id']: 'card', (v[0] as Map)['id']: 'v2', (v[1] as Map)['id']: 'v1', (j['sent'] as Map)['id']: 'sent', (j['next'] as Map)['id']: 'next'};
+    return jsonDecode(names.entries.fold(raw, (s, e) => s.replaceAll(e.key as String, e.value))) as Map<String, dynamic>;
+  }
+
+  Map<String, dynamic> _pieceJson() => ((_adminFixture()['pieces'] as Map)['items'] as List).first as Map<String, dynamic>;
+  @override
+  Future<AdminCase> adminCase(String id) async => AdminCase.fromJson(_adminFixture()[id == 'sent' ? 'sent' : 'next'] as Map<String, dynamic>);
+  @override
+  Future<List<Piece>> pieces() async => pieceList ?? [Piece.fromJson(_pieceJson())];
+  @override
+  Future<Piece> addPiece(Map<String, dynamic> body) async {
+    _pieceCall('add', body);
+    return Piece.fromJson(_pieceJson());
+  }
+
+  @override
+  Future<Piece> addPieceVersion(String id, Map<String, dynamic> version) async {
+    _pieceCall('version', version);
+    return Piece.fromJson(_pieceJson());
+  }
+
+  @override
+  Future<void> setPieceDates(String id, String versionId, {String? issuedOn, String? validUntil}) async => _pieceCall('dates', (issuedOn, validUntil));
+  @override
+  Future<void> removePieceCopy(String id, String versionId) async => _pieceCall('uncopy', versionId);
+  @override
+  Future<void> deletePiece(String id) async => _pieceCall('delete', id);
+  @override
+  Future<void> setCasePiece(String caseId, String slot, String? pieceId) async => _pieceCall('slot', (slot, pieceId));
+  @override
+  Future<void> addCaseItem(String caseId, String kind, String label) async => _pieceCall('item', (kind, label));
+  @override
+  Future<void> addDeposit(String caseId, Map<String, dynamic> body) async => _pieceCall('deposit', body);
+  /// F28 : étapes du widget, et copie d'un élément.
+  List<WidgetStep> steps = [];
+  int stepCalls = 0;
+  @override
+  Future<List<WidgetStep>> nextSteps() async {
+    stepCalls++;
+    return steps;
+  }
+
+  final itemExports = <(String, String)>[];
+  ApiException? itemExportError;
+  @override
+  Future<ItemExport> exportItem(String id, DateTime startAt, String detail) async {
+    itemExports.add((id, detail));
+    if (itemExportError != null) throw itemExportError!;
+    final title = detail == 'busy' ? 'Occupé' : 'Concert fictif';
+    return (title: title, location: detail == 'place' ? 'Salle fictive' : null, start: startAt, end: startAt.add(const Duration(hours: 2)), timeZone: 'Europe/Paris', neutral: false, ics: 'BEGIN:VCALENDAR\r\nSUMMARY:$title\r\nEND:VCALENDAR\r\n');
+  }
+
+  /// F27 : réponses réelles du serveur. `costsKey` : costs, mine, before, currencies, empty ou outside.
+  String costsKey = 'costs';
+  ApiException? costsError;
+  final costCalls = <(String, Map<String, dynamic>)>[];
+  void Function(Map<String, dynamic> j)? costsEdit;
+  Map<String, dynamic> costsJson() {
+    final j = (jsonDecode(jsonEncode(fixture('costs')[costsKey])) as Map).cast<String, dynamic>();
+    // Identifiant lisible à la place de celui tiré au hasard par le serveur.
+    for (final e in (j['expenses'] as List? ?? const []).take(1)) {
+      (e as Map)['id'] = 'depense';
+    }
+    costsEdit?.call(j);
+    return j;
+  }
+
+  void _costCall(String what, Map<String, dynamic> body) {
+    if (costsError != null) throw costsError!;
+    costCalls.add((what, body));
+  }
+
+  @override
+  Future<OutingCosts> outingCosts(String g, String o) async => OutingCosts.fromJson(costsJson());
+  @override
+  Future<void> changeOutingCosts(String g, String o, Map<String, dynamic> change) async => _costCall('change', change);
+  @override
+  Future<void> saveMyOutingCosts(String g, String o, Map<String, dynamic> body) async => _costCall('private', body);
+  /// Forme de la réponse du serveur ; les parts sont celles de la recette.
+  @override
+  Future<CostPreview> previewOutingCost(String g, String o, Map<String, dynamic> expense, String? id) async {
+    _costCall('preview', {'expense': expense, 'id': id});
+    final e = ((costsJson()['expenses'] as List).first as Map)['current'] as Map;
+    return costPreviewOf({'shares': e['shares'], 'totalText': e['text'], 'audience': ['Alba', 'Bilal', 'Cléo'], 'approved': ['Cléo']});
+  }
+
+  /// F26 : réponses réelles du serveur. `homeDetail` : home (à vérifier), blocked ou good.
+  String homeDetail = 'home';
+  ApiException? homeError, homeReadError;
+  final homeCalls = <(String, Object?)>[];
+  void Function(Map<String, dynamic> j)? homeEdit;
+  static Map<String, dynamic> homeFixture(String k) {
+    final j = fixture('homes'), raw = jsonEncode(j[k]);
+    // Identifiants lisibles à la place de ceux tirés au hasard par le serveur.
+    return jsonDecode(['home', 'blocked', 'good'].fold(raw, (s, e) => s.replaceAll((j[e] as Map)['id'] as String, e))) as Map<String, dynamic>;
+  }
+
+  void _homeCall(String what, [Object? body]) {
+    if (homeError != null) throw homeError!;
+    homeCalls.add((what, body));
+  }
+
+  @override
+  Future<HomeList> homes(int? maxCents) async {
+    homeCalls.add(('list', maxCents));
+    if (homeReadError != null) throw homeReadError!;
+    return HomeList.fromJson({...homeFixture('list'), if (maxCents != null) 'hidden': 1});
+  }
+
+  @override
+  Future<HomeSearch> homeSearch() async => HomeSearch.fromJson(homeFixture('search'));
+  @override
+  Future<Map<String, dynamic>> homeJson(String id) async {
+    if (homeReadError != null) throw homeReadError!;
+    final j = homeFixture(const {'blocked', 'good'}.contains(id) ? id : homeDetail);
+    homeEdit?.call(j);
+    return j;
+  }
+
+  @override
+  Future<void> changeHomeSearch(int version, Map<String, dynamic> change) async => _homeCall('search', change);
+  @override
+  Future<void> changeHome(String id, int version, Map<String, dynamic> change) async => _homeCall('change', change);
+  @override
+  Future<String> createHome(Map<String, dynamic> body) async {
+    _homeCall('create', body);
+    return 'home';
+  }
+
+  List<AdFound> found = const [];
+  @override
+  Future<List<AdFound>> readAd(String text) async {
+    _homeCall('read', text);
+    return found;
+  }
+
+  @override
+  Future<Map<String, dynamic>> sendHomeVisit(String id, Map<String, dynamic> body) async {
+    _homeCall('visit', body);
+    return homeFixture('home');
+  }
+
+  @override
+  Future<void> deleteHome(String id) async => _homeCall('delete', id);
   EquipmentPreview? usedEquipment;
   /// Ajustements d'une réponse réelle, pour un cas précis.
   void Function(Map<String, dynamic> j)? equipmentEdit;
@@ -1164,6 +1352,51 @@ class FakeLocator implements Locator {
   }
 }
 
+/// Lecture simulée : le « document » est son propre texte. « abîmé » et « verrou » échouent comme le vrai moteur (voir papers_test.dart).
+class FakePapers implements Papers {
+  final bound = <List<Paper>>[];
+  @override
+  Future<Paper> prepare(Uint8List bytes, String mime) async {
+    final text = utf8.decode(bytes);
+    if (text.contains('abîmé')) throw const PaperException(PaperTrouble.unreadable);
+    if (text.contains('verrou')) throw const PaperException(PaperTrouble.locked);
+    return (bytes: bytes, mime: mime == 'application/pdf' ? mime : 'image/jpeg', pages: 2, text: text);
+  }
+
+  @override
+  Future<Uint8List> bind(List<Paper> parts) async {
+    bound.add(parts);
+    return Uint8List.fromList(utf8.encode('%PDF assemblé ${parts.length}'));
+  }
+
+  @override
+  Future<PaperPages> open(Uint8List pdf) async => _FakePages();
+}
+
+class _FakePages implements PaperPages {
+  @override
+  int get count => 2;
+  @override
+  double ratio(int page) => 0.7;
+  @override
+  Future<ui.Image> render(int page, int width) => Completer<ui.Image>().future;
+  @override
+  Future<void> close() async {}
+}
+
+class FakeLock implements PhoneLock {
+  bool present, opens;
+  int asked = 0;
+  FakeLock({this.present = true, this.opens = true});
+  @override
+  Future<bool> available() async => present;
+  @override
+  Future<bool> unlock(String reason) async {
+    asked++;
+    return opens;
+  }
+}
+
 class Harness {
   final FakeRepository repo;
   final ProviderContainer container;
@@ -1195,6 +1428,12 @@ Future<Harness> pumpApp(
   TicketPicker? ticketPicker,
   LocalVoice? voice,
   Locator? locator,
+  Papers? papers,
+  PhoneLock? lock,
+  PiecePicker? piecePicker,
+  PhotoPicker? photoPicker,
+  List<String>? sharedTexts,
+  FileSharer? sharer,
   Future<bool> Function(String? phone, String text)? openMessages,
   MemoryOfflineCache? offline,
 }) async {
@@ -1216,6 +1455,12 @@ Future<Harness> pumpApp(
       repositoryProvider.overrideWithValue(repo),
       offlineCacheProvider.overrideWithValue(cache),
       localVoiceProvider.overrideWithValue(voice ?? FakeVoice()),
+      papersProvider.overrideWithValue(papers ?? FakePapers()),
+      phoneLockProvider.overrideWithValue(lock ?? FakeLock()),
+      if (sharer != null) fileSharerProvider.overrideWithValue(sharer),
+      if (photoPicker != null) homePhotoPickerProvider.overrideWithValue(photoPicker),
+      if (sharedTexts != null) shareTextProvider.overrideWithValue((t) async => sharedTexts.add(t)),
+      if (piecePicker != null) piecePickerProvider.overrideWithValue(piecePicker),
       locatorProvider.overrideWithValue(locator ?? FakeLocator()),
       openMessagesProvider.overrideWithValue(openMessages ?? (_, _) async => true),
       privateFilesProvider.overrideWithValue(files),

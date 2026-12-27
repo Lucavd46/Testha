@@ -5,6 +5,13 @@ import { prisma } from '../src/lib/prisma';
 import { sha256 } from '../src/lib/crypto';
 
 describe('Authentification', () => {
+  it('interdit la mise en cache des réponses de session et des requêtes privées', async () => {
+    const auth = await request(app).post('/api/v1/auth/register').send({});
+    expect(auth.headers['cache-control']).toContain('no-store');
+    const me = await request(app).get('/api/v1/home').set('Authorization', 'Bearer invalid');
+    expect(me.headers['cache-control']).toContain('no-store');
+    expect(me.headers.vary).toContain('Authorization');
+  });
   it('refuse les routes protégées sans jeton', async () => {
     const r = await request(app).get('/api/v1/home');
     expect(r.status).toBe(401);

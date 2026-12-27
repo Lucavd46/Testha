@@ -1,3 +1,4 @@
+import '../home/return_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -136,6 +137,7 @@ class _OutingScreenState extends ConsumerState<OutingScreen> {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
     final cur = s.current;
+    final uncertain = s.home == null || s.marginMinutes == null || v.cachedAt != null;
     final late = s.returnState == 'late';
     return ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
       Text(s.place, style: t.titleLarge),
@@ -198,12 +200,17 @@ class _OutingScreenState extends ConsumerState<OutingScreen> {
           key: const Key('outing-return'),
           child: MergeSemantics(
             child: Row(children: [
-              Icon(late ? Icons.warning_rounded : Icons.home_rounded, color: late ? p.danger : p.verified),
+              Icon(late ? Icons.warning_rounded : uncertain ? Icons.help_outline_rounded : Icons.home_rounded, color: late ? p.danger : uncertain ? p.unknown : p.verified),
               const SizedBox(width: Space.s),
               Expanded(child: Text(returnLine(s.home, s.marginMinutes, s.deadline), style: TextStyle(fontWeight: FontWeight.w700, color: late ? p.danger : null))),
             ]),
           ),
         ),
+      ),
+      OutlinedButton.icon(
+        onPressed: () => showReturnClock(context, deadline: s.deadline),
+        icon: const Icon(Icons.schedule_rounded),
+        label: const Text('Calculer mon heure de départ'),
       ),
       OutlinedButton.icon(key: const Key('outing-breakdown'), onPressed: () => context.push('/equipment/breakdown?planId=${s.planId}'), icon: const Icon(Icons.car_crash_rounded), label: const Text('Mon équipement est en panne')),
       const SizedBox(height: Space.s),

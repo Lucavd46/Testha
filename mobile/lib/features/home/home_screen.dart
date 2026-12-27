@@ -1,3 +1,4 @@
+import 'shortcut_finder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -52,6 +53,7 @@ class HomeScreen extends ConsumerWidget {
           // Le serveur peut mettre longtemps à répondre : demander de l'aide n'attend pas.
           child: !home.hasValue
               ? ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
+                  const Align(alignment: Alignment.centerRight, child: FindButton()),
                   if (home.hasError) const _KeptOuting(),
                   if (!settings.hiddenSections.contains('say')) const SayPanel(),
                   const SizedBox(height: Space.m),
@@ -71,6 +73,7 @@ class HomeScreen extends ConsumerWidget {
                       Semantics(header: true, child: Text(data.greeting, style: Theme.of(context).textTheme.headlineMedium)),
                     ]),
                   ),
+                  const FindButton(),
                   IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh_rounded), onPressed: () => ref.invalidate(homeProvider)),
                   IconButton(tooltip: 'Personnaliser l’accueil', icon: const Icon(Icons.tune_rounded), onPressed: () => _customize(context)),
                 ]),

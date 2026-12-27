@@ -50,6 +50,16 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
+  // Réponses privées, y compris les refus et les sessions expirées.
+  app.use((req, res, next) => {
+    if (req.headers.authorization || req.headers.cookie ||
+        /^\/api\/v1\/auth(?:\/|$)/i.test(req.path)) {
+      res.set('Cache-Control', 'private, no-store');
+      res.vary('Authorization');
+      res.vary('Cookie');
+    }
+    next();
+  });
   app.use(gzipJson);
   // Un calendrier importé (500 000 caractères acceptés par la route) dépasse la limite des autres requêtes.
   app.use('/api/v1/life/import/ics', express.json({ limit: '2mb' }));

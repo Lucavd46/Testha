@@ -36,15 +36,15 @@ class Palette {
     required this.focus,
   });
 
-  /// Identité « Horizon » : iris (action, confiance) + lagon (liberté, mouvement) sur papier froid.
+  /// Identité « Horizon » : bleu pétrole et lagon.
   /// Moins de contours : la hiérarchie vient des surfaces tonales et de l'ombre douce.
   static const light = Palette(
-    background: Color(0xFFF4F3F8),
+    background: Color(0xFFF4F8F8),
     surface: Color(0xFFFFFFFF),
-    surfaceHigh: Color(0xFFECEAF3),
-    onSurface: Color(0xFF16141F),
-    muted: Color(0xFF545167),
-    primary: Color(0xFF4B36D6),
+    surfaceHigh: Color(0xFFE4EFEF),
+    onSurface: Color(0xFF10252F),
+    muted: Color(0xFF455964),
+    primary: Color(0xFF174C64),
     onPrimary: Color(0xFFFFFFFF),
     accent: Color(0xFF09665B),
     outline: Color(0xFF85829A),
@@ -57,13 +57,13 @@ class Palette {
 
   /// Mode sombre soigné : encre bleutée (pas de noir pur), surfaces étagées, couleurs désaturées.
   static const dark = Palette(
-    background: Color(0xFF0C0B12),
-    surface: Color(0xFF16151E),
-    surfaceHigh: Color(0xFF211F2C),
+    background: Color(0xFF08171E),
+    surface: Color(0xFF10242D),
+    surfaceHigh: Color(0xFF19323D),
     onSurface: Color(0xFFF3F2F8),
     muted: Color(0xFFB6B3C8),
-    primary: Color(0xFFADA3FF),
-    onPrimary: Color(0xFF15112E),
+    primary: Color(0xFF94D8F4),
+    onPrimary: Color(0xFF08232F),
     accent: Color(0xFF5FD8C6),
     outline: Color(0xFF7D7A90),
     verified: Color(0xFF6FDBA6),

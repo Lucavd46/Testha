@@ -75,7 +75,7 @@ void main() {
       await shot(tester, 'f2804-ouvert-depuis-le-widget');
       t = await texts();
       final day = (await texts(late.subtract(const Duration(minutes: 20))))[0];
-      check(t[0].endsWith('à 0 h 30') && !t[0].startsWith('Demain') && day == 'Aujourd’hui à 0 h 30', 'Après minuit inattendu : $t, puis $day');
+      check(t[0] == '${const ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][late.weekday - 1]} à 0 h 30' && day == 'Aujourd’hui à 0 h 30', 'Après minuit inattendu : $t, puis $day');
 
       // 4. Autre fuseau : la même étape, à l'heure de là-bas.
       step('cmd-fuseau-tokyo');

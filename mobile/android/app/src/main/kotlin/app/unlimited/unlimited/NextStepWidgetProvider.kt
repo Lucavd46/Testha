@@ -13,7 +13,10 @@ import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 /** Une étape gardée pour le widget. [title] et [location] sont absents en affichage discret : ils ne sont alors jamais écrits ici. */
 data class NextStep(val title: String?, val location: String?, val start: Long, val end: Long, val depart: Long?, val route: String)
@@ -100,11 +103,14 @@ class NextStepWidgetProvider : AppWidgetProvider() {
             add(Calendar.DAY_OF_MONTH, days)
         }.timeInMillis
 
+        /** En français comme le reste du cadre, même si le téléphone est dans une autre langue. */
+        private fun format(pattern: String, time: Long): String = SimpleDateFormat(pattern, Locale.FRENCH).format(Date(time))
+
         private fun day(context: Context, time: Long, now: Long): String = when {
-            time < midnight(now, 0) || time >= midnight(now, 7) -> DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+            time < midnight(now, 0) || time >= midnight(now, 7) -> format("d MMM", time)
             time < midnight(now, 1) -> context.getString(R.string.next_today)
             time < midnight(now, 2) -> context.getString(R.string.next_tomorrow)
-            else -> DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_WEEKDAY).replaceFirstChar { it.uppercase() }
+            else -> format("EEEE", time).replaceFirstChar { it.uppercase() }
         }
 
         /** Le même dessin pour l'écran d'accueil et pour les essais. */

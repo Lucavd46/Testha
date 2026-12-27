@@ -22,7 +22,10 @@ abstract class OfflineCache {
     return wipe();
   }
 
-  /// Retire ce qui n'a pas été mis à jour depuis [age] : chaque jour consulté ajoute une entrée.
+  /// Lus justement quand le réseau manque, et modifiés rarement : ils ne vieillissent pas.
+  static const kept = {'phrases', 'breakdown', 'contacts'};
+
+  /// Retire ce qui n'a pas été mis à jour depuis [age], sauf [kept] : chaque jour consulté ajoute une entrée.
   Future<void> prune(Duration age);
 
   @protected
@@ -63,7 +66,7 @@ class SecureOfflineCache extends OfflineCache {
   @override
   Future<void> prune(Duration age) async {
     final limit = DateTime.now().toUtc().subtract(age);
-    for (final e in (await _s.readAll()).entries.where((e) => e.key.startsWith(_prefix))) {
+    for (final e in (await _s.readAll()).entries.where((e) => e.key.startsWith(_prefix) && !OfflineCache.kept.contains(e.key.substring(_prefix.length)))) {
       // La date est en tête : inutile de décoder tout le planning pour la lire.
       final at = DateTime.tryParse(RegExp(r'^\{"at":"([^"]+)"').firstMatch(e.value)?[1] ?? '');
       if (at == null || at.isBefore(limit)) await _s.delete(key: e.key);
@@ -80,7 +83,7 @@ class MemoryOfflineCache extends OfflineCache {
   @override
   Future<void> wipe() async => data.clear();
   @override
-  Future<void> prune(Duration age) async => data.removeWhere((_, e) => e.at.isBefore(DateTime.now().subtract(age)));
+  Future<void> prune(Duration age) async => data.removeWhere((k, e) => !OfflineCache.kept.contains(k) && e.at.isBefore(DateTime.now().subtract(age)));
 }
 
 final offlineCacheProvider = Provider<OfflineCache>((ref) => SecureOfflineCache());

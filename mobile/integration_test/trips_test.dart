@@ -13,22 +13,6 @@ import 'support.dart';
 
 String _day(DateTime d) => d.toIso8601String().substring(0, 10);
 
-/// Le mode avion est commandé par le script hôte : on attend que l'API ne réponde vraiment plus (ou réponde à nouveau).
-Future<void> _network(WidgetTester tester, {required bool on}) async {
-  step(on ? 'cmd-reseau' : 'cmd-avion');
-  for (var i = 0; i < 60; i++) {
-    await hold(tester, 1);
-    var up = false;
-    try {
-      final c = HttpClient()..connectionTimeout = const Duration(seconds: 2);
-      up = (await (await c.getUrl(Uri.parse('http://10.0.2.2:3000/health'))).close()).statusCode == 200;
-      c.close(force: true);
-    } catch (_) {}
-    if (up == on) return;
-  }
-  throw TestFailure('Réseau toujours ${on ? 'coupé' : 'présent'}');
-}
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -142,7 +126,7 @@ void main() {
     await back(tester);
     // La répétition locale n'a pas de mode avion : cette partie ne se prouve que sur Android.
     if (Platform.isAndroid) {
-      await _network(tester, on: false);
+      await network(tester, on: false);
       await tap(find.byKey(const Key('dossier')));
       await waitFor(tester, find.byKey(const Key('dossier-offline')), timeout: const Duration(seconds: 60));
       await shot(tester, 'f1909-mode-avion');
@@ -151,7 +135,7 @@ void main() {
       await tester.tap(find.text('Voir'));
       await waitFor(tester, find.byType(InteractiveViewer));
       await shot(tester, 'f1910-billet-hors-ligne');
-      await _network(tester, on: true);
+      await network(tester, on: true);
     }
     step('fin');
   });

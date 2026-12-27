@@ -162,7 +162,7 @@ plannerRouter.get(
 );
 
 /** Un brouillon tient compte tout de suite d'une réponse notée ; un plan validé n'est jamais réécrit. */
-async function refreshDraft(userId: string, plan: Awaited<ReturnType<typeof own>>) {
+export async function refreshDraft(userId: string, plan: Awaited<ReturnType<typeof own>>) {
   const shown = plan.content as unknown as PlanContent;
   if (plan.status !== 'DRAFT' || !shown.place || plan.date <= new Date()) return;
   const content = await buildPlan(userId, plan.intent, await getFullProfile(userId), { ...confirmOptions(shown), ignorePlanIds: [plan.id, ...(await replacedPlanIds(userId, plan))] });

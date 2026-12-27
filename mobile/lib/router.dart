@@ -63,6 +63,16 @@ import 'features/explore/report_screen.dart';
 import 'features/planner/idea_forms.dart';
 import 'features/planner/ideas_screen.dart';
 import 'features/planner/spontaneous_screen.dart';
+import 'features/accesses/access_screen.dart';
+import 'features/accesses/door_screens.dart';
+import 'features/equipment/breakdown_screen.dart';
+import 'features/equipment/equipment_screens.dart';
+import 'features/equipment/outing_prep_screen.dart';
+import 'features/say/reach_screen.dart';
+import 'features/say/say_screens.dart';
+import 'features/requests/reply_screen.dart';
+import 'features/requests/request_screens.dart';
+import 'features/rooms/lodging_screens.dart';
 import 'features/trips/trip_dossier_screen.dart';
 import 'features/trips/trip_item_screen.dart';
 import 'features/trips/trip_screen.dart';
@@ -132,6 +142,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/plans/:id/refaire', builder: (_, s) => ReuseScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/places/:id/signaler', builder: (_, s) => ReportInfoScreen(placeId: s.pathParameters['id']!, name: s.uri.queryParameters['nom'] ?? 'Ce lieu', day: s.uri.queryParameters['jour'])),
       GoRoute(path: '/ideas', builder: (_, s) => IdeasScreen(window: s.uri.queryParameters['window'] ?? 'now')),
+      GoRoute(path: '/accesses/:id', builder: (_, s) => AccessScreen(placeId: s.pathParameters['id']!, planId: s.uri.queryParameters['planId'])),
+      GoRoute(path: '/accesses/:id/door', builder: (_, s) => DoorScreen(placeId: s.pathParameters['id']!, doorId: s.uri.queryParameters['id'])),
+      GoRoute(path: '/accesses/:id/path', builder: (_, s) => PathScreen(placeId: s.pathParameters['id']!, doorId: s.uri.queryParameters['door'] ?? '', end: s.uri.queryParameters['end'] ?? 'inside', way: s.uri.queryParameters['way'] ?? 'both')),
+      GoRoute(path: '/say', builder: (_, _) => const SayScreen()),
+      GoRoute(path: '/say/show', builder: (_, s) => ShowPhraseScreen(id: s.uri.queryParameters['id'], text: s.extra as String?)),
+      GoRoute(path: '/say/manage', builder: (_, _) => const ManagePhrasesScreen()),
+      GoRoute(path: '/say/reach', builder: (_, _) => const ReachScreen()),
+      GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
+      GoRoute(path: '/equipment/item', builder: (_, s) => EquipmentItemScreen(id: s.uri.queryParameters['id'])),
+      GoRoute(path: '/equipment/use', builder: (_, s) => EquipmentUseScreen(id: s.uri.queryParameters['id'] ?? '')),
+      GoRoute(path: '/equipment/kit', builder: (_, s) => KitScreen(type: s.uri.queryParameters['type'] ?? 'short')),
+      GoRoute(path: '/equipment/outings/:id', builder: (_, s) => OutingPrepScreen(planId: s.pathParameters['id']!)),
+      GoRoute(path: '/equipment/breakdown', builder: (_, s) => BreakdownScreen(planId: s.uri.queryParameters['planId'])),
+      GoRoute(path: '/requests', builder: (_, s) => RequestsScreen(from: s.uri.queryParameters)),
+      GoRoute(path: '/requests/new', builder: (_, s) => NewRequestScreen(from: s.uri.queryParameters)),
+      GoRoute(path: '/requests/:id', builder: (_, s) => RequestScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/requests/:id/reply', builder: (_, s) => ReplyScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/rooms', builder: (_, s) => LodgingsScreen(placeId: s.uri.queryParameters['placeId'], name: s.uri.queryParameters['name'], tripId: s.uri.queryParameters['tripId'], itemId: s.uri.queryParameters['itemId'])),
+      GoRoute(path: '/rooms/:id', builder: (_, s) => LodgingScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
       GoRoute(path: '/trips/new', builder: (_, s) => NewTripScreen(planId: s.uri.queryParameters['planId'], title: s.uri.queryParameters['title'], startsOn: s.uri.queryParameters['from'], endsOn: s.uri.queryParameters['to'])),
       GoRoute(path: '/trips/:id', builder: (_, s) => TripScreen(id: s.pathParameters['id']!)),

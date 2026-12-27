@@ -4,6 +4,11 @@ import type { PlanContent } from '../planner/engine';
 import { encryptJson } from '../../lib/crypto';
 import { consentRequired, COVERED, NEEDS_CONSENT_VERSION } from './consentText';
 import { EMPTY_SENSITIVE, getFullProfile } from './service';
+import { eraseLodgings } from '../lodgings/service';
+import { eraseAccesses } from '../accesses/service';
+import { erasePhrases } from '../phrases/routes';
+import { eraseEquipment } from '../equipment/service';
+import { eraseRequests } from '../requests/service';
 import { withoutAssistance } from '../trips/service';
 
 /** Même règle que revealsCare, pour la base. */
@@ -54,6 +59,11 @@ export async function withdrawNeedsConsent(userId: string, { everything = false 
     await tx.adminCase.deleteMany({ where: { userId } });
     // Les réponses des lieux disent quels besoins ont été demandés.
     await tx.venueAnswer.deleteMany({ where: { userId } });
+    await eraseLodgings(tx, userId);
+    await eraseRequests(tx, userId);
+    await eraseAccesses(tx, userId);
+    await eraseEquipment(tx, userId);
+    await erasePhrases(tx, userId);
     await tx.outingSession.deleteMany({ where: { userId } });
     await tx.planEdit.deleteMany({ where: { userId } });
     // Bilans et modèles parlent d'obstacles et de durées liés aux besoins ; la marge en découle.

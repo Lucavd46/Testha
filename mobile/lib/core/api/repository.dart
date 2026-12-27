@@ -6,6 +6,11 @@ import 'field_reports.dart';
 import 'ideas.dart';
 import 'spontaneous.dart';
 import 'trips.dart';
+import 'lodgings.dart';
+import 'requests.dart';
+import 'accesses.dart';
+import 'equipment.dart';
+import 'phrases.dart';
 import 'outing_check.dart';
 import 'outing_session.dart' show Replan;
 import 'plan_edit.dart';
@@ -127,6 +132,30 @@ class Repository {
   /// Idées de sortie : lecture seule. Prix et raisons d'écart sont des notes privées.
   Future<IdeasResult> searchIdeas(Map<String, dynamic> body) async => IdeasResult.fromJson(await api.post('/ideas/search', body) as Map<String, dynamic>);
   Future<Spontaneous> spontaneous(Map<String, dynamic> body) async => Spontaneous.fromJson(await api.post('/ideas/spontaneous', body) as Map<String, dynamic>);
+  Future<Accesses> accesses(AccessQuery q) async => Accesses.fromJson(await _json(api.get(Uri(path: '/accesses/${q.placeId}', queryParameters: {'planId': ?q.planId, 'date': ?q.date, 'out': ?q.out, 'back': ?q.back}).toString())));
+  Future<void> changeAccess(String placeId, int version, Map<String, dynamic> change) => api.post('/accesses/$placeId/changes', {'version': version, 'change': change});
+  Future<SavedPhrases> phrases() async => savedPhrases(await _json(api.get('/phrases')));
+  Future<SavedPhrases> savePhrases(int version, PhraseBoard b) async => savedPhrases(await _json(api.put('/phrases', {'version': version, ...b.toJson()})));
+  Future<Equipment> equipment() async => Equipment.fromJson(await _json(api.get('/equipment')));
+  Future<void> changeEquipment(int version, Map<String, dynamic> change) => api.post('/equipment/changes', {'version': version, 'change': change});
+  Future<EquipmentPreview> equipmentPreview(String id) async => EquipmentPreview.fromJson(await _json(api.get('/equipment/preview?id=$id')));
+  Future<void> useEquipment(EquipmentPreview p) => api.post('/equipment/switch', {'version': p.version, 'id': p.id, 'token': p.token});
+  Future<OutingPrep> outingPrep(String planId) async => OutingPrep.fromJson(await _json(api.get('/equipment/outings/$planId')));
+  /// Brut : gardé tel quel sur le téléphone, pour être lisible sans réseau.
+  Future<Map<String, dynamic>> breakdownJson(String? planId) => _json(api.get(Uri(path: '/equipment/breakdown', queryParameters: planId == null ? null : {'planId': planId}).toString()));
+  Future<List<RequestBrief>> requests() async => [for (final i in (await api.get('/requests') as Map)['items'] as List) RequestBrief.fromJson((i as Map).cast())];
+  Future<RequestFile> createRequest(Map<String, dynamic> body) async => RequestFile.fromJson(await _json(api.post('/requests', body)));
+  Future<RequestFile> request(String id) async => RequestFile.fromJson(await _json(api.get('/requests/$id')));
+
+  /// Aperçu seulement : le serveur ne garde pas le texte.
+  Future<ReplyReading> readReply(String id, String text) async => ReplyReading.fromJson(await _json(api.post('/requests/$id/read', {'text': text})));
+  Future<RequestFile> changeRequest(String id, int version, Map<String, dynamic> change) async => RequestFile.fromJson(await _json(api.post('/requests/$id/changes', {'version': version, 'change': change})));
+  Future<void> deleteRequest(String id) => api.delete('/requests/$id');
+  Future<List<LodgingBrief>> lodgings() async => [for (final i in (await api.get('/lodgings') as Map)['items'] as List) LodgingBrief.fromJson((i as Map).cast())];
+  Future<Lodging> createLodging(Map<String, dynamic> body) async => Lodging.fromJson(await _json(api.post('/lodgings', body)));
+  Future<Lodging> lodging(String id) async => Lodging.fromJson(await _json(api.get('/lodgings/$id')));
+  Future<Lodging> changeLodging(String id, int version, Map<String, dynamic> change) async => Lodging.fromJson(await _json(api.post('/lodgings/$id/changes', {'version': version, 'change': change})));
+  Future<void> deleteLodging(String id) => api.delete('/lodgings/$id');
   Future<List<TripBrief>> trips() async => [for (final i in (await api.get('/trips') as Map)['items'] as List) TripBrief.fromJson((i as Map).cast())];
   Future<Trip> createTrip(Map<String, dynamic> body) async => Trip.fromJson(await _json(api.post('/trips', body)));
   Future<Trip> trip(String id) async => Trip.fromJson(await _json(api.get('/trips/$id')));

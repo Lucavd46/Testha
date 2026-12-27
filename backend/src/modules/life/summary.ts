@@ -137,6 +137,13 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
     const at = w.remindAt!;
     out.push({ id: `answer:${w.id}`, itemId: w.id, at, startAt: at, title: `Réponse attendue : ${(w.content as unknown as { placeName: string }).placeName}`, publicText: 'Rappel UNLIMITED : une réponse est attendue', minutesBefore: 0, kind: 'question', quiet: inQuiet(at), important: false });
   }
+  // Relance d'une demande de place ou d'assistance, à 10 h. Ni le service ni la nature de la demande sur l'écran verrouillé.
+  const followUps = await prisma.requestFile.findMany({ where: { userId, followUpOn: { gte: localDateStr(from, tz), lte: localDateStr(to, tz) } }, select: { id: true, title: true, followUpOn: true } });
+  for (const f of followUps) {
+    const at = atLocalTime(fromLocalDateStr(f.followUpOn!, tz), '10:00', tz);
+    if (at < from || at >= to || at <= now) continue;
+    out.push({ id: `request:${f.id}`, itemId: f.id, at, startAt: at, title: `Relance prévue : ${f.title}`, publicText: 'Rappel UNLIMITED : une réponse est attendue', minutesBefore: 0, kind: 'question', quiet: inQuiet(at), important: false });
+  }
   out.sort((x, y) => x.at.getTime() - y.at.getTime());
   return { timeZone: tz, lockScreenDetails: s.lockScreenDetails, reminders: out };
 }

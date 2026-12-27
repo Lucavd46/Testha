@@ -1,0 +1,1768 @@
+{
+ "empty": {
+  "place": {
+   "id": "x",
+   "name": "Salle Fictive",
+   "isDemo": true,
+   "phone": null,
+   "website": null
+  },
+  "version": 0,
+  "date": "2027-01-06",
+  "dateText": "mercredi 6 janvier",
+  "outTime": "20:00",
+  "backTime": "23:00",
+  "planId": null,
+  "out": {
+   "way": "out",
+   "at": "2027-01-06T19:00:00.000Z",
+   "time": "20 h",
+   "state": "unknown",
+   "title": "Aucun aller confirmé à 20 h",
+   "text": "Ajoutez les portes que vous connaissez.",
+   "best": null,
+   "options": []
+  },
+  "back": {
+   "way": "back",
+   "at": "2027-01-06T22:00:00.000Z",
+   "time": "23 h",
+   "state": "unknown",
+   "title": "Aucun retour confirmé à 23 h",
+   "text": "Ajoutez les portes que vous connaissez.",
+   "best": null,
+   "options": []
+  },
+  "stops": [],
+  "doors": [],
+  "message": null,
+  "note": "Carnet privé. Un accès peut changer sans prévenir : panne, travaux, porte fermée. L’app ne le vérifie pas en direct."
+ },
+ "blocked": {
+  "place": {
+   "id": "x",
+   "name": "Salle Fictive",
+   "isDemo": true,
+   "phone": null,
+   "website": null
+  },
+  "version": 8,
+  "date": "2027-01-06",
+  "dateText": "mercredi 6 janvier",
+  "outTime": "20:00",
+  "backTime": "23:00",
+  "planId": null,
+  "out": {
+   "way": "out",
+   "at": "2027-01-06T19:00:00.000Z",
+   "time": "20 h",
+   "state": "ok",
+   "title": "Aller confirmé à 20 h",
+   "text": "Entrée B, 8 min à pied",
+   "best": {
+    "doorId": "B",
+    "door": "Entrée B",
+    "stopId": "s",
+    "state": "ok",
+    "reasons": [],
+    "lines": [
+     {
+      "state": "ok",
+      "text": "Suivre le trottoir de droite",
+      "minutes": 4,
+      "landmark": "Kiosque fictif",
+      "kind": "walk"
+     },
+     {
+      "state": "ok",
+      "text": "Entrée B : ouverte jusqu’à 22 h, sans marche",
+      "minutes": null,
+      "landmark": null,
+      "kind": "door"
+     },
+     {
+      "state": "ok",
+      "text": "Suivre le trottoir de droite",
+      "minutes": 4,
+      "landmark": "Kiosque fictif",
+      "kind": "walk"
+     }
+    ],
+    "minutes": 8
+   },
+   "options": [
+    {
+     "doorId": "B",
+     "door": "Entrée B",
+     "stopId": "s",
+     "state": "ok",
+     "reasons": [],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Entrée B : ouverte jusqu’à 22 h, sans marche",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "C",
+     "door": "Entrée C",
+     "stopId": "s",
+     "state": "unknown",
+     "reasons": [
+      "Horaires inconnus",
+      "Marches : inconnu",
+      "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »",
+      "Chemin non renseigné entre « Entrée C » et la salle"
+     ],
+     "lines": [
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      },
+      {
+       "state": "unknown",
+       "text": "Entrée C : horaires inconnus, marches : inconnu",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Entrée C » et la salle",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      }
+     ],
+     "minutes": null
+    },
+    {
+     "doorId": "A",
+     "door": "Entrée A",
+     "stopId": "s",
+     "state": "no",
+     "reasons": [
+      "6 marches"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée A : toujours ouverte, 6 marches",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    }
+   ]
+  },
+  "back": {
+   "way": "back",
+   "at": "2027-01-06T22:00:00.000Z",
+   "time": "23 h",
+   "state": "unknown",
+   "title": "Aucun retour confirmé à 23 h",
+   "text": "Des informations manquent. Voyez porte par porte ce qui reste à demander.",
+   "best": null,
+   "options": [
+    {
+     "doorId": "C",
+     "door": "Entrée C",
+     "stopId": "s",
+     "state": "unknown",
+     "reasons": [
+      "Horaires inconnus",
+      "Marches : inconnu",
+      "Chemin non renseigné entre « Entrée C » et la salle",
+      "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »"
+     ],
+     "lines": [
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Entrée C » et la salle",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      },
+      {
+       "state": "unknown",
+       "text": "Entrée C : horaires inconnus, marches : inconnu",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      }
+     ],
+     "minutes": null
+    },
+    {
+     "doorId": "A",
+     "door": "Entrée A",
+     "stopId": "s",
+     "state": "no",
+     "reasons": [
+      "6 marches"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée A : toujours ouverte, 6 marches",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "B",
+     "door": "Entrée B",
+     "stopId": "s",
+     "state": "no",
+     "reasons": [
+      "Fermée depuis 22 h"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée B : fermée depuis 22 h, sans marche",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    }
+   ]
+  },
+  "stops": [
+   {
+    "id": "s",
+    "label": "Arrêt Fictif"
+   }
+  ],
+  "doors": [
+   {
+    "id": "A",
+    "label": "Entrée A",
+    "use": "both",
+    "hours": [],
+    "steps": 6,
+    "sillCm": null,
+    "widthCm": null,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": null,
+    "source": "phone",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": null,
+    "readOnly": false,
+    "sourceText": "Le lieu, par téléphone",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "no",
+    "backState": "no",
+    "legs": [
+     {
+      "id": "a53c788a-9dca-4237-87b7-230a278831e3",
+      "doorId": "A",
+      "end": "s",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "5dcb9658-abaa-4813-b802-58f28f1839dc",
+      "doorId": "A",
+      "end": "inside",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     }
+    ]
+   },
+   {
+    "id": "B",
+    "label": "Entrée B",
+    "use": "both",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "from": "18:00",
+      "to": "22:00"
+     }
+    ],
+    "steps": 0,
+    "sillCm": null,
+    "widthCm": null,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": null,
+    "source": "phone",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": null,
+    "readOnly": false,
+    "sourceText": "Le lieu, par téléphone",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "ok",
+    "backState": "no",
+    "legs": [
+     {
+      "id": "f800256a-ce03-4e8d-961f-7d8f3deb86b4",
+      "doorId": "B",
+      "end": "s",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "1183fe6c-551e-4b74-9266-5cbfa798bc72",
+      "doorId": "B",
+      "end": "inside",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     }
+    ]
+   },
+   {
+    "id": "C",
+    "label": "Entrée C",
+    "use": "both",
+    "hours": null,
+    "steps": null,
+    "sillCm": null,
+    "widthCm": null,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": null,
+    "source": "website",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": null,
+    "readOnly": false,
+    "sourceText": "Site du lieu",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "unknown",
+    "backState": "unknown",
+    "legs": []
+   }
+  ],
+  "message": "Bonjour,\n\nPouvez-vous me préciser ces points sur les accès de Salle Fictive ?\n\n• Entrée C : horaires\n• Entrée C : marches\n\nEt par quelle porte peut-on sortir après 23 h 00 ?\n\nMerci beaucoup.",
+  "note": "Carnet privé. Un accès peut changer sans prévenir : panne, travaux, porte fermée. L’app ne le vérifie pas en direct."
+ },
+ "found": {
+  "place": {
+   "id": "x",
+   "name": "Salle Fictive",
+   "isDemo": true,
+   "phone": null,
+   "website": null
+  },
+  "version": 11,
+  "date": "2027-01-06",
+  "dateText": "mercredi 6 janvier",
+  "outTime": "20:00",
+  "backTime": "23:00",
+  "planId": null,
+  "out": {
+   "way": "out",
+   "at": "2027-01-06T19:00:00.000Z",
+   "time": "20 h",
+   "state": "ok",
+   "title": "Aller confirmé à 20 h",
+   "text": "Entrée B, 8 min à pied",
+   "best": {
+    "doorId": "B",
+    "door": "Entrée B",
+    "stopId": "s",
+    "state": "ok",
+    "reasons": [],
+    "lines": [
+     {
+      "state": "ok",
+      "text": "Suivre le trottoir de droite",
+      "minutes": 4,
+      "landmark": "Kiosque fictif",
+      "kind": "walk"
+     },
+     {
+      "state": "ok",
+      "text": "Entrée B : ouverte jusqu’à 22 h, sans marche",
+      "minutes": null,
+      "landmark": null,
+      "kind": "door"
+     },
+     {
+      "state": "ok",
+      "text": "Suivre le trottoir de droite",
+      "minutes": 4,
+      "landmark": "Kiosque fictif",
+      "kind": "walk"
+     }
+    ],
+    "minutes": 8
+   },
+   "options": [
+    {
+     "doorId": "B",
+     "door": "Entrée B",
+     "stopId": "s",
+     "state": "ok",
+     "reasons": [],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Entrée B : ouverte jusqu’à 22 h, sans marche",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "C",
+     "door": "Entrée C",
+     "stopId": "s",
+     "state": "unknown",
+     "reasons": [
+      "Horaires inconnus",
+      "Marches : inconnu",
+      "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »",
+      "Chemin non renseigné entre « Entrée C » et la salle"
+     ],
+     "lines": [
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      },
+      {
+       "state": "unknown",
+       "text": "Entrée C : horaires inconnus, marches : inconnu",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Entrée C » et la salle",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      }
+     ],
+     "minutes": null
+    },
+    {
+     "doorId": "A",
+     "door": "Entrée A",
+     "stopId": "s",
+     "state": "no",
+     "reasons": [
+      "6 marches"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée A : toujours ouverte, 6 marches",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "D",
+     "door": "Sortie D",
+     "stopId": "s",
+     "state": "no",
+     "reasons": [
+      "Sortie seulement",
+      "Chemin non renseigné entre « Arrêt Fictif » et « Sortie D »"
+     ],
+     "lines": [
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Arrêt Fictif » et « Sortie D »",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      },
+      {
+       "state": "no",
+       "text": "Sortie D : sortie seulement, toujours ouverte, sans marche",
+       "minutes": null,
+       "landmark": "Rendez-vous : Devant la borne fictive",
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": null
+    }
+   ]
+  },
+  "back": {
+   "way": "back",
+   "at": "2027-01-06T22:00:00.000Z",
+   "time": "23 h",
+   "state": "ok",
+   "title": "Retour confirmé à 23 h",
+   "text": "Sortie D, 8 min à pied",
+   "best": {
+    "doorId": "D",
+    "door": "Sortie D",
+    "stopId": "s",
+    "state": "ok",
+    "reasons": [],
+    "lines": [
+     {
+      "state": "ok",
+      "text": "En sens inverse : Suivre le trottoir de droite",
+      "minutes": 4,
+      "landmark": "Kiosque fictif",
+      "kind": "walk"
+     },
+     {
+      "state": "ok",
+      "text": "Sortie D : toujours ouverte, sans marche",
+      "minutes": null,
+      "landmark": "Rendez-vous : Devant la borne fictive",
+      "kind": "door"
+     },
+     {
+      "state": "ok",
+      "text": "Suivre le trottoir de droite",
+      "minutes": 4,
+      "landmark": "Kiosque fictif",
+      "kind": "walk"
+     }
+    ],
+    "minutes": 8
+   },
+   "options": [
+    {
+     "doorId": "D",
+     "door": "Sortie D",
+     "stopId": "s",
+     "state": "ok",
+     "reasons": [],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Sortie D : toujours ouverte, sans marche",
+       "minutes": null,
+       "landmark": "Rendez-vous : Devant la borne fictive",
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "C",
+     "door": "Entrée C",
+     "stopId": "s",
+     "state": "unknown",
+     "reasons": [
+      "Horaires inconnus",
+      "Marches : inconnu",
+      "Chemin non renseigné entre « Entrée C » et la salle",
+      "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »"
+     ],
+     "lines": [
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Entrée C » et la salle",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      },
+      {
+       "state": "unknown",
+       "text": "Entrée C : horaires inconnus, marches : inconnu",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "unknown",
+       "text": "Chemin non renseigné entre « Arrêt Fictif » et « Entrée C »",
+       "minutes": null,
+       "landmark": null,
+       "kind": "gap"
+      }
+     ],
+     "minutes": null
+    },
+    {
+     "doorId": "A",
+     "door": "Entrée A",
+     "stopId": "s",
+     "state": "no",
+     "reasons": [
+      "6 marches"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée A : toujours ouverte, 6 marches",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "B",
+     "door": "Entrée B",
+     "stopId": "s",
+     "state": "no",
+     "reasons": [
+      "Fermée depuis 22 h"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée B : fermée depuis 22 h, sans marche",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "En sens inverse : Suivre le trottoir de droite",
+       "minutes": 4,
+       "landmark": "Kiosque fictif",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    }
+   ]
+  },
+  "stops": [
+   {
+    "id": "s",
+    "label": "Arrêt Fictif"
+   }
+  ],
+  "doors": [
+   {
+    "id": "A",
+    "label": "Entrée A",
+    "use": "both",
+    "hours": [],
+    "steps": 6,
+    "sillCm": null,
+    "widthCm": null,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": null,
+    "source": "phone",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": null,
+    "readOnly": false,
+    "sourceText": "Le lieu, par téléphone",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "no",
+    "backState": "no",
+    "legs": [
+     {
+      "id": "a53c788a-9dca-4237-87b7-230a278831e3",
+      "doorId": "A",
+      "end": "s",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "5dcb9658-abaa-4813-b802-58f28f1839dc",
+      "doorId": "A",
+      "end": "inside",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     }
+    ]
+   },
+   {
+    "id": "B",
+    "label": "Entrée B",
+    "use": "both",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "from": "18:00",
+      "to": "22:00"
+     }
+    ],
+    "steps": 0,
+    "sillCm": null,
+    "widthCm": null,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": null,
+    "source": "phone",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": null,
+    "readOnly": false,
+    "sourceText": "Le lieu, par téléphone",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "ok",
+    "backState": "no",
+    "legs": [
+     {
+      "id": "f800256a-ce03-4e8d-961f-7d8f3deb86b4",
+      "doorId": "B",
+      "end": "s",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "1183fe6c-551e-4b74-9266-5cbfa798bc72",
+      "doorId": "B",
+      "end": "inside",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     }
+    ]
+   },
+   {
+    "id": "C",
+    "label": "Entrée C",
+    "use": "both",
+    "hours": null,
+    "steps": null,
+    "sillCm": null,
+    "widthCm": null,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": null,
+    "source": "website",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": null,
+    "readOnly": false,
+    "sourceText": "Site du lieu",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "unknown",
+    "backState": "unknown",
+    "legs": []
+   },
+   {
+    "id": "D",
+    "label": "Sortie D",
+    "use": "out",
+    "hours": [],
+    "steps": 0,
+    "sillCm": null,
+    "widthCm": null,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": "Devant la borne fictive",
+    "source": "phone",
+    "on": "2026-12-27",
+    "validUntil": "2027-01-08",
+    "note": null,
+    "readOnly": false,
+    "sourceText": "Le lieu, par téléphone",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 8 janvier",
+    "outState": "no",
+    "backState": "ok",
+    "legs": [
+     {
+      "id": "4eb47772-8d56-4085-89d5-c376da9aab00",
+      "doorId": "D",
+      "end": "inside",
+      "way": "both",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "ceba2f08-a2c5-4871-a45d-a4e76bdd1ed3",
+      "doorId": "D",
+      "end": "s",
+      "way": "back",
+      "sections": [
+       {
+        "text": "Suivre le trottoir de droite",
+        "minutes": 4,
+        "stepFree": "yes",
+        "landmark": "Kiosque fictif",
+        "indoor": false
+       }
+      ],
+      "source": "seen",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": null,
+      "readOnly": false,
+      "sourceText": "Vu sur place",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     }
+    ]
+   }
+  ],
+  "message": "Bonjour,\n\nPouvez-vous me préciser ces points sur les accès de Salle Fictive ?\n\n• Entrée C : horaires\n• Entrée C : marches\n\nEt par quelle porte peut-on sortir après 23 h 00 ?\n\nMerci beaucoup.",
+  "note": "Carnet privé. Un accès peut changer sans prévenir : panne, travaux, porte fermée. L’app ne le vérifie pas en direct."
+ },
+ "demo": {
+  "place": {
+   "id": "edd9bbb6-c938-4daf-b10c-cfe2a386fb65",
+   "name": "Le Transbordeur Imaginaire",
+   "isDemo": true,
+   "phone": null,
+   "website": null
+  },
+  "version": 0,
+  "date": "2027-01-06",
+  "dateText": "mercredi 6 janvier",
+  "outTime": "20:00",
+  "backTime": "23:00",
+  "planId": null,
+  "out": {
+   "way": "out",
+   "at": "2027-01-06T19:00:00.000Z",
+   "time": "20 h",
+   "state": "ok",
+   "title": "Aller confirmé à 20 h",
+   "text": "Entrée Sud, 8 min à pied",
+   "best": {
+    "doorId": "feed:sud",
+    "door": "Entrée Sud",
+    "stopId": "feed:quai",
+    "state": "ok",
+    "reasons": [],
+    "lines": [
+     {
+      "state": "ok",
+      "text": "Continuer jusqu’à le parvis",
+      "minutes": 3,
+      "landmark": "Panneau « Salle »",
+      "kind": "walk"
+     },
+     {
+      "state": "ok",
+      "text": "Continuer jusqu’à l’entrée Sud",
+      "minutes": 2,
+      "landmark": null,
+      "kind": "walk"
+     },
+     {
+      "state": "ok",
+      "text": "Entrée Sud : ouverte jusqu’à 22 h, sans marche, seuil de 1 cm, passage de 95 cm, pente de 4 %",
+      "minutes": null,
+      "landmark": "Rendez-vous : Accueil fictif, à droite de la porte",
+      "kind": "door"
+     },
+     {
+      "state": "ok",
+      "text": "Ascenseur jusqu’à le hall",
+      "minutes": 2,
+      "landmark": null,
+      "kind": "walk"
+     },
+     {
+      "state": "ok",
+      "text": "Continuer jusqu’à la salle",
+      "minutes": 1,
+      "landmark": null,
+      "kind": "walk"
+     }
+    ],
+    "minutes": 8
+   },
+   "options": [
+    {
+     "doorId": "feed:sud",
+     "door": "Entrée Sud",
+     "stopId": "feed:quai",
+     "state": "ok",
+     "reasons": [],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le parvis",
+       "minutes": 3,
+       "landmark": "Panneau « Salle »",
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à l’entrée Sud",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Entrée Sud : ouverte jusqu’à 22 h, sans marche, seuil de 1 cm, passage de 95 cm, pente de 4 %",
+       "minutes": null,
+       "landmark": "Rendez-vous : Accueil fictif, à droite de la porte",
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Ascenseur jusqu’à le hall",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à la salle",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "feed:nord",
+     "door": "Entrée Nord",
+     "stopId": "feed:quai",
+     "state": "no",
+     "reasons": [
+      "5 marches"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le parvis",
+       "minutes": 3,
+       "landmark": "Panneau « Salle »",
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à l’entrée Nord",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée Nord : ouverte jusqu’à 2 h, 5 marches, passage de 140 cm",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le parvis",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à l’entrée Sud",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Ascenseur jusqu’à le hall",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à la salle",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      }
+     ],
+     "minutes": 10
+    }
+   ]
+  },
+  "back": {
+   "way": "back",
+   "at": "2027-01-06T22:00:00.000Z",
+   "time": "23 h",
+   "state": "no",
+   "title": "Aucun retour confirmé à 23 h",
+   "text": "Aucune porte connue ne convient à cette heure.",
+   "best": null,
+   "options": [
+    {
+     "doorId": "feed:sud",
+     "door": "Entrée Sud",
+     "stopId": "feed:quai",
+     "state": "no",
+     "reasons": [
+      "Fermée depuis 22 h"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le hall",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Ascenseur jusqu’à l’entrée Sud",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée Sud : fermée depuis 22 h, sans marche, seuil de 1 cm, passage de 95 cm, pente de 4 %",
+       "minutes": null,
+       "landmark": "Rendez-vous : Accueil fictif, à droite de la porte",
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le parvis",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à l’arrêt",
+       "minutes": 3,
+       "landmark": "Panneau « Salle »",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 8
+    },
+    {
+     "doorId": "feed:nord",
+     "door": "Entrée Nord",
+     "stopId": "feed:quai",
+     "state": "no",
+     "reasons": [
+      "5 marches"
+     ],
+     "lines": [
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le hall",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Ascenseur jusqu’à l’entrée Sud",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le parvis",
+       "minutes": 2,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à l’entrée Nord",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "no",
+       "text": "Entrée Nord : ouverte jusqu’à 2 h, 5 marches, passage de 140 cm",
+       "minutes": null,
+       "landmark": null,
+       "kind": "door"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à le parvis",
+       "minutes": 1,
+       "landmark": null,
+       "kind": "walk"
+      },
+      {
+       "state": "ok",
+       "text": "Continuer jusqu’à l’arrêt",
+       "minutes": 3,
+       "landmark": "Panneau « Salle »",
+       "kind": "walk"
+      }
+     ],
+     "minutes": 10
+    }
+   ]
+  },
+  "stops": [
+   {
+    "id": "feed:quai",
+    "label": "Arrêt fictif Démo Parc",
+    "readOnly": true
+   }
+  ],
+  "doors": [
+   {
+    "id": "feed:nord",
+    "label": "Entrée Nord",
+    "use": "both",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "from": "18:00",
+      "to": "02:00"
+     }
+    ],
+    "steps": 5,
+    "sillCm": null,
+    "widthCm": 140,
+    "slopePct": null,
+    "worksUntil": null,
+    "meeting": null,
+    "source": "feed",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": "Données fictives de démonstration",
+    "readOnly": true,
+    "sourceText": "Données ouvertes",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "no",
+    "backState": "no",
+    "legs": [
+     {
+      "id": "feed:nord:feed:quai:out",
+      "doorId": "feed:nord",
+      "end": "feed:quai",
+      "way": "out",
+      "sections": [
+       {
+        "text": "Continuer jusqu’à le parvis",
+        "minutes": 3,
+        "stepFree": "yes",
+        "landmark": "Panneau « Salle »",
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à l’entrée Nord",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "feed:nord:feed:quai:back",
+      "doorId": "feed:nord",
+      "end": "feed:quai",
+      "way": "back",
+      "sections": [
+       {
+        "text": "Continuer jusqu’à le parvis",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à l’arrêt",
+        "minutes": 3,
+        "stepFree": "yes",
+        "landmark": "Panneau « Salle »",
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "feed:nord:inside:out",
+      "doorId": "feed:nord",
+      "end": "inside",
+      "way": "out",
+      "sections": [
+       {
+        "text": "Continuer jusqu’à le parvis",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à l’entrée Sud",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Ascenseur jusqu’à le hall",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à la salle",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "feed:nord:inside:back",
+      "doorId": "feed:nord",
+      "end": "inside",
+      "way": "back",
+      "sections": [
+       {
+        "text": "Continuer jusqu’à le hall",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Ascenseur jusqu’à l’entrée Sud",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à le parvis",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à l’entrée Nord",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     }
+    ]
+   },
+   {
+    "id": "feed:sud",
+    "label": "Entrée Sud",
+    "use": "both",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ],
+      "from": "18:00",
+      "to": "22:00"
+     }
+    ],
+    "steps": 0,
+    "sillCm": 1,
+    "widthCm": 95,
+    "slopePct": 4,
+    "worksUntil": null,
+    "meeting": "Accueil fictif, à droite de la porte",
+    "source": "feed",
+    "on": "2026-12-27",
+    "validUntil": null,
+    "note": "Données fictives de démonstration",
+    "readOnly": true,
+    "sourceText": "Données ouvertes",
+    "onText": "dimanche 27 décembre",
+    "untilText": "vendredi 25 juin",
+    "outState": "ok",
+    "backState": "no",
+    "legs": [
+     {
+      "id": "feed:sud:feed:quai:out",
+      "doorId": "feed:sud",
+      "end": "feed:quai",
+      "way": "out",
+      "sections": [
+       {
+        "text": "Continuer jusqu’à le parvis",
+        "minutes": 3,
+        "stepFree": "yes",
+        "landmark": "Panneau « Salle »",
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à l’entrée Sud",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "feed:sud:feed:quai:back",
+      "doorId": "feed:sud",
+      "end": "feed:quai",
+      "way": "back",
+      "sections": [
+       {
+        "text": "Continuer jusqu’à le parvis",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à l’arrêt",
+        "minutes": 3,
+        "stepFree": "yes",
+        "landmark": "Panneau « Salle »",
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "feed:sud:inside:out",
+      "doorId": "feed:sud",
+      "end": "inside",
+      "way": "out",
+      "sections": [
+       {
+        "text": "Ascenseur jusqu’à le hall",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Continuer jusqu’à la salle",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     },
+     {
+      "id": "feed:sud:inside:back",
+      "doorId": "feed:sud",
+      "end": "inside",
+      "way": "back",
+      "sections": [
+       {
+        "text": "Continuer jusqu’à le hall",
+        "minutes": 1,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       },
+       {
+        "text": "Ascenseur jusqu’à l’entrée Sud",
+        "minutes": 2,
+        "stepFree": "yes",
+        "landmark": null,
+        "indoor": true
+       }
+      ],
+      "source": "feed",
+      "on": "2026-12-27",
+      "validUntil": null,
+      "note": "Données fictives de démonstration",
+      "readOnly": true,
+      "sourceText": "Données ouvertes",
+      "onText": "dimanche 27 décembre",
+      "untilText": "vendredi 25 juin"
+     }
+    ]
+   }
+  ],
+  "message": null,
+  "note": "Carnet privé. Un accès peut changer sans prévenir : panne, travaux, porte fermée. L’app ne le vérifie pas en direct."
+ }
+}

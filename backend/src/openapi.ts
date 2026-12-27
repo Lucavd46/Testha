@@ -28,6 +28,11 @@ import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
 import { editApplySchema, editRevisionSchema, editSchema } from './modules/planner/edit/service';
 import { dismissSchema, ideaCostsSchema, settingsSchema as ideaSettingsSchema } from './modules/ideas/notes';
 import { changeSchema, tripSchema } from './modules/trips/service';
+import { changeSchema as accessChangeSchema, viewQuery as accessQuery } from './modules/accesses/service';
+import { breakdownQuery, changeSchema as equipmentChangeSchema, previewQuery as equipmentPreviewQuery, switchSchema as equipmentSwitchSchema } from './modules/equipment/service';
+import { phrasesSchema } from './modules/phrases/routes';
+import { changeSchema as requestChangeSchema, readSchema as requestReadSchema, requestSchema } from './modules/requests/service';
+import { changeSchema as lodgingChangeSchema, lodgingSchema } from './modules/lodgings/service';
 import { documentSchema } from './modules/trips/routes';
 import { ideasSchema } from './modules/ideas/search';
 import { spontaneousSchema } from './modules/ideas/spontaneous';
@@ -131,6 +136,28 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/planner/outing-checks': { tag: 'Freedom Planner', summary: 'Vérifier une sortie porte à porte, aller et retour : jusqu’à trois propositions. Lecture seule.', body: outingCheckSchema },
   'POST /api/v1/planner/outing-checks/save': { tag: 'Freedom Planner', summary: 'Garder une proposition dans un brouillon à relire. Aucune réservation.', body: outingSaveSchema, status: 201 },
   'POST /api/v1/ideas/search': { tag: 'Idées de sortie', summary: 'Au plus trois sorties qui tiennent maintenant ou ce week-end, et ce que chaque filtre écarte. Lecture seule.', body: ideasSchema },
+  'GET /api/v1/accesses/{placeId}': { tag: 'Freedom Move', summary: 'Portes d’un lieu, une par une, avec l’aller et le retour jugés séparément à leur heure', query: accessQuery },
+  'POST /api/v1/accesses/{placeId}/changes': { tag: 'Freedom Move', summary: 'Noter une porte, un arrêt ou un chemin (privé, accord sur les besoins exigé)', query: accessQuery, body: accessChangeSchema },
+  'DELETE /api/v1/accesses/{placeId}': { tag: 'Freedom Move', summary: 'Effacer mes notes d’accès pour ce lieu', status: 204 },
+  'GET /api/v1/phrases': { tag: 'Profil', summary: 'Sauvegarde de mes phrases à montrer. Le téléphone garde aussi sa copie.' },
+  'PUT /api/v1/phrases': { tag: 'Profil', summary: 'Sauvegarder mes phrases, dans leur ordre (accord sur les besoins exigé). Un conflit rend la copie actuelle.', body: phrasesSchema },
+  'GET /api/v1/equipment': { tag: 'Profil', summary: 'Mes équipements, celui que j’utilise et mes listes de préparation' },
+  'POST /api/v1/equipment/changes': { tag: 'Profil', summary: 'Noter un équipement, une liste, les distances d’une sortie ou une prise (privé, accord sur les besoins exigé)', body: equipmentChangeSchema },
+  'GET /api/v1/equipment/preview': { tag: 'Profil', summary: 'Ce qu’un autre équipement changerait dans mes critères et mes plans à venir. N’enregistre rien.', query: equipmentPreviewQuery },
+  'POST /api/v1/equipment/switch': { tag: 'Profil', summary: 'Utiliser cet équipement, après l’aperçu lu. Un plan validé n’est jamais réécrit.', body: equipmentSwitchSchema },
+  'GET /api/v1/equipment/outings/{planId}': { tag: 'Profil', summary: 'Préparer une sortie : liste, distance connue et manquante, recharge documentée' },
+  'GET /api/v1/equipment/breakdown': { tag: 'Profil', summary: 'En cas de panne : contacts enregistrés, fiche à relire, retours connus. Rien n’est envoyé.', query: breakdownQuery },
+  'GET /api/v1/requests': { tag: 'Voyages', summary: 'Mes demandes de place PMR ou d’assistance, par plan ou par voyage' },
+  'POST /api/v1/requests': { tag: 'Voyages', summary: 'Commencer un suivi (accord sur les besoins exigé). Rejouable avec le même clientId. Rien n’est envoyé.', body: requestSchema, status: 201 },
+  'GET /api/v1/requests/{id}': { tag: 'Voyages', summary: 'État de chaque point, provenance, dépendances à relire et texte à envoyer soi-même' },
+  'POST /api/v1/requests/{id}/read': { tag: 'Voyages', summary: 'Lire une réponse collée : propositions et passages justificatifs. N’enregistre rien ; le texte est une donnée non fiable.', body: requestReadSchema },
+  'POST /api/v1/requests/{id}/changes': { tag: 'Voyages', summary: 'Modifier un suivi, déclarer un envoi, valider une réponse', body: requestChangeSchema },
+  'DELETE /api/v1/requests/{id}': { tag: 'Voyages', summary: 'Supprimer un suivi et ses messages', status: 204 },
+  'GET /api/v1/lodgings': { tag: 'Voyages', summary: 'Mes fiches de chambres, par lieu ou par voyage' },
+  'POST /api/v1/lodgings': { tag: 'Voyages', summary: 'Créer une fiche d’hébergement (accord sur les besoins exigé). Rejouable avec le même clientId.', body: lodgingSchema, status: 201 },
+  'GET /api/v1/lodgings/{id}': { tag: 'Voyages', summary: 'Comparaison ligne par ligne des chambres, avec provenance, inconnues et questions à poser' },
+  'POST /api/v1/lodgings/{id}/changes': { tag: 'Voyages', summary: 'Modifier une fiche. Changer de chambre rouvre la vérification de la chambre, pas celle de l’immeuble.', body: lodgingChangeSchema },
+  'DELETE /api/v1/lodgings/{id}': { tag: 'Voyages', summary: 'Supprimer une fiche', status: 204 },
   'GET /api/v1/trips': { tag: 'Voyages', summary: 'Mes voyages de plusieurs jours' },
   'POST /api/v1/trips': { tag: 'Voyages', summary: 'Créer un voyage, vide ou à partir d’un plan. Rejouable avec le même clientId.', body: tripSchema, status: 201 },
   'GET /api/v1/trips/{id}': { tag: 'Voyages', summary: 'Journées, trajets, nuits et problèmes ; références masquées' },

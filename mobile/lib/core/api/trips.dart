@@ -3,6 +3,7 @@
 library;
 
 import 'package:intl/intl.dart';
+import 'lodgings.dart';
 import 'outing_check.dart' show Json, wallClock;
 
 DateTime dayOf(String s) => DateTime.parse(s);
@@ -109,6 +110,8 @@ class Trip {
   final List<TripIssue> issues;
   final List<TripDocument> documents;
   final DateTime? leaveHome, home;
+  /// Chambres vérifiées des nuits de ce voyage.
+  final List<RoomSummary> rooms;
   Trip.fromJson(Json j)
       : id = j['id'] as String,
         title = j['title'] as String,
@@ -122,8 +125,10 @@ class Trip {
         days = [for (final d in j['days'] as List) TripDay.fromJson((d as Map).cast())],
         issues = [for (final i in j['issues'] as List) TripIssue.fromJson((i as Map).cast())],
         documents = [for (final d in j['documents'] as List) TripDocument.fromJson((d as Map).cast())],
+        rooms = [for (final r in j['rooms'] as List? ?? const []) RoomSummary.fromJson((r as Map).cast())],
         leaveHome = wallClock(j['leaveHome']),
         home = wallClock(j['home']);
+  RoomSummary? room(String itemId) => rooms.where((r) => r.brief.itemId == itemId).firstOrNull;
   TripItem? item(String? id) => items.where((i) => i.id == id).firstOrNull;
 }
 

@@ -8,6 +8,11 @@ import { getFullProfile, profileUpdateSchema, updateProfile } from './service';
 import { consentHistory, withdrawNeedsConsent } from './consent';
 import { withoutOthersIds } from './export';
 import { helpExport } from '../help/routes';
+import { lodgingsExport } from '../lodgings/service';
+import { accessesExport } from '../accesses/service';
+import { phrasesExport } from '../phrases/routes';
+import { equipmentExport } from '../equipment/service';
+import { requestsExport } from '../requests/service';
 import { tripsExport } from '../trips/service';
 import { feedbackExport } from '../beta/service';
 import { needsConsentText } from './consentText';
@@ -101,10 +106,10 @@ profileRouter.get(
       prisma.pushDevice.findMany({ where: { userId }, select: { sessionId: true, createdAt: true } }),
     ]);
     // Vague 8 : historique des accords et retours de bêta.
-    const [consents, betaFeedback, venueAnswers, outingSessions, ideaNotes, planEdits, reportDenials, outingReviews, outingTemplates, outingSettings, help, trips] = await Promise.all([consentHistory(userId), feedbackExport(userId), prisma.venueAnswer.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingSession.findMany({ where: { userId }, omit: { userId: true, pending: true }, include: { revisions: true } }), prisma.ideaNote.findMany({ where: { userId }, omit: { userId: true } }), prisma.planEdit.findMany({ where: { userId }, omit: { userId: true } }), prisma.reportDenial.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingReview.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingTemplate.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingSettings.findUnique({ where: { userId }, omit: { userId: true } }), helpExport(userId), tripsExport(userId)]);
+    const [consents, betaFeedback, venueAnswers, outingSessions, ideaNotes, planEdits, reportDenials, outingReviews, outingTemplates, outingSettings, help, trips, lodgings, requests, accesses, equipment, phrases] = await Promise.all([consentHistory(userId), feedbackExport(userId), prisma.venueAnswer.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingSession.findMany({ where: { userId }, omit: { userId: true, pending: true }, include: { revisions: true } }), prisma.ideaNote.findMany({ where: { userId }, omit: { userId: true } }), prisma.planEdit.findMany({ where: { userId }, omit: { userId: true } }), prisma.reportDenial.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingReview.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingTemplate.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingSettings.findUnique({ where: { userId }, omit: { userId: true } }), helpExport(userId), tripsExport(userId), lodgingsExport(userId), requestsExport(userId), accessesExport(userId), equipmentExport(userId), phrasesExport(userId)]);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together: withoutOthersIds(together), togetherThreads: withoutOthersIds(togetherThreads), togetherGroups: withoutOthersIds(togetherGroups), togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory, pushDevices, consents, betaFeedback, venueAnswers, outingSessions, ideaNotes, planEdits, reportDenials, outingReviews, outingTemplates, outingSettings, help, trips });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together: withoutOthersIds(together), togetherThreads: withoutOthersIds(togetherThreads), togetherGroups: withoutOthersIds(togetherGroups), togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory, pushDevices, consents, betaFeedback, venueAnswers, outingSessions, ideaNotes, planEdits, reportDenials, outingReviews, outingTemplates, outingSettings, help, trips, lodgings, requests, accesses, equipment, phrases });
   }),
 );
 

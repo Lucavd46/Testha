@@ -53,6 +53,8 @@ export const privacyText = () => ({
       points: [
         'La carte (OpenFreeMap) et les photos (Wikimedia) sont chargées directement par votre téléphone : ces services voient votre adresse IP et, pour la carte, la zone regardée. Ils ne reçoivent rien de votre compte.',
         'Le Copilot est un programme automatique. Une IA extérieure n’est jamais utilisée sans votre accord.',
+        'Votre position n’est lue que si vous appuyez sur « Ajouter ma position » dans un message à un proche. Elle va dans ce message, pas sur nos serveurs. Le lien ouvre une carte OpenStreetMap chez la personne qui le reçoit.',
+        'Vos phrases sont lues à voix haute par une voix installée sur votre téléphone, sans réseau.',
         'La voix est reconnue sur votre téléphone. Si ce n’est pas possible, elle est désactivée.',
       ],
     },

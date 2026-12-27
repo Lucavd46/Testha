@@ -64,6 +64,7 @@ class ProfileScreen extends ConsumerWidget {
                 subtitle: pr.returnBy == null ? 'Arrêt de domicile, marche, heure de retour' : 'Retour avant ${pr.returnBy}',
                 to: '/profile/mobility',
               ),
+              const _NavTile(icon: Icons.accessible_forward_rounded, title: 'Mes équipements', subtitle: 'Fauteuil, dimensions, prestataire, panne', to: '/equipment'),
               _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', subtitle: 'Lieux et sorties', to: '/favorites'),
               const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
               const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),

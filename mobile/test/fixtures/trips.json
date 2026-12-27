@@ -13,7 +13,7 @@
   "id": "t",
   "title": "Week-end fictif",
   "version": 6,
-  "updatedAt": "2026-12-27T06:37:46.562Z",
+  "updatedAt": "2026-12-27T07:14:16.204Z",
   "timeZone": "Europe/Paris",
   "startsOn": "2027-01-15",
   "endsOn": "2027-01-17",
@@ -229,7 +229,8 @@
   "issues": [],
   "leaveHome": "2027-01-15T13:15:00+01:00",
   "home": "2027-01-17T20:35:00+01:00",
-  "documents": []
+  "documents": [],
+  "rooms": []
  },
  "preview": {
   "applied": false,
@@ -237,7 +238,7 @@
    "id": "t",
    "title": "Week-end fictif",
    "version": 6,
-   "updatedAt": "2026-12-27T06:37:46.562Z",
+   "updatedAt": "2026-12-27T07:14:16.204Z",
    "timeZone": "Europe/Paris",
    "startsOn": "2027-01-15",
    "endsOn": "2027-01-17",
@@ -480,7 +481,8 @@
    ],
    "leaveHome": "2027-01-15T16:15:00+01:00",
    "home": "2027-01-17T20:35:00+01:00",
-   "documents": []
+   "documents": [],
+   "rooms": []
   },
   "change": {
    "added": [
@@ -518,7 +520,7 @@
   "id": "t",
   "title": "Week-end fictif",
   "version": 7,
-  "updatedAt": "2026-12-27T06:37:46.586Z",
+  "updatedAt": "2026-12-27T07:14:16.228Z",
   "timeZone": "Europe/Paris",
   "startsOn": "2027-01-15",
   "endsOn": "2027-01-17",
@@ -768,15 +770,16 @@
     "name": "Billet fictif.pdf",
     "mime": "application/pdf",
     "size": 22,
-    "createdAt": "2026-12-27T06:37:46.579Z"
+    "createdAt": "2026-12-27T07:14:16.221Z"
    }
-  ]
+  ],
+  "rooms": []
  },
  "dossier": {
   "id": "t",
   "title": "Week-end fictif",
   "version": 7,
-  "updatedAt": "2026-12-27T06:37:46.586Z",
+  "updatedAt": "2026-12-27T07:14:16.228Z",
   "timeZone": "Europe/Paris",
   "startsOn": "2027-01-15",
   "endsOn": "2027-01-17",
@@ -1029,10 +1032,11 @@
     "name": "Billet fictif.pdf",
     "mime": "application/pdf",
     "size": 22,
-    "createdAt": "2026-12-27T06:37:46.579Z"
+    "createdAt": "2026-12-27T07:14:16.221Z"
    }
   ],
-  "syncedAt": "2026-12-27T06:37:46.605Z"
+  "rooms": [],
+  "syncedAt": "2026-12-27T07:14:16.247Z"
  },
  "summary": {
   "text": "Week-end fictif\n\nVendredi 15 janvier\n- Nuit : Hôtel Fictif, jusqu’au dimanche 17 janvier\n- 17 h 00 à 22 h 10 : Train Nancy–Lyon (Gare fictive de Nancy à Gare fictive de Lyon)\n\nSamedi 16 janvier\n- 14 h 00 à 16 h 00 : Musée Fictif\n\nDimanche 17 janvier\n- 15 h 00 à 20 h 10 : Train Lyon–Nancy (Gare fictive de Lyon à Gare fictive de Nancy)",
@@ -1055,10 +1059,10 @@
   "note": "Brouillon à relire. Rien n’est envoyé par UNLIMITED. Votre nom et votre référence sont à ajouter vous-même."
  },
  "empty": {
-  "id": "213a8659-7d19-4657-abcc-0f5bbb0176d9",
+  "id": "dc81a8fc-09a3-4d53-b267-15128f0513c7",
   "title": "Week-end fictif",
   "version": 1,
-  "updatedAt": "2026-12-27T06:37:46.617Z",
+  "updatedAt": "2026-12-27T07:14:16.259Z",
   "timeZone": "Europe/Paris",
   "startsOn": "2027-01-15",
   "endsOn": "2027-01-17",
@@ -1119,6 +1123,7 @@
   ],
   "leaveHome": null,
   "home": null,
-  "documents": []
+  "documents": [],
+  "rooms": []
  }
 }

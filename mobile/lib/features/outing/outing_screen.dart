@@ -205,6 +205,8 @@ class _OutingScreenState extends ConsumerState<OutingScreen> {
           ),
         ),
       ),
+      OutlinedButton.icon(key: const Key('outing-breakdown'), onPressed: () => context.push('/equipment/breakdown?planId=${s.planId}'), icon: const Icon(Icons.car_crash_rounded), label: const Text('Mon équipement est en panne')),
+      const SizedBox(height: Space.s),
       if (s.step > 0) OutlinedButton.icon(key: const Key('step-back'), onPressed: _busy ? null : () => _do((c) => c.goTo(s.step - 1)), icon: const Icon(Icons.undo_rounded), label: const Text('Revenir à l’étape précédente')),
       SwitchListTile(
         key: const Key('outing-reminders'),

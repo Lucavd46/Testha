@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F20 : relire le prompt 20 du fichier. Lire d'abord dans la CI du commit qui ajoute F19 la suite `vagues2` (parcours `trips_test.dart`, captures f1901 à f1910) et la vidéo de `duo`.
+F25 : relire le prompt 25 du fichier. Lire d'abord dans la CI du commit qui ajoute F20 à F24 la suite `vagues2` (`trips_test.dart`, captures f1901 à f1910, et `lodgings_test.dart`, captures f2001 à f2008, et `requests_test.dart`, captures f2101 à f2107, et `accesses_test.dart`, captures f2201 à f2207, et `equipment_test.dart`, captures f2301 à f2308, et `say_test.dart`, captures f2401 à f2407) et la vidéo de `duo`.
 
 ## Avancement
 
@@ -24,7 +24,12 @@ F20 : relire le prompt 20 du fichier. Lire d'abord dans la CI du commit qui ajou
 | F16 | Aide humaine : besoin, série, exceptions, réponses | oui | `f16.help.test.ts` (17), matrice de sécurité, `f16_help_test.dart` (30), audit d'écran | **réussi** sur Android 14 (commit 65ac453, suite `vagues2`, captures f1601 à f1609). Un seul émulateur, deux comptes l'un après l'autre | téléphone réel ; vraies personnes aidantes |
 | F17 | Créneau commun à partir des heures libres | oui | `f17.common-slot.test.ts` (14), matrice de sécurité, `f17_common_slot_test.dart` (39), audit d'écran | **réussi** sur Android 14 (commit d957b8e, suite `vagues2`, captures f1701 à f1707). Un écran, deux autres comptes par l'API | téléphone réel ; vrai groupe |
 | F18 | « J'ai 2 heures » : temps limité, hypothèses, déblocages | oui | `f18.spontaneous.test.ts` (14), `f18_spontaneous_test.dart` (28), audit d'écran | **réussi** sur Android 14 (commit d957b8e, suite `vagues2`, captures f1801 à f1807) | téléphone réel ; vrais horaires d'ouverture et vrais trajets à Lyon |
-| F19 | Voyage de plusieurs jours, dossier hors ligne | oui | `f19.trips.test.ts` (14), `f19_trips_test.dart` (66), audit d'écran | parcours `trips_test.dart` (suite `vagues2`), répété sans émulateur et sans la partie mode avion, à lire dans la CI | téléphone réel ; vrais billets ; horaires de train non connectés |
+| F19 | Voyage de plusieurs jours, dossier hors ligne | oui | `f19.trips.test.ts` (14), `f19_trips_test.dart` (66), audit d'écran | huit premières étapes réussies sur Android 14 (commit 4050fae, captures f1901 à f1908) ; **échec** à l'ouverture du dossier en mode avion, corrigé ensuite, à repasser | téléphone réel ; vrais billets ; horaires de train non connectés |
+| F20 | Vérifier une chambre avant de la réserver | oui | `f20.lodgings.test.ts` (10), `f20_lodgings_test.dart` (54), audit d'écran | parcours `lodgings_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; vraies réponses d'un hôtel |
+| F21 | Suivre une demande de place PMR ou d'assistance | oui | `f21.requests.test.ts` (33), `f21_requests_test.dart` (64), audit d'écran | parcours `requests_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; vrais messages de services |
+| F22 | Relier l'arrêt à la bonne porte, aller et retour | oui | `f22.accesses.test.ts` (7), `f22_accesses_test.dart` (42), audit d'écran | parcours `accesses_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; aucune source réelle d'accès branchée |
+| F23 | Mes équipements, distance, recharge, panne | oui | `f23.equipment.test.ts` (7), `f23_equipment_test.dart` (48), audit d'écran | parcours `equipment_test.dart` (suite `vagues2`), répété sans émulateur, à lire dans la CI | téléphone réel ; mesures et distances réelles à saisir par la personne |
+| F24 | Demander de l'aide en un ou deux appuis, sans réseau | oui | `f24.phrases.test.ts` (2), `f24_say_test.dart` (38), audit d'écran | parcours `say_test.dart` (suite `vagues2`, réseau et position coupés), à lire dans la CI | téléphone réel, TalkBack réel, voix française réelle |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -135,6 +140,64 @@ F20 : relire le prompt 20 du fichier. Lire d'abord dans la CI du commit qui ajou
 - **Limites** : aucun horaire de train n'est vérifié ; les heures viennent de la personne. Seul le trajet entre deux lieux d'un réseau connu, venus de plans, est calculé.
 - **Mode essai** : création refusée avec une explication.
 - **Retour arrière** : retirer les routes et écrans ; les deux tables peuvent rester.
+
+## F20 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : la fiche d'un hôtel décrit l'immeuble (ascenseur, largeur d'une porte) ; rien sur une chambre précise.
+- **Ajouté** : `backend/src/modules/lodgings/` (catalogue et comparaison dans `calc.ts`), table `Lodging` (migration additive, nom et contenu chiffrés, exportée, effacée au retrait de l'accord), écrans `/rooms…` ouverts depuis la fiche d'un hôtel ou une nuit de voyage. La chambre retenue apparaît dans le dossier hors ligne.
+- **Règles** : l'immeuble et la chambre sont séparés ; une information de l'immeuble n'est jamais appliquée à une chambre, ni l'inverse. Changer de chambre remet la relecture à faire sans perdre l'ascenseur. Toute mesure a une unité, une source et un jour ; elle est comparée en millimètres, et une valeur invraisemblable propose l'autre unité sans la corriger. Deux mesures éloignées de plus de 2 cm, ou de part et d'autre du repère, restent contradictoires jusqu'à ce que la personne en écarte une. Une photo ne donne jamais de mesure et un « oui » vu en photo reste à confirmer. Après 180 jours, l'information est à redemander. Une fiche Explorer sans date ne compte pas, et une entrée sans marche ne prouve pas que tout le chemin l'est.
+- **Repères** : repris du profil à la création, modifiables ou ignorables pour cette fiche seulement ; le profil ne change pas.
+- **Questions** : texte neutre, sans besoin ni repère, modifiable, à copier. L'app n'envoie rien.
+- **Mode essai** : création refusée avec une explication.
+- **Retour arrière** : retirer les routes et écrans ; la table peut rester.
+
+## F21 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : dans « Que demander au lieu », trois cases par sortie (billet, demande envoyée, place confirmée). Elles restent, et servent au constat du plan ; le suivi détaillé ne les remplit pas à la place de la personne.
+- **Ajouté** : `backend/src/modules/requests/` (`read.ts` lit une réponse collée, `calc.ts` calcule les états et dépendances), table `RequestFile` (migration additive, chiffrée, exportée, effacée au retrait de l'accord), écrans `/requests…` ouverts depuis « Préparer une sortie », un plan, un trajet ou une nuit de voyage.
+- **Règles** : billet, place, accompagnateur, aller, retour et rendez-vous ont chacun leur état. L'envoi n'est jamais déduit de l'ouverture de la messagerie. Une date déplacée ou un message retiré met les points concernés « à revérifier » sans les effacer. Un billet annulé rouvre la place et l'accompagnateur ; l'aller et le retour restent indépendants. Une confirmation expire à sa date.
+- **Texte collé** : donnée non fiable, comparée à des tournures connues, sans IA. Une consigne glissée dans le message est ignorée, une partie citée aussi. Un accusé de réception, un futur ou une condition ne confirme rien. Autre date, contradiction ou objet flou : rien n'est coché d'avance. Le serveur refuse un passage absent du message. Le même message n'est gardé qu'une fois.
+- **Limites** : une tournure inconnue n'est pas reconnue, la personne note alors l'état elle-même. L'app ne vérifie rien auprès du service.
+- **Relance** : rappel local à 10 h, sans nom ni nature de la demande sur l'écran verrouillé.
+- **Retour arrière** : retirer les routes et écrans ; la table peut rester.
+
+## F22 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : attributs d'accès du lieu entier, note « autre entrée » (F9), trajet jusqu'au lieu sans dire par quelle porte.
+- **Ajouté** : `backend/src/modules/accesses/` (`calc.ts` juge chaque porte à son heure, `feed.ts` lit une source au format GTFS-Pathways), table `AccessMap` (migration additive, chiffrée, privée, exportée, effacée au retrait de l'accord), écrans `/accesses/…` ouverts depuis la fiche d'un lieu ou un plan (heures du plan reprises).
+- **Règles** : l'aller et le retour sont calculés séparément. Un retour n'est confirmé que si la porte est ouverte, praticable, et reliée à la salle et à l'arrêt par des chemins connus. Un tronçon inconnu reste affiché comme inconnu. Une porte fermée, en travaux, à sens unique ou avec trop de marches est écartée avec sa raison. Une information vaut 180 jours au plus, comptés au jour de la sortie. Un chemin décrit à l'aller est relu en sens inverse, et c'est écrit.
+- **Lecture** : consignes numérotées avec repères, sans carte.
+- **Source externe** : aucune source réelle branchée. L'adaptateur est testé sur un jeu fictif, donné seulement au lieu de démonstration « Le Transbordeur Imaginaire ».
+- **Défaut trouvé par la répétition et corrigé** : une porte ouverte tous les jours était dite fermée le dimanche.
+- **Limites** : ces notes ne changent pas le constat du plan ; l'heure du dernier passage se vérifie dans « Vérifier ma sortie ». Une plage d'ouverture par porte à l'écran.
+- **Retour arrière** : retirer les routes et écrans ; la table peut rester.
+
+## F23 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : largeur de porte, marche franchissable et façon de se déplacer dans le profil ; aides avec téléphone ; services de transport adapté ; retours calculés d'un plan.
+- **Ajouté** : `backend/src/modules/equipment/` (`calc.ts` pour les distances, les prises et les listes), table `EquipmentSet` (migration additive, chiffrée, privée, exportée, effacée au retrait de l'accord), écrans `/equipment/…` ouverts depuis le profil, un plan et « En sortie ».
+- **Changer d'équipement** : un aperçu compare les critères et relit les plans à venir, y compris les portes notées en F22. Le choix n'est appliqué que si l'aperçu lu est encore exact. Les brouillons à venir sont recalculés. Un plan validé n'est pas réécrit, il affiche ce qui ne convient plus. Un plan passé ne change pas.
+- **Modifier la fiche** de l'équipement utilisé ne change pas les critères : l'écran le dit et propose l'aperçu. Une mesure vide garde le critère actuel.
+- **Distance** : parties calculées, parties dites par la personne, parties manquantes, marge choisie. Aucun pourcentage de batterie n'est demandé ni converti, et rien n'est présenté comme garanti.
+- **Recharge** : compte seulement si elle est documentée, acceptée, compatible et encore valable le jour de la sortie. Une prise supposée ne compte pas.
+- **Panne** : contacts enregistrés, fiche courte à copier (lieu et prénom non cochés), retours connus. La fiche est gardée chiffrée sur le téléphone pour être lue sans réseau. Rien n'est envoyé, aucune consigne de réparation.
+- **Limites** : les dates de suivi ne déclenchent aucune notification. Les documents sont notés, pas importés.
+- **Retour arrière** : retirer les routes et les écrans ; la table peut rester, les critères du profil restent ceux choisis.
+
+## F24 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : accueil réorganisable par boutons, raccourcis du mode autonomie, aides avec téléphone, cache chiffré du téléphone.
+- **Ajouté** : `mobile/lib/features/say/` (panneau d'accueil, phrases en grand, gestion, message à un proche), `core/device/local_voice.dart` et `locator.dart`, table `PhraseBoard` (sauvegarde chiffrée, exportée, effacée au retrait de l'accord).
+- **Sans réseau** : la copie du téléphone fait foi. Le panneau reste affiché quand l'accueil ne charge pas. Deux appareils modifiés chacun de leur côté : les phrases sont réunies, aucune n'est perdue. Sans accord sur les besoins, rien n'est envoyé et l'écran dit que la copie est seulement locale.
+- **Voix** : celle du téléphone. Une voix française qui demande le réseau n'est jamais choisie. Modes silencieux, sur demande, dès l'affichage. Avec un lecteur d'écran, l'app ne lit jamais toute seule. Quitter l'écran coupe la voix.
+- **Prévenir un proche** : destinataire, texte et position montrés avant d'ouvrir Messages. La position est lue une seule fois, à la demande, avec sa précision. L'app n'envoie rien et ne sait pas si le message est reçu. Aucune promesse de secours.
+- **Dépendances ajoutées** : `flutter_tts` (MIT) et `geolocator` (MIT). Le service de position en arrière-plan est retiré du manifeste Android.
+- **Limites** : une phrase libre n'est pas gardée. Voix et position jamais essayées sur un vrai téléphone.
+- **Retour arrière** : retirer la section `say` de l'accueil et les routes ; la table peut rester.
+
+## Défauts trouvés sur l'émulateur (commit 4050fae)
+
+- F19, mode avion : le dossier gardé ne s'affichait pas en moins de 60 secondes, car l'app épuisait d'abord toutes ses tentatives réseau. Avec une copie sur le téléphone, elle attend maintenant 5 secondes au plus. À confirmer sur émulateur.
 
 ## Défauts trouvés sur l'émulateur (commit 65ac453)
 

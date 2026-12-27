@@ -14,13 +14,18 @@ typedef Dossier = ({Trip trip, DateTime? kept, bool offline});
 String _json(String id) => 'trip-$id-dossier';
 String _doc(String id, String docId) => 'trip-$id-doc-$docId';
 
+/// Attente du serveur quand une copie est déjà sur le téléphone.
+const dossierPatience = Duration(seconds: 5);
+
 final dossierProvider = FutureProvider.autoDispose.family<Dossier, String>((ref, id) async {
   final repo = ref.watch(repositoryProvider);
   final files = ref.watch(privateFilesProvider);
   final session = files.session;
   final old = await files.get(_json(id));
   try {
-    final j = await repo.tripDossierJson(id);
+    // Une copie est là : ne pas faire attendre toutes les tentatives réseau, comptées en dizaines de secondes.
+    final asked = repo.tripDossierJson(id);
+    final j = await (old == null ? asked : asked.timeout(dossierPatience, onTimeout: () => throw ApiException(null, 'timeout', 'Le serveur ne répond pas.')));
     final trip = Trip.fromJson(j);
     if (old == null) return (trip: trip, kept: null, offline: false);
     await _keep(repo, files, id, j, session);

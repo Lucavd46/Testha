@@ -33,6 +33,7 @@ run_target() {
       case "$s" in
         cmd-avion) adb shell cmd connectivity airplane-mode enable || true; sleep 1; continue ;;
         cmd-reseau) adb shell cmd connectivity airplane-mode disable || true; sleep 1; continue ;;
+        cmd-sans-position) adb shell settings put secure location_mode 0 || true; sleep 1; continue ;;
       esac
       if [ -n "$s" ]; then
         f="$OUT/frames/${s}-$(date +%s).png"
@@ -95,6 +96,16 @@ elif [ "$SUITE" = vagues2 ]; then
   run_target spontaneous_test.dart
   # F19 : captures f1901 à f1910, avec une vraie coupure par le mode avion.
   run_target trips_test.dart
+  # F20 : captures f2001 à f2008.
+  run_target lodgings_test.dart
+  # F21 : captures f2101 à f2107.
+  run_target requests_test.dart
+  # F22 : captures f2201 à f2207.
+  run_target accesses_test.dart
+  # F23 : captures f2301 à f2308.
+  run_target equipment_test.dart
+  # F24 : captures f2401 à f2407.
+  run_target say_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

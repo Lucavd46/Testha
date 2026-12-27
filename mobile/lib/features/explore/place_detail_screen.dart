@@ -114,6 +114,13 @@ class _Body extends ConsumerWidget {
             label: 'Itinéraire',
             onTap: () => launchUrl(Uri.parse('geo:${s.latitude},${s.longitude}?q=${s.latitude},${s.longitude}(${Uri.encodeComponent(s.name)})'), mode: LaunchMode.externalApplication),
           ),
+          _QuickAction(icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre', onTap: () => context.push('/accesses/${s.id}')),
+          if (s.category == 'HOTEL')
+            _QuickAction(
+              icon: Icons.bed_rounded,
+              label: 'Vérifier une chambre',
+              onTap: () => context.push(Uri(path: '/rooms', queryParameters: {'placeId': s.id, 'name': s.name}).toString()),
+            ),
           _QuickAction(
             icon: Icons.chat_bubble_rounded,
             label: 'Demander au Copilot',

@@ -11,6 +11,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../life/life_providers.dart';
 import '../planner/outing_check_screen.dart' show AnswerRow, DurationField, MinutesSheet, clock, clockText, minutesText;
+import '../rooms/lodging_screens.dart' show roomStatus;
 import '../together/widgets.dart' show ActionTile;
 import 'trip_change.dart';
 import 'trip_dossier.dart';
@@ -61,6 +62,8 @@ class _TripScreenState extends ConsumerState<TripScreen> {
     final c = await showActionSheet<String>(context, title: i.title, actions: [
       (Icons.edit_rounded, 'Modifier', null, 'edit'),
       if (i.kind != 'stay' && !i.fixed && t.startsOn != t.endsOn) (Icons.event_repeat_rounded, 'Changer de jour', null, 'move'),
+      if (i.kind == 'stay') (Icons.bed_rounded, 'Vérifier la chambre', t.room(i.id) == null ? 'Mesures, équipements, questions à poser' : 'Fiche commencée', 'room'),
+      if (i.kind == 'stay' || i.kind == 'leg') (Icons.support_agent_rounded, 'Suivre une demande', 'Assistance, place ou chambre adaptée', 'request'),
       if (i.kind == 'stay') (Icons.mail_rounded, 'Demander une arrivée tardive', 'Un texte à relire. Rien n’est envoyé.', 'late'),
       i.fixed ? (Icons.lock_open_rounded, 'Libérer cette étape', 'Elle pourra changer de jour', 'fix') : (Icons.lock_rounded, 'Rendre cette étape fixe', 'Elle ne changera plus de jour', 'fix'),
       (Icons.delete_rounded, 'Retirer du voyage', i.booked ? 'La réservation elle-même n’est pas annulée' : null, 'remove'),
@@ -69,6 +72,11 @@ class _TripScreenState extends ConsumerState<TripScreen> {
     switch (c) {
       case 'edit':
         await context.push('/trips/${t.id}/item?item=${i.id}');
+      case 'room':
+        final r = t.room(i.id);
+        await context.push(r != null ? '/rooms/${r.brief.id}' : Uri(path: '/rooms', queryParameters: {'name': i.title, 'tripId': t.id, 'itemId': i.id}).toString());
+      case 'request':
+        await context.push(Uri(path: '/requests', queryParameters: {'tripId': t.id, 'itemId': i.id, 'title': i.title, 'date': i.date, 'kind': i.kind == 'stay' ? 'lodging' : 'train', if (i.kind == 'stay') 'backDate': i.endDate}).toString());
       case 'late':
         await context.push('/trips/${t.id}/late/${i.id}');
       case 'fix':
@@ -213,6 +221,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
                 if (i.toBook) Text('À réserver par vous', style: TextStyle(color: p.declared)),
                 if (o != null) Text('Billet : ${o['date'] == i.date ? '' : '${dayText(o['date'] as String)}, '}${clockText(o['start'] as String)} à ${clockText(o['end'] as String)}'),
                 if (i.fixed) const Text('Étape fixe'),
+                if (i.kind == 'stay' && t.room(i.id)?.brief.chosen != null) Text('Chambre ${t.room(i.id)!.brief.chosen} : ${roomStatus(t.room(i.id)!.brief.review, t.room(i.id)!.brief.problems, t.room(i.id)!.brief.toAsk)}'),
               ],
             ]),
           ),

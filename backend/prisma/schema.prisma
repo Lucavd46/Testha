@@ -35,6 +35,11 @@ model User {
   events             CalendarEvent[]
   plans              Plan[]
   trips              Trip[]
+  lodgings Lodging[]
+  requestFiles RequestFile[]
+  accessMaps AccessMap[]
+  equipmentSet EquipmentSet?
+  phraseBoard PhraseBoard?
   venueAnswers       VenueAnswer[]
   outingSessions OutingSession[]
   ideaNotes IdeaNote[]
@@ -1983,4 +1988,80 @@ model TripDocument {
   trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@index([tripId])
+}
+
+/// F20 : chambres d'un hébergement vérifiées avant de réserver. Strictement privé ; repères personnels chiffrés avec le reste.
+model Lodging {
+  id        String   @id @default(uuid())
+  userId    String
+  clientId  String
+  /// Lieu d'Explorer, facultatif : ses informations sont relues, jamais recopiées.
+  placeId   String?
+  /// Nuit d'un voyage, facultative. Sans clé étrangère : retirer le voyage garde la fiche.
+  tripId    String?
+  itemId    String?
+  name      String
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+}
+
+/// F21 : suivi privé d'une demande de place PMR ou d'assistance. Réponses collées par la personne, chiffrées avec le reste.
+model RequestFile {
+  id         String   @id @default(uuid())
+  userId     String
+  clientId   String
+  /// Sortie ou étape de voyage, facultative. Sans clé étrangère : la retirer garde le suivi.
+  planId     String?
+  tripId     String?
+  itemId     String?
+  title      String
+  content    Json
+  /// Jour de relance choisi (AAAA-MM-JJ), pour le rappel local.
+  followUpOn String?
+  version    Int      @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([userId, followUpOn])
+}
+
+/// F22 : portes d'un lieu et chemins depuis l'arrêt, notés par une personne. Strictement privé, chiffré.
+model AccessMap {
+  id        String   @id @default(uuid())
+  userId    String
+  placeId   String
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, placeId])
+}
+
+/// F23 : équipements d'une personne, listes de préparation, distances et prises notées. Strictement privé, chiffré.
+model EquipmentSet {
+  userId    String   @id
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// F24 : phrases à montrer, dans l'ordre choisi. Sauvegarde de la copie du téléphone, chiffrée.
+model PhraseBoard {
+  userId    String   @id
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

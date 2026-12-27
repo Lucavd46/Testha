@@ -107,6 +107,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           const SizedBox(height: Space.m),
           ActionTile(key: const Key('trips'), icon: Icons.luggage_rounded, title: 'Mes voyages', subtitle: 'Plusieurs jours, dans une autre ville', onTap: () => context.push('/trips')),
           const SizedBox(height: Space.s),
+          ActionTile(key: const Key('requests'), icon: Icons.support_agent_rounded, title: 'Mes demandes', subtitle: 'Place PMR, assistance, transport adapté', onTap: () => context.push('/requests')),
+          const SizedBox(height: Space.s),
           ActionTile(key: const Key('templates'), icon: Icons.bookmark_rounded, title: 'Mes modèles', subtitle: 'Refaire une sortie que vous aimez', onTap: () => context.push('/modeles')),
           const SizedBox(height: Space.s),
           ActionTile(key: const Key('reviews'), icon: Icons.rate_review_rounded, title: 'Mes bilans', subtitle: 'Vos notes privées et votre marge de trajet', onTap: () => context.push('/bilans')),
@@ -464,6 +466,14 @@ class _PlanBodyState extends State<_PlanBody> {
         if (plan.place != null && !plan.place!.virtualVenue) ...[
           const SizedBox(height: Space.s),
           if (plan.date.isAfter(DateTime.now())) ...[
+          if (plan.place!.placeId.isNotEmpty) ...[
+            OutlinedButton.icon(key: const Key('plan-access'), onPressed: busy ? null : () => context.push('/accesses/${plan.place!.placeId}?planId=${plan.id}'), icon: const Icon(Icons.door_front_door_rounded), label: const Text('Quelle porte prendre, aller et retour')),
+            const SizedBox(height: Space.s),
+          ],
+          OutlinedButton.icon(key: const Key('plan-equipment'), onPressed: busy ? null : () => context.push('/equipment/outings/${plan.id}'), icon: const Icon(Icons.accessible_forward_rounded), label: const Text('Préparer mon équipement')),
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(key: const Key('plan-request'), onPressed: busy ? null : () => context.push(Uri(path: '/requests', queryParameters: {'planId': plan.id, 'title': plan.title, 'date': dayKey(plan.date), 'kind': 'concert'}).toString()), icon: const Icon(Icons.support_agent_rounded), label: const Text('Suivre une demande de place ou d’assistance')),
+          const SizedBox(height: Space.s),
           OutlinedButton.icon(key: const Key('plan-trip'), onPressed: busy ? null : () => context.push(Uri(path: '/trips/new', queryParameters: {'planId': plan.id, 'title': plan.title, 'from': dayKey(plan.date)}).toString()), icon: const Icon(Icons.luggage_rounded), label: const Text('Commencer un voyage avec ce plan')),
           const SizedBox(height: Space.s),
           ],

@@ -17,7 +17,7 @@ const kHoldDelays = [0, 200, 400];
 /// Raccourcis favoris (Accueil, mode autonomie) : choisis et ordonnés par la personne, sans glisser-déposer.
 const kDefaultShortcuts = ['day', 'planning', 'copilot', 'together'];
 
-const kHomeSections = ['next', 'reminders', 'planner', 'plans', 'together', 'copilot', 'today', 'events', 'recommended', 'mobility', 'pass', 'setup'];
+const kHomeSections = ['next', 'reminders', 'planner', 'say', 'plans', 'together', 'copilot', 'today', 'events', 'recommended', 'mobility', 'pass', 'setup'];
 
 /// Ordre par défaut jusqu'à la vague 7 : sert à reconnaître un accueil jamais réorganisé.
 const _homeSectionsV7 = ['planner', 'today', 'together', 'setup', 'events', 'day', 'pass', 'plans', 'mobility', 'reminders', 'recommended'];

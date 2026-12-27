@@ -12,6 +12,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../planner/outing_check_screen.dart' show clockText;
+import '../rooms/lodging_screens.dart' show roomLook;
 import 'trip_change.dart';
 import 'trip_dossier.dart';
 import 'trip_screen.dart' show itemKinds;
@@ -179,6 +180,20 @@ class _TripDossierScreenState extends ConsumerState<TripDossierScreen> {
             if (i.contact!.phone != null)
               OutlinedButton.icon(onPressed: () => launchUrl(Uri(scheme: 'tel', path: i.contact!.phone!.replaceAll(RegExp(r'[^+\d]'), ''))), icon: const Icon(Icons.phone_rounded), label: Text(i.contact!.phone!, semanticsLabel: 'Appeler ${i.contact!.name}')),
           ],
+          if (t.room(i.id) case final r? when r.lines.isNotEmpty)
+            MoreContent(always: true, about: 'chambre ${r.brief.chosen}', children: [
+              for (final l in r.lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s),
+                  child: MergeSemantics(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(roomLook(l.state, p).$1, size: 20, color: roomLook(l.state, p).$2),
+                      const SizedBox(width: Space.s),
+                      Expanded(child: Text('${l.label} : ${l.state == 'unknown' ? '' : '${l.text}, '}${roomLook(l.state, p).$3.toLowerCase()}')),
+                    ]),
+                  ),
+                ),
+            ]),
           for (final d in t.documents.where((d) => d.itemId == i.id)) _file(t, d, offline),
         ]),
       ),

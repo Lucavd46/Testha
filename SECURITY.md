@@ -63,6 +63,8 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - **Isolation des comptes** : un autre compte ne peut ni lire, ni valider, ni cocher, ni annuler un plan (test `p2.concurrency`). Favoris d'événements, obstacles et conversations sont filtrés par `userId`.
 - **Obstacles** : 20 signalements en attente au maximum par compte. Publication seulement après modération, sans auto-modération. L'auteur n'est jamais exposé.
 - **Préférences de déplacement** (arrêt de domicile, heure de retour) : dans le profil sensible chiffré.
+- **Position** : permission demandée seulement par « Ajouter ma position » (Prévenir un proche), une lecture, au premier plan. Le service d'arrière-plan du greffon est retiré du manifeste. Aucune position n'est envoyée au serveur ni gardée.
+- **Voix de lecture** : une voix qui demande le réseau n'est jamais choisie.
 - **Saisie vocale** : permission `RECORD_AUDIO` demandée au premier usage. Reconnaissance forcée sur l'appareil (`onDevice`), sans repli en ligne.
 - **OpenAPI** public (`/api/v1/openapi.json`) : il décrit les routes, jamais de données.
 

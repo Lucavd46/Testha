@@ -1,3 +1,4 @@
+import '../say/phrases_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/models.dart';
@@ -85,6 +86,7 @@ Future<bool> ensureNeedsConsent(BuildContext context, WidgetRef ref) async {
   if (version == null) return false;
   await repo.updateProfile({'needsConsent': version});
   ref.invalidate(profileProvider);
+  ref.invalidate(phrasesProvider);
   ref.invalidate(consentHistoryProvider);
   return true;
 }

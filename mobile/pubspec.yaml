@@ -54,6 +54,8 @@ dependencies:
   firebase_messaging: ^17.0.1
   cryptography: ^2.9.0
   path_provider: ^2.1.6
+  flutter_tts: ^4.2.5
+  geolocator: ^14.0.1
 
 dev_dependencies:
   flutter_test:

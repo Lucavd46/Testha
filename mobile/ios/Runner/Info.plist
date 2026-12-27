@@ -45,5 +45,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Pour ajouter votre position à un message, une seule fois et à votre demande.</string>
 </dict>
 </plist>

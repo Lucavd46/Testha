@@ -10,6 +10,7 @@ import { journeyOptions } from '../move/service';
 import { earliestArrival, OutOfValidityError, snapshotAt } from '../move/transit';
 import type { PlanContent } from '../planner/engine';
 import { assertNeedsConsent } from '../profile/consent';
+import { forTrip } from '../lodgings/service';
 import { getFullProfile, type FullProfile } from '../profile/service';
 import { evaluate, hopsOf, keysUntil, nextDay, pretty, span, type Hop, type Issue, type Item, type Link, type Stay, type TripContent } from './calc';
 
@@ -87,6 +88,7 @@ export async function view(userId: string, t: Trip & { documents?: object[] }, p
     days: r.days.map((d) => ({ ...d, steps: d.steps.map((s) => ({ ...s, startAt: z(s.startAt), endAt: z(s.endAt) })) })),
     issues: r.issues, leaveHome: z(r.leaveHome), home: z(r.home),
     documents: t.documents ?? [],
+    rooms: await forTrip(userId, t.id, profile),
   };
 }
 export async function listTrips(userId: string) {
@@ -263,6 +265,7 @@ export async function changeTrip(userId: string, id: string, b: z.infer<typeof c
       if (!done.count) throw new HttpError(409, 'trip_changed', 'Ce voyage a changé entre-temps : rechargez-le');
       // Un billet suit son étape ; sans étape, il reste dans le dossier.
       if (b.change.op === 'remove') await tx.tripDocument.updateMany({ where: { tripId: id, itemId: b.change.id }, data: { itemId: null } });
+      if (b.change.op === 'remove') await tx.lodging.updateMany({ where: { userId, itemId: b.change.id }, data: { tripId: null, itemId: null } });
       await syncCalendar(tx, userId, id, r.content, tz);
     });
   }
@@ -278,7 +281,7 @@ async function syncCalendar(tx: Tx, userId: string, tripId: string, c: TripConte
 }
 export async function deleteTrip(userId: string, id: string) {
   await ownTrip(userId, id);
-  await prisma.$transaction([prisma.calendarEvent.deleteMany({ where: { userId, externalUid: { startsWith: eventUid(id) } } }), prisma.trip.deleteMany({ where: { id, userId } })]);
+  await prisma.$transaction([prisma.calendarEvent.deleteMany({ where: { userId, externalUid: { startsWith: eventUid(id) } } }), prisma.lodging.updateMany({ where: { userId, tripId: id }, data: { tripId: null, itemId: null } }), prisma.trip.deleteMany({ where: { id, userId } })]);
 }
 
 // ── Arrivée tardive ──

@@ -21,7 +21,7 @@ const auditThemes = {
 
 final screens = <String, FakeRepository Function()>{
   for (final r in [
-    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/plans/p/questions', '/plans/p/edit', '/plans/p/bilan', '/plans/p/refaire', '/bilans', '/modeles', '/places/x/signaler?nom=Mus%C3%A9e', '/ideas?window=now', '/ideas?window=weekend', '/ideas/time?minutes=120', '/trips', '/trips/new', '/trips/t', '/trips/t/settings', '/trips/t/item?kind=leg', '/trips/t/item?kind=stay', '/trips/t/item?kind=assist', '/trips/t/dossier', '/trips/t/share', '/trips/t/late/h', '/ideas/settings', '/ideas/dismissed', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
+    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/plans/p/questions', '/plans/p/edit', '/plans/p/bilan', '/plans/p/refaire', '/bilans', '/modeles', '/places/x/signaler?nom=Mus%C3%A9e', '/ideas?window=now', '/ideas?window=weekend', '/ideas/time?minutes=120', '/say', '/say/show?id=door', '/say/manage', '/say/reach', '/equipment', '/equipment/item', '/equipment/item?id=large', '/equipment/use?id=large', '/equipment/kit?type=evening', '/equipment/outings/p1', '/equipment/breakdown', '/accesses/x', '/accesses/x/door', '/accesses/x/door?id=A', '/accesses/x/path?door=D&end=s&way=back', '/requests', '/requests/new', '/requests/r', '/requests/r/reply', '/rooms', '/rooms?placeId=x&name=H%C3%B4tel', '/rooms?tripId=t&itemId=h&name=H%C3%B4tel', '/rooms/l', '/trips', '/trips/new', '/trips/t', '/trips/t/settings', '/trips/t/item?kind=leg', '/trips/t/item?kind=stay', '/trips/t/item?kind=assist', '/trips/t/dossier', '/trips/t/share', '/trips/t/late/h', '/ideas/settings', '/ideas/dismissed', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/life/help', '/life/help/new', '/life/help/weekly', '/life/help/single', '/help/ask', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
     '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/pass', '/pass/edit', '/pass/share',
   ]) r: FakeRepository.new,
@@ -96,17 +96,6 @@ ScrollableState? _page(WidgetTester tester) => find
     .map((e) => (e as StatefulElement).state as ScrollableState)
     .where((s) => s.position.axis == Axis.vertical && s.context.findAncestorWidgetOfExactType<EditableText>() == null && s.position.maxScrollExtent > 0)
     .firstOrNull;
-
-/// Après un saut de défilement, Flutter garde parfois l'ancien rectangle (coupé) d'une ligne : on le fait recalculer.
-Future<void> _freshSemantics(WidgetTester tester) async {
-  void mark(RenderObject r) {
-    r.markNeedsSemanticsUpdate();
-    r.visitChildren(mark);
-  }
-
-  mark(tester.binding.renderViews.first);
-  await tester.pump();
-}
 
 /// Rend chaque partie de la page à l'écran, de haut en bas, puis revient en haut.
 Future<void> scrollPage(WidgetTester tester, Future<void> Function() at) async {
@@ -200,7 +189,7 @@ void main() {
                 found.addAll(_errors().map((e) => '$where : $e'));
                 if (theme != 'clair') return;
                 cut.addAll(_cut(tester));
-                await _freshSemantics(tester);
+                await a11y.freshSemantics(tester);
                 for (final a in a11y.visibleActions(tester)) {
                   if (a.name.isEmpty) found.add('$where : sans nom');
                   final b = best[a.name] ?? Size.zero;

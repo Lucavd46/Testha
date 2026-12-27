@@ -325,6 +325,24 @@ class DemoData {
         });
       case ['trips'] when method == 'GET':
         return (200, {'items': const []});
+      case ['phrases'] when method == 'GET':
+        return (200, {'version': 0, 'board': null});
+      case ['phrases']:
+        return _error(403, 'needs_consent_required', 'En mode essai, vos phrases restent sur ce téléphone.');
+      case ['equipment', 'breakdown']:
+        return _error(422, 'demo_unavailable', 'En mode essai, la fiche de panne n’est pas disponible : elle vient de vos équipements et de vos contacts.');
+      case ['equipment', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, les équipements ne sont pas gardés : ils sont comparés à vos plans sur le serveur.');
+      case ['accesses', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, les portes d’un lieu ne sont pas disponibles : elles sont comparées à vos besoins sur le serveur.');
+      case ['requests'] when method == 'GET':
+        return (200, {'items': const []});
+      case ['requests', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, une demande ne peut pas être suivie : les réponses sont relues sur le serveur.');
+      case ['lodgings'] when method == 'GET':
+        return (200, {'items': const []});
+      case ['lodgings', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, une fiche de chambre ne peut pas être créée : elle est comparée à vos repères sur le serveur.');
       case ['trips', ...]:
         return _error(422, 'demo_unavailable', 'En mode essai, un voyage ne peut pas être créé : ses horaires et ses billets sont vérifiés et gardés sur le serveur.');
       case ['ideas', 'spontaneous']:

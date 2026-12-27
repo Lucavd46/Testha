@@ -33,7 +33,9 @@ Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Du
     await tester.pump(const Duration(milliseconds: 250));
     if (f.evaluate().isNotEmpty) return;
   }
-  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
+  // Ce qui est affiché à la place : le journal est souvent la seule trace lisible.
+  final seen = [for (final e in find.byType(Text).evaluate().take(40)) (e.widget as Text).data ?? (e.widget as Text).textSpan?.toPlainText()];
+  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f\nÀ l’écran : $seen');
 }
 
 Future<void> waitGone(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
@@ -214,4 +216,26 @@ Future<void> loginOnScreen(WidgetTester tester, TestAccount u) async {
   await tester.tap(find.text('Se connecter'));
   await waitFor(tester, find.text('Accueil'));
   await hold(tester, 2);
+}
+
+/// Le mode avion est commandé par le script hôte : on attend que l'API ne réponde vraiment plus (ou réponde à nouveau).
+Future<void> network(WidgetTester tester, {required bool on}) async {
+  step(on ? 'cmd-reseau' : 'cmd-avion');
+  for (var i = 0; i < 60; i++) {
+    await hold(tester, 1);
+    var up = false;
+    try {
+      final c = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+      up = (await (await c.getUrl(Uri.parse('http://10.0.2.2:3000/health'))).close()).statusCode == 200;
+      c.close(force: true);
+    } catch (_) {}
+    if (up == on) return;
+  }
+  throw TestFailure('Réseau toujours ${on ? 'coupé' : 'présent'}');
+}
+
+/// Position du téléphone coupée par le script hôte.
+Future<void> positionOff(WidgetTester tester) async {
+  step('cmd-sans-position');
+  await hold(tester, 6);
 }

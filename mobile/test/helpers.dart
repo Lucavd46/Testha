@@ -13,6 +13,14 @@ import 'package:unlimited/core/api/field_reports.dart';
 import 'package:unlimited/core/api/ideas.dart';
 import 'package:unlimited/core/api/spontaneous.dart';
 import 'package:unlimited/core/api/trips.dart';
+import 'package:unlimited/core/api/lodgings.dart';
+import 'package:unlimited/core/api/requests.dart';
+import 'package:unlimited/core/api/accesses.dart';
+import 'package:unlimited/core/api/equipment.dart';
+import 'package:unlimited/core/device/local_voice.dart';
+import 'package:unlimited/core/device/locator.dart';
+import 'package:unlimited/features/say/reach_screen.dart' show openMessagesProvider;
+import 'package:unlimited/core/api/phrases.dart';
 import 'package:unlimited/features/trips/trip_dossier_screen.dart' show TicketPicker, ticketPickerProvider;
 import 'package:unlimited/core/offline/private_files.dart';
 import 'package:unlimited/core/api/outing_check.dart';
@@ -744,6 +752,126 @@ class FakeRepository extends Repository {
   }
 
   /// F19 : réponses réelles du serveur (voyage fictif Nancy–Lyon). `late` : train arrivé après l'heure des clés.
+  /// F22 : portes d'un lieu, dans test/fixtures/accesses.json (réponses réelles du serveur).
+  String accessCase = 'blocked';
+  ApiException? accessError;
+  final accessChanges = <Map<String, dynamic>>[], accessQueries = <AccessQuery>[];
+  @override
+  Future<Accesses> accesses(AccessQuery q) async {
+    accessQueries.add(q);
+    return Accesses.fromJson(fixture('accesses')[accessCase] as Map<String, dynamic>);
+  }
+  @override
+  Future<void> changeAccess(String placeId, int version, Map<String, dynamic> change) async {
+    if (accessError != null) throw accessError!;
+    accessChanges.add({'version': version, ...change});
+  }
+  /// F24 : sauvegarde des phrases. Par défaut, rien n'est encore sauvegardé.
+  SavedPhrases savedBoard = (version: 0, board: null);
+  ApiException? phrasesError;
+  final phraseSaves = <({int version, PhraseBoard board})>[];
+  @override
+  Future<SavedPhrases> phrases() async {
+    if (phrasesError != null) throw phrasesError!;
+    return savedBoard;
+  }
+
+  @override
+  Future<SavedPhrases> savePhrases(int version, PhraseBoard b) async {
+    if (phrasesError case final e?) {
+      if (e.code == 'phrases_changed') phrasesError = null;
+      throw e;
+    }
+    phraseSaves.add((version: version, board: b));
+    return savedBoard = (version: version + 1, board: b);
+  }
+
+  /// F23 : équipements, dans test/fixtures/equipment.json (réponses réelles du serveur). `list` : fauteuil léger utilisé.
+  String equipmentCase = 'list';
+  ApiException? equipmentError, breakdownError;
+  final equipmentChanges = <Map<String, dynamic>>[];
+  EquipmentPreview? usedEquipment;
+  /// Ajustements d'une réponse réelle, pour un cas précis.
+  void Function(Map<String, dynamic> j)? equipmentEdit;
+  Map<String, dynamic> _equip(String k) {
+    final j = jsonDecode(jsonEncode(fixture('equipment')[k])) as Map<String, dynamic>;
+    equipmentEdit?.call(j);
+    return j;
+  }
+
+  @override
+  Future<Equipment> equipment() async => Equipment.fromJson(_equip(equipmentCase));
+  @override
+  Future<void> changeEquipment(int version, Map<String, dynamic> change) async {
+    if (equipmentError != null) throw equipmentError!;
+    equipmentChanges.add({'version': version, ...change});
+  }
+
+  @override
+  Future<EquipmentPreview> equipmentPreview(String id) async => EquipmentPreview.fromJson(_equip('preview'));
+  @override
+  Future<void> useEquipment(EquipmentPreview p) async {
+    if (equipmentError != null) throw equipmentError!;
+    usedEquipment = p;
+  }
+
+  @override
+  Future<OutingPrep> outingPrep(String planId) async => OutingPrep.fromJson(_equip('outing'));
+  @override
+  Future<Map<String, dynamic>> breakdownJson(String? planId) async {
+    if (breakdownError != null) throw breakdownError!;
+    return _equip('breakdown');
+  }
+  /// F21 : état de la demande, dans test/fixtures/requests.json (réponses réelles du serveur).
+  String requestCase = 'partial', readingCase = 'read';
+  ApiException? requestError;
+  final requestChanges = <Map<String, dynamic>>[];
+  RequestFile _request() => RequestFile.fromJson(fixture('requests')[requestCase] as Map<String, dynamic>);
+  @override
+  Future<List<RequestBrief>> requests() async => requestCase == 'none' ? [] : [for (final r in fixture('requests')['list'] as List) RequestBrief.fromJson((r as Map).cast())];
+  @override
+  Future<RequestFile> request(String id) async => _request();
+  @override
+  Future<RequestFile> createRequest(Map<String, dynamic> body) async {
+    requestChanges.add(body);
+    requestCase = 'empty';
+    return _request();
+  }
+  @override
+  Future<ReplyReading> readReply(String id, String text) async => ReplyReading.fromJson(fixture('requests')[readingCase] as Map<String, dynamic>);
+  @override
+  Future<RequestFile> changeRequest(String id, int version, Map<String, dynamic> change) async {
+    if (requestError != null) throw requestError!;
+    requestChanges.add({'version': version, ...change});
+    if (change['op'] == 'import') requestCase = 'partial';
+    return _request();
+  }
+  @override
+  Future<void> deleteRequest(String id) async => requestChanges.add({'deleted': id});
+  /// F20 : état de la fiche de chambres, dans test/fixtures/lodgings.json (réponses réelles du serveur).
+  String lodgingCase = 'compare';
+  ApiException? lodgingError;
+  final lodgingChanges = <Map<String, dynamic>>[];
+  Map<String, dynamic> get _lodgingJson => fixture('lodgings')[lodgingCase] as Map<String, dynamic>;
+  Lodging _lodging() => Lodging.fromJson(_lodgingJson);
+  @override
+  Future<List<LodgingBrief>> lodgings() async => lodgingCase == 'empty' ? [] : [for (final l in fixture('lodgings')['list'] as List) LodgingBrief.fromJson((l as Map).cast())];
+  @override
+  Future<Lodging> lodging(String id) async => _lodging();
+  @override
+  Future<Lodging> createLodging(Map<String, dynamic> body) async {
+    lodgingChanges.add(body);
+    return _lodging();
+  }
+  @override
+  Future<Lodging> changeLodging(String id, int version, Map<String, dynamic> change) async {
+    if (lodgingError != null) throw lodgingError!;
+    lodgingChanges.add({'version': version, ...change});
+    if (change['op'] == 'choose') lodgingCase = 'swapped';
+    return _lodging();
+  }
+  @override
+  Future<void> deleteLodging(String id) async => lodgingChanges.add({'deleted': id});
   String tripCase = 'late';
   ApiException? tripsError;
   final tripChanges = <Map<String, dynamic>>[];
@@ -1006,6 +1134,36 @@ class FakeRepository extends Repository {
   }
 }
 
+/// Voix et position du téléphone : rien ne sort de l'essai.
+class FakeVoice implements LocalVoice {
+  bool ready;
+  final said = <String>[];
+  int stops = 0;
+  FakeVoice({this.ready = true});
+  @override
+  Future<bool> available() async => ready;
+  @override
+  Future<bool> speak(String text) async {
+    if (ready) said.add(text);
+    return ready;
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+}
+
+class FakeLocator implements Locator {
+  final Fix? fix;
+  final NoFix? why;
+  int asked = 0;
+  FakeLocator({this.fix, this.why = NoFix.off});
+  @override
+  Future<(Fix?, NoFix?)> once() async {
+    asked++;
+    return (fix, fix == null ? why : null);
+  }
+}
+
 class Harness {
   final FakeRepository repo;
   final ProviderContainer container;
@@ -1035,13 +1193,17 @@ Future<Harness> pumpApp(
   FakeRepository? repoOverride,
   bool pushSupported = false,
   TicketPicker? ticketPicker,
+  LocalVoice? voice,
+  Locator? locator,
+  Future<bool> Function(String? phone, String text)? openMessages,
+  MemoryOfflineCache? offline,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
   final storage = MemoryTokenStorage();
   if (signedIn) await storage.write(access: 'a', refresh: 'r');
   final repo = repoOverride ?? FakeRepository();
-  final cache = MemoryOfflineCache();
+  final cache = offline ?? MemoryOfflineCache();
   final files = MemoryPrivateFiles();
   final scheduler = RecordingReminderScheduler();
   final alerts = RecordingTogetherAlerts();
@@ -1053,6 +1215,9 @@ Future<Harness> pumpApp(
       tokenStorageProvider.overrideWithValue(storage),
       repositoryProvider.overrideWithValue(repo),
       offlineCacheProvider.overrideWithValue(cache),
+      localVoiceProvider.overrideWithValue(voice ?? FakeVoice()),
+      locatorProvider.overrideWithValue(locator ?? FakeLocator()),
+      openMessagesProvider.overrideWithValue(openMessages ?? (_, _) async => true),
       privateFilesProvider.overrideWithValue(files),
       reminderSchedulerProvider.overrideWithValue(scheduler),
       togetherAlertsProvider.overrideWithValue(alerts),

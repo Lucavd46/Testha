@@ -50,3 +50,14 @@ List<String> unreachable(WidgetTester tester) => [
         if (!a.focusable) 'pas de focus : ${a.name}',
       ],
     ];
+
+/// Après un saut de défilement, Flutter garde parfois l'ancien rectangle (coupé) d'une ligne : on le fait recalculer.
+Future<void> freshSemantics(WidgetTester tester) async {
+  void mark(RenderObject r) {
+    r.markNeedsSemanticsUpdate();
+    r.visitChildren(mark);
+  }
+
+  mark(tester.binding.renderViews.first);
+  await tester.pump();
+}

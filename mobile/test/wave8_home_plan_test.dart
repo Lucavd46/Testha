@@ -36,6 +36,7 @@ Future<void> _auditAll(WidgetTester tester) async {
     expect(tester.takeException(), isNull);
     expect(unreachable(tester), isEmpty);
     expect(ambiguousNames(tester), isEmpty);
+    await freshSemantics(tester);
     await expectAccessibleScreen(tester);
     final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
     if (pos.pixels >= pos.maxScrollExtent) return;

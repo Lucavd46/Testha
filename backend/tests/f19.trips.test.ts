@@ -224,9 +224,13 @@ describe('F19 — recette Nancy–Lyon par l’API', () => {
     await u.post(`/api/v1/trips/${t.id}/documents`, { name: 'Billet fictif.pdf', data: Buffer.from('%PDF-1.4 billet fictif').toString('base64'), itemId: leg.id });
     const late = (await change(t, op, { apply: true, acknowledge: true })).body.trip;
     const stay = itemOf(late, 'Hôtel Fictif').id;
-    writeFileSync('../mobile/test/fixtures/trips.json', JSON.stringify({
-      list: { items: [{ id: t.id, title: t.title, startsOn: FRI, endsOn: SUN }] }, ok: t, preview, late: (await u.get(`/api/v1/trips/${t.id}`)).body, dossier: (await u.get(`/api/v1/trips/${t.id}/dossier`)).body,
+    const full = (await u.get(`/api/v1/trips/${t.id}`)).body;
+    // Identifiants lisibles et stables pour les tests de l'application.
+    const names = [[t.id, 't'], [leg.id, 'aller'], [stay, 'h'], [itemOf(t, 'Musée Fictif').id, 'musee'], [itemOf(t, 'Train Lyon–Nancy').id, 'retour'], [full.documents[0].id, 'billet']];
+    const out = JSON.stringify({
+      list: { items: [{ id: t.id, title: t.title, startsOn: FRI, endsOn: SUN }] }, ok: t, preview, late: full, dossier: (await u.get(`/api/v1/trips/${t.id}/dossier`)).body,
       summary: (await u.get(`/api/v1/trips/${t.id}/summary`)).body, draft: (await u.get(`/api/v1/trips/${t.id}/late-arrival/${stay}`)).body, empty: await start(),
-    }, null, 1));
+    }, null, 1);
+    writeFileSync('../mobile/test/fixtures/trips.json', names.reduce((s, [a, b]) => s.replaceAll(a, b), out));
   });
 });

@@ -1,0 +1,715 @@
+{
+ "empty": {
+  "id": "r",
+  "title": "Train fictif Nancy–Lyon",
+  "version": 1,
+  "planId": null,
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:30:07.716Z",
+  "kind": "train",
+  "kindText": "Train",
+  "provider": "Service fictif",
+  "channel": null,
+  "ref": null,
+  "date": "2027-03-12",
+  "backDate": "2027-03-14",
+  "dateText": "vendredi 12 mars, retour dimanche 14 mars",
+  "state": "draft",
+  "stateText": "Brouillon, rien d’envoyé",
+  "past": false,
+  "confirmed": 0,
+  "total": 4,
+  "segments": [
+   {
+    "id": "ticket",
+    "key": "ticket",
+    "label": "Billet",
+    "state": "draft",
+    "on": null,
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "draft",
+    "why": null,
+    "stateText": "À demander",
+    "onText": null,
+    "expiresText": null,
+    "sourceText": null
+   },
+   {
+    "id": "out",
+    "key": "out",
+    "label": "Aller",
+    "state": "draft",
+    "on": null,
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "draft",
+    "why": null,
+    "stateText": "À demander",
+    "onText": null,
+    "expiresText": null,
+    "sourceText": null
+   },
+   {
+    "id": "back",
+    "key": "back",
+    "label": "Retour",
+    "state": "draft",
+    "on": null,
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "draft",
+    "why": null,
+    "stateText": "À demander",
+    "onText": null,
+    "expiresText": null,
+    "sourceText": null
+   },
+   {
+    "id": "meeting",
+    "key": "meeting",
+    "label": "Rendez-vous",
+    "state": "draft",
+    "on": null,
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "draft",
+    "why": null,
+    "stateText": "À demander",
+    "onText": null,
+    "expiresText": null,
+    "sourceText": null
+   }
+  ],
+  "addable": [
+   {
+    "key": "seat",
+    "label": "Place PMR"
+   },
+   {
+    "key": "companion",
+    "label": "Accompagnateur"
+   },
+   {
+    "key": "booking",
+    "label": "Réservation"
+   },
+   {
+    "key": "room",
+    "label": "Chambre adaptée"
+   },
+   {
+    "key": "request",
+    "label": "Demande"
+   }
+  ],
+  "replies": [],
+  "log": [],
+  "followUpOn": null,
+  "followUpText": null,
+  "followUpDue": false,
+  "moved": null,
+  "message": {
+   "kind": "first",
+   "subject": "Train, vendredi 12 mars",
+   "text": "Bonjour,\n\nJe vous écris pour le vendredi 12 mars, retour le dimanche 14 mars.\n\nJe souhaite demander :\n• le billet\n• l’aller\n• le retour\n• l’heure et le lieu du rendez-vous\n\nMerci de me répondre par écrit, point par point."
+  },
+  "note": "Suivi privé. L’app n’envoie rien et ne vérifie rien auprès du service : une confirmation notée ici vient de vous ou du message que vous avez collé."
+ },
+ "sent": {
+  "id": "r",
+  "title": "Train fictif Nancy–Lyon",
+  "version": 2,
+  "planId": null,
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:30:07.727Z",
+  "kind": "train",
+  "kindText": "Train",
+  "provider": "Service fictif",
+  "channel": null,
+  "ref": null,
+  "date": "2027-03-12",
+  "backDate": "2027-03-14",
+  "dateText": "vendredi 12 mars, retour dimanche 14 mars",
+  "state": "sent",
+  "stateText": "Demande envoyée, selon vous",
+  "past": false,
+  "confirmed": 0,
+  "total": 4,
+  "segments": [
+   {
+    "id": "ticket",
+    "key": "ticket",
+    "label": "Billet",
+    "state": "sent",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "sent",
+    "why": null,
+    "stateText": "Demande envoyée, selon vous",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   },
+   {
+    "id": "out",
+    "key": "out",
+    "label": "Aller",
+    "state": "sent",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "sent",
+    "why": null,
+    "stateText": "Demande envoyée, selon vous",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   },
+   {
+    "id": "back",
+    "key": "back",
+    "label": "Retour",
+    "state": "sent",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "sent",
+    "why": null,
+    "stateText": "Demande envoyée, selon vous",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   },
+   {
+    "id": "meeting",
+    "key": "meeting",
+    "label": "Rendez-vous",
+    "state": "sent",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "sent",
+    "why": null,
+    "stateText": "Demande envoyée, selon vous",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   }
+  ],
+  "addable": [
+   {
+    "key": "seat",
+    "label": "Place PMR"
+   },
+   {
+    "key": "companion",
+    "label": "Accompagnateur"
+   },
+   {
+    "key": "booking",
+    "label": "Réservation"
+   },
+   {
+    "key": "room",
+    "label": "Chambre adaptée"
+   },
+   {
+    "key": "request",
+    "label": "Demande"
+   }
+  ],
+  "replies": [],
+  "log": [
+   {
+    "at": "2026-12-27T07:30:07.727Z",
+    "text": "Envoi déclaré par vous"
+   }
+  ],
+  "followUpOn": null,
+  "followUpText": null,
+  "followUpDue": false,
+  "moved": null,
+  "message": {
+   "kind": "followUp",
+   "subject": "Train, vendredi 12 mars",
+   "text": "Bonjour,\n\nJe vous écris pour le vendredi 12 mars, retour le dimanche 14 mars.\n\nPouvez-vous me dire si ces points sont confirmés ?\n• le billet\n• l’aller\n• le retour\n• l’heure et le lieu du rendez-vous\n\nMerci de me répondre par écrit, point par point."
+  },
+  "note": "Suivi privé. L’app n’envoie rien et ne vérifie rien auprès du service : une confirmation notée ici vient de vous ou du message que vous avez collé."
+ },
+ "partial": {
+  "id": "r",
+  "title": "Train fictif Nancy–Lyon",
+  "version": 3,
+  "planId": null,
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:30:07.735Z",
+  "kind": "train",
+  "kindText": "Train",
+  "provider": "Service fictif",
+  "channel": null,
+  "ref": "AB12CD",
+  "date": "2027-03-12",
+  "backDate": "2027-03-14",
+  "dateText": "vendredi 12 mars, retour dimanche 14 mars",
+  "state": "partial",
+  "stateText": "Réponse partielle",
+  "past": false,
+  "confirmed": 1,
+  "total": 4,
+  "segments": [
+   {
+    "id": "ticket",
+    "key": "ticket",
+    "label": "Billet",
+    "state": "sent",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "sent",
+    "why": null,
+    "stateText": "Demande envoyée, selon vous",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   },
+   {
+    "id": "out",
+    "key": "out",
+    "label": "Aller",
+    "state": "confirmed",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": {
+     "replyId": "m1",
+     "quote": "Votre aller est confirmé"
+    },
+    "recheck": null,
+    "stored": "confirmed",
+    "why": null,
+    "stateText": "Confirmé",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Selon le message gardé"
+   },
+   {
+    "id": "back",
+    "key": "back",
+    "label": "Retour",
+    "state": "waiting",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": {
+     "replyId": "m1",
+     "quote": "retour sur liste d’attente."
+    },
+    "recheck": null,
+    "stored": "waiting",
+    "why": null,
+    "stateText": "En attente, pas confirmé",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Selon le message gardé"
+   },
+   {
+    "id": "meeting",
+    "key": "meeting",
+    "label": "Rendez-vous",
+    "state": "sent",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": null,
+    "stored": "sent",
+    "why": null,
+    "stateText": "Demande envoyée, selon vous",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   }
+  ],
+  "addable": [
+   {
+    "key": "seat",
+    "label": "Place PMR"
+   },
+   {
+    "key": "companion",
+    "label": "Accompagnateur"
+   },
+   {
+    "key": "booking",
+    "label": "Réservation"
+   },
+   {
+    "key": "room",
+    "label": "Chambre adaptée"
+   },
+   {
+    "key": "request",
+    "label": "Demande"
+   }
+  ],
+  "replies": [
+   {
+    "id": "m1",
+    "text": "Bonjour,\nVotre aller est confirmé, retour sur liste d’attente. Référence : AB12CD.\nCordialement",
+    "source": "email",
+    "on": "2026-12-27",
+    "onText": "dimanche 27 décembre",
+    "used": [
+     "Aller",
+     "Retour"
+    ]
+   }
+  ],
+  "log": [
+   {
+    "at": "2026-12-27T07:30:07.734Z",
+    "text": "Message validé. Aller : confirmé ; Retour : en attente, pas confirmé"
+   },
+   {
+    "at": "2026-12-27T07:30:07.727Z",
+    "text": "Envoi déclaré par vous"
+   }
+  ],
+  "followUpOn": null,
+  "followUpText": null,
+  "followUpDue": false,
+  "moved": null,
+  "message": {
+   "kind": "followUp",
+   "subject": "Train, vendredi 12 mars",
+   "text": "Bonjour,\n\nJe vous écris pour le vendredi 12 mars, retour le dimanche 14 mars, référence AB12CD.\n\nPouvez-vous me dire si ces points sont confirmés ?\n• le billet\n• le retour\n• l’heure et le lieu du rendez-vous\n\nMerci de me répondre par écrit, point par point."
+  },
+  "note": "Suivi privé. L’app n’envoie rien et ne vérifie rien auprès du service : une confirmation notée ici vient de vous ou du message que vous avez collé."
+ },
+ "moved": {
+  "id": "r",
+  "title": "Train fictif Nancy–Lyon",
+  "version": 4,
+  "planId": null,
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:30:07.748Z",
+  "kind": "train",
+  "kindText": "Train",
+  "provider": "Service fictif",
+  "channel": null,
+  "ref": "AB12CD",
+  "date": "2027-03-13",
+  "backDate": "2027-03-14",
+  "dateText": "samedi 13 mars, retour dimanche 14 mars",
+  "state": "check",
+  "stateText": "Un point est à revérifier",
+  "past": false,
+  "confirmed": 0,
+  "total": 4,
+  "segments": [
+   {
+    "id": "ticket",
+    "key": "ticket",
+    "label": "Billet",
+    "state": "check",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": {
+     "why": "date",
+     "from": "2027-03-12"
+    },
+    "stored": "sent",
+    "why": "La date a changé (avant : vendredi 12 mars). La réponse vaut-elle encore ?",
+    "stateText": "À revérifier",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   },
+   {
+    "id": "out",
+    "key": "out",
+    "label": "Aller",
+    "state": "check",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": {
+     "replyId": "m1",
+     "quote": "Votre aller est confirmé"
+    },
+    "recheck": {
+     "why": "date",
+     "from": "2027-03-12"
+    },
+    "stored": "confirmed",
+    "why": "La date a changé (avant : vendredi 12 mars). La réponse vaut-elle encore ?",
+    "stateText": "À revérifier",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Selon le message gardé"
+   },
+   {
+    "id": "back",
+    "key": "back",
+    "label": "Retour",
+    "state": "waiting",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": {
+     "replyId": "m1",
+     "quote": "retour sur liste d’attente."
+    },
+    "recheck": null,
+    "stored": "waiting",
+    "why": null,
+    "stateText": "En attente, pas confirmé",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Selon le message gardé"
+   },
+   {
+    "id": "meeting",
+    "key": "meeting",
+    "label": "Rendez-vous",
+    "state": "check",
+    "on": "2026-12-27",
+    "expiresOn": null,
+    "detail": null,
+    "proof": null,
+    "recheck": {
+     "why": "date",
+     "from": "2027-03-12"
+    },
+    "stored": "sent",
+    "why": "La date a changé (avant : vendredi 12 mars). La réponse vaut-elle encore ?",
+    "stateText": "À revérifier",
+    "onText": "dimanche 27 décembre",
+    "expiresText": null,
+    "sourceText": "Noté par vous"
+   }
+  ],
+  "addable": [
+   {
+    "key": "seat",
+    "label": "Place PMR"
+   },
+   {
+    "key": "companion",
+    "label": "Accompagnateur"
+   },
+   {
+    "key": "booking",
+    "label": "Réservation"
+   },
+   {
+    "key": "room",
+    "label": "Chambre adaptée"
+   },
+   {
+    "key": "request",
+    "label": "Demande"
+   }
+  ],
+  "replies": [
+   {
+    "id": "m1",
+    "text": "Bonjour,\nVotre aller est confirmé, retour sur liste d’attente. Référence : AB12CD.\nCordialement",
+    "source": "email",
+    "on": "2026-12-27",
+    "onText": "dimanche 27 décembre",
+    "used": [
+     "Aller",
+     "Retour"
+    ]
+   }
+  ],
+  "log": [
+   {
+    "at": "2026-12-27T07:30:07.747Z",
+    "text": "Date changée : samedi 13 mars"
+   },
+   {
+    "at": "2026-12-27T07:30:07.734Z",
+    "text": "Message validé. Aller : confirmé ; Retour : en attente, pas confirmé"
+   },
+   {
+    "at": "2026-12-27T07:30:07.727Z",
+    "text": "Envoi déclaré par vous"
+   }
+  ],
+  "followUpOn": null,
+  "followUpText": null,
+  "followUpDue": false,
+  "moved": null,
+  "message": {
+   "kind": "followUp",
+   "subject": "Train, samedi 13 mars",
+   "text": "Bonjour,\n\nJe vous écris pour le samedi 13 mars, retour le dimanche 14 mars, référence AB12CD.\n\nPouvez-vous me dire si ces points sont confirmés ?\n• le billet\n• l’aller\n• le retour\n• l’heure et le lieu du rendez-vous\n\nMerci de me répondre par écrit, point par point."
+  },
+  "note": "Suivi privé. L’app n’envoie rien et ne vérifie rien auprès du service : une confirmation notée ici vient de vous ou du message que vous avez collé."
+ },
+ "read": {
+  "proposals": [
+   {
+    "key": "out",
+    "segmentId": "out",
+    "label": "Aller",
+    "state": "confirmed",
+    "detail": null,
+    "quote": "Votre aller est confirmé",
+    "start": 9,
+    "preselect": true,
+    "why": null,
+    "stateText": "Confirmé",
+    "now": "À demander"
+   },
+   {
+    "key": "back",
+    "segmentId": "back",
+    "label": "Retour",
+    "state": "waiting",
+    "detail": null,
+    "quote": "retour sur liste d’attente.",
+    "start": 34,
+    "preselect": true,
+    "why": null,
+    "stateText": "En attente, pas confirmé",
+    "now": "À demander"
+   }
+  ],
+  "received": null,
+  "ref": "AB12CD",
+  "expiresOn": null,
+  "otherDate": null,
+  "alreadyKept": false
+ },
+ "again": {
+  "proposals": [
+   {
+    "key": "out",
+    "segmentId": "out",
+    "label": "Aller",
+    "state": "confirmed",
+    "detail": null,
+    "quote": "Votre aller est confirmé",
+    "start": 9,
+    "preselect": true,
+    "why": null,
+    "stateText": "Confirmé",
+    "now": "Confirmé"
+   },
+   {
+    "key": "back",
+    "segmentId": "back",
+    "label": "Retour",
+    "state": "waiting",
+    "detail": null,
+    "quote": "retour sur liste d’attente.",
+    "start": 34,
+    "preselect": true,
+    "why": null,
+    "stateText": "En attente, pas confirmé",
+    "now": "En attente, pas confirmé"
+   }
+  ],
+  "received": null,
+  "ref": "AB12CD",
+  "expiresOn": null,
+  "otherDate": null,
+  "alreadyKept": true
+ },
+ "unclear": {
+  "proposals": [
+   {
+    "key": null,
+    "segmentId": null,
+    "label": null,
+    "state": "confirmed",
+    "detail": null,
+    "quote": "Votre demande est confirmée.",
+    "start": 0,
+    "preselect": false,
+    "why": "Le message ne dit pas clairement de quoi il parle. Choisissez.",
+    "stateText": "Confirmé",
+    "now": null
+   },
+   {
+    "key": "back",
+    "segmentId": "back",
+    "label": "Retour",
+    "state": "confirmed",
+    "detail": null,
+    "quote": "Le retour est confirmé pour le 3 avril 2027.",
+    "start": 29,
+    "preselect": false,
+    "why": "Le message parle du 3 avril 2027 : ce n’est pas la date de votre demande.",
+    "stateText": "Confirmé",
+    "now": "En attente, pas confirmé"
+   },
+   {
+    "key": "seat",
+    "segmentId": null,
+    "label": "Place PMR",
+    "state": "confirmed",
+    "detail": null,
+    "quote": "Une place PMR est confirmée.",
+    "start": 74,
+    "preselect": false,
+    "why": "Le message parle du 3 avril 2027 : ce n’est pas la date de votre demande.",
+    "stateText": "Confirmé",
+    "now": null
+   }
+  ],
+  "received": null,
+  "ref": null,
+  "expiresOn": null,
+  "otherDate": "2027-04-03",
+  "alreadyKept": false
+ },
+ "list": [
+  {
+   "id": "r",
+   "title": "Train fictif Nancy–Lyon",
+   "kindText": "Train",
+   "provider": "Service fictif",
+   "dateText": "samedi 13 mars, retour dimanche 14 mars",
+   "state": "check",
+   "stateText": "Un point est à revérifier",
+   "confirmed": 0,
+   "total": 4,
+   "past": false,
+   "moved": false,
+   "followUpDue": false,
+   "planId": null,
+   "tripId": null,
+   "itemId": null
+  }
+ ]
+}

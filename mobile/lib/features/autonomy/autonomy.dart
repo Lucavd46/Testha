@@ -13,6 +13,7 @@ import '../../design/widgets/common.dart';
 typedef Shortcut = ({String label, IconData icon, String route});
 
 const shortcutCatalog = <String, Shortcut>{
+  'say': (label: 'Demander de l’aide', icon: Icons.front_hand_rounded, route: '/say'),
   'day': (label: 'Ma journée', icon: Icons.wb_sunny_rounded, route: '/assistant/briefing'),
   'planning': (label: 'Planning', icon: Icons.calendar_month_rounded, route: '/calendar'),
   'copilot': (label: 'Copilot', icon: Icons.auto_awesome_rounded, route: '/assistant'),
@@ -50,6 +51,7 @@ String? parseVoiceCommand(String said) {
   final t = ' ${_norm(said)} ';
   bool has(List<String> words) => words.any((w) => RegExp('(^|[^a-z])$w([^a-z]|\$)').hasMatch(t));
   if (has(['retour', 'reviens', 'revenir', 'precedent'])) return 'back';
+  if (has(['aide', 'aidez-moi', 'phrases?'])) return '/say';
   if (has(['journee', 'resume', 'aujourd hui'])) return '/assistant/briefing';
   if (has(['demarches?', 'papiers', 'mdph', 'dossiers?'])) return '/admin';
   if (has(['together', 'amis?', 'groupes?', 'sortir a plusieurs'])) return '/together';

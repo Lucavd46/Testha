@@ -17,11 +17,13 @@ import '../planner/ideas_screen.dart' show IdeasEntry;
 import '../together/home_card.dart';
 import '../together/widgets.dart' show ActionTile;
 import '../autonomy/autonomy.dart';
+import '../say/say_screens.dart' show SayPanel;
 import 'demo_mode_card.dart';
 import 'next_card.dart';
 
 const _sectionNames = {
   'next': 'Ensuite',
+  'say': 'Demander de l’aide',
   'reminders': 'À confirmer avant de partir',
   'planner': 'Freedom Planner',
   'plans': 'Prochaines sorties',
@@ -47,8 +49,14 @@ class HomeScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(homeProvider.future),
           // Sans réseau, après un redémarrage par exemple : la sortie en cours reste à portée, depuis le téléphone.
-          child: home.hasError && !home.hasValue
-              ? Column(children: [const _KeptOuting(), Expanded(child: ErrorPanel.from(home.error!, onRetry: () => ref.invalidate(homeProvider)))])
+          // Le serveur peut mettre longtemps à répondre : demander de l'aide n'attend pas.
+          child: !home.hasValue
+              ? ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
+                  if (home.hasError) const _KeptOuting(),
+                  if (!settings.hiddenSections.contains('say')) const SayPanel(),
+                  const SizedBox(height: Space.m),
+                  if (home.hasError) ErrorPanel.from(home.error!, onRetry: () => ref.invalidate(homeProvider)) else const SizedBox(height: 480, child: Skeleton(label: 'Chargement du tableau de bord')),
+                ])
               : AsyncView<HomeData>(
             value: home,
             onRetry: () => ref.invalidate(homeProvider),
@@ -85,6 +93,8 @@ class HomeScreen extends ConsumerWidget {
   Widget _section(BuildContext context, String id, HomeData data) {
     final p = context.palette;
     switch (id) {
+      case 'say':
+        return const SayPanel();
       case 'setup':
         final todo = data.setup.where((x) => !x.done).toList();
         if (todo.isEmpty) return const SizedBox.shrink();
@@ -398,6 +408,6 @@ class _KeptOuting extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(outingProvider).value?.session;
     if (s == null || !s.active) return const SizedBox.shrink();
-    return Padding(padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0), child: OutingHomeCard(outing: (planId: s.planId, place: s.place, active: true)));
+    return Padding(padding: const EdgeInsets.only(top: Space.m), child: OutingHomeCard(outing: (planId: s.planId, place: s.place, active: true)));
   }
 }

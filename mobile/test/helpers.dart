@@ -12,6 +12,7 @@ import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/ideas.dart';
 import 'package:unlimited/core/api/outing_check.dart';
 import 'package:unlimited/core/api/outing_session.dart' show Replan;
+import 'package:unlimited/core/api/plan_edit.dart';
 import 'package:unlimited/core/api/plan_questions.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/auth/auth_controller.dart';
@@ -437,6 +438,50 @@ class FakeRepository extends Repository {
     return planJson == null ? Plan.fromJson({...fixture('plan_v8'), 'id': 'repli', 'replacesId': id}) : throw ApiException(409, 'solution_gone', 'Cette solution n’est plus possible : regardez les solutions à jour');
   }
 
+  /// « Modifier ce plan » : réponses réelles du serveur (backend/tests/f13.plan-edit.test.ts).
+  /// Clés : empty, move, chain, stale, refused, choice. Chaque écriture rend [nextEdit].
+  String editScenario = 'empty', nextEdit = 'move';
+  final editCalls = <String>[];
+  final editOps = <List<Map<String, dynamic>>>[];
+  ApiException? editError;
+  PlanEditAnswer _edited(String call) {
+    editCalls.add(call);
+    if (editError case final e?) {
+      editError = null;
+      throw e;
+    }
+    return PlanEditAnswer.fromJson((fixture('plan_edit')[editScenario = nextEdit] as Map).cast());
+  }
+  @override
+  Future<PlanEditAnswer> planEdit(String id) async {
+    editCalls.add('read');
+    return PlanEditAnswer.fromJson((fixture('plan_edit')[editScenario] as Map).cast());
+  }
+  @override
+  Future<PlanEditAnswer> addPlanEdit(String id, List<Map<String, dynamic>> ops, int revision) async {
+    editOps.add(ops);
+    return _edited('add:$revision');
+  }
+  @override
+  Future<PlanEditAnswer> undoPlanEdit(String id, int revision) async => _edited('undo:$revision');
+  @override
+  Future<PlanEditAnswer> rebasePlanEdit(String id) async => _edited('rebase');
+  @override
+  Future<void> discardPlanEdit(String id) async {
+    editCalls.add('discard');
+    editScenario = 'empty';
+  }
+  String? editReplaces;
+  @override
+  Future<({Plan plan, int friends})> applyPlanEdit(String id, String editId, String previewId) async {
+    editCalls.add('apply:$previewId');
+    if (editError case final e?) {
+      editError = null;
+      throw e;
+    }
+    return (plan: Plan.fromJson({...fixture('plan_v8'), 'id': editReplaces == null ? id : 'neuf', 'replacesId': editReplaces}), friends: 2);
+  }
+
   /// Réponses réelles du serveur (backend/tests/f8.outing-check.test.ts), par scénario.
   String outingScenario = 'ok';
   final outingBodies = <Map<String, dynamic>>[];
@@ -718,8 +763,9 @@ class FakeRepository extends Repository {
   Future<void> revokePassShare(String id) async => calls.add('revokePassShare:$id');
 
   @override
-  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId, String? planId}) async {
     calls.add('chat:$message');
+    if (planId != null) calls.add('chatPlan:$planId');
     final r = nextReply ?? fixture('assistant_places');
     nextReply = null;
     return (

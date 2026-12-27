@@ -23,6 +23,7 @@ import { eventSchema, rangeSchema } from './modules/calendar/routes';
 import { fallbackApplySchema, fallbackSchema } from './modules/planner/routes';
 import { applySchema, remindersSchema, replanSchema, restoreSchema, startSchema, stepSchema } from './modules/outing/routes';
 import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
+import { editApplySchema, editRevisionSchema, editSchema } from './modules/planner/edit/service';
 import { dismissSchema, ideaCostsSchema, settingsSchema as ideaSettingsSchema } from './modules/ideas/notes';
 import { ideasSchema } from './modules/ideas/search';
 import { outingCheckSchema, outingSaveSchema } from './modules/planner/outingCheck';
@@ -137,6 +138,12 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/outing-sessions/{id}/restore': { tag: 'En sortie', summary: 'Reprendre une version précédente, si elle est encore possible', body: restoreSchema },
   'PUT /api/v1/outing-sessions/{id}/reminders': { tag: 'En sortie', summary: 'Rappels locaux des échéances calculées', body: remindersSchema },
   'POST /api/v1/outing-sessions/{id}/end': { tag: 'En sortie', summary: 'Terminer : versions, propositions et rappels effacés' },
+  'GET /api/v1/planner/plans/{id}/edit': { tag: 'Modifier un plan', summary: 'Modification en préparation et son aperçu avant/après, ou null. Lecture seule.' },
+  'POST /api/v1/planner/plans/{id}/edit': { tag: 'Modifier un plan', summary: 'Ajouter une étape à l’aperçu (jour, heure, lieu, ami·e·s, départ, transport, champ gardé). Ni le plan ni le planning ne changent.', body: editSchema },
+  'POST /api/v1/planner/plans/{id}/edit/undo': { tag: 'Modifier un plan', summary: 'Annuler la dernière étape, ou proposer le retour à la version précédente', body: editRevisionSchema },
+  'POST /api/v1/planner/plans/{id}/edit/rebase': { tag: 'Modifier un plan', summary: 'Recalculer les mêmes étapes sur le plan actuel, après un aperçu obsolète' },
+  'POST /api/v1/planner/plans/{id}/edit/apply': { tag: 'Modifier un plan', summary: 'Appliquer l’aperçu relu au brouillon. Rejouable sans doublon ; refusé (409) si le plan ou l’aperçu a changé.', body: editApplySchema },
+  'DELETE /api/v1/planner/plans/{id}/edit': { tag: 'Modifier un plan', summary: 'Abandonner la modification en préparation', status: 204 },
   'GET /api/v1/planner/plans/{id}/questions': { tag: 'Freedom Planner', summary: 'Que demander au lieu : trois questions prioritaires, texte à relire, notes privées' },
   'POST /api/v1/planner/plans/{id}/answers': { tag: 'Freedom Planner', summary: 'Noter une question posée ou une réponse obtenue (privé, daté, à durée limitée)', body: answerSchema, status: 201 },
   'PUT /api/v1/planner/plans/{id}/answers/{answerId}': { tag: 'Freedom Planner', summary: 'Modifier une note privée', body: answerUpdateSchema },

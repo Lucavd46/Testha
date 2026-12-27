@@ -7,6 +7,8 @@ export async function purgeOldConversations(now = new Date()) {
   const cutoff = new Date(now.getTime() - config.CONVERSATION_RETENTION_DAYS * 86400_000);
   const r = await prisma.conversation.deleteMany({ where: { updatedAt: { lt: cutoff } } });
   if (r.count) logger.info({ count: r.count }, 'conversations expirées supprimées');
+  // Modifications de plan : une préparation oubliée et l'état d'avant une application ne servent plus.
+  await prisma.planEdit.deleteMany({ where: { updatedAt: { lt: new Date(now.getTime() - 30 * 86400_000) } } });
   return r.count;
 }
 

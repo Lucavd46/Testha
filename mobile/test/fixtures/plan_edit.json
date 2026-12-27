@@ -1,0 +1,533 @@
+{
+ "note": "Lieux, lignes et spectacles fictifs. Généré par backend/tests/f13.plan-edit.test.ts (FIXTURES=1).",
+ "empty": {
+  "edit": null,
+  "choice": null,
+  "canUndoApplied": false,
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "19:30",
+   "leaveAt": "21:30",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "move": {
+  "edit": {
+   "id": "dc2771f4-b1e2-4b76-bd17-5bf5a11a21a6",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 1,
+   "startedAt": "2026-12-27T02:11:23.458Z",
+   "steps": [
+    "Jour : vendredi 15 janvier"
+   ],
+   "stale": false,
+   "previewId": "225091f8da884bdf",
+   "verdict": "to_confirm",
+   "rows": [
+    {
+     "field": "date",
+     "label": "Jour",
+     "before": "samedi 16 janvier",
+     "after": "vendredi 15 janvier",
+     "changed": true,
+     "lock": "date",
+     "locked": false
+    },
+    {
+     "field": "time",
+     "label": "Début",
+     "before": "19 h 30",
+     "after": "19 h 30",
+     "changed": false,
+     "lock": "time",
+     "locked": false
+    },
+    {
+     "field": "place",
+     "label": "Lieu",
+     "before": "Table fictive",
+     "after": "Table fictive",
+     "changed": false,
+     "lock": "place",
+     "locked": false
+    },
+    {
+     "field": "friends",
+     "label": "Avec qui",
+     "before": "Non précisé",
+     "after": "Non précisé",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "departure",
+     "label": "Départ",
+     "before": "18 h 39, de votre arrêt",
+     "after": "18 h 39, de votre arrêt",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "end",
+     "label": "Fin sur place",
+     "before": "21 h 30",
+     "after": "21 h 30",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "home",
+     "label": "Retour",
+     "before": "22 h 15, à votre arrêt",
+     "after": "22 h 15, à votre arrêt",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "transport",
+     "label": "Transport",
+     "before": "Transports en commun, horaires publiés (TCL)",
+     "after": "Transports en commun, horaires publiés (TCL)",
+     "changed": false,
+     "lock": "transport",
+     "locked": false
+    }
+   ],
+   "locks": [],
+   "blocking": [],
+   "conflicts": [],
+   "uncertain": [
+    {
+     "text": "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "isNew": false
+    }
+   ],
+   "friends": 0,
+   "notes": [
+    "Seul votre brouillon changera. Rien n’entre dans votre planning tant que vous ne validez pas le plan."
+   ],
+   "current": {
+    "day": "2027-01-15",
+    "startTime": "19:30",
+    "leaveAt": "21:30",
+    "fixedTime": false,
+    "transport": null,
+    "friends": 0,
+    "locks": [],
+    "place": "Table fictive",
+    "alternatives": [
+     {
+      "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+      "name": "Autre table fictive"
+     }
+    ]
+   },
+   "message": null
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "current": {
+   "day": "2027-01-15",
+   "startTime": "19:30",
+   "leaveAt": "21:30",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "chain": {
+  "edit": {
+   "id": "dc2771f4-b1e2-4b76-bd17-5bf5a11a21a6",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 4,
+   "startedAt": "2026-12-27T02:11:23.458Z",
+   "steps": [
+    "Jour : vendredi 15 janvier",
+    "Garder le lieu",
+    "Avec qui : Avec 2 ami·e·s",
+    "Départ : 18 h 09, de votre arrêt"
+   ],
+   "stale": false,
+   "previewId": "5cce7af375a45ebf",
+   "verdict": "to_confirm",
+   "rows": [
+    {
+     "field": "date",
+     "label": "Jour",
+     "before": "samedi 16 janvier",
+     "after": "vendredi 15 janvier",
+     "changed": true,
+     "lock": "date",
+     "locked": false
+    },
+    {
+     "field": "time",
+     "label": "Début",
+     "before": "19 h 30",
+     "after": "19 h 30",
+     "changed": false,
+     "lock": "time",
+     "locked": false
+    },
+    {
+     "field": "place",
+     "label": "Lieu",
+     "before": "Table fictive",
+     "after": "Table fictive",
+     "changed": false,
+     "lock": "place",
+     "locked": true
+    },
+    {
+     "field": "friends",
+     "label": "Avec qui",
+     "before": "Non précisé",
+     "after": "Avec 2 ami·e·s",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "departure",
+     "label": "Départ",
+     "before": "18 h 39, de votre arrêt",
+     "after": "18 h 09, de votre arrêt",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "end",
+     "label": "Fin sur place",
+     "before": "21 h 30",
+     "after": "21 h 30",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "home",
+     "label": "Retour",
+     "before": "22 h 15, à votre arrêt",
+     "after": "22 h 15, à votre arrêt",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "transport",
+     "label": "Transport",
+     "before": "Transports en commun, horaires publiés (TCL)",
+     "after": "Transports en commun, horaires publiés (TCL)",
+     "changed": false,
+     "lock": "transport",
+     "locked": false
+    }
+   ],
+   "locks": [
+    "place"
+   ],
+   "blocking": [],
+   "conflicts": [],
+   "uncertain": [
+    {
+     "text": "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "isNew": false
+    }
+   ],
+   "friends": 2,
+   "notes": [
+    "Invitation pour 2 ami·e·s : à préparer après, dans un groupe. Rien n’est envoyé à personne.",
+    "Seul votre brouillon changera. Rien n’entre dans votre planning tant que vous ne validez pas le plan."
+   ],
+   "current": {
+    "day": "2027-01-15",
+    "startTime": "19:30",
+    "leaveAt": "21:30",
+    "fixedTime": false,
+    "transport": null,
+    "friends": 2,
+    "locks": [
+     "place"
+    ],
+    "place": "Table fictive",
+    "alternatives": [
+     {
+      "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+      "name": "Autre table fictive"
+     }
+    ]
+   },
+   "message": null
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "current": {
+   "day": "2027-01-15",
+   "startTime": "19:30",
+   "leaveAt": "21:30",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 2,
+   "locks": [
+    "place"
+   ],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "stale": {
+  "edit": {
+   "id": "dc2771f4-b1e2-4b76-bd17-5bf5a11a21a6",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 4,
+   "startedAt": "2026-12-27T02:11:23.458Z",
+   "steps": [
+    "Jour : vendredi 15 janvier",
+    "Garder le lieu",
+    "Avec qui : Avec 2 ami·e·s",
+    "Départ : 18 h 09, de votre arrêt"
+   ],
+   "stale": true,
+   "previewId": null,
+   "message": "Votre plan a changé depuis cet aperçu. Recalculez-le avant de continuer : rien n’a été appliqué."
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "19:30",
+   "leaveAt": "21:30",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [
+    "date"
+   ],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "refused": {
+  "edit": {
+   "id": "64864474-88a9-43de-9686-0056cf220b73",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 1,
+   "startedAt": "2026-12-27T02:11:23.593Z",
+   "steps": [
+    "Jour : vendredi 15 janvier"
+   ],
+   "stale": false,
+   "previewId": "714682fc0aea6799",
+   "verdict": "refused",
+   "rows": [
+    {
+     "field": "date",
+     "label": "Jour",
+     "before": "samedi 16 janvier",
+     "after": "vendredi 15 janvier",
+     "changed": true,
+     "lock": "date",
+     "locked": false
+    },
+    {
+     "field": "time",
+     "label": "Début",
+     "before": "19 h 30",
+     "after": "19 h 30",
+     "changed": false,
+     "lock": "time",
+     "locked": false
+    },
+    {
+     "field": "place",
+     "label": "Lieu",
+     "before": "Table fictive",
+     "after": "Table fictive",
+     "changed": false,
+     "lock": "place",
+     "locked": false
+    },
+    {
+     "field": "friends",
+     "label": "Avec qui",
+     "before": "Non précisé",
+     "after": "Non précisé",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "departure",
+     "label": "Départ",
+     "before": "18 h 39, de votre arrêt",
+     "after": "18 h 39, de votre arrêt",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "end",
+     "label": "Fin sur place",
+     "before": "21 h 30",
+     "after": "21 h 30",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "home",
+     "label": "Retour",
+     "before": "22 h 15, à votre arrêt",
+     "after": "22 h 15, à votre arrêt",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "transport",
+     "label": "Transport",
+     "before": "Transports en commun, horaires publiés (TCL)",
+     "after": "Transports en commun, horaires publiés (TCL)",
+     "changed": false,
+     "lock": "transport",
+     "locked": false
+    }
+   ],
+   "locks": [],
+   "blocking": [
+    "Cette version chevauche un soin, une aide ou un engagement fixe, qui n’est jamais déplacé. Choisissez une autre heure."
+   ],
+   "conflicts": [
+    {
+     "text": "19:00–20:00 « Soin fictif » — non déplaçable",
+     "isNew": true
+    }
+   ],
+   "uncertain": [
+    {
+     "text": "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "isNew": false
+    }
+   ],
+   "friends": 0,
+   "notes": [
+    "Seul votre brouillon changera. Rien n’entre dans votre planning tant que vous ne validez pas le plan."
+   ],
+   "current": {
+    "day": "2027-01-15",
+    "startTime": "19:30",
+    "leaveAt": "21:30",
+    "fixedTime": false,
+    "transport": null,
+    "friends": 0,
+    "locks": [],
+    "place": "Table fictive",
+    "alternatives": [
+     {
+      "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+      "name": "Autre table fictive"
+     }
+    ]
+   },
+   "message": null
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "current": {
+   "day": "2027-01-15",
+   "startTime": "19:30",
+   "leaveAt": "21:30",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "c8056a53-fe4a-4c49-a0f9-e6b213c833d7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "choice": {
+  "edit": null,
+  "choice": {
+   "question": "« Quatuor fictif » n’a pas de date connue vendredi 15 janvier. Je ne déplace pas un événement à un jour où il n’est pas annoncé.",
+   "options": [
+    {
+     "label": "Même spectacle, samedi 23 janvier à 20 h 00",
+     "ops": [
+      {
+       "type": "event",
+       "cultureEventId": "49df5363-e213-4b50-92dd-7ad14427b739"
+      }
+     ]
+    },
+    {
+     "label": "Même lieu, vendredi 15 janvier, sans programme connu",
+     "ops": [
+      {
+       "type": "move",
+       "date": "2027-01-15",
+       "withoutEvent": true
+      }
+     ]
+    }
+   ]
+  },
+  "canUndoApplied": false,
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "20:00",
+   "leaveAt": "22:00",
+   "fixedTime": true,
+   "transport": null,
+   "friends": 0,
+   "locks": [],
+   "place": "Salle fictive",
+   "alternatives": []
+  }
+ }
+}

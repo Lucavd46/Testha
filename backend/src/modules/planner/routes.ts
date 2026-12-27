@@ -34,7 +34,7 @@ export function checklistItems(c: PlanContent, done: Record<string, boolean> = {
   return items;
 }
 
-const serialize = (p: { id: string; intent: string; status: string; title: string; date: Date; content: unknown; createdAt: Date; checklist?: unknown; replacesId?: string | null }) => {
+export const serialize = (p: { id: string; intent: string; status: string; title: string; date: Date; content: unknown; createdAt: Date; checklist?: unknown; replacesId?: string | null; locks?: string[] }) => {
   const content = p.content as PlanContent;
   return {
     id: p.id,
@@ -45,6 +45,8 @@ const serialize = (p: { id: string; intent: string; status: string; title: strin
     createdAt: p.createdAt,
     /** Plan d'origine, gardé tel quel jusqu'à la validation de cette solution de repli. */
     replacesId: p.replacesId ?? null,
+    /** Ce que la personne ne veut pas voir changer. */
+    locks: p.locks ?? [],
     content: content.door ? { ...content, door: doorInZone(content.door, content.timeZone ?? DEFAULT_TZ) } : content,
     checklist: checklistItems(content, (p.checklist ?? {}) as Record<string, boolean>),
   };
@@ -212,6 +214,7 @@ plannerRouter.post(
     if (plan.status !== 'DRAFT') throw new HttpError(409, 'not_draft', 'Seul un brouillon peut être recalculé');
     const { placeId } = z.object({ placeId: z.string().uuid() }).parse(req.body);
     if ((plan.content as unknown as PlanContent).cultureEvent) throw new HttpError(409, 'event_plan', 'Un plan d’événement garde son lieu : créez un autre plan pour changer de sortie');
+    if (plan.locks.includes('place')) throw new HttpError(409, 'locked', 'Vous avez choisi de garder ce lieu : libérez-le dans « Modifier ce plan » pour en changer');
     const profile = await getFullProfile(userId);
     // L'intention enregistrée, pas le texte relu : « demain » ne glisse pas, et le choix fait après un imprévu reste.
     const shown = plan.content as unknown as PlanContent;

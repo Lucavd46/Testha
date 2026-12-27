@@ -18,13 +18,28 @@ class OutingController extends AsyncNotifier<OutingView> {
   Repository get _repo => ref.read(repositoryProvider);
   OfflineCache get _cache => ref.read(offlineCacheProvider);
 
+  /// Dernière réponse à une action, et combien il y en a eu : une lecture partie avant ne la remplace jamais.
+  OutingView? _latest;
+  int _writes = 0;
+
   @override
   Future<OutingView> build() async {
     ref.watch(repositoryProvider);
-    return _load();
+    return _read();
   }
 
-  Future<OutingView> _load() async {
+  Future<OutingView> _read() async {
+    final before = _writes;
+    try {
+      final v = await _load(before);
+      return before == _writes ? v : _latest!;
+    } catch (_) {
+      if (before != _writes) return _latest!;
+      rethrow;
+    }
+  }
+
+  Future<OutingView> _load(int before) async {
     final cache = _cache;
     final mark = cache.session;
     try {
@@ -34,8 +49,8 @@ class OutingController extends AsyncNotifier<OutingView> {
       if (j != null && kept != null && kept['id'] == j['id'] && kept['version'] == j['version'] && kept['step'] != j['step']) {
         j = await _repo.setOutingStepJson(j['id'] as String, kept['step'] as int, j['version'] as int);
       }
-      await cache.put(_stepKey, const <String, dynamic>{}, session: mark);
-      await cache.put(_key, {'session': j}, session: mark);
+      if (before == _writes) await cache.put(_stepKey, const <String, dynamic>{}, session: mark);
+      if (before == _writes) await cache.put(_key, {'session': j}, session: mark);
       return (session: j == null ? null : OutingSession.fromJson(j), cachedAt: null);
     } on ApiException catch (e) {
       if (!isOfflineError(e)) rethrow;
@@ -48,12 +63,15 @@ class OutingController extends AsyncNotifier<OutingView> {
     }
   }
 
-  Future<void> reload() async => state = await AsyncValue.guard(_load);
+  Future<void> reload() async => state = await AsyncValue.guard(_read);
 
   Future<void> _keep(Json j) async {
+    final view = (session: OutingSession.fromJson(j), cachedAt: null);
+    _latest = view;
+    _writes++;
     await _cache.put(_key, {'session': j['state'] == 'ACTIVE' ? j : null}, session: _cache.session);
     await _cache.put(_stepKey, const <String, dynamic>{}, session: _cache.session);
-    state = AsyncData((session: OutingSession.fromJson(j), cachedAt: null));
+    state = AsyncData(view);
   }
 
   /// Rappels de l'appareil : reprogrammés en entier, les anciens disparaissent.

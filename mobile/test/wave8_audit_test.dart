@@ -21,12 +21,14 @@ const auditThemes = {
 
 final screens = <String, FakeRepository Function()>{
   for (final r in [
-    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/plans/p/questions', '/ideas?window=now', '/ideas?window=weekend', '/ideas/settings', '/ideas/dismissed', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
+    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/plans/p/questions', '/plans/p/edit', '/ideas?window=now', '/ideas?window=weekend', '/ideas/settings', '/ideas/dismissed', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
     '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/pass', '/pass/edit', '/pass/share',
   ]) r: FakeRepository.new,
   for (final r in ['/outing', '/outing/problem', '/outing/problem?now=1']) r: () => FakeRepository()..startOutingJson('p'),
-  for (final r in ['/assistant', '/assistant/briefing', '/assistant/settings', '/admin', '/admin/cases/c', '/profile/autonomy']) r: Wave3Repository.new,
+  '/plans/p/edit?apercu=1': () => FakeRepository()..editScenario = 'chain',
+  '/plans/p/edit?question=1': () => FakeRepository()..editScenario = 'choice',
+  for (final r in ['/assistant?planId=p', '/assistant', '/assistant/briefing', '/assistant/settings', '/admin', '/admin/cases/c', '/profile/autonomy']) r: Wave3Repository.new,
   for (final r in [
     '/together', '/together/edit', '/together/discover', '/together/rules', '/together/sanctions', '/together/sanctions/s1/appeal', '/together/groups',
     '/together/groups/new', '/together/groups/g1', '/together/groups/g1?section=polls', '/together/groups/g1?section=members', '/together/groups/g1/outing', '/together/groups/g1/meet', '/together/groups/g1/meets/m1', '/together/groups/g1/links', '/together/join', '/together/meet',

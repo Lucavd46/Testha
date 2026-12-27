@@ -45,7 +45,14 @@ run_target() {
     grants=$!
   fi
   flutter test "integration_test/$1" -d emulator-5554 \
-    --dart-define=API_URL=http://10.0.2.2:3000 2>&1 | tee -a "$OUT/flutter-test.log" || status=$?
+    --dart-define=API_URL=http://10.0.2.2:3000 2>&1 | tee -a "$OUT/flutter-test.log" || {
+    status=$?
+    # Parcours en échec : dernier écran vu et dernières réponses de l'API, lisibles dans le journal.
+    last=$(ls -t "$OUT/frames/"*.png 2>/dev/null | head -1)
+    [ -n "$last" ] && cp "$last" "$OUT/steps/echec-${1%_test.dart}.png"
+    echo "== Dernières requêtes de l'API ($1) =="
+    grep -ao '"method":"[A-Z]*","url":"[^"?]*\|"statusCode":[0-9]*' "$OUT/../../../api.log" 2>/dev/null | tail -40 || true
+  }
   sleep 3
   kill "$shots" $grants 2>/dev/null || true
 }
@@ -73,6 +80,7 @@ elif [ "$SUITE" = vagues ]; then
   run_target outing_session_test.dart
   run_target group_meets_test.dart
   run_target ideas_test.dart
+  run_target plan_edit_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

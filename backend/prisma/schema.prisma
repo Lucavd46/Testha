@@ -37,6 +37,7 @@ model User {
   venueAnswers       VenueAnswer[]
   outingSessions OutingSession[]
   ideaNotes IdeaNote[]
+  planEdits  PlanEdit[]
   conversations      Conversation[]
   aiUsage            AiUsage[]
   contributions      Contribution[]   @relation("contributor")
@@ -415,9 +416,41 @@ model Plan {
   fallbacks  Plan[]  @relation("PlanFallback")
   outingSession OutingSession?
   togetherMeets TogetherMeet[]
+  /// F13 : ce que la personne ne veut pas voir changer (date, time, place, transport).
+  locks      String[]        @default([])
+  edits      PlanEdit[]
 
   @@index([userId, date])
   @@index([replacesId])
+}
+
+enum PlanEditStatus {
+  OPEN
+  APPLIED
+}
+
+/// F13 : modifications d'un plan en préparation (OPEN) ou appliquées. Le plan ne change qu'à l'application.
+model PlanEdit {
+  id            String         @id @default(uuid())
+  userId        String
+  planId        String
+  status        PlanEditStatus @default(OPEN)
+  /// Augmente à chaque étape : une demande répétée ou croisée est refusée.
+  revision      Int            @default(1)
+  /// Empreinte du plan au moment de l'aperçu.
+  baseVersion   String
+  /// Étapes, et état d'avant une fois appliquées : chiffrés ({ enc }).
+  content       Json
+  resultPlanId  String?
+  resultVersion String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan          Plan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([planId])
+  @@index([resultPlanId])
 }
 
 enum VenueAnswerState {

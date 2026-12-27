@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unlimited/core/api/repository.dart';
+import 'package:unlimited/core/offline/offline_cache.dart';
 import 'package:unlimited/features/outing/outing_controller.dart';
 import 'helpers.dart';
 
@@ -11,7 +15,32 @@ Future<void> _to(WidgetTester tester, Finder f) async {
 
 FakeRepository _active() => FakeRepository()..startOutingJson('p');
 
+/// Lecture partie avant le démarrage de la sortie, réponse arrivée après.
+class _SlowRead extends FakeRepository {
+  final late = Completer<void>();
+  @override
+  Future<Map<String, dynamic>?> currentOutingJson() async {
+    final before = await super.currentOutingJson();
+    await late.future;
+    return before;
+  }
+}
+
 void main() {
+  test('réponse de lecture en retard : elle n’efface pas la sortie qui vient de commencer', () async {
+    final repo = _SlowRead();
+    final c = ProviderContainer(overrides: [repositoryProvider.overrideWithValue(repo), offlineCacheProvider.overrideWithValue(MemoryOfflineCache())]);
+    addTearDown(c.dispose);
+    c.listen(outingProvider, (_, _) {});
+    await c.read(outingProvider.notifier).start('p');
+    expect(c.read(outingProvider).value?.session?.active, isTrue);
+    repo.late.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(c.read(outingProvider).value?.session?.active, isTrue);
+    final kept = (await c.read(offlineCacheProvider).get('outing:current'))?.json as Map?;
+    expect(kept?['session'], isNotNull);
+  });
+
   testWidgets('étape actuelle, suivante, retour, et les deux actions toujours là', (tester) async {
     final h = await pumpApp(tester, location: '/outing', repoOverride: _active());
     expect(find.text('Maintenant, étape 7 sur 11'), findsOneWidget);

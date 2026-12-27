@@ -405,6 +405,13 @@ class _PlanBodyState extends State<_PlanBody> {
               ]),
             ),
           FilledButton.tonalIcon(
+            key: const Key('plan-edit'),
+            onPressed: busy ? null : () => context.push('/plans/${plan.id}/edit'),
+            icon: const Icon(Icons.edit_calendar_rounded),
+            label: const Text('Modifier ce plan'),
+          ),
+          const SizedBox(height: Space.s),
+          FilledButton.tonalIcon(
             key: const Key('check-outing'),
             onPressed: busy ? null : () => context.push(OutingSubject.route(planId: plan.id)),
             icon: const Icon(Icons.fact_check_rounded),

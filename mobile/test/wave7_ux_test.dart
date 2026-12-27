@@ -16,7 +16,7 @@ class _Repo extends FakeRepository {
   bool failChat = false, failRevoke = false;
 
   @override
-  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId, String? planId}) async {
     if (failChat) {
       calls.add('chat-échec:$message');
       throw ApiException(null, 'offline', 'Impossible de joindre le serveur.');

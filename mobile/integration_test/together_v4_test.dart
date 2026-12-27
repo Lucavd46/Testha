@@ -45,9 +45,10 @@ void main() {
     await fill(tester, 'Adresse e-mail', email);
     await fill(tester, 'Mot de passe', 'TestUnlimited2026');
     await tapText(tester, 'Se connecter');
-    await waitFor(tester, find.text('Sortir à plusieurs'));
-    await waitFor(tester, find.text('1 nouveau message dans Les sorties du samedi'));
+    // La carte est sous « Des idées de sortie » : elle n'existe qu'après défilement.
+    await waitFor(tester, find.textContaining('Camille'));
     await reveal(tester, find.text('Sortir à plusieurs'));
+    await waitFor(tester, find.text('1 nouveau message dans Les sorties du samedi'));
     await shot(tester, 'v01-accueil');
     await tester.tap(find.text('Sortir à plusieurs'));
     await waitFor(tester, find.text('Envie de sortir ?'));

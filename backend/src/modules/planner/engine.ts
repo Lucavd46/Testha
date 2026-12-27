@@ -106,6 +106,10 @@ export interface PlanAdjustments {
   leaveAfter?: string;
   /** « Vérifier ma sortie » : durées et heures données par la personne, porte à porte. */
   door?: DoorSettings;
+  /** Partir plus tôt de chez soi : minutes ajoutées à la marge d'arrivée (planner/edit). */
+  earlierMinutes?: number;
+  /** Ami·e·s à inviter, dit par la personne. Personne n'est contacté. */
+  friends?: number;
 }
 
 /** Hypothèses par défaut, toujours présentées comme des estimations. */
@@ -431,7 +435,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   const settle = door?.settleMinutes ?? ARRIVAL_MARGIN_MIN;
   const wanted = addMin(start, -settle);
   const limit = door?.arriveBy ? beforeStart(door.arriveBy, start, tz) : wanted;
-  const arriveTarget = limit < wanted ? limit : wanted;
+  const arriveTarget = addMin(limit < wanted ? limit : wanted, -(adj?.earlierMinutes ?? 0));
   // La marge après la fin (rangement, vestiaire) est déjà dans une heure de sortie donnée par la personne.
   const leaveVenue = door?.leaveAt ? end : addMin(end, 15);
   // Le bus doit arriver assez tôt pour laisser le temps du dernier tronçon.

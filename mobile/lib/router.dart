@@ -54,6 +54,7 @@ import 'features/planner/idea_forms.dart';
 import 'features/planner/ideas_screen.dart';
 import 'features/planner/outing_check_screen.dart';
 import 'features/planner/venue_questions_screen.dart';
+import 'features/planner/plan_edit_screen.dart';
 import 'features/planner/plan_screens.dart';
 import 'features/profile/account_screens.dart';
 import 'features/profile/legal_screen.dart';
@@ -96,7 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen())]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(initialMessage: s.uri.queryParameters['q'])),
+            GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(initialMessage: s.uri.queryParameters['q'], planId: s.uri.queryParameters['planId'])),
           ]),
           StatefulShellBranch(routes: [GoRoute(path: '/calendar', builder: (_, _) => const LifeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
@@ -105,6 +106,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/places/:id', builder: (_, s) => PlaceDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/planner', builder: (_, s) => PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
       GoRoute(path: '/plans/:id', builder: (_, s) => PlanDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/plans/:id/edit', builder: (_, s) => PlanEditScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/plans/:id/questions', builder: (_, s) => VenueQuestionsScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/outing', builder: (_, _) => const OutingScreen()),
       GoRoute(path: '/outing/problem', builder: (_, s) => OutingProblemScreen(goHome: s.uri.queryParameters['now'] == '1')),

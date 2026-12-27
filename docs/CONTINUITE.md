@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F13 : relire le prompt 13 du fichier, auditer l'existant, puis développer. Lire d'abord dans la CI le résultat des parcours F11 et F12 (suite `vagues`).
+F14 : relire le prompt 14 du fichier, auditer l'existant, puis développer. Lire d'abord dans la CI le résultat du parcours F13 (suite `vagues`).
 
 ## Avancement
 
@@ -16,8 +16,9 @@ F13 : relire le prompt 13 du fichier, auditer l'existant, puis développer. Lire
 | F8 | Vérifier ma sortie, porte à porte | oui | `f8.outing-check.test.ts` (18), `f8_outing_check_test.dart` (9), audit d'écran | **réussi** sur Android 14 (commit 74e096d, suite `vagues`, captures f801 à f807) | téléphone réel ; données TCL absentes |
 | F9 | Que demander au lieu, notes privées | oui | `f9.venue-answers.test.ts` (11), `f9_venue_questions_test.dart` (5), audit d'écran | **réussi** sur Android 14 (commit 590a63c, suite `vagues`, captures f901 à f907) | téléphone réel |
 | F10 | En sortie : étapes, imprévu, retour à l'ancien déroulé | oui | `f10.outing-session.test.ts` (11), `f10_outing_session_test.dart`, audit d'écran | **réussi** sur Android 14 (commit 590a63c, suite `vagues`, captures f1001 à f1008) | téléphone réel ; vrais horaires en direct absents |
-| F11 | Sortie à plusieurs : créneaux, codes, rendez-vous | oui | `f11.group-meets.test.ts` (10), matrice de sécurité Together, `f11_group_meets_test.dart` (26), audit d'écran | parcours `group_meets_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | téléphone réel ; vrai groupe |
-| F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | parcours `ideas_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | horaires d'ouverture à réimporter ; téléphone réel |
+| F11 | Sortie à plusieurs : créneaux, codes, rendez-vous | oui | `f11.group-meets.test.ts` (10), matrice de sécurité Together, `f11_group_meets_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1101 à f1108) | téléphone réel ; vrai groupe |
+| F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1201 à f1207) | horaires d'ouverture à réimporter ; téléphone réel |
+| F13 | Copilot qui modifie le plan avec précision | oui | `f13.plan-edit.test.ts` (53), `f13_plan_edit_test.dart` (36), audit d'écran | parcours `plan_edit_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | téléphone réel |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -60,6 +61,19 @@ F13 : relire le prompt 13 du fichier, auditer l'existant, puis développer. Lire
 - **Règles** : un prix inconnu n'est jamais zéro. Un tarif publié n'est repris que s'il donne un seul montant. Une idée bloquée est écartée et comptée par filtre ; l'assouplissement est un choix de la personne, pour cette recherche seulement. L'accessibilité, les soins et les engagements ne s'assouplissent pas ici. Les données fictives sont dans une liste à part. Horaires non compris ou jour férié : inconnu.
 - **À savoir** : les fichiers de données actuels ne contiennent pas les horaires d'ouverture. L'import et `build_snapshot.py` les acceptent ; d'ici une nouvelle extraction, l'app dit « horaires inconnus ».
 - **Retour arrière** : supprimer la table `IdeaNote` et la colonne `openingHours`.
+
+## F13 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : Copilot local qui changeait directement un brouillon, et qui perdait au passage la solution de repli choisie.
+- **Ajouté** : `planner/edit/` (opérations typées, phrases comprises, aperçu avant et après), table `PlanEdit` (chiffrée, exportée, effacée au retrait de l'accord et après 30 jours), colonne `Plan.locks`, écran `/plans/:id/edit`, bouton « Modifier ce plan », même aperçu dans le Copilot.
+- **Règles** : rien ne change avant « Appliquer ». Une demande ambiguë donne une question, jamais une supposition. Le lieu gardé ne bouge pas. Un plan modifié ailleurs entre-temps doit être relu. Appliquer deux fois ne fait qu'un changement. Aucun service d'IA externe n'est appelé.
+- **Mode essai** : modification refusée avec une explication, car rien n'y est recalculé.
+- **Retour arrière** : supprimer la table `PlanEdit` et la colonne `locks`.
+
+## Défauts trouvés sur l'émulateur (commit e672734)
+
+- **Défaut de l'app** : la lecture « sortie en cours » partie avant « Commencer ma sortie » pouvait répondre après et effacer la sortie à l'écran. Reproduit par un test, puis corrigé (`outing_controller.dart`). C'est la cause la plus probable de l'échec du parcours F10 ; les journaux de l'API n'étaient pas lisibles pour le prouver. En cas d'échec, le script copie maintenant le dernier écran et les dernières requêtes dans le journal.
+- **Parcours à mettre à jour** : libellé « Participe » (F11) et carte Together plus bas dans l'accueil (F12).
 
 ## Outils pour reprendre
 

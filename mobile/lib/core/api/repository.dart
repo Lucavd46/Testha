@@ -4,6 +4,7 @@ import 'models.dart';
 import 'ideas.dart';
 import 'outing_check.dart';
 import 'outing_session.dart' show Replan;
+import 'plan_edit.dart';
 import 'plan_questions.dart';
 import 'life_models.dart';
 import 'group_meets.dart';
@@ -67,6 +68,19 @@ class Repository {
   Future<Plan> applyFallback(String id, List<String> issues, String solutionId) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/fallbacks/apply', {'issues': issues, 'solutionId': solutionId}) as Map<String, dynamic>);
 
+  /// « Modifier ce plan » : l'aperçu ne change ni le plan ni le planning ; seule [applyPlanEdit] écrit dans le brouillon.
+  Future<PlanEditAnswer> planEdit(String id) async => PlanEditAnswer.fromJson(await api.get('/planner/plans/$id/edit') as Map<String, dynamic>);
+  Future<PlanEditAnswer> addPlanEdit(String id, List<Map<String, dynamic>> ops, int revision) async =>
+      PlanEditAnswer.fromJson(await api.post('/planner/plans/$id/edit', {'ops': ops, 'revision': revision}) as Map<String, dynamic>);
+  Future<PlanEditAnswer> undoPlanEdit(String id, int revision) async => PlanEditAnswer.fromJson(await api.post('/planner/plans/$id/edit/undo', {'revision': revision}) as Map<String, dynamic>);
+  Future<PlanEditAnswer> rebasePlanEdit(String id) async => PlanEditAnswer.fromJson(await api.post('/planner/plans/$id/edit/rebase') as Map<String, dynamic>);
+  /// Rejouable sans doublon : même [editId] et même [previewId], même résultat.
+  Future<({Plan plan, int friends})> applyPlanEdit(String id, String editId, String previewId) async {
+    final r = await api.post('/planner/plans/$id/edit/apply', {'editId': editId, 'previewId': previewId}) as Map<String, dynamic>;
+    return (plan: Plan.fromJson((r['plan'] as Map).cast()), friends: r['friends'] as int);
+  }
+  Future<void> discardPlanEdit(String id) => api.delete('/planner/plans/$id/edit');
+
   /// « Que demander au lieu ? » et notes privées de ce plan.
   Future<PlanQuestions> planQuestions(String id) async => PlanQuestions.fromJson(await api.get('/planner/plans/$id/questions') as Map<String, dynamic>);
   Future<void> addPlanAnswer(String id, Map<String, dynamic> body) => api.post('/planner/plans/$id/answers', body);
@@ -97,8 +111,8 @@ class Repository {
   /// Garde la proposition choisie dans un brouillon.
   Future<Plan> saveOuting(Map<String, dynamic> body) async => Plan.fromJson(await api.post('/planner/outing-checks/save', body) as Map<String, dynamic>);
 
-  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
-    final r = await api.post('/assistant/messages', {'message': message, 'conversationId': ?conversationId}) as Map<String, dynamic>;
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId, String? planId}) async {
+    final r = await api.post('/assistant/messages', {'message': message, 'conversationId': ?conversationId, 'planId': ?planId}) as Map<String, dynamic>;
     return (
       conversationId: r['conversationId'] as String,
       reply: ChatMessage.fromJson(r['reply'] as Map<String, dynamic>),

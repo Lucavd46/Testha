@@ -46,8 +46,11 @@ describe('Freedom Copilot — dialogue local multi-tours', () => {
     expect(plan.status).toBe('DRAFT');
     // Modification du brouillon au message suivant : « plutôt dimanche ».
     const d = await say(u, 'plutôt dimanche', a.conversationId);
-    expect(d.tool).toBe('modify_plan_draft');
+    expect(d.tool).toBe('propose_plan_change');
     expect(d.reply.payload.planId).toBe(plan.id);
+    // Depuis F13 : un aperçu d'abord, puis une application demandée explicitement.
+    expect((await prisma.plan.findUniqueOrThrow({ where: { id: plan.id } })).date).toEqual(plan.date);
+    expect((await say(u, 'applique', a.conversationId)).reply.payload.type).toBe('plan');
     const after = await prisma.plan.findUniqueOrThrow({ where: { id: plan.id } });
     expect(after.status).toBe('DRAFT');
     expect(new Date(after.date).getDay()).toBe(0);

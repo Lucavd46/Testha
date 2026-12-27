@@ -327,6 +327,8 @@ class DemoData {
             : (200, {...check.cast<String, dynamic>(), 'note': 'Mode essai : exemple enregistré, avec des lieux fictifs. Vos changements ne sont pas recalculés ici.'});
       case ['planner', 'plans', final id, 'answers', ...final rest] when _get.containsKey('/planner/plans/$id/questions'):
         return _planAnswer(id, method, rest.firstOrNull, body);
+      case ['planner', 'plans', final id, 'edit', ...] when _get.containsKey('/planner/plans/$id'):
+        return _error(422, 'demo_unavailable', 'En mode essai, un plan ne se recalcule pas : il faut le serveur pour vérifier les horaires, le lieu et votre planning.');
       case ['planner', 'plans', final id, 'fallbacks'] when _get.containsKey('/planner/plans/$id'):
         final f = _fallback(id, body);
         return (200, f?['answer'] ?? {

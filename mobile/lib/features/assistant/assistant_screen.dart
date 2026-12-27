@@ -10,6 +10,7 @@ import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../planner/plan_edit_screen.dart' show BeforeAfter;
 import 'voice_input.dart';
 
 const _starters = [
@@ -20,9 +21,19 @@ const _starters = [
   (Icons.description_rounded, 'Aide-moi à préparer mon dossier MDPH'),
 ];
 
+/// Mêmes demandes que les boutons de « Modifier ce plan ».
+const _planStarters = [
+  (Icons.event_repeat_rounded, 'Même sortie vendredi'),
+  (Icons.lock_rounded, 'Garde la salle'),
+  (Icons.group_add_rounded, 'Ajoute deux amis'),
+  (Icons.schedule_rounded, 'Et si je pars 20 minutes plus tôt ?'),
+];
+
 class AssistantScreen extends ConsumerStatefulWidget {
   final String? initialMessage;
-  const AssistantScreen({super.key, this.initialMessage});
+  /// Plan dont on parle : « même sortie vendredi » vise celui-ci.
+  final String? planId;
+  const AssistantScreen({super.key, this.initialMessage, this.planId});
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
 }
@@ -43,6 +54,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _conversationId;
   bool _sending = false;
   bool _localOnly = false;
+  late String? _planId = widget.planId;
 
   @override
   void initState() {
@@ -54,6 +66,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void didUpdateWidget(covariant AssistantScreen old) {
     super.didUpdateWidget(old);
+    // Un autre plan ouvre une autre conversation : les demandes ne se mélangent pas.
+    if (widget.planId != null && widget.planId != old.planId) {
+      _reset();
+      _planId = widget.planId;
+    }
     final m = widget.initialMessage;
     if (m != null && m != old.initialMessage && m.trim().isNotEmpty) _send(m);
   }
@@ -74,7 +91,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _toBottom();
     final thread = _thread;
     try {
-      final r = await ref.read(repositoryProvider).sendMessage(msg, conversationId: _conversationId);
+      final r = await ref.read(repositoryProvider).sendMessage(msg, conversationId: _conversationId, planId: _conversationId == null ? _planId : null);
       if (!mounted) return;
       // Autre conversation ouverte entre-temps : la réponse reste dans la sienne (historique).
       if (thread != _thread) return ref.invalidate(conversationsProvider);
@@ -107,6 +124,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _thread++;
         _sending = false;
         _conversationId = c.id;
+        _planId = null;
         _localOnly = false;
         _messages
           ..clear()
@@ -122,6 +140,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _thread++;
         _sending = false;
         _messages.clear();
+        _planId = null;
         _conversationId = null;
         _localOnly = false;
       });
@@ -191,9 +210,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ]),
             ),
           ),
+        if (_planId != null) _AboutPlan(_planId!, onClose: _reset),
         Expanded(
           child: _messages.isEmpty
-              ? _Welcome(onAsk: _send)
+              ? _Welcome(onAsk: _send, aboutPlan: _planId != null)
               : ListView.builder(
                   controller: _scroll,
                   padding: const EdgeInsets.all(Space.m),
@@ -240,21 +260,47 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 }
 
+/// Le plan dont on parle, toujours visible : aucune demande ne s'applique à un autre.
+class _AboutPlan extends ConsumerWidget {
+  final String planId;
+  final VoidCallback onClose;
+  const _AboutPlan(this.planId, {required this.onClose});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final title = ref.watch(planProvider(planId)).value?.title;
+    return Container(
+      key: const Key('about-plan'),
+      width: double.infinity,
+      color: p.primary.withValues(alpha: 0.10),
+      padding: const EdgeInsets.only(left: Space.m),
+      child: Row(children: [
+        Icon(Icons.auto_awesome_rounded, size: 18, color: p.primary),
+        const SizedBox(width: Space.s),
+        Expanded(child: Text(title == null ? 'À propos de votre plan' : 'À propos de : $title', style: TextStyle(color: p.onSurface))),
+        IconButton(tooltip: 'Parler d’autre chose', onPressed: onClose, icon: const Icon(Icons.close_rounded)),
+      ]),
+    );
+  }
+}
+
 /// Accueil du Copilot : ce qu'il est en deux phrases, puis des exemples en une seule liste.
 class _Welcome extends StatelessWidget {
   final ValueChanged<String> onAsk;
-  const _Welcome({required this.onAsk});
+  final bool aboutPlan;
+  const _Welcome({required this.onAsk, this.aboutPlan = false});
 
   @override
   Widget build(BuildContext context) {
     final u = context.u;
     final p = u.palette;
     final t = Theme.of(context).textTheme;
-    final shown = u.simplified ? _starters.take(3) : _starters;
+    final starters = aboutPlan ? _planStarters : _starters;
+    final shown = u.simplified ? starters.take(3) : starters;
     return ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m), children: [
-      Semantics(header: true, child: Text('On prépare quoi ensemble ?', style: t.headlineSmall)),
+      Semantics(header: true, child: Text(aboutPlan ? 'Que voulez-vous changer ?' : 'On prépare quoi ensemble ?', style: t.headlineSmall)),
       const SizedBox(height: Space.xs),
-      Text('Je suis un programme automatique et je peux me tromper. Je ne réserve rien à votre place.', style: TextStyle(color: p.muted)),
+      Text(aboutPlan ? 'Je prépare un aperçu avant et après. Votre plan ne change que si vous l’appliquez.' : 'Je suis un programme automatique et je peux me tromper. Je ne réserve rien à votre place.', style: TextStyle(color: p.muted)),
       const SizedBox(height: Space.m),
       GlassCard(
         padding: const EdgeInsets.symmetric(vertical: Space.xs),
@@ -414,7 +460,18 @@ class _Bubble extends StatelessWidget {
                 padding: const EdgeInsets.only(top: Space.s),
                 child: OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh_rounded), label: const Text('Renvoyer')),
               ),
-            if (type == 'question' && isLast) ...[
+            if (type == 'plan_edit') ...[
+              for (final r in (payload!['rows'] as List).cast<Map>()) ...[const SizedBox(height: Space.s), BeforeAfter(label: '${r['label']}', before: '${r['before']}', after: '${r['after']}')],
+              if (payload['open'] == true) ...[
+                const SizedBox(height: Space.s),
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.compare_arrows_rounded),
+                  label: const Text('Ouvrir l’aperçu'),
+                  onPressed: () => context.push('/plans/${payload['planId']}/edit'),
+                ),
+              ],
+            ],
+            if ((type == 'question' || type == 'plan_edit') && isLast) ...[
               const SizedBox(height: Space.s),
               Wrap(spacing: Space.s, runSpacing: Space.s, children: [
                 for (final q in (payload!['quickReplies'] as List).cast<String>())

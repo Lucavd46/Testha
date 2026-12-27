@@ -83,7 +83,7 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Actualiser le groupe'));
   await hold(tester, 2);
   await waitFor(tester, find.byType(ListView));
-  await reveal(tester, find.text('Membre accepté'));
+  await reveal(tester, find.text('Participe'));
   step('07i-together-membres');
   await hold(tester, 4);
 

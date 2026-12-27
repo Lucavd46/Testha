@@ -59,7 +59,7 @@ class SlowRepository extends FakeRepository {
   }
 
   @override
-  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId, String? planId}) async {
     await _wait();
     return super.sendMessage(message, conversationId: conversationId);
   }

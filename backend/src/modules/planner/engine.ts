@@ -931,6 +931,10 @@ function placeFindings(find: Find, o: { place: Candidate['place']; needs: NeedCh
       find('uncertain', n.label, `Oui, selon la réponse que vous avez notée${n.note.access ? ` pour « ${n.note.access} »` : ''}.${n.note.conditions ? ` Conditions : ${n.note.conditions}` : ''}`, { ...e, essential: false });
       continue;
     }
+    if (n.note && n.reason === 'partial') {
+      find('uncertain', n.label, `En partie seulement, selon la réponse que vous avez notée.${n.note.conditions ? ` Conditions : ${n.note.conditions}` : ''}`, { ...e, action });
+      continue;
+    }
     if (n.result === 'unmet') find('obstacle', n.label, 'Non, selon les informations du lieu.', { ...e, action });
     else if (n.result === 'met' && n.status === 'VERIFIED') find('verified', n.label, 'Oui, vérifié sur place.', e);
     // Déclaré : utilisable, mais jamais présenté comme sûr.

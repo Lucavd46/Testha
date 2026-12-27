@@ -1,3 +1,5 @@
+import './clock';
+import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma';
@@ -11,7 +13,7 @@ import { getFullProfile } from '../src/modules/profile/service';
 import { newUser, needsConsent, type TestUser } from './helpers';
 
 /** F10 « Pendant la sortie ». Lieux, lignes et horaires ENTIÈREMENT FICTIFS : la soirée de la recette F8, le 16 janvier 2027. */
-const TAG = `f10-${Date.now()}`;
+const TAG = `f10-${randomUUID()}`;
 const CITY = `Imprévuville ${TAG}`;
 const at = (hm: string, day = '2027-01-16') => new Date(`${day}T${hm}:00+01:00`);
 const paris = (x: string | null) => x && new Date(x).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });

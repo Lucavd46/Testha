@@ -236,7 +236,7 @@ class EventCard extends StatelessWidget {
     final e = event;
     return (flat ? ListRow.new : GlassCard.new)(
       onTap: onTap,
-      semanticLabel: '${e.title}. ${eventWhen(e)}. ${[e.venueName, e.city].whereType<String>().join(', ')}. ${e.hasAccessibilityInfo ? 'Accessibilité publiée par la source' : 'Accessibilité non communiquée'}.',
+      semanticLabel: '${e.title}. ${eventWhen(e)}. ${[e.venueName, e.city].whereType<String>().join(', ')}. ${e.hasAccessibilityInfo ? 'Accessibilité publiée par la source' : 'Accessibilité non communiquée'}.${e.isDemo ? ' Donnée de démonstration, fictive.' : ''}${e.favorite ? ' Favori.' : ''}',
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           width: 56,

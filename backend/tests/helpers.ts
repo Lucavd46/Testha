@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { NEEDS_CONSENT_VERSION } from '../src/modules/profile/consentText';
@@ -14,7 +15,7 @@ export const needsConsent = { needsConsent: NEEDS_CONSENT_VERSION };
 let n = 0;
 export async function newUser(overrides: Record<string, unknown> = {}) {
   n += 1;
-  const email = `user${Date.now()}${n}@test.invalid`;
+  const email = `user-${randomUUID()}@test.invalid`;
   const password = 'motdepasse123';
   const res = await request(app)
     .post('/api/v1/auth/register')

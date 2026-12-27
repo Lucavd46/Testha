@@ -60,6 +60,27 @@ describe('Import des données réelles (zone pilote)', () => {
     expect(ch[1].cause).toBe('import:acceslibre');
   });
 
+  it('information retirée par la source : redevient inconnue, une seule fois ; communauté et vérifié conservés', async () => {
+    const ext = `t-ret-info-${Date.now()}`;
+    const only = (...keys: string[]): Snapshot => { const s = snap(ext, 'yes'); return { ...s, places: s.places.map((p) => ({ ...p, attributes: p.attributes.filter((a) => keys.includes(a.key)) })) }; };
+    await importSnapshot(snap(ext, 'yes'));
+    const { id } = await prisma.place.findFirstOrThrow({ where: { externalId: ext } });
+    await prisma.accessibilityAttribute.createMany({ data: [
+      { placeId: id, key: 'ELEVATOR', value: 'yes', status: 'DECLARED', source: 'Communauté UNLIMITED (modérée)' },
+      { placeId: id, key: 'ACCESSIBLE_TOILET', value: 'yes', status: 'VERIFIED', source: 'Acceslibre', verifiedAt: new Date() },
+    ] });
+    expect(await importSnapshot(only('DOOR_WIDTH_CM'))).toMatchObject({ attributesWithdrawn: 1, attributesUnchanged: 1, attributesChanged: 0 });
+    expect(await importSnapshot(only('DOOR_WIDTH_CM'))).toMatchObject({ attributesWithdrawn: 0 });
+    const attrs = Object.fromEntries((await prisma.accessibilityAttribute.findMany({ where: { placeId: id } })).map((a) => [a.key, [a.value, a.status]]));
+    expect(attrs).toEqual({ ENTRANCE_STEP_FREE: [null, 'UNKNOWN'], DOOR_WIDTH_CM: ['90', 'DECLARED'], ELEVATOR: ['yes', 'DECLARED'], ACCESSIBLE_TOILET: ['yes', 'VERIFIED'] });
+    const d = (await (await newUser()).get(`/api/v1/places/${id}`)).body;
+    expect(d.attributes.find((a: any) => a.key === 'ENTRANCE_STEP_FREE')).toMatchObject({ value: null, status: 'UNKNOWN' });
+    // Toujours un texte : l'application installée refuse une nouvelle valeur vide.
+    expect(d.history[0]).toMatchObject({ key: 'ENTRANCE_STEP_FREE', oldValue: 'yes', newValue: 'inconnu', cause: 'import:acceslibre' });
+    // Republiée : elle revient.
+    expect(await importSnapshot(snap(ext, 'yes'))).toMatchObject({ attributesChanged: 1, attributesWithdrawn: 0 });
+  });
+
   it("ne remplace jamais une information communautaire ou vérifiée ; la contradiction est signalée", async () => {
     const ext = `t-com-${Date.now()}`;
     await importSnapshot(snap(ext, 'yes', '90'));

@@ -1,3 +1,4 @@
+import './clock';
 import { describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma';
 import { zoned } from '../src/lib/tz';

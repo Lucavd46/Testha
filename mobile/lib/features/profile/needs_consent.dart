@@ -59,7 +59,7 @@ const aiConsentText = 'Désactivé, le Copilot fonctionne entièrement sur le se
     'Activé, et seulement si le serveur est configuré pour cela, les questions générales peuvent être envoyées à un fournisseur d’IA. '
     'Une conversation qui contient une information de santé ou une autre donnée sensible reste toujours locale.';
 
-const _covered = {'accessNeeds', 'essentialNeeds', 'minDoorWidthCm', 'needsCompanion', 'companionNotes', 'routines', 'prepTimeMinutes', 'homeStopId', 'returnBy'};
+const _covered = {'accessNeeds', 'essentialNeeds', 'minDoorWidthCm', 'maxStepCm', 'needsCompanion', 'companionNotes', 'routines', 'prepTimeMinutes', 'homeStopId', 'returnBy'};
 bool _filled(Object? v) => v is List ? v.isNotEmpty : v != null && v != false;
 
 /// Vrai si [patch] enregistre une information couverte par l'accord (même règle que le serveur, qui reste juge).

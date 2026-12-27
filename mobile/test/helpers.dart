@@ -10,6 +10,7 @@ import 'package:unlimited/app.dart';
 import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/outing_check.dart';
+import 'package:unlimited/core/api/plan_questions.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/auth/auth_controller.dart';
 import 'package:unlimited/core/auth/token_storage.dart';
@@ -371,6 +372,21 @@ class FakeRepository extends Repository {
   /// Réponses réelles du serveur (backend/tests/f8.outing-check.test.ts), par scénario.
   String outingScenario = 'ok';
   final outingBodies = <Map<String, dynamic>>[];
+  /// « Que demander au lieu ? » : réponse réelle du serveur sur un lieu fictif.
+  late Map<String, dynamic> questionsJson = fixture('plan_questions');
+  final List<Map<String, dynamic>> answerBodies = [];
+  @override
+  Future<PlanQuestions> planQuestions(String id) async => PlanQuestions.fromJson(questionsJson);
+  @override
+  Future<void> addPlanAnswer(String id, Map<String, dynamic> body) async => answerBodies.add(body);
+  @override
+  Future<void> updatePlanAnswer(String id, String answerId, Map<String, dynamic> body) async => answerBodies.add({'id': answerId, ...body});
+  @override
+  Future<void> deletePlanAnswer(String id, String answerId) async {
+    calls.add('deletePlanAnswer $answerId');
+    questionsJson = {...questionsJson, 'answers': <dynamic>[]};
+  }
+
   ApiException? outingError;
   @override
   Future<OutingCheck> checkOuting(Map<String, dynamic> body) async {

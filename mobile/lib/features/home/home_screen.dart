@@ -182,6 +182,7 @@ class HomeScreen extends ConsumerWidget {
               child: Column(children: [
                 for (final pl in data.upcomingPlans)
                   ListTile(
+                    key: Key('plan-${pl.id}'),
                     leading: Icon(pl.status == 'DRAFT' ? Icons.edit_note_rounded : Icons.event_available_rounded, color: pl.status == 'DRAFT' ? p.declared : p.verified),
                     title: Text(pl.title),
                     subtitle: Text(pl.status == 'DRAFT' ? 'À valider' : 'Validé', style: TextStyle(color: pl.status == 'DRAFT' ? p.declared : p.verified, fontWeight: FontWeight.w700)),

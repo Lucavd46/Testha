@@ -26,7 +26,7 @@ export const needsConsentText = {
 } as const;
 
 /** Champs du profil couverts par l'accord. */
-export const COVERED = ['accessNeeds', 'essentialNeeds', 'minDoorWidthCm', 'needsCompanion', 'companionNotes', 'routines', 'maxWalkMinutes', 'prepTimeMinutes', 'homeStopId', 'returnBy'] as const satisfies readonly (keyof Sensitive)[];
+export const COVERED = ['accessNeeds', 'essentialNeeds', 'minDoorWidthCm', 'maxStepCm', 'needsCompanion', 'companionNotes', 'routines', 'maxWalkMinutes', 'prepTimeMinutes', 'homeStopId', 'returnBy'] as const satisfies readonly (keyof Sensitive)[];
 /** Valeur d'origine de la marche maximale : l'envoyer ne dit rien de la personne. */
 const DEFAULT_WALK_MINUTES = 10;
 const filled = (v: unknown) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== false);

@@ -6,6 +6,7 @@ import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
  *  - CalendarEvent : title, notes, location
  *  - Conversation  : title
  *  - ChatMessage   : content, payload (JSON)
+ *  - VenueAnswer   : content (JSON)
  *  - Plan          : intent, title, content (JSON stocké sous la forme { enc: "v1..." })
  *  - Phase 3       : LifeRoutine (title, notes, location), Helper (name, phone, notes),
  *                    HelperAbsence (note), ShareLink (label)
@@ -46,7 +47,7 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   review: ['commentReason'],
   report: ['descriptionReason'],
 };
-const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'] };
+const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'] };
 const READ_JSON = new Set(['content', 'payload']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
 const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason']);

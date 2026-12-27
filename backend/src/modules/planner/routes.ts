@@ -10,6 +10,7 @@ import { buildPlan, planTitle, type BuildOptions, type PlanContent } from './eng
 import { findFallbacks, ISSUES, replacedPlanIds } from './fallback';
 import { DEFAULT_TZ } from '../../lib/tz';
 import { doorInZone } from './doorToDoor';
+import { addAnswer, answerSchema, answerUpdateSchema, questionsFor, removeAnswer, updateAnswer } from './questions';
 import { checkOuting, outingCheckSchema, outingSaveSchema, saveOuting } from './outingCheck';
 import { eventVisibility } from '../events/routes';
 import { reasonLabel } from '../places/accessibility';
@@ -114,13 +115,13 @@ async function own(userId: string, id: string) {
  * Plan validé et à venir : ce qui s'est dégradé depuis la validation (lieu, besoins, signalements, trajet, planning).
  * Le plan enregistré n'est pas modifié ; la personne décide.
  */
-async function planAlerts(plan: Awaited<ReturnType<typeof own>>) {
+async function planAlerts(plan: Awaited<ReturnType<typeof own>>): Promise<{ alerts: string[]; fresh: PlanContent | null }> {
   const shown = plan.content as unknown as PlanContent;
-  if (plan.status !== 'CONFIRMED' || !shown.place || !shown.window || new Date(shown.window.start) <= new Date()) return [];
+  if (plan.status !== 'CONFIRMED' || !shown.place || !shown.window || new Date(shown.window.start) <= new Date()) return { alerts: [], fresh: null };
   // Pendant la préparation, l'heure « déjà passée » n'est pas un changement.
   const now = new Date(Math.min(Date.now(), new Date(shown.window.prepStart).getTime()));
   const fresh = await buildPlan(plan.userId, plan.intent, await getFullProfile(plan.userId), { ...confirmOptions(shown), now, onlyForced: true, ignorePlanIds: [plan.id] });
-  if (!fresh.place) return fresh.feasibilityReasons;
+  if (!fresh.place) return { alerts: fresh.feasibilityReasons, fresh: null };
   const rank = { met: 0, unknown: 1, unmet: 2 };
   const before = new Map(shown.place.needs.map((n) => [n.need, n.result]));
   const alerts = fresh.place.needs
@@ -134,7 +135,7 @@ async function planAlerts(plan: Awaited<ReturnType<typeof own>>) {
     const ignored = new Set([...fresh.needReasons!, ...(shown.findings ? [] : fresh.newRuleReasons!)]);
     alerts.push(...fresh.feasibilityReasons.filter((r) => !ignored.has(r) && !known.has(r)));
   }
-  return alerts;
+  return { alerts, fresh };
 }
 
 /** Plans validés avant la vague 8 : « 2 obstacle(s) signalé(s) » s'écrit maintenant « 2 obstacles signalés ». */
@@ -149,7 +150,55 @@ plannerRouter.get(
   '/plans/:id',
   ah(async (req, res) => {
     const plan = await own(uid(req), z.string().uuid().parse(req.params.id));
-    res.json({ ...serialize(plan), alerts: await planAlerts(plan) });
+    const { alerts, fresh } = await planAlerts(plan);
+    const shown = serialize(plan);
+    // Constats à jour (une réponse notée depuis la validation) ; lieu, horaires et étapes validés restent ceux du plan.
+    if (fresh && shown.content.findings) shown.content = { ...shown.content, findings: fresh.findings, headline: fresh.headline };
+    res.json({ ...shown, alerts });
+  }),
+);
+
+/** Un brouillon tient compte tout de suite d'une réponse notée ; un plan validé n'est jamais réécrit. */
+async function refreshDraft(userId: string, plan: Awaited<ReturnType<typeof own>>) {
+  const shown = plan.content as unknown as PlanContent;
+  if (plan.status !== 'DRAFT' || !shown.place || plan.date <= new Date()) return;
+  const content = await buildPlan(userId, plan.intent, await getFullProfile(userId), { ...confirmOptions(shown), ignorePlanIds: [plan.id, ...(await replacedPlanIds(userId, plan))] });
+  if (content.place) await prisma.plan.updateMany({ where: { id: plan.id, userId, status: 'DRAFT', updatedAt: plan.updatedAt }, data: { content: content as unknown as Prisma.InputJsonValue } });
+}
+
+const planParam = (req: { params: Record<string, string> }) => z.string().uuid().parse(req.params.id);
+const answerParam = (req: { params: Record<string, string> }) => z.string().uuid().parse(req.params.answerId);
+
+/** « Que demander au lieu ? » : trois questions, un texte à relire, et les notes privées de la personne. */
+plannerRouter.get('/plans/:id/questions', ah(async (req, res) => { res.json(await questionsFor(uid(req), await own(uid(req), planParam(req)))); }));
+plannerRouter.post(
+  '/plans/:id/answers',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const plan = await own(userId, planParam(req));
+    await addAnswer(userId, plan, answerSchema.parse(req.body));
+    await refreshDraft(userId, plan);
+    res.status(201).json(await questionsFor(userId, await own(userId, plan.id)));
+  }),
+);
+plannerRouter.put(
+  '/plans/:id/answers/:answerId',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const plan = await own(userId, planParam(req));
+    await updateAnswer(userId, plan, answerParam(req), answerUpdateSchema.parse(req.body));
+    await refreshDraft(userId, plan);
+    res.json(await questionsFor(userId, await own(userId, plan.id)));
+  }),
+);
+plannerRouter.delete(
+  '/plans/:id/answers/:answerId',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const plan = await own(userId, planParam(req));
+    await removeAnswer(userId, plan, answerParam(req));
+    await refreshDraft(userId, plan);
+    res.json(await questionsFor(userId, await own(userId, plan.id)));
   }),
 );
 

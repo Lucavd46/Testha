@@ -295,6 +295,8 @@ class DemoData {
         return check == null
             ? _error(422, 'demo_unavailable', 'En mode essai, cette vérification n’existe que pour les lieux d’essai et le premier plan. Avec un serveur, elle est calculée pour chaque sortie.')
             : (200, {...check.cast<String, dynamic>(), 'note': 'Mode essai : exemple enregistré, avec des lieux fictifs. Vos changements ne sont pas recalculés ici.'});
+      case ['planner', 'plans', final id, 'answers', ...final rest] when _get.containsKey('/planner/plans/$id/questions'):
+        return _planAnswer(id, method, rest.firstOrNull, body);
       case ['planner', 'plans', final id, 'fallbacks'] when _get.containsKey('/planner/plans/$id'):
         final f = _fallback(id, body);
         return (200, f?['answer'] ?? {
@@ -329,12 +331,42 @@ class DemoData {
   }
 
   /// Retrait de l'accord : comme sur le serveur, les informations couvertes sont effacées.
+  /// Notes privées de l'essai : gardées en mémoire ; les constats du plan ne sont pas recalculés sans serveur.
+  (int, Object?) _planAnswer(String planId, String method, String? id, DemoJson body) {
+    final q = _m('/planner/plans/$planId/questions');
+    final answers = q['answers'] = [...q['answers'] as List];
+    final old = answers.where((a) => (a as Map)['id'] == id).firstOrNull as Map?;
+    if (id != null && old == null) return _error(404, 'not_found', 'Note introuvable');
+    answers.remove(old);
+    final topic = (old?['topic'] ?? body['topic']) as String;
+    final info = (q['topics'] as List).firstWhere((t) => (t as Map)['topic'] == topic) as Map;
+    if (method != 'DELETE') {
+      final asked = body['state'] == 'ASKED';
+      final v = switch (body['value']) { 'yes' => 'oui', 'no' => 'non', 'partial' => 'en partie', final x => '$x cm' };
+      answers.insert(0, {
+        'access': null, 'conditions': null, 'note': null, 'answeredOn': null, 'remindAt': null, 'value': null, 'opposed': false, ...body,
+        'id': id ?? _id(), 'topic': topic, 'label': info['label'], 'text': asked ? 'Réponse attendue' : 'Votre note : $v', 'status': asked ? 'asked' : 'valid',
+        'scope': info['oneDay'] == true ? 'OUTING' : body['scope'] ?? 'OUTING', 'outingDay': q['outingDay'],
+        'validUntil': body['validUntil'] == null ? null : '${body['validUntil']}T22:00:00.000Z',
+      });
+    }
+    q['bookings'] = [
+      for (final b in q['bookings'] as List)
+        () {
+          final a = answers.where((x) => (x as Map)['topic'] == (b as Map)['topic']).firstOrNull as Map?;
+          return {...(b as Map).cast<String, dynamic>(), 'answerId': a?['id'], 'state': a == null ? 'todo' : a['status'] == 'asked' ? 'asked' : a['value'] == 'yes' ? 'yes' : 'no'};
+        }(),
+    ];
+    q['note'] = 'Mode essai : vos notes restent sur ce téléphone le temps de l’essai, et le plan n’est pas recalculé.';
+    return (method == 'POST' ? 201 : 200, q);
+  }
+
   DemoJson _withdrawConsent() {
     final p = _m('/me/profile');
     p['mobilityModes'] = <dynamic>[];
     p['transportPrefs'] = <dynamic>[];
     p['sensitive'] = <String, dynamic>{
-      ...(p['sensitive'] as Map), 'accessNeeds': <dynamic>[], 'essentialNeeds': null, 'minDoorWidthCm': null, 'needsCompanion': false, 'companionNotes': null, 'routines': <dynamic>[],
+      ...(p['sensitive'] as Map), 'accessNeeds': <dynamic>[], 'essentialNeeds': null, 'minDoorWidthCm': null, 'maxStepCm': null, 'needsCompanion': false, 'companionNotes': null, 'routines': <dynamic>[],
       'maxWalkMinutes': 10, 'prepTimeMinutes': null, 'homeStopId': null, 'returnBy': null,
     };
     _consents.insert(0, {'type': 'NEEDS', 'version': (p['needsConsent'] as Map?)?['version'] ?? _m('/me/consents/needs')['version'], 'granted': false, 'createdAt': _stamp()});
@@ -342,6 +374,9 @@ class DemoData {
     _get['/pass'] = <String, dynamic>{'content': <String, dynamic>{}, 'updatedAt': null, 'warnings': <dynamic>[]};
     for (final path in ['/pass/shares', '/life/helpers', '/life/shares', '/admin/cases']) {
       _m(path)['items'] = <dynamic>[];
+    }
+    for (final e in _get.entries.where((e) => e.key.endsWith('/questions'))) {
+      (e.value as Map)['answers'] = <dynamic>[];
     }
     _m('/life/routines')['items'] = [for (final r in _items('/life/routines')) if (!_revealsCare(r)) r];
     _eraseCare();

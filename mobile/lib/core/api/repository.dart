@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
 import 'outing_check.dart';
+import 'plan_questions.dart';
 import 'life_models.dart';
 import 'together_models.dart';
 import 'wave3_models.dart';
@@ -61,6 +62,12 @@ class Repository {
   /// Choix explicite : crée un brouillon ; le plan d'origine ne change qu'à sa validation.
   Future<Plan> applyFallback(String id, List<String> issues, String solutionId) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/fallbacks/apply', {'issues': issues, 'solutionId': solutionId}) as Map<String, dynamic>);
+
+  /// « Que demander au lieu ? » et notes privées de ce plan.
+  Future<PlanQuestions> planQuestions(String id) async => PlanQuestions.fromJson(await api.get('/planner/plans/$id/questions') as Map<String, dynamic>);
+  Future<void> addPlanAnswer(String id, Map<String, dynamic> body) => api.post('/planner/plans/$id/answers', body);
+  Future<void> updatePlanAnswer(String id, String answerId, Map<String, dynamic> body) => api.put('/planner/plans/$id/answers/$answerId', body);
+  Future<void> deletePlanAnswer(String id, String answerId) => api.delete('/planner/plans/$id/answers/$answerId');
 
   /// « Vérifier ma sortie » : lecture seule.
   Future<OutingCheck> checkOuting(Map<String, dynamic> body) async => OutingCheck.fromJson(await api.post('/planner/outing-checks', body) as Map<String, dynamic>);
@@ -408,6 +415,7 @@ final placesProvider = FutureProvider.autoDispose.family<List<PlaceSummary>, Pla
 final placeDetailProvider = FutureProvider.autoDispose.family<PlaceDetail, String>((ref, id) => ref.watch(repositoryProvider).place(id));
 final favoritesProvider = FutureProvider.autoDispose<List<PlaceSummary>>((ref) => ref.watch(repositoryProvider).favorites());
 final plansProvider = FutureProvider.autoDispose<List<Plan>>((ref) => ref.watch(repositoryProvider).plans());
+final planQuestionsProvider = FutureProvider.autoDispose.family<PlanQuestions, String>((ref, id) => ref.watch(repositoryProvider).planQuestions(id));
 final planProvider = FutureProvider.autoDispose.family<Plan, String>((ref, id) => ref.watch(repositoryProvider).plan(id));
 final profileProvider = FutureProvider.autoDispose<Profile>((ref) => ref.watch(repositoryProvider).profile());
 final privacyTextProvider = FutureProvider.autoDispose<PrivacyText>((ref) => ref.watch(repositoryProvider).privacyText());

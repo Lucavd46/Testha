@@ -34,6 +34,7 @@ model User {
   favorites          Favorite[]
   events             CalendarEvent[]
   plans              Plan[]
+  venueAnswers       VenueAnswer[]
   conversations      Conversation[]
   aiUsage            AiUsage[]
   contributions      Contribution[]   @relation("contributor")
@@ -410,6 +411,42 @@ model Plan {
 
   @@index([userId, date])
   @@index([replacesId])
+}
+
+enum VenueAnswerState {
+  ASKED
+  ANSWERED
+}
+
+enum VenueAnswerScope {
+  /// Vaut pour un seul jour, dans un seul lieu.
+  OUTING
+  /// Vaut pour le lieu, jusqu'à une date.
+  PLACE
+}
+
+/// F9 : ce que la personne a demandé à un lieu, et ce qu'on lui a répondu. Strictement privé, jamais publié ni partagé.
+model VenueAnswer {
+  id         String           @id @default(uuid())
+  userId     String
+  /// Lieu UNLIMITED, ou « event-venue:… » pour un lieu d'événement non référencé.
+  placeKey   String
+  scope      VenueAnswerScope @default(OUTING)
+  /// Jour local de la sortie (AAAA-MM-JJ), pour la portée OUTING.
+  outingDay  String?
+  state      VenueAnswerState @default(ANSWERED)
+  /// Sujet, réponse, conditions, note, source, nom du lieu : chiffrés ({ enc }).
+  content    Json
+  /// Jour où la réponse a été donnée (AAAA-MM-JJ).
+  answeredOn String?
+  validUntil DateTime?
+  /// Rappel facultatif, programmé sur l'appareil.
+  remindAt   DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, placeKey])
 }
 
 model Conversation {

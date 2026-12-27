@@ -156,6 +156,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
   Profile? _loaded;
   final _city = TextEditingController();
   final _door = TextEditingController();
+  final _step = TextEditingController();
   final _prep = TextEditingController();
   final _companionNotes = TextEditingController();
   Set<String> _mobility = {}, _transport = {}, _needs = {}, _interests = {};
@@ -170,6 +171,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
     _loaded = p;
     _city.text = p.city ?? '';
     _door.text = p.minDoorWidthCm?.toString() ?? '';
+    _step.text = p.maxStepCm?.toString() ?? '';
     _prep.text = p.prepTimeMinutes?.toString() ?? '';
     _companionNotes.text = p.companionNotes ?? '';
     _mobility = p.mobilityModes.toSet();
@@ -194,6 +196,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
           'accessNeeds': _needs.toList(),
           'essentialNeeds': _essential.where(_needs.contains).toList(),
           'minDoorWidthCm': int.tryParse(_door.text.trim()),
+          'maxStepCm': int.tryParse(_step.text.trim()),
           'prepTimeMinutes': int.tryParse(_prep.text.trim()),
           'needsCompanion': _companion,
           'companionNotes': _companionNotes.text.trim().isEmpty ? null : _companionNotes.text.trim(),
@@ -233,7 +236,7 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
         builder: (p) {
           _init(p);
           return UnsavedGuard(
-            value: () => '${_city.text}|${_door.text}|${_prep.text}|${_companionNotes.text}|$_mobility|$_transport|$_needs|$_essential|$_interests|$_companion|${_routines.map((r) => r.toJson()).toList()}',
+            value: () => '${_city.text}|${_door.text}|${_step.text}|${_prep.text}|${_companionNotes.text}|$_mobility|$_transport|$_needs|$_essential|$_interests|$_companion|${_routines.map((r) => r.toJson()).toList()}',
             child: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
             Text('Chaque information est facultative, modifiable et supprimable. Aucun diagnostic n’est demandé.', style: TextStyle(color: context.palette.muted)),
             const SizedBox(height: Space.m),
@@ -271,6 +274,8 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
             ],
             const SizedBox(height: Space.m),
             TextField(controller: _door, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Largeur de porte minimale (cm, facultatif)')),
+            const SizedBox(height: Space.m),
+            TextField(controller: _step, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Marche max. (cm)', helperText: 'Facultatif. 0 : aucune marche ni seuil.')),
             const SizedBox(height: Space.m),
             TextField(controller: _prep, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Temps de préparation avant une sortie (min)')),
             const SectionHeader('Accompagnement'),

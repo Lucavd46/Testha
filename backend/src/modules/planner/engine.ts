@@ -8,9 +8,10 @@ import { detectConflicts, isImmovable, overlaps, type Slot } from '../calendar/c
 import { loadSlots } from '../calendar/routes';
 import { parseIntent, STAY_END, type ParsedIntent } from './intent';
 import { trustHeadline, type Finding, type FindingAction, type FindingState } from './findings';
-import { addLocalDays, atLocalTime, fmtHm, localHour, localParts, startOfLocalDay } from '../../lib/tz';
+import { addLocalDays, atLocalTime, fmtHm, localDateStr, localHour, localParts, startOfLocalDay } from '../../lib/tz';
 import { accord, plural } from '../../lib/plural';
 import { eventVisibility } from '../events/routes';
+import { describeAnswer, loadAnswers, usable, withAnswers, type Answer, type Topic } from './answers';
 import { afterStart, beforeStart, doorToDoor, returnSentence, type DoorSettings, type DoorToDoor } from './doorToDoor';
 import { estimateTravel, type TravelEstimate } from '../move/service';
 import { EXPIRING_DAYS, findStop } from '../move/transit';
@@ -165,9 +166,9 @@ const LEVEL_LABEL: Record<AccessLevel, string> = {
   unknown: 'Accessibilité inconnue',
 };
 
-function toOption(c: Candidate, profile: FullProfile, now: Date): PlaceOption {
+function toOption(c: Candidate, profile: FullProfile, now: Date, answers: Answer[] = []): PlaceOption {
   const reports = c.place.reports.map((r) => r.type);
-  const needs = checkNeeds(c.place.attributes, profile.sensitive, now, reports);
+  const needs = withAnswers(checkNeeds(c.place.attributes, profile.sensitive, now, reports), answers, profile.sensitive);
   return {
     placeId: c.place.id,
     name: c.place.name,
@@ -380,9 +381,11 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
       : [];
   const wantsEvent = intent.categories.some((c) => c === 'CONCERT_VENUE' || c === 'FESTIVAL');
   const gone = new Set(adj?.unavailablePlaces);
+  // Réponses obtenues par la personne : elles ne valent que pour elle, ce lieu et ce jour.
+  const noted = await loadAnswers(userId);
   const options = candidates
     .filter((c) => !gone.has(c.place.id))
-    .map((c) => toOption(c, profile, now))
+    .map((c) => toOption(c, profile, now, usable(noted, c.place.id, localDateStr(c.event?.startsAt ?? intent.date, tz), tz)))
     .sort((a, b) => Number(!!b.event && wantsEvent) - Number(!!a.event && wantsEvent) || b.score - a.score || a.name.localeCompare(b.name) || a.placeId.localeCompare(b.placeId));
 
   let chosen = opts.forcePlaceId
@@ -485,6 +488,13 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   const find = (state: FindingState, topic: string, text: string, o: { source?: string | null; action?: FindingAction | null; essential?: boolean } = {}) =>
     findings.push({ state, topic, text, source: o.source ?? null, action: o.action ?? null, essential: o.essential ?? false });
 
+  const mine = chosen ? usable(noted, chosen.placeId, localDateStr(start, tz), tz) : [];
+  /** Dernière réponse notée sur un sujet ; des réponses opposées ne comptent pas. */
+  const answered = (topic: Topic) => {
+    const list = mine.filter((a) => a.content.topic === topic && !a.content.access);
+    return new Set(list.map((a) => a.content.value)).size === 1 ? list[0] : undefined;
+  };
+
   // ── Étape 1 : accessibilité ────────────────────────────────────────────────
   if (!chosen || !chosenCandidate) {
     blocked = true;
@@ -508,6 +518,8 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     const unmet = chosen.needs.filter((n) => n.result === 'unmet');
     const essentialUnmet = unmet.filter((n) => n.essential);
     const unknown = chosen.needs.filter((n) => n.result === 'unknown');
+    // Tout ce que la personne demande a une réponse, dont au moins une notée par elle : le niveau public n'ajoute plus de doute.
+    const settled = chosen.needs.length > 0 && chosen.needs.every((n) => n.result === 'met') && chosen.needs.some((n) => n.note);
     const stale = p.attributes.filter((a) => isStale(a, now));
     const noEntry = chosen.accessLevel === 'not_accessible';
     // En fauteuil sans « Entrée sans marche » au profil : l'application ne vérifie pas l'essentiel, elle doit le dire.
@@ -524,12 +536,13 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
       const n = unmet.length - essentialUnmet.length;
       reasons.push(`${plural(n, 'besoin secondaire', 'besoins secondaires')} non ${accord(n, 'satisfait')} selon les données du lieu.`);
     }
-    if (unknown.length || chosen.accessLevel === 'unknown' || chosen.accessLevel === 'partial' || noEntry) needsConfirm = true;
+    if (!settled && (unknown.length || chosen.accessLevel === 'unknown' || chosen.accessLevel === 'partial' || noEntry)) needsConfirm = true;
     if (hasEssentialUnknown(chosen.needs)) reasons.push('Un besoin indispensable n’est pas confirmé : à vérifier avant de partir.');
     if (unknown.length) reasons.push(`${plural(unknown.length, 'information')} d'accessibilité à confirmer.`);
-    if (noEntry && !essentialUnmet.length) reasons.push(`${p.name} : non accessible selon les informations disponibles (marche ou entrée non de plain-pied).`);
-    if (chosen.accessLevel === 'unknown' && !unknown.length) reasons.push('Accessibilité inconnue : à confirmer auprès du lieu.');
-    if (chosen.accessLevel === 'partial' && !unknown.length) reasons.push('Accessibilité partielle ou incomplète : à confirmer auprès du lieu.');
+    if (settled) for (const n of new Map(chosen.needs.filter((x) => x.note?.conditions).map((x) => [x.note!.conditions, x])).values()) confirm(`${n.note!.access ?? 'Accès'} : ${n.note!.conditions}`);
+    if (noEntry && !settled && !essentialUnmet.length) reasons.push(`${p.name} : non accessible selon les informations disponibles (marche ou entrée non de plain-pied).`);
+    if (chosen.accessLevel === 'unknown' && !settled && !unknown.length) reasons.push('Accessibilité inconnue : à confirmer auprès du lieu.');
+    if (chosen.accessLevel === 'partial' && !settled && !unknown.length) reasons.push('Accessibilité partielle ou incomplète : à confirmer auprès du lieu.');
     needReasons.push(...reasons);
     if (needMissing) confirm('Vous êtes en fauteuil, mais « Entrée sans marche » n’est pas dans vos besoins : les marches ne sont pas vérifiées pour vous. Complétez Profil › Besoins et routines.');
     if (placeReports.length) confirm(`${accord(placeReports.length, 'Signalement')} en cours sur ce lieu, non ${accord(placeReports.length, 'vérifié')} : ${placeReports.map((r) => REPORT_LABEL[r]).join(', ')}.`);
@@ -599,7 +612,16 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     ];
     const reach: FindingAction = p.phone ? { label: 'Appeler le lieu', phone: p.phone } : chosen.virtualVenue ? { label: 'Voir la fiche de la sortie', route: `/events/${culture!.event.id}` } : { label: 'Voir la fiche du lieu', route: `/places/${p.id}` };
     if (!wantsEvent) find('missing', 'Horaires d’ouverture', p.category === 'CINEMA' ? 'Séance et heure exacte inconnues d’UNLIMITED.' : 'Horaires d’ouverture inconnus d’UNLIMITED.', { action: reach });
-    if (p.category !== 'SHOP') find('missing', stay ? 'Chambre' : wantsEvent || p.category === 'CINEMA' ? 'Billets et places PMR' : 'Place sur place', 'Disponibilité non vérifiée : aucune réservation n’est faite par l’application.', { action: reach });
+    const booked = (['ticket', 'pmr_request', 'pmr_confirmed'] as const).map((t) => [t, answered(t)] as const);
+    if (booked.some(([, a]) => a)) {
+      // Billet, demande de place PMR et place confirmée : trois choses différentes, jamais déduites l'une de l'autre.
+      const LINES = { ticket: ['Billet', 'Billet obtenu.', 'Pas de billet.'], pmr_request: ['Demande de place PMR', 'Demande envoyée. Ce n’est pas une confirmation.', 'Demande non envoyée.'], pmr_confirmed: ['Place PMR', 'Place confirmée par le lieu.', 'Place PMR refusée ou indisponible.'] } as const;
+      for (const [t, a] of booked) {
+        const [topic, yes, no] = LINES[t];
+        const v = a?.content.value;
+        find(v === 'yes' ? 'uncertain' : v === 'no' && t !== 'pmr_request' ? 'obstacle' : 'missing', topic, v === 'yes' ? yes : v === 'no' ? no : 'Rien de noté.', { source: a ? describeAnswer(a) : null, action: v === 'yes' ? null : reach });
+      }
+    } else if (p.category !== 'SHOP') find('missing', stay ? 'Chambre' : wantsEvent || p.category === 'CINEMA' ? 'Billets et places PMR' : 'Place sur place', 'Disponibilité non vérifiée : aucune réservation n’est faite par l’application.', { action: reach });
     steps.push({
       id: 'tickets',
       title: wantsEvent ? 'Billets et places PMR' : booking.title,
@@ -647,7 +669,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     transportWarning = true;
     confirm(`Trajet déclaré en partie non accessible par la source (${closed.join(', ')}) : prévoyez un transport adapté ou un taxi accessible.`);
   } else if (stepFree && calc?.outbound && [calc.outbound, calc.inbound].some((j) => j && j.accessibility !== 'confirmed')) {
-    confirm('Accessibilité du trajet non confirmée par les données publiées : à vérifier avant de partir.');
+    if (answered('boarding')?.content.value !== 'yes') confirm('Accessibilité du trajet non confirmée par les données publiées : à vérifier avant de partir.');
   }
   if (far && travel?.method === 'fixed_estimate') confirmNew(`Lieu à environ ${distanceKm} km : ${durationLabel(travel.minutes)} de trajet estimées d’après la distance. Train, car ou route à organiser et à vérifier vous-même.`);
   else if (stepFree && travel?.method === 'fixed_estimate') {
@@ -712,6 +734,14 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
 
   if (adj?.withoutCompanion) confirm('Version sans votre accompagnant·e : à valider seulement si vous pouvez faire cette sortie sans cette aide.');
   if (travel) travelFindings(find, { travel, stepFree, prefs, hhmm, departure, homeArrival, returnDeadline, far, distanceKm, start });
+  // Embarquement et transport réservé : une note répond au point, sans jamais le dire « vérifié ».
+  for (const [topic, about, yes, no] of [['boarding', 'Accessibilité du trajet', 'Montée et descente possibles, selon votre note.', 'Montée ou descente impossible, selon votre note.'], ['transport_booked', 'Transport à réserver', 'Aller et retour réservés, selon votre note.', 'Transport non réservé.']] as const) {
+    const a = answered(topic);
+    const f = a && findings.find((x) => x.topic === about && x.state !== 'obstacle');
+    if (!a || !f || a.content.value === 'partial') continue;
+    const ok = a.content.value === 'yes';
+    Object.assign(f, { state: ok ? 'uncertain' : topic === 'boarding' ? 'obstacle' : 'missing', text: ok ? yes : no, source: describeAnswer(a), essential: ok ? false : f.essential, action: ok ? null : f.action });
+  }
   if (chosen && start <= now) find('obstacle', 'Horaire', 'L’heure de cette sortie est déjà passée.', { essential: true });
   else if (chosen && prepStart < now) find('obstacle', 'Horaire', `L’heure conseillée pour se préparer (${hhmm(prepStart)}) est déjà passée.`);
   if (chosen && profile.sensitive.needsCompanion) find('missing', 'Votre accompagnant·e', 'Présence à confirmer avec la personne : l’application ne la contacte pas.', { source: 'Vous avez indiqué sortir accompagné·e' });
@@ -888,7 +918,11 @@ function placeFindings(find: Find, o: { place: Candidate['place']; needs: NeedCh
     return [place.isDemo ? 'Donnée fictive de démonstration' : a.source, when].filter(Boolean).join(', ') || null;
   };
   for (const n of needs) {
-    const e = { essential: n.essential, source: origin(n) };
+    const e = { essential: n.essential, source: n.note ? [n.note.text, n.reason === 'opposed' ? origin(n) : null].filter(Boolean).join('. Autre source : ') : origin(n) };
+    if (n.note && n.result === 'met') {
+      find('uncertain', n.label, `Oui, selon la réponse que vous avez notée${n.note.access ? ` pour « ${n.note.access} »` : ''}.${n.note.conditions ? ` Conditions : ${n.note.conditions}` : ''}`, { ...e, essential: false });
+      continue;
+    }
     if (n.result === 'unmet') find('obstacle', n.label, 'Non, selon les informations du lieu.', { ...e, action });
     else if (n.result === 'met' && n.status === 'VERIFIED') find('verified', n.label, 'Oui, vérifié sur place.', e);
     // Déclaré : utilisable, mais jamais présenté comme sûr.
@@ -897,7 +931,7 @@ function placeFindings(find: Find, o: { place: Candidate['place']; needs: NeedCh
     else if (n.status) find('uncertain', n.label, 'Seulement en partie, selon la source.', { ...e, action });
     else find('missing', n.label, 'Aucune information.', { ...e, source: null, action });
   }
-  if (!needs.some((n) => n.need === 'step_free_entrance')) {
+  if (!needs.some((n) => n.need === 'step_free_entrance' || (n.need === 'max_step' && n.result === 'met'))) {
     const step = effectiveOf(place.attributes, 'ENTRANCE_STEP_FREE', now, reports);
     if (level === 'not_accessible') find('obstacle', 'Entrée du lieu', 'Marche ou entrée non de plain-pied, selon les informations du lieu.', { action, essential: o.needMissing });
     else if (step.status === 'unknown') find(step.reason === 'missing' ? 'missing' : 'uncertain', 'Entrée du lieu', step.reason === 'missing' ? 'On ne sait pas s’il y a des marches.' : `${reasonLabel(step.reason)![0].toUpperCase()}${reasonLabel(step.reason)!.slice(1)}.`, { action, essential: o.needMissing });

@@ -46,7 +46,7 @@ async function plansOf(userId: string, profile: FullProfile, from: Date, horizon
   const soon = upcomingPlans
     .map((p) => ({ ...p, c: p.content as unknown as PlanContent }))
     .filter((p) => p.date < horizon && (!p.c.window || new Date(p.c.window.homeArrival) > now));
-  const changed = await placeChanged(soon.filter((p) => p.status === 'CONFIRMED' && p.date > now).map((p) => ({ id: p.id, content: p.c })), profile, now);
+  const changed = await placeChanged(userId, soon.filter((p) => p.status === 'CONFIRMED' && p.date > now).map((p) => ({ id: p.id, content: p.c })), profile, now);
   return { upcomingPlans, soon, changed };
 }
 

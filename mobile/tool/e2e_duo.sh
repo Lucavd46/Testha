@@ -24,6 +24,8 @@ for d in $A $B; do
   for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb -s $d shell settings put global $s 0; done
   adb -s $d shell settings put global hide_error_dialogs 1 || true
   adb -s $d shell settings put secure anr_show_background 0 || true
+  # L'écran d'accueil d'Android se fige sous charge et sa fenêtre d'erreur couvre l'app : il ne sert pas ici.
+  adb -s $d shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
   adb -s $d install -r build/app/outputs/flutter-apk/app-debug.apk
   adb -s $d shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 done

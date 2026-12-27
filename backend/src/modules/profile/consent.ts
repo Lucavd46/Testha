@@ -17,7 +17,7 @@ export async function assertNeedsConsent(userId: string) {
 const FROM_NEEDS = new Set(['accessibility', 'tickets', 'transport', 'timing', 'routines', 'preparation', 'alternatives']);
 
 /** Plan réduit à ce que l'accord ne couvrait pas : le lieu et les horaires. */
-export function withoutNeeds({ travel: _travel, needReasons: _reasons, newRuleReasons: _rules, findings: _findings, headline: _headline, adjustments: _adjustments, ...c }: PlanContent): PlanContent {
+export function withoutNeeds({ travel: _travel, needReasons: _reasons, newRuleReasons: _rules, findings: _findings, headline: _headline, adjustments: _adjustments, door: _door, ...c }: PlanContent): PlanContent {
   return {
     ...c,
     feasibilityReasons: [],
@@ -49,6 +49,8 @@ export async function withdrawNeedsConsent(userId: string, { everything = false 
     await tx.lifeRoutine.deleteMany({ where: { userId, ...CARE_ITEMS } });
     await tx.helper.deleteMany({ where: { userId } });
     await tx.adminCase.deleteMany({ where: { userId } });
+    // Les réponses des lieux disent quels besoins ont été demandés.
+    await tx.venueAnswer.deleteMany({ where: { userId } });
     for (const p of plans) await tx.plan.updateMany({ where: { id: p.id, userId }, data: { content: withoutNeeds(p.content as unknown as PlanContent) as unknown as Prisma.InputJsonValue } });
   }, { timeout: 20_000 });
 }

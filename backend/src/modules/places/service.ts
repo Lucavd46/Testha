@@ -6,7 +6,7 @@ import type { Sensitive } from '../profile/service';
 import { freedomScore } from './score';
 
 type PlaceWithAttrs = Place & { attributes: AccessibilityAttribute[]; reports?: { type: ReportType }[] };
-type NeedsInput = Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'> & { essentialNeeds?: string[] | null };
+type NeedsInput = Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'> & { essentialNeeds?: string[] | null; maxStepCm?: number | null };
 
 export interface SearchParams {
   q?: string;

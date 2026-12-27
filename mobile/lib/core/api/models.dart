@@ -471,6 +471,7 @@ class Profile {
   final Map<String, dynamic> interactionPrefs;
   final List<String> accessNeeds;
   final int? minDoorWidthCm;
+  final int? maxStepCm;
   final bool needsCompanion;
   final String? companionNotes;
   final List<Routine> routines;
@@ -521,6 +522,7 @@ class Profile {
         interactionPrefs = (j['interactionPrefs'] as Map?)?.cast<String, dynamic>() ?? {},
         accessNeeds = _sl((j['sensitive'] as Map)['accessNeeds']),
         minDoorWidthCm = (j['sensitive'] as Map)['minDoorWidthCm'] as int?,
+        maxStepCm = (j['sensitive'] as Map)['maxStepCm'] as int?,
         needsCompanion = (j['sensitive'] as Map)['needsCompanion'] as bool? ?? false,
         companionNotes = (j['sensitive'] as Map)['companionNotes'] as String?,
         routines = ((j['sensitive'] as Map)['routines'] as List? ?? const []).map((e) => Routine.fromJson(e as Map<String, dynamic>)).toList(),

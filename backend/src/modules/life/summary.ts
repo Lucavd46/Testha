@@ -68,7 +68,7 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
     const qe = atLocalTime(d, s.quietEnd, tz);
     return qs < qe ? d >= qs && d < qe : d >= qs || d < qe;
   };
-  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep' | 'admin'; quiet: boolean; important: boolean }> = [];
+  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep' | 'admin' | 'question'; quiet: boolean; important: boolean }> = [];
   for (const it of a.items) {
     if (it.kind === 'prep' || it.kind === 'profile_routine') continue;
     for (const m of it.reminderMinutes) {
@@ -120,6 +120,12 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
         important: false,
       });
     }
+  }
+  // Réponse attendue d'un lieu : rappel choisi par la personne. Le nom du lieu ne sort pas sur l'écran verrouillé.
+  const waiting = await prisma.venueAnswer.findMany({ where: { userId, state: 'ASKED', remindAt: { gte: from, lt: to, gt: now } }, select: { id: true, remindAt: true, content: true } });
+  for (const w of waiting) {
+    const at = w.remindAt!;
+    out.push({ id: `answer:${w.id}`, itemId: w.id, at, startAt: at, title: `Réponse attendue : ${(w.content as unknown as { placeName: string }).placeName}`, publicText: 'Rappel UNLIMITED : une réponse est attendue', minutesBefore: 0, kind: 'question', quiet: inQuiet(at), important: false });
   }
   out.sort((x, y) => x.at.getTime() - y.at.getTime());
   return { timeZone: tz, lockScreenDetails: s.lockScreenDetails, reminders: out };

@@ -408,6 +408,13 @@ class _PlanBodyState extends State<_PlanBody> {
           ),
           const SizedBox(height: Space.s),
           OutlinedButton.icon(
+            key: const Key('venue-questions'),
+            onPressed: busy ? null : () => context.push('/plans/${plan.id}/questions'),
+            icon: const Icon(Icons.contact_support_rounded),
+            label: const Text('Que demander au lieu ?'),
+          ),
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(
             onPressed: busy ? null : () => context.push('/plans/${plan.id}/imprevu'),
             icon: const Icon(Icons.alt_route_rounded),
             label: const Text('Un imprévu ?', semanticsLabel: 'Un imprévu ? Chercher une solution de repli'),

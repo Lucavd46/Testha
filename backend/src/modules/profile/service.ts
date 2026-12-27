@@ -62,6 +62,8 @@ export const sensitiveSchema = z.object({
   /** Besoins indispensables (sous-ensemble). null = tous les besoins déclarés sont indispensables. */
   essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable().default(null),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable().default(null),
+  /** Hauteur de marche ou de seuil franchissable, en cm. 0 : aucune. */
+  maxStepCm: z.number().int().min(0).max(30).nullable().default(null),
   needsCompanion: z.boolean().default(false),
   companionNotes: z.string().max(500).nullable().default(null),
   routines: z.array(routineSchema).max(30).default([]),
@@ -85,6 +87,7 @@ const sensitivePatchSchema = z.object({
   accessNeeds: z.array(z.enum(ACCESS_NEEDS)),
   essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable(),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable(),
+  maxStepCm: z.number().int().min(0).max(30).nullable(),
   needsCompanion: z.boolean(),
   companionNotes: z.string().max(500).nullable(),
   routines: z.array(routineSchema).max(30),

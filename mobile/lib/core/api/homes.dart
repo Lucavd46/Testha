@@ -78,7 +78,9 @@ class HomeList {
   final List<HomeBrief> items;
   /// Logements masqués par le filtre de montant.
   final int hidden;
-  HomeList.fromJson(Json j) : search = HomeSearch.fromJson((j['search'] as Map).cast()), items = [for (final h in _list(j['items'])) HomeBrief.fromJson(h)], hidden = j['hidden'] as int;
+  /// Copie du téléphone, montrée sans réseau.
+  final DateTime? savedAt;
+  HomeList.fromJson(Json j, {this.savedAt}) : search = HomeSearch.fromJson((j['search'] as Map).cast()), items = [for (final h in _list(j['items'])) HomeBrief.fromJson(h)], hidden = j['hidden'] as int;
 }
 
 class HomeRow {

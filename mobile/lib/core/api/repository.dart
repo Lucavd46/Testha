@@ -161,7 +161,8 @@ class Repository {
   Future<ReplyReading> readReply(String id, String text) async => ReplyReading.fromJson(await _json(api.post('/requests/$id/read', {'text': text})));
   Future<RequestFile> changeRequest(String id, int version, Map<String, dynamic> change) async => RequestFile.fromJson(await _json(api.post('/requests/$id/changes', {'version': version, 'change': change})));
   Future<void> deleteRequest(String id) => api.delete('/requests/$id');
-  Future<HomeList> homes(int? maxCents) async => HomeList.fromJson(await _json(api.get('/homes${maxCents == null ? '' : '?maxCents=$maxCents'}')));
+  /// Telle que reçue : gardée sur le téléphone pour retrouver une visite sans réseau.
+  Future<Map<String, dynamic>> homesJson(int? maxCents) => _json(api.get('/homes${maxCents == null ? '' : '?maxCents=$maxCents'}'));
   Future<HomeSearch> homeSearch() async => HomeSearch.fromJson(await _json(api.get('/homes/search')));
   Future<void> changeHomeSearch(int version, Map<String, dynamic> change) => api.post('/homes/search/changes', {'version': version, 'change': change});
   /// Annonce collée : propositions à confirmer, rien n'est enregistré.

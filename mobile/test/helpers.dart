@@ -937,10 +937,10 @@ class FakeRepository extends Repository {
   }
 
   @override
-  Future<HomeList> homes(int? maxCents) async {
+  Future<Map<String, dynamic>> homesJson(int? maxCents) async {
     homeCalls.add(('list', maxCents));
     if (homeReadError != null) throw homeReadError!;
-    return HomeList.fromJson({...homeFixture('list'), if (maxCents != null) 'hidden': 1});
+    return {...homeFixture('list'), if (maxCents != null) 'hidden': 1};
   }
 
   @override

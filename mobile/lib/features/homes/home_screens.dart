@@ -78,6 +78,11 @@ class HomesScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(homesProvider),
         builder: (l) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
           Text('Un carnet privé pour comparer. Rien n’est envoyé au bailleur.', style: TextStyle(color: p.muted)),
+          if (l.savedAt != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s),
+              child: Text('Sans réseau : copie du ${_savedText(l.savedAt!)}.${max == null ? '' : ' Le filtre n’est pas appliqué.'}', key: const Key('homes-saved'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
           const SizedBox(height: Space.s),
           GlassCard(
             padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
@@ -91,7 +96,7 @@ class HomesScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: Space.s),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Semantics(liveRegion: true, child: Text(l.hidden == 0 ? 'Aucun logement masqué.' : '${plural(l.hidden, 'logement masqué', 'logements masqués')} : au-dessus de ${eurosText(max)} par mois.')),
+                Semantics(liveRegion: true, child: Text(l.savedAt != null ? 'Tous vos logements sont affichés.' : l.hidden == 0 ? 'Aucun logement masqué.' : '${plural(l.hidden, 'logement masqué', 'logements masqués')} : au-dessus de ${eurosText(max)} par mois.')),
                 TextButton(key: const Key('home-filter-off'), onPressed: () => ref.read(homeFilterProvider.notifier).set(null), child: const Text('Tout afficher')),
               ]),
             ),

@@ -14,6 +14,7 @@ import '../together/chat_pane.dart' show newTogetherClientId;
 
 /// Ce qui reste sur le téléphone, chiffré et effacé à la déconnexion : la fiche pour visiter sans réseau,
 /// la visite en cours, et les photos. Les photos ne sont jamais envoyées.
+const _list = 'homelist';
 String _kit(String id) => 'homekit-$id';
 String _visit(String id) => 'homevisit-$id';
 String _pics(String id) => 'homepics-$id';
@@ -114,7 +115,23 @@ class HomeFilter extends Notifier<int?> {
 }
 
 final homeFilterProvider = NotifierProvider<HomeFilter, int?>(HomeFilter.new);
-final homesProvider = FutureProvider.autoDispose<HomeList>((ref) => ref.watch(repositoryProvider).homes(ref.watch(homeFilterProvider)));
+
+/// La liste, ou sa copie du téléphone : sans elle, une visite commencée serait introuvable sans réseau.
+final homesProvider = FutureProvider.autoDispose<HomeList>((ref) async {
+  final repo = ref.watch(repositoryProvider), files = ref.watch(privateFilesProvider), max = ref.watch(homeFilterProvider);
+  final session = files.session;
+  try {
+    final j = await repo.homesJson(max);
+    // Filtrée, elle cacherait des logements au prochain essai sans réseau.
+    if (max == null) await files.put(_list, utf8.encode(jsonEncode(j)), session: session);
+    return HomeList.fromJson(j);
+  } catch (e) {
+    if (!isOfflineError(ApiException.from(e))) rethrow;
+    final f = await files.get(_list);
+    if (f == null) rethrow;
+    return HomeList.fromJson((jsonDecode(utf8.decode(f.bytes)) as Map).cast(), savedAt: f.at);
+  }
+});
 final homeSearchProvider = FutureProvider.autoDispose<HomeSearch>((ref) => ref.watch(repositoryProvider).homeSearch());
 
 /// La fiche, ou sa copie du téléphone sans réseau. Une visite terminée hors réseau part d'abord.
@@ -147,7 +164,8 @@ final listingProvider = FutureProvider.autoDispose.family<Home, String>((ref, id
 });
 
 Future<void> forgetHome(PrivateFiles files, String id) async {
-  for (final name in [_kit(id), _visit(id), _pics(id), 'homepic-$id-']) {
+  // La liste gardée la nomme encore : elle sera reprise du serveur à la prochaine lecture.
+  for (final name in [_list, _kit(id), _visit(id), _pics(id), 'homepic-$id-']) {
     await files.remove(name);
   }
 }

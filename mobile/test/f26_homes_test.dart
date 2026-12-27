@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/launch/launch_bridge.dart';
+import 'package:unlimited/features/homes/home_store.dart';
 import 'helpers.dart';
 import 'together_test.dart' show reveal;
 
@@ -100,6 +101,32 @@ void main() {
     expect(repo.homeCalls, isEmpty);
   });
 
+  testWidgets('sans réseau : la liste gardée mène à la visite commencée ; un filtre n’y cache rien', (tester) async {
+    final repo = FakeRepository()..homeDetail = 'home';
+    final h = await pumpApp(tester, location: '/homes', repoOverride: repo, size: _tall);
+    expect(find.byKey(const Key('homes-saved')), findsNothing);
+    final names = [for (final i in FakeRepository.homeFixture('list')['items'] as List) (i as Map)['name'] as String];
+    h.router.go('/profile');
+    await tester.pumpAndSettle();
+    repo.homeReadError = _offline;
+    h.container.read(homeFilterProvider.notifier).set(50000);
+    h.router.go('/homes');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Le filtre n’est pas appliqué'), findsOneWidget);
+    expect(find.text('Tous vos logements sont affichés.'), findsOneWidget);
+    for (final n in names) {
+      expect(find.text(n), findsOneWidget);
+    }
+    // Déconnexion : plus aucune copie.
+    await h.files.clear();
+    h.router.go('/profile');
+    await tester.pumpAndSettle();
+    h.router.go('/homes');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('homes-saved')), findsNothing);
+    expect(find.text(names.first), findsNothing);
+  });
+
   testWidgets('visite sans réseau, app fermée au milieu d’un nombre : même question, même saisie, envoi au retour', (tester) async {
     final repo = FakeRepository()..homeDetail = 'home';
     repo.homeEdit = (j) => j['facts'] = [];
@@ -168,7 +195,8 @@ void main() {
     await _tap(tester, find.byKey(const Key('home-more')));
     await _tap(tester, find.text('Supprimer'));
     await _tap(tester, find.text('Supprimer').last);
-    expect(h.files.data.keys.where((k) => k.startsWith('home')), isEmpty);
+    // Seule la liste, relue du serveur juste après, reste gardée.
+    expect(h.files.data.keys.where((k) => k.startsWith('home') && k != 'homelist'), isEmpty);
     expect(repo.homeCalls, contains(('delete', 'home')));
   });
 

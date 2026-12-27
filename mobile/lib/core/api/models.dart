@@ -418,9 +418,12 @@ class Plan {
   final String? replacesId;
   /// Chronologie porte à porte, si la sortie a été vérifiée.
   final DoorToDoor? door;
+  /// Seulement en réponse à une annulation : aides encore prévues pour cette sortie.
+  final List<({String needId, String title, DateTime startAt, String? who, bool waiting})> helpLeft;
 
   Plan.fromJson(Map<String, dynamic> j)
-      : id = j['id'] as String,
+      : helpLeft = [for (final h in (j['helpLeft'] as List? ?? const []).cast<Map>()) (needId: h['needId'] as String, title: h['title'] as String, startAt: _d(h['startAt']), who: h['who'] as String?, waiting: h['waiting'] as bool? ?? false)],
+        id = j['id'] as String,
         intent = j['intent'] as String,
         status = j['status'] as String,
         title = j['title'] as String,

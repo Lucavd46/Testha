@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F30 : relire le prompt 30 du fichier. Lire d'abord dans la CI du commit qui ajoute F25 à F29 : `vagues2` (`trips_test.dart`, captures f1909 et f1910, dossier en mode avion), la nouvelle suite `vagues3` (`pieces_test.dart` f2501 à f2508, `homes_test.dart` f2601 à f2609, `costs_test.dart` f2701 à f2708, `widget_test.dart` f2801 à f2809, `linked_changes_test.dart` f2901 à f2908), et la vidéo de `duo`.
+Les 23 vagues du fichier sont développées. Lire dans la CI du commit qui ajoute F30 : le lot `recits` (`stories_test.dart`, captures f3001 à f3015, en deux parties séparées par un arrêt forcé), et `vagues2` et `vagues3` s'ils ont été corrigés. Reporter chaque résultat dans le tableau ci-dessous et dans `MATRICE_F30.md`. Ensuite : APK final, galerie, réponse à luca. Ne pas fusionner sans son accord.
 
 ## Avancement
 
@@ -35,6 +35,7 @@ F30 : relire le prompt 30 du fichier. Lire d'abord dans la CI du commit qui ajou
 | F27 | Partager les frais d'une sortie | oui | `f27.costs.test.ts` (8), `f27_costs_test.dart` (11), matrice des droits, audit d'écran | parcours `costs_test.dart` (suite `vagues3`), à lire dans la CI | téléphone réel, TalkBack réel |
 | F28 | Planning utilisable depuis Android | oui | `f28.widget-export.test.ts` (4), `f28_widget_test.dart` (9), `launch_widget_test.dart`, audit d'écran | parcours `widget_test.dart` (suite `vagues3`), à lire dans la CI | redémarrage du téléphone, démarrage à froid par le widget, lanceurs autres que celui de l'émulateur, téléphone réel, TalkBack réel |
 | F29 | Plusieurs actions liées avec le Copilot | oui | `f29.linked-changes.test.ts` (23), `f29_linked_changes_test.dart` (28), `f13` rejoué des deux côtés | parcours `linked_changes_test.dart` (suite `vagues3`), à lire dans la CI | téléphone réel ; vrai groupe ; vrais horaires TCL |
+| F30 | Trois récits complets, propriétés, contrats, migrations | oui | `f30.stories` (4), `f30.properties` (8), `f30.contracts` (2), `f30.migrations` (1), `f30_stories_test.dart` (6) | parcours `stories_test.dart` (lot `recits`), à lire dans la CI | téléphone réel ; voir `MATRICE_F30.md` |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -302,3 +303,13 @@ F30 : relire le prompt 30 du fichier. Lire d'abord dans la CI du commit qui ajou
 - Répétition d'un parcours sans émulateur : `mobile/tool/e2e_local.sh outing_check_test.dart` (API locale sur le port 3000). Ce n'est pas un test Android.
 - Émulateurs : CI, suites `app`, `together`, `duo`, `vagues` (F8 à F14), `vagues2` (F16 à F24), `vagues3` (à partir de F25), `recette` (soirée complète). Captures dans les journaux (`E2E_IMG nom base64`).
 - Mode essai : `TZ=Europe/Paris node tools/demo/capture.mjs` après tout changement d'API.
+
+## F30 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : un parcours par vague et la recette de F15. Aucun test ne suivait une personne à travers plusieurs vagues avec une horloge fixe.
+- **Ajouté** : trois récits (`RECITS_F30.md`), propriétés sur les durées et les centimes, contrats tirés de la spécification servie, mise à niveau d'une base remplie dans chaque table, parcours Android avec arrêt forcé, `MATRICE_F30.md`, `GUIDE_5_MINUTES.md`.
+- **Changé dans l'application** : annuler une sortie validée demande une confirmation et dit quelles aides restent prévues ; une sortie validée a un rappel avant le départ ; une solution de repli validée le même jour garde l'aide liée ; retirer un partage dit ce qui ne peut pas être repris.
+- **Règle** : l'application n'annule jamais une aide humaine d'elle-même.
+- **Migration** : aucune.
+- **Mode essai** : `helpLeft` y est vide, aucune aide n'y est liée à une sortie.
+- **Retour arrière** : rien à défaire dans la base.

@@ -234,7 +234,7 @@ export const OPERATIONS: Record<string, Op> = {
   'PUT /api/v1/planner/plans/{id}/answers/{answerId}': { tag: 'Freedom Planner', summary: 'Modifier une note privée', body: answerUpdateSchema },
   'DELETE /api/v1/planner/plans/{id}/answers/{answerId}': { tag: 'Freedom Planner', summary: 'Supprimer une note privée : le point redevient à confirmer' },
   'PUT /api/v1/planner/plans/{id}/checklist/{itemId}': { tag: 'Freedom Planner', summary: 'Cocher un élément de la checklist' },
-  'POST /api/v1/planner/plans/{id}/cancel': { tag: 'Freedom Planner', summary: 'Annuler un plan' },
+  'POST /api/v1/planner/plans/{id}/cancel': { tag: 'Freedom Planner', summary: 'Annuler un plan ; `helpLeft` liste les aides encore prévues pour cette sortie, jamais annulées automatiquement' },
   'GET /api/v1/assistant/conversations': { tag: 'Freedom Copilot', summary: 'Historique des conversations' },
   'GET /api/v1/assistant/conversations/{id}': { tag: 'Freedom Copilot', summary: 'Messages d’une conversation' },
   'DELETE /api/v1/assistant/conversations/{id}': { tag: 'Freedom Copilot', summary: 'Supprimer une conversation', status: 204 },

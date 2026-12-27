@@ -11,7 +11,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../life/life_providers.dart';
-import '../life/share_schedule_screen.dart' show ShareTile;
+import '../life/share_schedule_screen.dart' show ShareTile, copiesRemain, showRevoked;
 import 'pass_labels.dart';
 import '../profile/needs_consent.dart';
 
@@ -79,7 +79,7 @@ class _PassShares extends ConsumerWidget {
             onRevoke: () async {
               await ref.read(repositoryProvider).revokePassShare(s.id);
               ref.invalidate(passSharesProvider);
-              if (context.mounted) showMessage(context, 'QR code révoqué : il ne fonctionne plus.');
+              if (context.mounted) await showRevoked(context);
             },
           ),
       ]),
@@ -466,7 +466,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
               },
             ),
           ] else
-            EmptyState(icon: Icons.link_off_rounded, title: _revoked ? 'QR code révoqué' : 'QR code expiré', body: 'Ce lien ne fonctionne plus. Personne ne peut plus voir votre carte avec.'),
+            EmptyState(icon: Icons.link_off_rounded, title: _revoked ? 'QR code révoqué' : 'QR code expiré', body: 'Ce lien ne fonctionne plus. Personne ne peut plus voir votre carte avec. $copiesRemain'),
           const SectionHeader('Ce que voit la personne'),
           PassCardView(sections: _preview?.rendered ?? const []),
         ]),

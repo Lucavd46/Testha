@@ -36,6 +36,20 @@ export function nextSlot(n: NeedRow, tz: string, now: Date) {
   return datesOf(n, today(now, tz), 400, tz).map((d) => slotOf(n, d, tz, now)).find((s) => s.state !== 'SKIPPED' && s.startAt > now) ?? null;
 }
 
+/**
+ * Aides encore prévues pour une sortie annulée. L'application ne les annule pas d'elle-même : quelqu'un s'est peut-être organisé,
+ * et la personne peut en avoir besoin quand même. Elle les signale jusqu'à ce que la personne décide.
+ */
+export async function helpLeft(tx: Tx, userId: string, tz: string, now: Date, planId?: string) {
+  const rows = await tx.helpNeed.findMany({ where: { userId, plan: { status: 'CANCELLED', ...(planId && { id: planId }) } }, include: needInclude });
+  return rows
+    .flatMap((n) => {
+      const s = nextSlot(n, tz, now);
+      return s ? [{ needId: n.id, title: helpTitle(n), startAt: s.startAt, who: s.who?.name ?? null, waiting: n.asks.some((a) => ['PENDING', 'PROPOSED'].includes(askState(a, now))) }] : [];
+    })
+    .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+}
+
 // ── Vue de la personne aidée ──
 const slotDto = (s: HelpSlot) => ({ date: s.date, startAt: s.startAt, endAt: s.endAt, from: s.from, to: s.to, moved: s.moved, state: s.state, gap: s.gap, who: s.who && { name: s.who.name, helperId: s.who.helperId, askId: s.who.askId } });
 
@@ -57,7 +71,7 @@ export function needDto(n: NeedRow, tz: string, now: Date) {
   return {
     id: n.id, mode: n.mode, title: n.title, note: n.note,
     helper: n.helper && { id: n.helper.id, name: n.helper.name },
-    plan: n.plan && { id: n.plan.id, title: n.plan.title },
+    plan: n.plan && { id: n.plan.id, title: n.plan.title, cancelled: n.plan.status === 'CANCELLED' },
     freq: n.freq, interval: n.interval, byWeekday: n.byWeekday, byMonthDay: n.byMonthDay, startsOn: n.startsOn, endsOn: n.endsOn,
     windowStart: n.windowStart, windowEnd: n.windowEnd, durationMinutes: n.durationMinutes,
     recurrenceLabel: n.freq ? describeRecurrence({ ...n, freq: n.freq }) : null,

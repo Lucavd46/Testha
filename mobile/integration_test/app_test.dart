@@ -216,6 +216,8 @@ void main() {
     transition();
     // (Le lecteur d'écran l'annonce « Annuler le plan » ; l'arbre sémantique n'est pas actif dans ce test.)
     await tester.tap(find.text('Annuler'));
+    await waitFor(tester, find.text('Annuler la sortie'));
+    await tester.tap(find.text('Annuler la sortie'));
     await waitFor(tester, find.text('Annulé'));
     await waitFor(tester, find.text('Plan annulé'));
     expect(find.text('Annuler'), findsNothing);

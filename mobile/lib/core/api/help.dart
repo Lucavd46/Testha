@@ -60,11 +60,12 @@ class HelpNeed {
   final int? byMonthDay;
   final List<int> byWeekday;
   final String startsOn, windowStart, windowEnd;
-  final bool past;
+  /// La sortie liée a été annulée : l'aide, elle, reste prévue tant que la personne ne l'annule pas.
+  final bool past, planCancelled;
   final List<HelpSlot> slots;
   final List<HelpAskInfo> asks;
   HelpNeed.fromJson(Json j)
-      : id = j['id'] as String, mode = j['mode'] as String, title = j['title'] as String?, note = j['note'] as String?,
+      : planCancelled = (j['plan'] as Map?)?['cancelled'] as bool? ?? false, id = j['id'] as String, mode = j['mode'] as String, title = j['title'] as String?, note = j['note'] as String?,
         helperId = (j['helper'] as Map?)?['id'] as String?, helperName = (j['helper'] as Map?)?['name'] as String?, planId = (j['plan'] as Map?)?['id'] as String?, planTitle = (j['plan'] as Map?)?['title'] as String?,
         freq = j['freq'] as String?, recurrenceLabel = j['recurrenceLabel'] as String?, endsOn = j['endsOn'] as String?, interval = (j['interval'] as num).toInt(), durationMinutes = (j['durationMinutes'] as num).toInt(),
         byMonthDay = (j['byMonthDay'] as num?)?.toInt(), byWeekday = [for (final d in j['byWeekday'] as List) (d as num).toInt()], startsOn = j['startsOn'] as String, windowStart = j['windowStart'] as String, windowEnd = j['windowEnd'] as String,

@@ -96,7 +96,7 @@ class _HelpNeedState extends ConsumerState<HelpNeedScreen> with BusyAction {
       if (!skipped && !s.covered) (Icons.handshake_rounded, 'Noter une aide convenue', 'Personne n’est contacté', 'cover'),
       if (!skipped) (Icons.schedule_rounded, 'Changer l’horaire', n.freq == null ? null : 'Cette date seulement', 'move'),
       if (s.covered && s.askId == null) (Icons.person_off_rounded, '${s.who} ne peut pas venir', 'Le créneau sera à couvrir', 'uncover'),
-      if (!skipped && n.freq != null) (Icons.event_busy_rounded, 'Pas d’aide ce jour-là', 'Les autres dates ne changent pas', 'skip'),
+      if (!skipped) n.freq != null ? (Icons.event_busy_rounded, 'Pas d’aide ce jour-là', 'Les autres dates ne changent pas', 'skip') : (Icons.event_busy_rounded, 'Annuler cette aide', null, 'skip'),
       if (skipped || s.moved || s.gap == 'QUIT') (Icons.undo_rounded, skipped ? 'Rétablir cette date' : 'Revenir à l’horaire habituel', null, 'restore'),
     ]);
     if (a == null || !mounted) return;
@@ -110,11 +110,32 @@ class _HelpNeedState extends ConsumerState<HelpNeedScreen> with BusyAction {
       case 'uncover':
         await _do((r) => r.changeHelpDay(n.id, s.date, {'kind': 'UNCOVER'}));
       case 'skip':
-        if (s.askId != null && !await confirmAction(context, title: 'Annuler cette date ?', action: 'Annuler la date', cancel: 'Garder', body: '${s.who} le verra dans l’application. Prévenez aussi cette personne vous-même si c’est proche.')) return;
-        await _do((r) => r.changeHelpDay(n.id, s.date, {'kind': 'SKIP'}), done: 'Annulé pour ce jour seulement');
+        await _skip(n, s);
       case 'restore':
         await _do((r) => r.changeHelpDay(n.id, s.date, null));
     }
+  }
+
+  Future<void> _skip(HelpNeed n, HelpSlot s) async {
+    if (s.askId != null && !await confirmAction(context, title: n.freq == null ? 'Annuler cette aide ?' : 'Annuler cette date ?', action: n.freq == null ? 'Annuler l’aide' : 'Annuler la date', cancel: 'Garder', body: '${s.who} le verra dans l’application. Prévenez aussi cette personne vous-même si c’est proche.')) return;
+    await _do((r) => r.changeHelpDay(n.id, s.date, {'kind': 'SKIP'}), done: n.freq == null ? 'Aide annulée' : 'Annulé pour ce jour seulement');
+  }
+
+  Widget _planGone(HelpNeed n) {
+    final next = n.slots.where((s) => !s.past && s.state != 'SKIPPED').firstOrNull;
+    if (next == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s),
+      child: GlassCard(tint: context.palette.declared.withValues(alpha: 0.10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Cette sortie est annulée', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: Space.xs),
+        Text(n.freq == null ? 'L’aide reste prévue tant que vous ne l’annulez pas.' : 'La série continue. Pour annuler une date, choisissez-la ci-dessous.'),
+        if (n.freq == null) ...[
+          const SizedBox(height: Space.s),
+          FilledButton(key: const Key('help-cancel'), onPressed: busy ? null : () => _skip(n, next), child: const Text('Annuler cette aide', textAlign: TextAlign.center)),
+        ],
+      ])),
+    );
   }
 
   Future<void> _cover(HelpNeed n, HelpSlot s) async {
@@ -239,6 +260,7 @@ class _HelpNeedState extends ConsumerState<HelpNeedScreen> with BusyAction {
             Text(n.windowStart == n.windowEnd ? minutesLabel(n.durationMinutes) : 'Entre ${n.windowStart} et ${n.windowEnd}, ${minutesLabel(n.durationMinutes)}'),
             if (n.helperName != null) Text('Convenu avec ${n.helperName}'),
             if (n.planTitle != null) Text('Pour votre sortie « ${n.planTitle} »'),
+            if (n.planCancelled && !n.past) _planGone(n),
             if (n.note != null) Padding(padding: const EdgeInsets.only(top: Space.xs), child: Text('Note pour vous : ${n.note}', style: TextStyle(color: p.muted))),
             if (_error != null) InlineError(_error!),
             const SizedBox(height: Space.s),

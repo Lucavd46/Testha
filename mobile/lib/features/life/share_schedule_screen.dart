@@ -92,7 +92,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
       appBar: AppBar(title: const BarTitle('Partager et synchroniser')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
         const SectionHeader('Partager mon planning'),
-        Text('Vous choisissez ce qui est visible. Le lien expire automatiquement et peut être révoqué à tout moment. Notes, aides humaines et détails ne sont jamais partagés.', style: TextStyle(color: p.muted)),
+        Text('Vous choisissez ce qui est visible. Le lien expire automatiquement et peut être révoqué à tout moment. Révoquer n’efface pas ce qui a déjà été lu ou copié. Notes, aides humaines et détails ne sont jamais partagés.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
         TextField(controller: _label, decoration: const InputDecoration(labelText: 'Pour qui ?', helperText: 'Facultatif. Exemple : pour maman')),
         const SizedBox(height: Space.s),
@@ -164,7 +164,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
                 onRevoke: () async {
                   await ref.read(repositoryProvider).revokeLifeShare(s.id);
                   ref.invalidate(lifeSharesProvider);
-                  if (context.mounted) showDone(context, 'Partage révoqué : le lien ne fonctionne plus.');
+                  if (context.mounted) await showRevoked(context);
                 },
               ),
           ]),
@@ -173,6 +173,21 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
     );
   }
 }
+
+/// Limite dite au moment où elle compte : révoquer ferme l'accès au serveur, pas ce qui en est déjà sorti.
+const copiesRemain = 'Ce qui a déjà été lu, copié, imprimé ou enregistré reste chez les personnes qui avaient le lien : UNLIMITED ne peut pas l’effacer.';
+
+/// Confirme la révocation et rappelle sa limite. Reste à l'écran jusqu'à ce que la personne ferme.
+Future<void> showRevoked(BuildContext context) => showDialog<void>(
+      context: context,
+      animationStyle: context.motionStyle,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Accès retiré'),
+        content: const Text('Le lien ne fonctionne plus.\n\n$copiesRemain'),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Compris'))],
+      ),
+    );
 
 /// Une ligne de partage (planning, abonnement, Freedom Pass) avec révocation immédiate.
 class ShareTile extends StatelessWidget {

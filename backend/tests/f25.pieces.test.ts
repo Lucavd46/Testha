@@ -96,7 +96,9 @@ describe('F25 — pièces, dossiers et dépôts', () => {
     expect(slot(now, 'medical').piece.version.state).toBe('soon');
     const first = await dl();
     expect([first.length, first[0].label]).toEqual([1, 'Une pièce de ce dossier ne sera plus valable après cette date']);
-    const rem = JSON.stringify((await u.get('/api/v1/life/reminders?days=30')).body);
+    const reminders = (await u.get(`/api/v1/life/reminders?from=${day(0)}T00:00:00Z&to=${day(12)}T00:00:00Z`)).body.reminders;
+    expect(reminders.length).toBeGreaterThan(0);
+    const rem = JSON.stringify(reminders);
     expect([rem.includes('Certificat'), rem.includes('certificat')]).toEqual([false, false]);
     await u.post(`${API}/pieces/${p.id}/versions`, { id: randomUUID(), issuedOn: day(0), file: file('certificat-2.pdf') });
     expect((await dl())[0].dueOn > first[0].dueOn).toBe(true);

@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [app, together, duo, vagues, vagues2, vagues3, recette]
+        suite: [app, together, duo, vagues, vagues2, vagues3, recette, recits]
     services:
       postgres:
         image: postgres:16
@@ -180,7 +180,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: bash mobile/tool/${{ contains(fromJSON('["duo", "recette"]'), matrix.suite) && format('e2e_{0}.sh', matrix.suite) || format('e2e_android.sh {0}', matrix.suite) }}
+          script: bash mobile/tool/${{ matrix.suite == 'recits' && 'e2e_recette.sh recits' || contains(fromJSON('["duo", "recette"]'), matrix.suite) && format('e2e_{0}.sh', matrix.suite) || format('e2e_android.sh {0}', matrix.suite) }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:

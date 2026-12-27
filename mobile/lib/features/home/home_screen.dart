@@ -225,11 +225,11 @@ class HomeScreen extends ConsumerWidget {
                     switch (r.kind) {
                       'plan_changed' => Icons.warning_rounded,
                       'conflict' => Icons.warning_amber_rounded,
-                      'companion' || 'helper' => Icons.people_alt_rounded,
+                      'companion' || 'helper' || 'help_left' => Icons.people_alt_rounded,
                       'profile' => Icons.person_rounded,
                       _ => Icons.pending_actions_rounded,
                     },
-                    color: switch (r.kind) { 'plan_changed' => p.danger, 'conflict' || 'helper' => p.declared, _ => p.primary },
+                    color: switch (r.kind) { 'plan_changed' => p.danger, 'conflict' || 'helper' || 'help_left' => p.declared, _ => p.primary },
                   ),
                   title: Text(r.text),
                   subtitle: r.detail == null ? null : Text(r.detail!, style: TextStyle(color: p.muted)),

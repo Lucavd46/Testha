@@ -12,6 +12,7 @@ import { eventSummary, eventVisibility } from '../events/routes';
 import { findStop, freshness, missingNetworks } from '../move/transit';
 import { plural } from '../../lib/plural';
 import { dayLabel, type PlanContent } from '../planner/engine';
+import { helpLeft } from '../help/service';
 import { pendingReview } from '../outing/reviews';
 import { placeChanged } from '../planner/changes';
 import { comingUp, weekItems } from './next';
@@ -76,7 +77,7 @@ homeRouter.get(
     const genres = [...new Set(profile.interests.flatMap((i) => INTEREST_TO_GENRES[i.toLowerCase()] ?? []))];
     const weekEnd = addLocalDays(dayStart, 8, tz);
     const horizon = new Date(now.getTime() + 7 * 86400_000);
-    const [week, { upcomingPlans, soon, changed }, recommended, favoritesCount, events] = await Promise.all([
+    const [week, { upcomingPlans, soon, changed }, recommended, favoritesCount, events, left] = await Promise.all([
       // Une seule lecture du planning, du début de la journée à sept jours.
       loadSlots(userId, dayStart, horizon),
       plansOf(userId, profile, dayStart, horizon, now),
@@ -87,6 +88,7 @@ homeRouter.get(
         orderBy: [{ allDay: 'asc' }, { startDate: 'asc' }],
         take: 6,
       }),
+      helpLeft(prisma, userId, tz, now),
     ]);
     const homeStop = findStop(profile.sensitive.homeStopId)?.stop ?? null;
     // Ce qui rend les recommandations plus justes : jamais obligatoire.
@@ -125,6 +127,9 @@ homeRouter.get(
       if (p.status === 'CONFIRMED' && p.date > now && profile.sensitive.needsCompanion && !p.c.adjustments?.withoutCompanion) {
         task('companion', `Accompagnement à confirmer pour ${dayLabel(p.date, tz)}`, route, { ...o, detail: 'L’application ne contacte personne à votre place.' });
       }
+    }
+    for (const h of left.slice(0, 3)) {
+      task('help_left', 'Une aide reste prévue pour une sortie annulée', `/life/help/${h.needId}`, { detail: `${h.title}, ${dayLabel(h.startAt, tz)}, ${fmtHm(h.startAt, tz)}${h.who ? `, avec ${h.who}` : ''}` });
     }
     if (conflicts.length) {
       const c = conflicts[0];

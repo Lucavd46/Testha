@@ -1141,6 +1141,10 @@ class FakeRepository extends Repository {
     return Plan.fromJson({...fixture('plan_v8'), 'id': 'garde'});
   }
 
+  /// Aides encore prévues, dites en réponse à l'annulation.
+  List<Map<String, dynamic>> helpLeft = [];
+  @override
+  Future<Plan> cancelPlan(String id) async { calls.add('cancelPlan:$id'); return Plan.fromJson({...(planJson ??= fixture('plan'))..['status'] = 'CANCELLED', 'helpLeft': helpLeft}); }
   @override
   Future<Plan> plan(String id) async => Plan.fromJson(planJson ?? fixture(id == 'travel' ? 'plan_travel' : 'plan'));
   @override

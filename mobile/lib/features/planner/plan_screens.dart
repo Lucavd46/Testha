@@ -11,6 +11,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../outing/outing_screen.dart' show StartOutingButton;
 import '../../core/api/trips.dart' show dayKey;
+import '../life/life_providers.dart' show agendaProvider;
 import '../together/widgets.dart' show ActionTile;
 import '../help/help_form.dart' show HelpDraft;
 import '../together/meet_form.dart' show MeetDraft;
@@ -183,6 +184,31 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
     }
   }
 
+  /// Annuler la sortie n'annule jamais une aide humaine à la place de la personne : on lui dit ce qui reste prévu.
+  Future<void> _cancel() async {
+    // Un appui de trop ne doit pas vider le planning. Un brouillon, lui, n'y est pas encore.
+    if (ref.read(planProvider(widget.id)).value?.status == 'CONFIRMED' &&
+        !await confirmAction(context, title: 'Annuler cette sortie ?', body: 'Elle quitte votre planning et son rappel s’arrête. Aucune réservation n’est annulée à votre place.', action: 'Annuler la sortie', cancel: 'Garder la sortie')) {
+      return;
+    }
+    if (!mounted) return;
+    Plan? cancelled;
+    await _act(() async => cancelled = await ref.read(repositoryProvider).cancelPlan(widget.id), 'Plan annulé');
+    final left = cancelled?.helpLeft ?? const [];
+    if (left.isEmpty || !mounted) return;
+    ref.invalidate(agendaProvider);
+    final h = left.first;
+    final see = await confirmAction(
+      context,
+      title: left.length == 1 ? 'Une aide reste prévue' : '${left.length} aides restent prévues',
+      danger: false,
+      action: left.length == 1 ? 'Voir cette aide' : 'Voir mes aides',
+      cancel: 'Plus tard',
+      body: '${[for (final x in left) '${x.title}, ${dayLabel(x.startAt)} à ${hm(x.startAt)}${x.who != null ? ', avec ${x.who}' : x.waiting ? ', réponse attendue' : ''}'].join('\n')}\n\nLa sortie est annulée, pas l’aide. Personne n’a été prévenu.',
+    );
+    if (see && mounted) await context.push(left.length == 1 ? '/life/help/${h.needId}' : '/life/help');
+  }
+
   Future<void> _act(Future<Plan> Function() f, String done) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -265,7 +291,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
                 child: Row(children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _busy ? null : () => _act(() => repo.cancelPlan(widget.id), 'Plan annulé'),
+                      onPressed: _busy ? null : _cancel,
                       // Libellé court : « Annuler le plan » se coupait en plein mot sur écran étroit (vu sur émulateur).
                       child: const Text('Annuler', semanticsLabel: 'Annuler le plan'),
                     ),
@@ -324,6 +350,19 @@ class _PlanBodyState extends State<_PlanBody> {
       'needs_confirmation' => ('Quelques points à confirmer', p.declared, Icons.pending_rounded),
       _ => ('Plan incomplet', p.danger, Icons.block_rounded),
     };
+    final open = plan.place != null && plan.status != 'CANCELLED' && plan.date.isAfter(DateTime.now()), real = plan.place != null && !plan.place!.virtualVenue;
+    void go(String path, {Object? extra}) => context.push(path, extra: extra);
+    final around = <({String key, IconData icon, String label, String? spoken, VoidCallback go})>[
+      if (open) (key: 'plan-fallback', icon: Icons.alt_route_rounded, label: 'Un imprévu ?', spoken: 'Un imprévu ? Chercher une solution de repli', go: () => go('/plans/${plan.id}/imprevu')),
+      if (open) (key: 'venue-questions', icon: Icons.contact_support_rounded, label: 'Que demander au lieu ?', spoken: null, go: () => go('/plans/${plan.id}/questions')),
+      if (open) (key: 'plan-help', icon: Icons.volunteer_activism_rounded, label: 'Prévoir une aide', spoken: null, go: () => go('/life/help/new', extra: HelpDraft.fromPlan(plan))),
+      if (open) (key: 'plan-group', icon: Icons.group_add_rounded, label: 'Y aller à plusieurs', spoken: null, go: () => go('/together/meet', extra: MeetDraft.fromPlan(plan))),
+      if (open && real && plan.place!.placeId.isNotEmpty) (key: 'plan-access', icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre, aller et retour', spoken: null, go: () => go('/accesses/${plan.place!.placeId}?planId=${plan.id}')),
+      if (open && real) (key: 'plan-equipment', icon: Icons.accessible_forward_rounded, label: 'Préparer mon équipement', spoken: null, go: () => go('/equipment/outings/${plan.id}')),
+      if (open && real) (key: 'plan-request', icon: Icons.support_agent_rounded, label: 'Suivre une demande de place ou d’assistance', spoken: null, go: () => go(Uri(path: '/requests', queryParameters: {'planId': plan.id, 'title': plan.title, 'date': dayKey(plan.date), 'kind': 'concert'}).toString())),
+      if (open && real) (key: 'plan-trip', icon: Icons.luggage_rounded, label: 'Commencer un voyage avec ce plan', spoken: null, go: () => go(Uri(path: '/trips/new', queryParameters: {'planId': plan.id, 'title': plan.title, 'from': dayKey(plan.date)}).toString())),
+      if (real) (key: 'plan-redo', icon: Icons.replay_rounded, label: 'Refaire cette sortie', spoken: null, go: () => go('/plans/${plan.id}/refaire')),
+    ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
       children: [
@@ -431,55 +470,30 @@ class _PlanBodyState extends State<_PlanBody> {
             icon: const Icon(Icons.fact_check_rounded),
             label: Text(plan.door == null ? 'Vérifier ma sortie' : 'Revoir l’aller et le retour'),
           ),
-          const SizedBox(height: Space.s),
-          OutlinedButton.icon(
-            key: const Key('venue-questions'),
-            onPressed: busy ? null : () => context.push('/plans/${plan.id}/questions'),
-            icon: const Icon(Icons.contact_support_rounded),
-            label: const Text('Que demander au lieu ?'),
-          ),
-          const SizedBox(height: Space.s),
-          OutlinedButton.icon(
-            key: const Key('plan-group'),
-            onPressed: busy ? null : () => context.push('/together/meet', extra: MeetDraft.fromPlan(plan)),
-            icon: const Icon(Icons.group_add_rounded),
-            label: const Text('Y aller à plusieurs'),
-          ),
-          const SizedBox(height: Space.s),
-          OutlinedButton.icon(
-            key: const Key('plan-help'),
-            onPressed: busy ? null : () => context.push('/life/help/new', extra: HelpDraft.fromPlan(plan)),
-            icon: const Icon(Icons.volunteer_activism_rounded),
-            label: const Text('Prévoir une aide'),
-          ),
-          const SizedBox(height: Space.s),
-          OutlinedButton.icon(
-            onPressed: busy ? null : () => context.push('/plans/${plan.id}/imprevu'),
-            icon: const Icon(Icons.alt_route_rounded),
-            label: const Text('Un imprévu ?', semanticsLabel: 'Un imprévu ? Chercher une solution de repli'),
-          ),
         ],
         if (plan.place != null && plan.status == 'CONFIRMED' && plan.date.isBefore(DateTime.now())) ...[
           const SizedBox(height: Space.m),
           FilledButton.tonalIcon(key: const Key('plan-review'), onPressed: () => context.push('/plans/${plan.id}/bilan'), icon: const Icon(Icons.rate_review_rounded), label: const Text('Faire le bilan')),
         ],
-        if (plan.place != null && !plan.place!.virtualVenue) ...[
-          const SizedBox(height: Space.s),
-          if (plan.date.isAfter(DateTime.now())) ...[
-          if (plan.place!.placeId.isNotEmpty) ...[
-            OutlinedButton.icon(key: const Key('plan-access'), onPressed: busy ? null : () => context.push('/accesses/${plan.place!.placeId}?planId=${plan.id}'), icon: const Icon(Icons.door_front_door_rounded), label: const Text('Quelle porte prendre, aller et retour')),
-            const SizedBox(height: Space.s),
-          ],
-          OutlinedButton.icon(key: const Key('plan-equipment'), onPressed: busy ? null : () => context.push('/equipment/outings/${plan.id}'), icon: const Icon(Icons.accessible_forward_rounded), label: const Text('Préparer mon équipement')),
-          const SizedBox(height: Space.s),
-          OutlinedButton.icon(key: const Key('plan-request'), onPressed: busy ? null : () => context.push(Uri(path: '/requests', queryParameters: {'planId': plan.id, 'title': plan.title, 'date': dayKey(plan.date), 'kind': 'concert'}).toString()), icon: const Icon(Icons.support_agent_rounded), label: const Text('Suivre une demande de place ou d’assistance')),
-          const SizedBox(height: Space.s),
-          OutlinedButton.icon(key: const Key('plan-trip'), onPressed: busy ? null : () => context.push(Uri(path: '/trips/new', queryParameters: {'planId': plan.id, 'title': plan.title, 'from': dayKey(plan.date)}).toString()), icon: const Icon(Icons.luggage_rounded), label: const Text('Commencer un voyage avec ce plan')),
-          const SizedBox(height: Space.s),
-          ],
-          OutlinedButton.icon(key: const Key('plan-redo'), onPressed: busy ? null : () => context.push('/plans/${plan.id}/refaire'), icon: const Icon(Icons.replay_rounded), label: const Text('Refaire cette sortie')),
-        ],
         if (plan.findings.isNotEmpty) FindingsView(findings: plan.findings),
+        if (around.isNotEmpty) ...[
+          const SectionHeader('Autour de cette sortie'),
+          // Une seule liste, à la place d'une pile de boutons de même poids : les deux actions principales restent en haut.
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: Space.xs),
+            child: Column(children: [
+              for (final x in around)
+                ListTile(
+                  key: Key(x.key),
+                  minTileHeight: 56,
+                  leading: Icon(x.icon, color: p.primary),
+                  title: Text(x.label, semanticsLabel: x.spoken),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: busy ? null : x.go,
+                ),
+            ]),
+          ),
+        ],
         if (plan.cultureEvent != null) ...[
           const SizedBox(height: Space.m),
           CultureEventCard(event: plan.cultureEvent!),

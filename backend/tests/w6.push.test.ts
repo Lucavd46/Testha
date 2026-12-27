@@ -52,6 +52,8 @@ async function join(alias: string, push = true): Promise<M> {
 }
 async function friends(a: M, b: M) {
   await a.post(root + '/invitations', { profileId: b.pid });
+  // L'envoi part après la réponse : sans cette attente, une acceptation immédiate pouvait passer avant lui sur une machine chargée.
+  await pushIdle();
   const c = (await b.get(root)).body.connections.find((x: any) => x.profile.id === a.pid);
   await b.post(`${root}/connections/${c.id}/accept`);
   await pushIdle();

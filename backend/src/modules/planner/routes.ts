@@ -8,7 +8,8 @@ import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { buildPlan, planTitle, type BuildOptions, type PlanContent } from './engine';
 import { findFallbacks, ISSUES, replacedPlanIds } from './fallback';
-import { DEFAULT_TZ } from '../../lib/tz';
+import { DEFAULT_TZ, localDateStr } from '../../lib/tz';
+import { helpLeft } from '../help/service';
 import { doorInZone } from './doorToDoor';
 import { endSession } from '../outing/session';
 import { addAnswer, answerSchema, answerUpdateSchema, questionsFor, removeAnswer, updateAnswer } from './questions';
@@ -333,10 +334,15 @@ plannerRouter.post(
         await tx.plan.updateMany({ where: { id: { in: replaced }, userId }, data: { status: 'CANCELLED' } });
         await tx.calendarEvent.deleteMany({ where: { planId: { in: replaced }, userId } });
         await endSession(tx, { planId: { in: replaced }, userId });
+        // L'aide demandée pour la sortie d'origine suit la nouvelle version, si elle a lieu le même jour. Sinon elle sera signalée.
+        const day = (d: Date) => localDateStr(d, fresh.timeZone ?? DEFAULT_TZ);
+        const same = (await tx.plan.findMany({ where: { id: { in: replaced }, userId }, select: { id: true, date: true } })).filter((p) => day(p.date) === day(plan.date));
+        await tx.helpNeed.updateMany({ where: { userId, planId: { in: same.map((p) => p.id) } }, data: { planId: plan.id } });
       }
       await tx.calendarEvent.createMany({
         data: [
-          { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location },
+          // Un seul rappel par sortie, avant le départ : aux délais choisis par la personne, comme pour ses autres rendez-vous.
+          { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location, reminderMinutes: profile.sensitive.life.defaultReminderMinutes },
           { userId, planId: plan.id, category: 'OUTING', title: plan.title, startAt: new Date(w.start), endAt: new Date(w.end), location, notes: 'Créé par Freedom Planner' },
           { userId, planId: plan.id, category: 'TRANSPORT', title: 'Trajet retour', startAt: new Date(w.end), endAt: new Date(w.homeArrival) },
         ],
@@ -417,6 +423,7 @@ plannerRouter.post(
       await endSession(tx, { planId: plan.id, userId });
       return tx.plan.update({ where: { id: plan.id }, data: { status: 'CANCELLED' } });
     });
-    res.json(serialize(updated));
+    const { timeZone } = await getFullProfile(userId);
+    res.json({ ...serialize(updated), helpLeft: await helpLeft(prisma, userId, timeZone, new Date(), plan.id) });
   }),
 );

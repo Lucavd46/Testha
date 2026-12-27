@@ -106,6 +106,8 @@ void main() {
 
     // 7. Annulation : la barre d'actions disparaît, plus rien au planning.
     await tester.tap(find.text('Annuler'));
+    await waitFor(tester, find.text('Annuler la sortie'));
+    await tester.tap(find.text('Annuler la sortie'));
     await waitFor(tester, find.text('Annulé'));
     await shot(tester, 'x09-plan-annule');
     step('fin');

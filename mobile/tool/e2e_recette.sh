@@ -2,14 +2,17 @@
 # Recette F15 sur un émulateur : une soirée complète, puis coupure réseau, arrêt forcé, relance, texte à 200 %, second compte.
 # L'application de test est lancée sans l'outil flutter, pour survivre à l'arrêt forcé ; elle demande au script
 # ce qu'une personne ferait sur le téléphone (étapes « cmd-… »). API réelle sur le port 3000 de l'hôte.
+# Usage : e2e_recette.sh [recette|recits]   (« recits » : les trois récits de F30, même écran avant et après l'arrêt forcé)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=build/e2e
+SUITE=${1:-recette}
+TARGET=recette_test.dart; [ "$SUITE" = recits ] && TARGET=stories_test.dart
 mkdir -p "$OUT/frames" "$OUT/steps"
 PKG=app.unlimited.unlimited
 TAG=$(date +%s)
 
-flutter build apk --debug --target-platform android-x64 --target integration_test/recette_test.dart --dart-define=API_URL=http://10.0.2.2:3000
+flutter build apk --debug --target-platform android-x64 --target integration_test/$TARGET --dart-define=API_URL=http://10.0.2.2:3000
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put secure anr_show_background 0 || true
@@ -52,20 +55,24 @@ follow() { # phase
   priv e2e_result > "$OUT/result-recette-$1.txt"
 }
 
-# 1. Pixel 7, thème sombre, notifications refusées une fois pour toutes par la personne.
-adb shell cmd uimode night yes
-adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS || true
-adb shell pm set-permission-flags $PKG android.permission.POST_NOTIFICATIONS user-fixed || true
+# 1. Pixel 7. Pour la recette : thème sombre, notifications refusées une fois pour toutes par la personne.
+if [ "$SUITE" = recette ]; then
+  adb shell cmd uimode night yes
+  adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS || true
+  adb shell pm set-permission-flags $PKG android.permission.POST_NOTIFICATIONS user-fixed || true
+fi
 # Changer de thème fait recréer l'écran en cours par Android : on attend que ce soit fini avant de lancer l'application.
 sleep 10
 begin 1
 follow 1
 if [ "$(cat "$OUT/result-recette-1.txt")" = ok ]; then
-  # 2. Arrêt forcé, toujours sans réseau ; écran de 360 × 640 dp, thème clair.
+  # 2. Arrêt forcé, toujours sans réseau ; pour la recette, écran de 360 × 640 dp, thème clair.
   adb shell am force-stop $PKG
-  adb shell cmd uimode night no
-  adb shell wm size 720x1280
-  adb shell wm density 320
+  if [ "$SUITE" = recette ]; then
+    adb shell cmd uimode night no
+    adb shell wm size 720x1280
+    adb shell wm density 320
+  fi
   sleep 10
   begin 2
   follow 2

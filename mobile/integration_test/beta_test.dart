@@ -10,6 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unlimited/main.dart' as app;
 import 'support.dart';
 
+/// L'accueil dit « Bonsoir » à partir de 18 h.
+Finder _greeting() => find.textContaining(RegExp(r'^(Bonjour|Bonsoir) Alix$'));
+
 /// Sur l'émulateur, le script hôte connaît cette adresse et la base est neuve. En répétition locale, la base est gardée.
 final _email = Platform.isAndroid ? 'oubli-e2e@test.invalid' : 'oubli-${DateTime.now().microsecondsSinceEpoch}@test.invalid';
 const _newPassword = 'NouveauTest2027';
@@ -86,7 +89,7 @@ void main() {
     await tester.tap(find.text('Suivant'));
     await waitFor(tester, find.text('Sortir à plusieurs'));
     await tester.tap(find.text('C’est parti'));
-    await waitFor(tester, find.text('Bonjour Alix'));
+    await waitFor(tester, _greeting());
     await shot(tester, 'b105-accueil-complet');
     final token = (await testApi('POST', '/auth/login', body: {'email': _email, 'password': testPassword}))['accessToken'] as String;
     final profile = await testApi('GET', '/me/profile', token: token);
@@ -163,7 +166,7 @@ void main() {
     await typeIn(tester, find.widgetWithText(TextField, 'Mot de passe'), _newPassword);
     await hideKeyboard();
     await tap(find.text('Se connecter'));
-    await waitFor(tester, find.text('Bonjour Alix'));
+    await waitFor(tester, _greeting());
     await shot(tester, 'b111-compte-retrouve');
     result('Bêta : compte créé à l’écran, affichage simplifié, avis envoyé, mot de passe changé avec un code');
     step('fin');

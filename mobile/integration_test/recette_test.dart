@@ -66,16 +66,11 @@ Future<void> _tap(WidgetTester tester, String key) async {
 
 void _open(WidgetTester tester, String route) => unawaited(GoRouter.of(tester.element(find.byType(Scaffold).last)).push(route));
 
-/// Fuseau où il est environ 20 h : la soirée passe minuit à toute heure de la journée d'essai.
-String _eveningZone() {
-  var offset = (20 - DateTime.now().toUtc().hour) % 24;
-  if (offset > 12) offset -= 24;
-  return offset == 0 ? 'UTC' : 'Etc/GMT${offset > 0 ? '-' : '+'}${offset.abs()}';
-}
-
 Future<void> _avant(WidgetTester tester, String tag) async {
   // Données préparées : une amie, un groupe, une soirée qui finit après minuit.
-  final email = 'alex-$tag@test.invalid', zone = _eveningZone();
+  final email = 'alex-$tag@test.invalid';
+  // Vers 20 h : la soirée finit après minuit.
+  final (:zone, :offset) = zoneAround(20);
   final token = await _register(email, 'Alex'), lina = await _register('lina-$tag@test.invalid', 'Lina');
   await testApi('PATCH', '/me/profile', token: token, body: {
     'needsConsent': (await testApi('GET', '/me/consents/needs', token: token))['version'],
@@ -94,9 +89,8 @@ Future<void> _avant(WidgetTester tester, String tag) async {
   await testApi('POST', '/together/groups/$group/accept', token: lina, expected: 204);
 
   final place = ((await testApi('GET', '/places?q=Lucioles', token: token))['items'] as List).first as Map;
-  final sign = zone == 'UTC' ? 0 : int.parse(zone.substring(7)) * -1;
   final start = DateTime.now().toUtc().add(const Duration(minutes: 80)), end = start.add(const Duration(hours: 4));
-  DateTime there(DateTime d) => d.add(Duration(hours: sign));
+  DateTime there(DateTime d) => d.add(offset);
   final s = there(start), e = there(end);
   expect(e.day, isNot(s.day), reason: 'la soirée doit finir le lendemain');
   final input = {

@@ -61,6 +61,11 @@ _Dernière mise à jour : 19 décembre 2026_
 - [ ] Relecture des règles par luca, essais TalkBack et téléphone physique
 - Détail : [docs/VAGUE4_MODERATION.md](docs/VAGUE4_MODERATION.md)
 
+## Bêta privée et feuille de route F8 à F30 (26 et 27/12/2026)
+- [x] Bêta privée : [docs/VAGUE8_BETA_PRIVEE.md](docs/VAGUE8_BETA_PRIVEE.md)
+- [x] F8 à F30 développées ; état exact par vague : [docs/CONTINUITE.md](docs/CONTINUITE.md) ; preuve par exigence : [docs/MATRICE_F30.md](docs/MATRICE_F30.md)
+- [ ] Téléphone réel, TalkBack, contacteur, avis juridique, deux modérateurs, hébergement : [docs/CHECKLIST_LANCEMENT.md](docs/CHECKLIST_LANCEMENT.md)
+
 ## À faire ensuite (priorité)
 1. Installer l'APK sur un appareil, tester avec TalkBack et un contacteur.
 2. Tests utilisateurs avec des personnes concernées.

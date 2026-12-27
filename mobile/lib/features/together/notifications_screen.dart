@@ -87,7 +87,7 @@ class _TogetherNotificationsState extends ConsumerState<TogetherNotificationsScr
     final device = ref.watch(settingsProvider.select((s) => s.togetherAlerts));
     final push = ref.watch(pushProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications Together')),
+      appBar: AppBar(title: const BarTitle('Notifications Together')),
       body: LiveView<TogetherPrefs>(live: _live, loadingLabel: 'Chargement des réglages', builder: (context, p) {
         ValueChanged<bool>? set(String key) => busy ? null : (v) => _save(p, {key: v});
         final quiet = p.quietStart != null;

@@ -11,7 +11,7 @@ const shareLabels = {
   'AVAILABILITY': (label: 'Mes disponibilités', hint: 'Ex. Plutôt le week-end'),
   'TRANSPORT': (label: 'Mes déplacements', hint: 'Ex. Je viens en tramway'),
   'HELPFUL': (label: 'Ce qui m’aide', hint: 'Ex. Un endroit calme pour discuter'),
-  'CONTACT': (label: 'Me joindre autrement', hint: 'Seulement si vous le souhaitez'),
+  'CONTACT': (label: 'Me joindre', hint: 'Seulement si vous le souhaitez'),
 };
 
 /// Partage choisi, pour un seul groupe. Rien n'est prérempli depuis le profil, les besoins ou le planning.
@@ -66,7 +66,7 @@ class _TogetherSharingState extends ConsumerState<TogetherSharingScreen> with Bu
           padding: const EdgeInsets.only(bottom: Space.s),
           child: TextField(controller: _fields[e.key], enabled: !busy, maxLength: 300, minLines: 1, maxLines: 4, textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() => _consent = false),
-            decoration: InputDecoration(labelText: e.value.label, helperText: e.value.hint, helperMaxLines: 3)),
+            decoration: InputDecoration(labelText: e.value.label, helperText: e.value.hint, helperMaxLines: 6)),
         ),
         const SectionHeader('Aperçu pour le groupe'),
         GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

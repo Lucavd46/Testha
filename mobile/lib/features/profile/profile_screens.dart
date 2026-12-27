@@ -275,14 +275,14 @@ class _NeedsEditorScreenState extends ConsumerState<NeedsEditorScreen> {
                 ),
             ],
             const SizedBox(height: Space.m),
-            TextField(controller: _door, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Largeur de porte minimale (cm, facultatif)')),
+            TextField(controller: _door, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Porte min. (cm)', helperText: 'Facultatif. Largeur de passage qu’il vous faut.')),
             const SizedBox(height: Space.m),
             TextField(controller: _step, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Marche max. (cm)', helperText: 'Facultatif. 0 : aucune marche ni seuil.')),
             const SizedBox(height: Space.m),
-            TextField(controller: _prep, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Temps de préparation avant une sortie (min)')),
+            TextField(controller: _prep, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'Préparation (min)', helperText: 'Temps qu’il vous faut avant une sortie.')),
             const SectionHeader('Accompagnement'),
             SwitchListTile(contentPadding: EdgeInsets.zero, value: _companion, onChanged: (v) => setState(() => _companion = v), title: const Text('Je sors souvent avec un·e accompagnant·e')),
-            TextField(controller: _companionNotes, maxLines: 2, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
+            TextField(controller: _companionNotes, maxLines: 2, decoration: const InputDecoration(labelText: 'Précisions', helperText: 'Facultatif')),
             const SectionHeader('Routines'),
             RoutinesEditor(routines: _routines, onChanged: (v) => setState(() => _routines = v)),
             const SectionHeader('Centres d’intérêt'),
@@ -301,7 +301,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final c = ref.read(settingsProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Affichage et accessibilité')),
+      appBar: AppBar(title: const BarTitle('Affichage et accessibilité')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
         const SectionHeader('Thème'),
         SegmentChoice<String>(
@@ -393,7 +393,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
     final p = context.palette;
     final repo = ref.read(repositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Confidentialité et données')),
+      appBar: AppBar(title: const BarTitle('Confidentialité et données')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

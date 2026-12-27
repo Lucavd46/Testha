@@ -51,6 +51,7 @@ Les commentaires d'avis et les précisions des signalements de lieux ne sont vis
 
 - « **Publier** » : tout le monde pourra lire ce texte sur la fiche du lieu.
 - « **Refuser** » : l'auteur lit votre motif. Sa note ou son signalement reste.
+- Un signalement de lieu refusé peut être contesté une fois. Il revient avec la mention « Refus contesté ». **Une autre personne** que celle qui l'a refusé le relit et choisit « Maintenir le refus » ou « Remettre en ligne ».
 - Si l'auteur modifie son texte pendant votre lecture, votre décision est refusée. Relisez la nouvelle version.
 
 On publie un avis négatif, s'il décrit un fait. On refuse un texte qui nomme ou décrit une personne, donne un numéro ou une adresse privée, parle de la santé de quelqu'un, insulte, ou fait de la publicité. **On ne réécrit jamais le texte à la place de l'auteur.**

@@ -23,6 +23,9 @@ Même organisation : **un seul agent Claude**, qui a tenu successivement les six
 ## Phase 3 « Freedom Life & Community » (lot 1)
 Toujours **un seul agent Claude**, sans sous-agents : les rôles Freedom Life, Freedom Pass et Sécurité/QA modifiaient les mêmes fichiers (schéma Prisma, routeur, dépôt mobile), et des agents parallèles se seraient marché dessus. Les agents 3 à 6 (Together, Admin, Horizon 3.0, Lyon) attendent la validation des parcours Life et Pass, comme demandé. Détail : [P3_CHANGES.md](P3_CHANGES.md).
 
+## Bêta privée et F8 à F30
+Quatre agents en parallèle au début de la bêta privée, chacun dans sa copie du dépôt : ils épuisaient la limite d'usage. La suite, F8 à F30 comprise, a été faite par un seul agent, vague après vague. Reprise du travail : [docs/CONTINUITE.md](docs/CONTINUITE.md).
+
 ## Décisions notables
 - Moteur Freedom Planner **déterministe** plutôt que dépendant d'un LLM : fonctionne hors ligne, testable, aucune donnée sensible envoyée à un tiers.
 - Liste avant carte dans Explorer : la carte n'est pas exploitable au lecteur d'écran.

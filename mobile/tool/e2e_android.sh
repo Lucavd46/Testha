@@ -63,6 +63,15 @@ run_target() {
           sleep 1; continue ;;
         cmd-fuseau-tokyo) adb shell cmd alarm set-timezone Asia/Tokyo || true; sleep 1; continue ;;
         cmd-fuseau-retour) adb shell cmd alarm set-timezone Europe/Paris || true; sleep 1; continue ;;
+        # Mot de passe oublié : le code est créé hors de l'application, comme par l'équipe, puis déposé pour le parcours. Une seule fois.
+        cmd-code)
+          if [ "${did:-}" != "$s" ]; then
+            did=$s
+            code=$(cd ../backend && node dist/src/scripts/resetCode.js oubli-e2e@test.invalid | sed -n 's/^Code : //p')
+            [ -n "$code" ] || echo "Aucun code créé"
+            adb shell "run-as app.unlimited.unlimited sh -c 'echo $code > cache/e2e_code'"
+          fi
+          sleep 1; continue ;;
         cmd-sans-position) adb shell settings put secure location_mode 0 || true; sleep 1; continue ;;
       esac
       if [ -n "$s" ]; then
@@ -150,6 +159,8 @@ elif [ "$SUITE" = vagues3 ]; then
   run_target linked_changes_test.dart
 else
   run_target app_test.dart
+  # Bêta : arrivée d'une personne, affichage simplifié, avis, mot de passe oublié (captures b101 à b111).
+  run_target beta_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).
   run_target wave3_journey_test.dart
   # Vague 7 : sortie en fauteuil électrique (captures x01 à x09). En dernier : dépose un signalement fictif.

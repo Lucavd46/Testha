@@ -252,7 +252,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
 
   Future<void> _leaveGroup(TogetherGroup g) async {
     final title = g.isOwner ? 'Supprimer ce groupe ?' : 'Quitter ce groupe ?';
-    final body = g.isOwner ? 'La discussion, les sondages, les invitations, les sorties et les réponses seront supprimés pour tous.' : 'Vous ne pourrez plus consulter le groupe. Vos messages, votes, trajets, réponses et informations partagées seront supprimés.';
+    final body = g.isOwner ? 'La discussion, les sondages, les invitations, les sorties et les réponses seront supprimés pour tous.' : 'Vous ne pourrez plus consulter le groupe. Vos messages, votes, trajets, réponses et informations partagées seront supprimés. Les montants des frais partagés restent, sans votre pseudo.';
     if (await confirmTogether(context, title, body) && mounted) {
       await _act((r) => g.isOwner ? r.deleteTogetherGroup(widget.id) : r.leaveTogetherGroup(widget.id), g.isOwner ? 'Groupe supprimé' : 'Vous avez quitté le groupe', leave: true);
     }

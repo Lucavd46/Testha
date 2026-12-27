@@ -96,9 +96,20 @@ Audit complet : [docs/AUDIT_UX_V7.md](docs/AUDIT_UX_V7.md).
 
 Vérifié par tests automatiques et captures dans un navigateur, **pas avec TalkBack, un contacteur ou un téléphone**.
 
+## Bêta privée et F8 à F30
+
+Audit complet : [docs/AUDIT_ACCESSIBILITE_V8.md](docs/AUDIT_ACCESSIBILITE_V8.md).
+
+- Chaque écran est rendu en six thèmes et plusieurs tailles, texte à 100 et 200 %, puis parcouru au clavier (`mobile/test/wave8_audit_test.dart`). Plus aucune exception : tout titre et tout nom de champ se lit en entier à 200 % sur 320 dp.
+- Main utilisée, délai entre deux appuis et durée d'appui se règlent dans Mode autonomie.
+- Affichage simplifié : l'essentiel, un grand bouton, le reste derrière « Voir plus ».
+- « Demander de l'aide » : une phrase en grand, en un ou deux appuis, sans réseau.
+
+Vérifié par tests automatiques et sur émulateur Android 14, **pas avec TalkBack, un contacteur ou un téléphone**.
+
 ## Reste à vérifier (non fait, aucun résultat inventé)
 
-- Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil ni émulateur disponible dans l'environnement de développement).
+- Parcours complets avec **TalkBack et VoiceOver sur appareils réels** (aucun appareil disponible ; l'émulateur sert aux parcours, pas à écouter TalkBack).
 - Navigation au **contacteur** (Switch Access / Contrôle de sélection) et au clavier physique.
 - **Voice Access** et **Contrôle vocal** iOS.
 - Tests utilisateurs avec des personnes ayant différents handicaps (moteur, visuel, auditif, cognitif).

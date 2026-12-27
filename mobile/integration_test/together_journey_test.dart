@@ -76,8 +76,8 @@ void main() {
     // 3. Invitations : Camille invite Samir depuis l'annuaire, Lina invite Camille.
     await reveal(tester, find.text('Découvrir des membres'));
     await tester.tap(find.text('Découvrir des membres'));
-    await waitFor(tester, find.text('Rechercher un pseudo'));
-    await fill(tester, 'Rechercher un pseudo', 'Samir');
+    await waitFor(tester, find.text('Pseudo'));
+    await fill(tester, 'Pseudo', 'Samir');
     await tapText(tester, 'Rechercher');
     await waitFor(tester, find.text('Inviter'));
     await shot(tester, 't03-annuaire');

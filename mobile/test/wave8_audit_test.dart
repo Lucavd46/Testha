@@ -38,18 +38,7 @@ final screens = <String, FakeRepository Function()>{
 
 /// Défauts connus hors du domaine « design » de la vague 8, signalés dans docs/AUDIT_ACCESSIBILITE_V8.md.
 /// Un défaut absent de cette liste fait échouer le test ; une ligne corrigée est à retirer ici.
-const _known = <String, List<String>>{
-  // Accueil : le nom du champ disparaît quand il reçoit le focus (seul l'exemple reste annoncé), et il est abrégé.
-  '/home': ['Votre envie'],
-  '/profile/needs': ['Largeur de porte minimale', 'Temps de préparation avant', 'Précisions (facultatif)'],
-  '/profile/display': ['Affichage et accessibilité'],
-  '/profile/privacy': ['Confidentialité et données'],
-  '/pass/edit': ['Prénom affiché', 'Précision', 'Langues (séparées'],
-  '/together/discover': ['Rechercher un pseudo'],
-  '/together/sanctions/s1/appeal': ['Quelques mots suffisent'],
-  '/together/groups/g1/sharing': ['Ex. Un endroit calme', 'Me joindre autrement'],
-  '/together/notifications': ['Notifications Together'],
-};
+const _known = <String, List<String>>{};
 
 Future<void> setView(WidgetTester tester, Harness h, Size size, double scale, String theme) async {
   tester.view.physicalSize = size * 2;

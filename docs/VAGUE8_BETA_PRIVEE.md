@@ -53,7 +53,7 @@ Point de départ : `40e4fb7` (PR #15 fusionnée). Serveur relancé avant tout ch
 | A16 | Développé, automatique | `auth/retention.ts` ; durées à valider |
 | A17 | **Émulateur** : deux téléphones virtuels en même temps, deux comptes | Suite `duo`, captures `a01` à `b13` |
 | A18 | **Émulateur** : coupure réseau et session fermée | Suite `duo`, captures `b04`, `b11` ; suite `recette` |
-| A19 | Corrigé pour l'essentiel ; textes encore abrégés à 200 % sur 320 dp listés dans `AUDIT_ACCESSIBILITE_V8.md` | `wave8_audit_test.dart` |
+| A19 | Corrigé, automatique : aucun titre ni nom de champ abrégé à 200 % sur 320 dp | `wave8_audit_test.dart` |
 | A20 | Développé, automatique, émulateur | `moderation_workspace_test.dart` |
 | A21 | Développé, automatique. Éditeur et hébergeur à compléter | « Mentions et licences » |
 

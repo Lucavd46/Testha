@@ -418,7 +418,7 @@ void main() {
     await waitFor(tester, find.text('Créer ma carte'));
     await tester.tap(find.text('Créer ma carte'));
     await waitFor(tester, find.text('Modifier ma carte'));
-    await tester.enterText(find.widgetWithText(TextField, 'Prénom affiché (facultatif)'), 'Camille');
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom affiché'), 'Camille');
     FocusManager.instance.primaryFocus?.unfocus();
     await hold(tester, 2);
     await reveal(tester, find.text('Une entrée sans marche'));

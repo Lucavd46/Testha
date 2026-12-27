@@ -48,7 +48,7 @@ void main() {
     await tester.tap(find.text('Besoins, déplacements et routines'));
     await waitFor(tester, find.text('Fauteuil électrique'));
     await shot(tester, 'x01-profil-fauteuil');
-    await reveal(tester, find.widgetWithText(TextField, 'Largeur de porte minimale (cm, facultatif)'));
+    await reveal(tester, find.widgetWithText(TextField, 'Porte min. (cm)'));
     expect(find.text('85'), findsOneWidget);
     await shot(tester, 'x02-largeur-porte');
     await back(tester);

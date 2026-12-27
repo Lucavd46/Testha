@@ -38,20 +38,13 @@ Données : jeux d'essai fictifs. Un écran rempli autrement (noms très longs) p
 | Titres, badges de source et crédit photo abrégés en texte agrandi | Corrigé dans ce lot, voir la liste ouverte plus bas |
 | Écran vide plus haut que la page à 200 % (Mes favoris, police large) | Corrigé : il défile |
 | Pas de réglage pour la main utilisée ni pour les tremblements | Ajouté dans Mode autonomie |
-| Accueil : le champ « Votre envie » perd son nom quand il reçoit le focus, seul l'exemple est annoncé | **Ouvert**, hors de ce lot |
+| Accueil : le champ « Votre envie » perd son nom quand il reçoit le focus, seul l'exemple est annoncé | Corrigé : le nom est annoncé, le test n'a plus d'exception |
 
-### Mineurs, ouverts, hors de ce lot
+### Mineurs, corrigés ensuite
 
-Textes abrégés à 200 % sur 320 dp :
-- Accueil : « Votre envie ».
-- Titres « Affichage et accessibilité », « Confidentialité et données », « Notifications Together » : remplacer par `BarTitle`.
-- Besoins : « Largeur de porte minimale (cm, facultatif) », « Temps de préparation avant une sortie (min) », « Précisions (facultatif) ».
-- Modifier ma carte : « Prénom affiché (facultatif) », les champs « Précision… », « Langues (séparées par des virgules) ».
-- Together : « Rechercher un pseudo », « Me joindre autrement », deux exemples de saisie.
+Titres et noms de champs abrégés à 200 % sur 320 dp (Besoins, Freedom Pass, Affichage, Confidentialité, Together) : noms raccourcis, le détail passe sous le champ, titres sur deux lignes. La liste d'exceptions `_known` du test est vide : tout nouveau défaut fait échouer le test.
 
-Ces cas sont listés dans `_known` du test : un nouveau défaut fait échouer le test ; une ligne corrigée est à retirer.
-
-« (s) » encore écrit dans `plan_screens.dart`, `travel_card.dart` et plusieurs textes du serveur. La fonction `accord()` les corrige à l'affichage dans Copilot, Ma journée et la fiche d'un lieu.
+« (s) » n'est plus écrit nulle part : les nombres sont accordés.
 
 ## Critères WCAG 2.2 AA
 

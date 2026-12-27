@@ -39,4 +39,5 @@ L'entrée est masquée sans le rôle `MODERATOR`. Le serveur répond 403 à tout
 ## Tests
 - API : `backend/tests/w7.moderation.test.ts` (droits, conflits d'intérêts, concurrence, minimisation, pages, levée).
 - Application : `mobile/test/wave7_moderation_test.dart` (parcours, noms uniques, focus, contraste, 48 dp, 320 dp à 200 %).
-- **Non testé** : TalkBack, contacteur ou téléphone réel ; parcours du modérateur sur émulateur avec la vraie API ; volumes importants ; usage par une vraie équipe.
+- Émulateur Android 14, vraie API : `moderation_workspace_test.dart` (suite `together`).
+- **Non testé** : TalkBack, contacteur ou téléphone réel  ; volumes importants ; usage par une vraie équipe.

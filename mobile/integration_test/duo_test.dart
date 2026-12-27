@@ -135,8 +135,8 @@ Future<void> _alice(WidgetTester tester, String tag) async {
   // Annuaire : Bruno y apparaît parce qu'il l'a choisi, sur son propre téléphone.
   await reveal(tester, find.text('Découvrir des membres'));
   await tester.tap(find.text('Découvrir des membres'));
-  await waitFor(tester, find.text('Rechercher un pseudo'));
-  await fill(tester, 'Rechercher un pseudo', bruno);
+  await waitFor(tester, find.text('Pseudo'));
+  await fill(tester, 'Pseudo', bruno);
   final person = find.ancestor(of: find.text(bruno), matching: find.byType(GlassCard));
   await _until(tester, person, () => tapText(tester, 'Rechercher'));
   await shot(tester, 'a03-annuaire');

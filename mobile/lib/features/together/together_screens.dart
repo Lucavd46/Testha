@@ -546,7 +546,7 @@ class _TogetherDiscoverScreenState extends ConsumerState<TogetherDiscoverScreen>
       const SizedBox(height: Space.m),
       TextField(controller: _query, enabled: !_busy, maxLength: 32,
         textInputAction: TextInputAction.search, onSubmitted: (_) => _search(),
-        decoration: const InputDecoration(labelText: 'Rechercher un pseudo')),
+        decoration: const InputDecoration(labelText: 'Pseudo')),
       FilledButton(onPressed: _busy ? null : _search, child: const Text('Rechercher')),
       const SectionHeader('Par centre d’intérêt'),
       Wrap(spacing: Space.s, runSpacing: Space.s, children: [

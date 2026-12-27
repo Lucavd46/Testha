@@ -96,7 +96,7 @@ void main() {
     await reveal(tester, find.byKey(Key('choose-${ids[1]}')));
     await tester.tap(find.byKey(Key('choose-${ids[1]}')));
     await waitFor(tester, find.byKey(const Key('point-text')));
-    await tester.enterText(find.byKey(const Key('point-text')), 'Devant la gare');
+    await typeIn(tester, find.byKey(const Key('point-text')), 'Devant la gare');
     await hold(tester, 1);
     await tester.ensureVisible(find.byKey(const Key('save-point')));
     await tester.tap(find.byKey(const Key('save-point')));

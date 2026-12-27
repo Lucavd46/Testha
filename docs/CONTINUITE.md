@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F15 : relire le prompt 15 du fichier (point de contrôle, recoupe la bêta privée). Lire d'abord dans la CI les parcours F13 et F14 (suite `vagues`).
+F17 : relire le prompt 17 du fichier (trouver un créneau commun). Lire d'abord dans la CI les suites `vagues` (dernière étape de F14), `vagues2` (F16) et `recette` (F15) du commit qui ajoute F16.
 
 ## Avancement
 
@@ -18,8 +18,10 @@ F15 : relire le prompt 15 du fichier (point de contrôle, recoupe la bêta priv�
 | F10 | En sortie : étapes, imprévu, retour à l'ancien déroulé | oui | `f10.outing-session.test.ts` (11), `f10_outing_session_test.dart`, audit d'écran | **réussi** sur Android 14 (commit 590a63c, suite `vagues`, captures f1001 à f1008) | téléphone réel ; vrais horaires en direct absents |
 | F11 | Sortie à plusieurs : créneaux, codes, rendez-vous | oui | `f11.group-meets.test.ts` (10), matrice de sécurité Together, `f11_group_meets_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1101 à f1108) | téléphone réel ; vrai groupe |
 | F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1201 à f1207) | horaires d'ouverture à réimporter ; téléphone réel |
-| F13 | Copilot qui modifie le plan avec précision | oui | `f13.plan-edit.test.ts` (53), `f13_plan_edit_test.dart` (36), audit d'écran | parcours `plan_edit_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | téléphone réel |
-| F14 | Retours de terrain et sorties réutilisables | oui | `f14.field-reports.test.ts` (32), `f14_field_reports_test.dart` (42), audit d'écran | parcours `field_reports_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | cette PR |
+| F13 | Copilot qui modifie le plan avec précision | oui | `f13.plan-edit.test.ts` (53), `f13_plan_edit_test.dart` (36), audit d'écran | **réussi** sur Android 14 (commit bf17c9a, suite `vagues`, captures f1301 à f1307) | téléphone réel |
+| F14 | Retours de terrain et sorties réutilisables | oui | `f14.field-reports.test.ts` (32), `f14_field_reports_test.dart` (42), audit d'écran | jusqu'à f1407 sur Android 14 (commit bf17c9a) ; la dernière étape (modèle) a échoué, corrigée, à relire dans la CI | téléphone réel |
+| F15 | Point de contrôle, bêta privée | oui | suites complètes serveur et app, `tools/upgrade` (mise à niveau et retour arrière) | suites `app`, `together`, `duo` **réussies** (commit bf17c9a) ; soirée complète `recette` corrigée, à relire dans la CI | téléphone réel, décisions de luca |
+| F16 | Aide humaine : besoin, série, exceptions, réponses | oui | `f16.help.test.ts` (17), matrice de sécurité, `f16_help_test.dart` (30), audit d'écran | parcours `help_test.dart` (suite `vagues2`), répété sans émulateur seulement, à lire dans la CI. Un seul émulateur, deux comptes l'un après l'autre | téléphone réel ; vraies personnes aidantes |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -80,6 +82,25 @@ F15 : relire le prompt 15 du fichier (point de contrôle, recoupe la bêta priv�
 - **Mode essai** : bilans et modèles refusés avec une explication.
 - **Retour arrière** : supprimer les quatre tables ; les colonnes ajoutées à `Report` et `ObstacleReport` sont facultatives ou ont une valeur par défaut.
 
+## F15 : point de contrôle
+
+- Verdict et ce qui manque : `VAGUE8_BETA_PRIVEE.md`. Guides des testeurs et de la modération, liste de lancement, mesures : liens dans ce document.
+- `tools/upgrade` rejoue la mise à niveau d'une base ancienne et vérifie que les données restent lisibles, puis le retour arrière.
+
+## F16 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : aides et disponibilités du planning, tâches de groupe, liste des personnes qui aident.
+- **Ajouté** : `modules/help/` (`coverage.ts` créneaux et état, `service.ts`, `routes.ts`), tables `HelpNeed` (titre et note chiffrés), `HelpDay` (exception d'une seule date) et `HelpAsk` (une demande à une personne), écrans `/life/help` et `/help/:id`, aide affichée dans le planning, « Prévoir une aide » depuis un plan.
+- **Règles** : enregistrer un besoin ne contacte personne. Une demande part après un aperçu, à une personne à la fois choisie par l'utilisateur. Un créneau sans accord reste « à couvrir », jamais supposé couvert. Changer une date ne change pas la série ; l'accord donné pour l'ancienne heure ne vaut pas pour la nouvelle. Aucune raison demandée. Une seule personne peut être retenue par place : verrou et index unique, la seconde lit « quelqu'un d'autre a déjà accepté ». Accès retiré : ancien lien introuvable. La note privée n'est jamais envoyée. Une routine de soins n'est jamais modifiée.
+- **Limite** : ce qui a déjà été lu par la personne ne peut pas être effacé de sa mémoire ni d'une copie d'écran.
+- **Mode essai** : liste vide, demandes refusées avec une explication.
+- **Retour arrière** : supprimer les trois tables ; rien d'autre n'en dépend.
+
+## Défauts trouvés sur l'émulateur (commit bf17c9a)
+
+- F14, dernière étape : même cause que F13, le clavier Android a remis l'ancien texte. Tous les parcours concernés passent par `typeIn` (`integration_test/support.dart`), qui relit le champ. Rien à corriger dans l'app.
+- `recette` : activité Android recréée juste après le passage en thème sombre ; le script attend maintenant avant de lancer l'app.
+
 ## Défauts trouvés sur l'émulateur (commit cdd5799)
 
 - Parcours `app`, `together` et `duo` réussis, F8 à F12 aussi. F13 arrêté après la première demande : le champ du Copilot est resté vide quand le test a écrit pendant l'ouverture du clavier Android. Le parcours touche maintenant le champ, attend le clavier et vérifie le texte.
@@ -93,5 +114,5 @@ F15 : relire le prompt 15 du fichier (point de contrôle, recoupe la bêta priv�
 
 - Serveur : `cd backend && npm test`. App : `cd mobile && flutter test`.
 - Répétition d'un parcours sans émulateur : `mobile/tool/e2e_local.sh outing_check_test.dart` (API locale sur le port 3000). Ce n'est pas un test Android.
-- Émulateurs : CI, suites `app`, `together`, `duo`, `vagues`. Captures dans les journaux (`E2E_IMG nom base64`).
+- Émulateurs : CI, suites `app`, `together`, `duo`, `vagues` (F8 à F14), `vagues2` (à partir de F16), `recette` (soirée complète). Captures dans les journaux (`E2E_IMG nom base64`).
 - Mode essai : `TZ=Europe/Paris node tools/demo/capture.mjs` après tout changement d'API.

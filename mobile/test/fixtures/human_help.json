@@ -1,0 +1,324 @@
+{
+ "list": {
+  "timeZone": "Europe/Paris",
+  "items": [
+   {
+    "id": "08927346-fd19-4ecd-83cd-74c30b4b720a",
+    "mode": "ASKED",
+    "title": "M’aider à m’habiller",
+    "note": null,
+    "helper": null,
+    "plan": {
+     "id": "1d787350-168d-4228-90cc-1897c7ce0797",
+     "title": "Concert"
+    },
+    "freq": null,
+    "interval": 1,
+    "byWeekday": [],
+    "byMonthDay": null,
+    "startsOn": "2027-01-01",
+    "endsOn": null,
+    "windowStart": "17:00",
+    "windowEnd": "18:00",
+    "durationMinutes": 60,
+    "recurrenceLabel": null,
+    "past": false,
+    "slots": [
+     {
+      "date": "2027-01-01",
+      "startAt": "2027-01-01T16:00:00.000Z",
+      "endAt": "2027-01-01T17:00:00.000Z",
+      "from": "2027-01-01T16:00:00.000Z",
+      "to": "2027-01-01T17:00:00.000Z",
+      "moved": false,
+      "state": "PROPOSED",
+      "gap": null,
+      "who": null
+     }
+    ],
+    "asks": [
+     {
+      "id": "34b3d91f-b26b-47cf-b372-56ad6f60bf11",
+      "name": "Lou",
+      "connectionId": "00520ffd-20fb-46a9-ad9d-dda85b32dcba",
+      "date": "2027-01-01",
+      "state": "PROPOSED",
+      "replyBy": "2026-12-29T05:25:26.538Z",
+      "startTime": null,
+      "startAt": "2027-01-01T16:30:00.000Z",
+      "sentAt": "2026-12-27T05:25:26.538Z",
+      "answeredAt": "2026-12-27T05:25:26.548Z",
+      "proposal": {
+       "startAt": "2027-01-01T16:30:00.000Z",
+       "endAt": "2027-01-01T17:30:00.000Z",
+       "startTime": null,
+       "originalStartAt": "2027-01-01T16:00:00.000Z",
+       "departure": {
+        "planId": "1d787350-168d-4228-90cc-1897c7ce0797",
+        "title": "Concert",
+        "departure": "2027-01-01T17:10:00.000Z",
+        "suggested": "2027-01-01T17:30:00.000Z",
+        "lateMinutes": 20
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "a87ee35b-1a98-408e-aa29-4c023a5a51eb",
+    "mode": "ASKED",
+    "title": "Aide au coucher",
+    "note": "Lève-personne dans la chambre",
+    "helper": null,
+    "plan": null,
+    "freq": "WEEKLY",
+    "interval": 1,
+    "byWeekday": [
+     5
+    ],
+    "byMonthDay": null,
+    "startsOn": "2027-01-01",
+    "endsOn": null,
+    "windowStart": "18:00",
+    "windowEnd": "19:00",
+    "durationMinutes": 60,
+    "recurrenceLabel": "chaque vendredi",
+    "past": false,
+    "slots": [
+     {
+      "date": "2027-01-01",
+      "startAt": "2027-01-01T17:00:00.000Z",
+      "endAt": "2027-01-01T18:00:00.000Z",
+      "from": "2027-01-01T17:00:00.000Z",
+      "to": "2027-01-01T18:00:00.000Z",
+      "moved": false,
+      "state": "COVERED",
+      "gap": null,
+      "who": {
+       "name": "Sam",
+       "helperId": null,
+       "askId": "f064cd9b-ffdc-41de-9e5b-58d96430c4ce"
+      }
+     },
+     {
+      "date": "2027-01-08",
+      "startAt": "2027-01-08T17:00:00.000Z",
+      "endAt": "2027-01-08T18:00:00.000Z",
+      "from": "2027-01-08T17:00:00.000Z",
+      "to": "2027-01-08T18:00:00.000Z",
+      "moved": false,
+      "state": "TO_COVER",
+      "gap": "QUIT",
+      "who": null
+     },
+     {
+      "date": "2027-01-15",
+      "startAt": "2027-01-15T17:00:00.000Z",
+      "endAt": "2027-01-15T18:00:00.000Z",
+      "from": "2027-01-15T17:00:00.000Z",
+      "to": "2027-01-15T18:00:00.000Z",
+      "moved": false,
+      "state": "COVERED",
+      "gap": null,
+      "who": {
+       "name": "Sam",
+       "helperId": null,
+       "askId": "f064cd9b-ffdc-41de-9e5b-58d96430c4ce"
+      }
+     },
+     {
+      "date": "2027-01-22",
+      "startAt": "2027-01-22T17:00:00.000Z",
+      "endAt": "2027-01-22T18:00:00.000Z",
+      "from": "2027-01-22T17:00:00.000Z",
+      "to": "2027-01-22T18:00:00.000Z",
+      "moved": false,
+      "state": "COVERED",
+      "gap": null,
+      "who": {
+       "name": "Sam",
+       "helperId": null,
+       "askId": "f064cd9b-ffdc-41de-9e5b-58d96430c4ce"
+      }
+     },
+     {
+      "date": "2027-01-29",
+      "startAt": "2027-01-29T17:00:00.000Z",
+      "endAt": "2027-01-29T18:00:00.000Z",
+      "from": "2027-01-29T17:00:00.000Z",
+      "to": "2027-01-29T18:00:00.000Z",
+      "moved": false,
+      "state": "COVERED",
+      "gap": null,
+      "who": {
+       "name": "Sam",
+       "helperId": null,
+       "askId": "f064cd9b-ffdc-41de-9e5b-58d96430c4ce"
+      }
+     }
+    ],
+    "asks": [
+     {
+      "id": "f064cd9b-ffdc-41de-9e5b-58d96430c4ce",
+      "name": "Sam",
+      "connectionId": "21d2edf1-b310-4c50-bd37-d0360c6c77ff",
+      "date": null,
+      "state": "ACCEPTED",
+      "replyBy": "2026-12-29T05:25:26.452Z",
+      "startTime": "18:00",
+      "startAt": null,
+      "sentAt": "2026-12-27T05:25:26.452Z",
+      "answeredAt": "2026-12-27T05:25:26.506Z",
+      "proposal": null
+     }
+    ]
+   }
+  ],
+  "coverage": {
+   "to": "2027-01-30T23:00:00.000Z",
+   "gaps": [
+    {
+     "needId": "08927346-fd19-4ecd-83cd-74c30b4b720a",
+     "title": "M’aider à m’habiller",
+     "date": "2027-01-01",
+     "startAt": "2027-01-01T16:00:00.000Z",
+     "endAt": "2027-01-01T17:00:00.000Z",
+     "from": "2027-01-01T16:00:00.000Z",
+     "to": "2027-01-01T17:00:00.000Z",
+     "moved": false,
+     "state": "PROPOSED",
+     "gap": null,
+     "who": null
+    },
+    {
+     "needId": "a87ee35b-1a98-408e-aa29-4c023a5a51eb",
+     "title": "Aide au coucher",
+     "date": "2027-01-08",
+     "startAt": "2027-01-08T17:00:00.000Z",
+     "endAt": "2027-01-08T18:00:00.000Z",
+     "from": "2027-01-08T17:00:00.000Z",
+     "to": "2027-01-08T18:00:00.000Z",
+     "moved": false,
+     "state": "TO_COVER",
+     "gap": "QUIT",
+     "who": null
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ "received": {
+  "id": "f064cd9b-ffdc-41de-9e5b-58d96430c4ce",
+  "from": "Camille",
+  "task": "Aide au coucher",
+  "series": true,
+  "recurrenceLabel": "chaque vendredi",
+  "endsOn": null,
+  "windowStart": "18:00",
+  "windowEnd": "19:00",
+  "durationMinutes": 60,
+  "timeZone": "Europe/Paris",
+  "replyBy": "2026-12-29T05:25:26.452Z",
+  "state": "PENDING",
+  "startTime": null,
+  "startAt": null,
+  "cancelled": false,
+  "slots": [
+   {
+    "date": "2027-01-01",
+    "startAt": "2027-01-01T17:00:00.000Z",
+    "endAt": "2027-01-01T18:00:00.000Z",
+    "from": "2027-01-01T17:00:00.000Z",
+    "to": "2027-01-01T18:00:00.000Z",
+    "moved": false
+   },
+   {
+    "date": "2027-01-08",
+    "startAt": "2027-01-08T17:00:00.000Z",
+    "endAt": "2027-01-08T18:00:00.000Z",
+    "from": "2027-01-08T17:00:00.000Z",
+    "to": "2027-01-08T18:00:00.000Z",
+    "moved": false
+   },
+   {
+    "date": "2027-01-15",
+    "startAt": "2027-01-15T17:00:00.000Z",
+    "endAt": "2027-01-15T18:00:00.000Z",
+    "from": "2027-01-15T17:00:00.000Z",
+    "to": "2027-01-15T18:00:00.000Z",
+    "moved": false
+   },
+   {
+    "date": "2027-01-22",
+    "startAt": "2027-01-22T17:00:00.000Z",
+    "endAt": "2027-01-22T18:00:00.000Z",
+    "from": "2027-01-22T17:00:00.000Z",
+    "to": "2027-01-22T18:00:00.000Z",
+    "moved": false
+   },
+   {
+    "date": "2027-01-29",
+    "startAt": "2027-01-29T17:00:00.000Z",
+    "endAt": "2027-01-29T18:00:00.000Z",
+    "from": "2027-01-29T17:00:00.000Z",
+    "to": "2027-01-29T18:00:00.000Z",
+    "moved": false
+   },
+   {
+    "date": "2027-02-05",
+    "startAt": "2027-02-05T17:00:00.000Z",
+    "endAt": "2027-02-05T18:00:00.000Z",
+    "from": "2027-02-05T17:00:00.000Z",
+    "to": "2027-02-05T18:00:00.000Z",
+    "moved": false
+   },
+   {
+    "date": "2027-02-12",
+    "startAt": "2027-02-12T17:00:00.000Z",
+    "endAt": "2027-02-12T18:00:00.000Z",
+    "from": "2027-02-12T17:00:00.000Z",
+    "to": "2027-02-12T18:00:00.000Z",
+    "moved": false
+   },
+   {
+    "date": "2027-02-19",
+    "startAt": "2027-02-19T17:00:00.000Z",
+    "endAt": "2027-02-19T18:00:00.000Z",
+    "from": "2027-02-19T17:00:00.000Z",
+    "to": "2027-02-19T18:00:00.000Z",
+    "moved": false
+   }
+  ],
+  "clashes": []
+ },
+ "preview": {
+  "to": "Lou",
+  "ask": {
+   "id": "",
+   "from": "Camille",
+   "task": "Aide au coucher",
+   "series": false,
+   "recurrenceLabel": null,
+   "endsOn": null,
+   "windowStart": null,
+   "windowEnd": null,
+   "durationMinutes": 60,
+   "timeZone": "Europe/Paris",
+   "replyBy": "2026-12-29T05:25:26.566Z",
+   "state": "PENDING",
+   "startTime": null,
+   "startAt": null,
+   "cancelled": false,
+   "slots": [
+    {
+     "date": "2027-01-08",
+     "startAt": "2027-01-08T17:00:00.000Z",
+     "endAt": "2027-01-08T18:00:00.000Z",
+     "from": "2027-01-08T17:00:00.000Z",
+     "to": "2027-01-08T18:00:00.000Z",
+     "moved": false
+    }
+   ]
+  }
+ }
+}

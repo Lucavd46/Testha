@@ -47,6 +47,8 @@ export async function withdrawNeedsConsent(userId: string, { everything = false 
     // Soins et aides : avant les aides elles-mêmes, dont la suppression détacherait les éléments liés.
     await tx.calendarEvent.deleteMany({ where: { userId, ...CARE_ITEMS } });
     await tx.lifeRoutine.deleteMany({ where: { userId, ...CARE_ITEMS } });
+    // Besoins d'aide, exceptions et demandes envoyées : les personnes sollicitées n'y ont plus accès.
+    await tx.helpNeed.deleteMany({ where: { userId } });
     await tx.helper.deleteMany({ where: { userId } });
     await tx.adminCase.deleteMany({ where: { userId } });
     // Les réponses des lieux disent quels besoins ont été demandés.

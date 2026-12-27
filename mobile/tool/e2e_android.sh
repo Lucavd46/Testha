@@ -74,7 +74,7 @@ if [ "$SUITE" = together ]; then
   adb shell wm size reset
   adb shell wm density reset
 elif [ "$SUITE" = vagues ]; then
-  # Feuille de route F8 à F30 : un parcours par vague (captures fNNx).
+  # Feuille de route F8 à F14 : un parcours par vague (captures fNNx).
   run_target outing_check_test.dart
   run_target venue_questions_test.dart
   run_target outing_session_test.dart
@@ -82,6 +82,9 @@ elif [ "$SUITE" = vagues ]; then
   run_target ideas_test.dart
   run_target plan_edit_test.dart
   run_target field_reports_test.dart
+elif [ "$SUITE" = vagues2 ]; then
+  # Suite de la feuille de route, à partir de F16 : lot séparé pour rester sous la limite de durée.
+  run_target help_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

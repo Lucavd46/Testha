@@ -26,6 +26,7 @@ import { moderationRouter } from './modules/moderation/routes';
 import { moveRouter } from './modules/move/routes';
 import { eventsRouter } from './modules/events/routes';
 import { openApiSpec } from './openapi';
+import { helpNeedsRouter } from './modules/help/routes';
 import { lifeRouter } from './modules/life/routes';
 import { passRouter } from './modules/pass/routes';
 import { togetherRouter } from './modules/together/routes';
@@ -87,6 +88,7 @@ export function createApp() {
   api.use('/move', moveRouter);
   api.use('/events', eventsRouter);
   api.use('/moderation', moderationRouter);
+  api.use('/life/help', helpNeedsRouter);
   api.use('/life', lifeRouter);
   api.use('/pass', passRouter);
   api.use('/together', togetherRouter);

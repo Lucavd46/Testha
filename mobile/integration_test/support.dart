@@ -117,6 +117,20 @@ Future<void> tapAbove(WidgetTester tester, Finder f) async {
   await hold(tester, 1);
 }
 
+/// Écrit comme une personne : toucher le champ, attendre le clavier, écrire, relire. Le clavier d'Android peut rendre
+/// un texte vide ou ancien s'il s'ouvre pendant l'écriture (vu en CI sur F13 et F14).
+Future<void> typeIn(WidgetTester tester, Finder field, String text) async {
+  await waitFor(tester, field);
+  String now() => tester.widget<TextField>(field).controller!.text;
+  for (var i = 0; i < 3 && now() != text; i++) {
+    await tester.tap(field);
+    await hold(tester, 2);
+    await tester.enterText(field, text);
+    await hold(tester, 1);
+  }
+  expect(now(), text, reason: 'texte écrit');
+}
+
 /// Remplit un champ, puis ferme le clavier (il recouvre le bas de l'écran sur l'émulateur).
 Future<void> fill(WidgetTester tester, String label, String value) async {
   final f = find.widgetWithText(TextField, label);

@@ -11,6 +11,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../outing/outing_screen.dart' show StartOutingButton;
 import '../together/widgets.dart' show ActionTile;
+import '../help/help_form.dart' show HelpDraft;
 import '../together/meet_form.dart' show MeetDraft;
 import 'findings_view.dart';
 import 'outing_check_screen.dart';
@@ -438,6 +439,13 @@ class _PlanBodyState extends State<_PlanBody> {
             onPressed: busy ? null : () => context.push('/together/meet', extra: MeetDraft.fromPlan(plan)),
             icon: const Icon(Icons.group_add_rounded),
             label: const Text('Y aller à plusieurs'),
+          ),
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(
+            key: const Key('plan-help'),
+            onPressed: busy ? null : () => context.push('/life/help/new', extra: HelpDraft.fromPlan(plan)),
+            icon: const Icon(Icons.volunteer_activism_rounded),
+            label: const Text('Prévoir une aide'),
           ),
           const SizedBox(height: Space.s),
           OutlinedButton.icon(

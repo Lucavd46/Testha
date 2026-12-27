@@ -19,6 +19,9 @@ String activityLabel(TogetherActivityItem i) => switch (i.kind) {
       'RIDE_REQUEST' => 'Une demande pour votre trajet, groupe ${i.title}',
       'POLL' => 'Sondage à compléter : ${i.title}',
       'MEET' => 'Dites quand vous pouvez : ${i.title}',
+      'HELP_ASK' => '${i.title} vous demande une aide',
+      'HELP_CHANGE' => 'Une date a changé pour l’aide à ${i.title}',
+      'HELP_ANSWER' => '${i.title} a répondu pour votre aide',
       _ => i.title,
     };
 

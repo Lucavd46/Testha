@@ -9,6 +9,7 @@ import 'plan_edit.dart';
 import 'plan_questions.dart';
 import 'life_models.dart';
 import 'group_meets.dart';
+import 'help.dart';
 import 'together_models.dart';
 import 'wave3_models.dart';
 import 'account_models.dart';
@@ -16,6 +17,7 @@ export 'account_models.dart';
 export 'life_models.dart';
 export 'wave3_models.dart' hide Json;
 export 'group_meets.dart';
+export 'help.dart';
 export 'together_models.dart';
 
 /// Accès typé à l'API. Chaque écran passe par ces fournisseurs (Riverpod).
@@ -230,6 +232,32 @@ class Repository {
   Future<void> addAbsence(String helperId, DateTime startAt, DateTime endAt, String? note) =>
       api.post('/life/helpers/$helperId/absences', {'startAt': startAt.toUtc().toIso8601String(), 'endAt': endAt.toUtc().toIso8601String(), 'note': note});
   Future<void> deleteAbsence(String helperId, String absenceId) => api.delete('/life/helpers/$helperId/absences/$absenceId');
+  // ── Aide humaine (F16) ──
+  Future<Map<String, dynamic>> helpJson() => _json(api.get('/life/help'));
+  Future<Map<String, dynamic>> helpNeedJson(String id) => _json(api.get('/life/help/$id'));
+  Future<Map<String, dynamic>> saveHelpJson(Map<String, dynamic> body, {String? id}) => _json(id == null ? api.post('/life/help', body) : api.put('/life/help/$id', body));
+  Future<Map<String, dynamic>> changeHelpDayJson(String id, String date, Map<String, dynamic>? body) => _json(body == null ? api.delete('/life/help/$id/days/$date') : api.put('/life/help/$id/days/$date', body));
+  Future<Map<String, dynamic>> previewHelpAskJson(Map<String, dynamic> body) => _json(api.post('/together/help/asks/preview', body));
+  Future<Map<String, dynamic>> receivedHelpJson() => _json(api.get('/together/help/received'));
+  Future<Map<String, dynamic>> receivedHelpOneJson(String id) => _json(api.get('/together/help/received/$id'));
+  Future<Map<String, dynamic>> answerHelpJson(String id, Map<String, dynamic> body) => _json(api.post('/together/help/received/$id/answer', body));
+  Future<HelpOverview> help() async => HelpOverview.fromJson(await helpJson());
+  Future<HelpNeed> helpNeed(String id) async => HelpNeed.fromJson(await helpNeedJson(id));
+  Future<HelpNeed> saveHelp(Map<String, dynamic> body, {String? id}) async => HelpNeed.fromJson(await saveHelpJson(body, id: id));
+  Future<void> deleteHelp(String id) => api.delete('/life/help/$id');
+  /// Une seule date change ; [body] nul : retour à l'horaire habituel.
+  Future<HelpNeed> changeHelpDay(String id, String date, Map<String, dynamic>? body) async => HelpNeed.fromJson(await changeHelpDayJson(id, date, body));
+  Future<({String to, ReceivedHelp ask})> previewHelpAsk(Map<String, dynamic> body) async {
+    final j = await previewHelpAskJson(body);
+    return (to: j['to'] as String, ask: ReceivedHelp.fromJson((j['ask'] as Map).cast<String, dynamic>()));
+  }
+  Future<void> sendHelpAsk(Map<String, dynamic> body) => api.post('/together/help/asks', body);
+  Future<void> decideHelp(String askId, bool accept) => api.post('/together/help/asks/$askId/decision', {'accept': accept});
+  Future<void> revokeHelp(String askId) => api.delete('/together/help/asks/$askId');
+  Future<List<ReceivedHelp>> receivedHelp() async => [for (final r in (await receivedHelpJson())['items'] as List) ReceivedHelp.fromJson((r as Map).cast<String, dynamic>())];
+  Future<ReceivedHelp> receivedHelpOne(String id) async => ReceivedHelp.fromJson(await receivedHelpOneJson(id));
+  Future<ReceivedHelp> answerHelp(String id, Map<String, dynamic> body) async => ReceivedHelp.fromJson(await answerHelpJson(id, body));
+
   Future<List<ShareInfo>> lifeShares() async =>
       ((await api.get('/life/shares') as Map)['items'] as List).map((e) => ShareInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
   Future<CreatedShare> createLifeShare(Map<String, dynamic> body) async => CreatedShare.fromJson((await api.post('/life/shares', body) as Map).cast<String, dynamic>());

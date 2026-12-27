@@ -15,6 +15,7 @@ import {
   outingChangeSchema,
 } from './modules/together/groupLife';
 import { linkJoinSchema, linkPreviewSchema, linkSchema } from './modules/together/links';
+import { helpAnswerSchema, helpAskSchema, helpDaySchema, helpDecisionSchema, helpNeedSchema } from './modules/help/routes';
 import { meetAlternativesSchema, meetAnswerSchema, meetChooseSchema, meetFeasibilitySchema, meetOptionSchema, meetPointSchema, meetPreviewSchema, meetSchema, memberRoleSchema } from './modules/together/meets';
 import { pushDeviceSchema } from './modules/push/routes';
 import { messageSchema } from './modules/assistant/routes';
@@ -198,6 +199,20 @@ export const OPERATIONS: Record<string, Op> = {
   'GET /api/v1/life/day': { tag: 'Freedom Life', summary: 'Résumé intelligent d’une journée (calcul local, aucune donnée inventée)' },
   'GET /api/v1/life/reminders': { tag: 'Freedom Life', summary: 'Rappels à programmer localement sur l’appareil (14 jours max)', query: remindersRangeSchema as unknown as z.ZodObject },
   'POST /api/v1/life/resolve': { tag: 'Freedom Life', summary: 'Appliquer une résolution de conflit (jamais sur un soin, une aide humaine ou un élément fixe)', body: resolveSchema },
+  'GET /api/v1/life/help': { tag: 'Aide humaine', summary: 'Mes besoins d’aide sur cinq semaines, avec les trous de couverture et les chevauchements' },
+  'POST /api/v1/life/help': { tag: 'Aide humaine', summary: 'Noter une aide déjà convenue, ou préparer un besoin à demander ; personne n’est contacté', body: helpNeedSchema, status: 201 },
+  'GET /api/v1/life/help/{id}': { tag: 'Aide humaine', summary: 'Un besoin, ses dates, ses demandes et propositions' },
+  'PUT /api/v1/life/help/{id}': { tag: 'Aide humaine', summary: 'Modifier un besoin ; un nouvel horaire ou une nouvelle tâche demande une nouvelle réponse', body: helpNeedSchema },
+  'DELETE /api/v1/life/help/{id}': { tag: 'Aide humaine', summary: 'Supprimer un besoin et ses demandes', status: 204 },
+  'PUT /api/v1/life/help/{id}/days/{date}': { tag: 'Aide humaine', summary: 'Changer une seule date : annuler, déplacer, noter un remplaçant ou une absence', body: helpDaySchema },
+  'DELETE /api/v1/life/help/{id}/days/{date}': { tag: 'Aide humaine', summary: 'Revenir à l’horaire habituel pour cette date' },
+  'POST /api/v1/together/help/asks/preview': { tag: 'Aide humaine', summary: 'Aperçu : exactement ce que lira la personne, rien n’est envoyé', body: helpAskSchema },
+  'POST /api/v1/together/help/asks': { tag: 'Aide humaine', summary: 'Demander à une seule personne de ses contacts', body: helpAskSchema, status: 201 },
+  'POST /api/v1/together/help/asks/{id}/decision': { tag: 'Aide humaine', summary: 'Accepter l’horaire proposé, ou garder le sien et redemander', body: helpDecisionSchema, status: 204 },
+  'DELETE /api/v1/together/help/asks/{id}': { tag: 'Aide humaine', summary: 'Retirer une demande et l’accès de la personne', status: 204 },
+  'GET /api/v1/together/help/received': { tag: 'Aide humaine', summary: 'Demandes reçues et aides que j’apporte' },
+  'GET /api/v1/together/help/received/{id}': { tag: 'Aide humaine', summary: 'Une demande reçue, avec ce que j’ai déjà à ces heures (pour moi seul)' },
+  'POST /api/v1/together/help/received/{id}/answer': { tag: 'Aide humaine', summary: 'Accepter, décliner, proposer un autre horaire ou se désister', body: helpAnswerSchema },
   'GET /api/v1/life/routines': { tag: 'Freedom Life', summary: 'Routines récurrentes et leurs exceptions' },
   'POST /api/v1/life/routines': { tag: 'Freedom Life', summary: 'Créer une routine récurrente (quotidienne, hebdomadaire, mensuelle)', body: routineSchema, status: 201 },
   'PATCH /api/v1/life/routines/{id}': { tag: 'Freedom Life', summary: 'Modifier une routine (soin prescrit : confirmation ?confirm=prescribed exigée)' },

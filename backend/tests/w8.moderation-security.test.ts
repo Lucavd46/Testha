@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { adultConsent, app, newUser, type TestUser } from './helpers';
+import { adultConsent, app, newUser, type TestUser, grantNeeds } from './helpers';
 import { prisma } from '../src/lib/prisma';
 import { OPERATIONS } from '../src/openapi';
 import { launch } from '../src/modules/together/launch';
@@ -82,6 +82,10 @@ const bodies: Record<string, (w: World) => object> = {
   'POST /together/groups/{id}/meets/{meetId}/choose': (w) => ({ optionId: w.ids.meetOptionId, withoutAnswers: true }),
   'POST /together/groups/{id}/meets/{meetId}/feasibility': () => ({}),
   'POST /together/groups/{id}/meets/{meetId}/alternatives': (w) => ({ optionId: w.ids.meetOptionId }),
+  'POST /together/help/asks/preview': (w) => ({ needId: w.ids.needId, connectionId: w.ids.connectionId }),
+  'POST /together/help/asks': (w) => ({ needId: w.ids.needId, connectionId: w.ids.connectionId }),
+  'POST /together/help/asks/{id}/decision': () => ({ accept: true }),
+  'POST /together/help/received/{id}/answer': () => ({ answer: 'ACCEPT' }),
   'PUT /together/groups/{id}/members/{memberId}/role': () => ({ role: 'READER' }),
   'PUT /together/groups/{id}/outings/{outingId}': () => ({ title: 'Titre changé' }),
   'POST /together/groups/{id}/links': () => ({ hours: 1 }),
@@ -111,6 +115,7 @@ function urlOf(key: string) {
   const [method, path] = key.split(' ');
   const i = w.ids;
   const filled = path
+    .replace(/(help\/(?:asks|received))\/\{id\}/, `$1/${i.askId}`)
     .replace('/together/connections/{id}', `/together/connections/${i.connectionId}`).replace('/together/groups/{id}', `/together/groups/${i.groupId}`)
     .replace('/together/blocks/{id}', `/together/blocks/${i.blockId}`).replace('/together/sanctions/{id}', `/together/sanctions/${i.sanctionId}`)
     .replace('{messageId}', path.includes('/groups/') ? i.groupMessageId : i.messageId)
@@ -133,6 +138,7 @@ const footprint = async () => JSON.stringify(await Promise.all([
     meets: { include: { options: { orderBy: { position: 'asc' }, include: { choices: true } }, answers: true } }, links: true,
   } }),
   prisma.togetherGroupMessage.findMany({ where: { groupId: w.ids.groupId } }),
+  prisma.helpNeed.findUnique({ where: { id: w.ids.needId }, include: { asks: true, days: true } }),
 ]));
 
 beforeAll(async () => {
@@ -156,6 +162,9 @@ beforeAll(async () => {
   await ok(member.post(`${g}/outings/${groupOutingId}/rides/${rideId}/request`));
   const meetId = (await ok(owner.post(g + '/meets', { clientId: randomUUID(), title: 'Cinéma', options: slots() }))).id;
   const { id: meetOptionId } = await prisma.togetherMeetOption.findFirstOrThrow({ where: { meetId, position: 0 } });
+  await grantNeeds(owner);
+  const needId = (await ok(owner.post('/api/v1/life/help', { clientId: randomUUID(), mode: 'ASKED', title: 'Aide au coucher', startsOn: soon().slice(0, 10), windowStart: '18:00', windowEnd: '19:00', durationMinutes: 60 }))).id;
+  const askId = (await ok(owner.post(root + '/help/asks', { needId, connectionId }))).id;
   const linkId = (await ok(owner.post(g + '/links', { hours: 1 }))).id;
   const { id: requestId } = await prisma.togetherRideRequest.findFirstOrThrow({ where: { rideId } });
   const { id: optionId } = await prisma.togetherPollOption.findFirstOrThrow({ where: { pollId } });
@@ -165,7 +174,7 @@ beforeAll(async () => {
   const { id: sanctionId } = await measure(suspended.userId, 'SUSPENSION');
   await measure(excluded.userId, 'EXCLUSION');
   w = { owner, member, invited, outsider, blocked, suspended, excluded,
-    ids: { connectionId, groupId, messageId, outingId, groupMessageId, pollId, groupOutingId, taskId, rideId, requestId, optionId, memberId, blockId, sanctionId, meetId, meetOptionId, linkId } };
+    ids: { connectionId, groupId, messageId, outingId, groupMessageId, pollId, groupOutingId, taskId, rideId, requestId, optionId, memberId, blockId, sanctionId, meetId, meetOptionId, linkId, needId, askId } };
 });
 afterEach(() => { launch.enabled = true; launch.needsTeam = false; });
 

@@ -50,6 +50,16 @@ Duration weeksFromFixture(DateTime from) {
   return Duration(days: weeks * 7);
 }
 
+/// Avance toutes les dates d'une fixture d'un nombre entier de semaines, pour que la première date [first] soit à venir.
+Map<String, dynamic> toNextWeeks(Map<String, dynamic> json, {required String first}) {
+  final text = jsonEncode(json);
+  final dates = [for (final m in RegExp('"$first":"([0-9-]{10})"').allMatches(text)) DateTime.parse('${m[1]}T00:00:00Z')]..sort();
+  final days = DateTime.now().toUtc().add(const Duration(days: 1)).difference(dates.first).inDays;
+  final weeks = days < 0 ? 0 : days ~/ 7 + 1;
+  return jsonDecode(text.replaceAllMapped(RegExp(r'"(\d{4}-\d{2}-\d{2})(T[0-9:.]+Z)?"'), (m) =>
+      '"${DateTime.parse('${m[1]}T00:00:00Z').add(Duration(days: 7 * weeks)).toIso8601String().substring(0, 10)}${m[2] ?? ''}"')) as Map<String, dynamic>;
+}
+
 class FakeRepository extends Repository {
   FakeRepository() : super(Api(Dio()));
   final calls = <String>[];
@@ -146,6 +156,57 @@ class FakeRepository extends Repository {
   Future<void> readTogetherGroup(String id, String messageId) async => calls.add('readGroup:$id:$messageId');
   @override
   Future<void> reportTogetherGroupMessage(String id, String messageId, String reason) async => calls.add('reportGroupMessage:$id:$messageId:$reason');
+  // ── F16 : réponses réelles du serveur (backend/tests/f16.help.test.ts), ramenées à la semaine prochaine ──
+  late final Map<String, dynamic> helpFixture = toNextWeeks(fixture('human_help'), first: 'startsOn');
+  bool noHelp = false;
+  ApiException? helpError;
+  /// État de la demande reçue, après une réponse ou un retrait.
+  Map<String, dynamic> receivedPatch = {};
+  bool receivedGone = false;
+  Map<String, dynamic> _need(String id) {
+    final all = ((helpFixture['list'] as Map)['items'] as List).cast<Map<String, dynamic>>();
+    return all.where((n) => n['id'] == id).firstOrNull ?? all.firstWhere((n) => (id == 'weekly') == (n['freq'] != null));
+  }
+  void _helpFail() {
+    if (helpError case final e?) { helpError = null; throw e; }
+  }
+  @override
+  Future<Map<String, dynamic>> helpJson() async => noHelp ? {'items': [], 'coverage': {'gaps': [], 'overlaps': []}} : (helpFixture['list'] as Map).cast<String, dynamic>();
+  @override
+  Future<Map<String, dynamic>> helpNeedJson(String id) async => _need(id);
+  @override
+  Future<Map<String, dynamic>> saveHelpJson(Map<String, dynamic> body, {String? id}) async {
+    calls.add('saveHelp:$id:${body['mode']}:${body['title']}:${body['freq']}:${(body['byWeekday'] as List).join(',')}:${body['windowStart']}-${body['windowEnd']}:${body['durationMinutes']}:${body['planId']}');
+    _helpFail();
+    return _need(body['freq'] == null ? 'single' : 'weekly');
+  }
+  @override
+  Future<Map<String, dynamic>> changeHelpDayJson(String id, String date, Map<String, dynamic>? body) async { calls.add('helpDay:$date:${body?['kind']}'); _helpFail(); return _need(id); }
+  @override
+  Future<void> deleteHelp(String id) async => calls.add('deleteHelp');
+  @override
+  Future<Map<String, dynamic>> previewHelpAskJson(Map<String, dynamic> body) async { calls.add('previewHelp:${body['connectionId']}:${body['date']}'); return (helpFixture['preview'] as Map).cast<String, dynamic>(); }
+  @override
+  Future<void> sendHelpAsk(Map<String, dynamic> body) async { calls.add('sendHelp:${body['connectionId']}:${body['date']}'); _helpFail(); }
+  @override
+  Future<void> decideHelp(String askId, bool accept) async { calls.add('decideHelp:$accept'); _helpFail(); }
+  @override
+  Future<void> revokeHelp(String askId) async => calls.add('revokeHelp:$askId');
+  @override
+  Future<Map<String, dynamic>> receivedHelpJson() async => {'items': [if (!noHelp && !receivedGone) await receivedHelpOneJson('ask')]};
+  @override
+  Future<Map<String, dynamic>> receivedHelpOneJson(String id) async {
+    if (receivedGone) throw ApiException(404, 'not_found', 'Demande d’aide introuvable');
+    return {...(helpFixture['received'] as Map).cast<String, dynamic>(), ...receivedPatch};
+  }
+  @override
+  Future<Map<String, dynamic>> answerHelpJson(String id, Map<String, dynamic> body) async {
+    calls.add('answerHelp:${body['answer']}:${body['date']}');
+    _helpFail();
+    receivedPatch = {'state': const {'ACCEPT': 'ACCEPTED', 'DECLINE': 'DECLINED', 'PROPOSE': 'PROPOSED', 'QUIT': 'ACCEPTED'}[body['answer']], 'startTime': body['startTime']};
+    return receivedHelpOneJson(id);
+  }
+
   // ── F11 : réponses réelles du serveur (backend/tests/f11.group-meets.test.ts) ──
   late final Map<String, dynamic> meetFixture = fixture('group_meets');
   /// Point de vue affiché : `organizer` ou `member`. Nul : aucun créneau en cours.

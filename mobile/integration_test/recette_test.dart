@@ -145,7 +145,7 @@ Future<void> _avant(WidgetTester tester, String tag) async {
   await waitFor(tester, find.text('Largeur de passage de la porte'));
   await tester.tap(find.text('Largeur de passage de la porte'));
   await waitFor(tester, find.byKey(const Key('answer-cm')));
-  await tester.enterText(find.byKey(const Key('answer-cm')), '90');
+  await typeIn(tester, find.byKey(const Key('answer-cm')), '90');
   await hold(tester, 1);
   await tester.ensureVisible(find.byKey(const Key('save-answer')));
   await tester.tap(find.byKey(const Key('save-answer')));
@@ -206,7 +206,7 @@ Future<void> _avant(WidgetTester tester, String tag) async {
   expect((await current())['version'], 1);
   await _tap(tester, 'add-road');
   await waitFor(tester, find.byKey(const Key('road-cost')));
-  await tester.enterText(find.byKey(const Key('road-cost')), '38');
+  await typeIn(tester, find.byKey(const Key('road-cost')), '38');
   await tester.ensureVisible(find.byKey(const Key('save-road')));
   await tester.tap(find.byKey(const Key('save-road')));
   await waitGone(tester, find.byKey(const Key('save-road')));

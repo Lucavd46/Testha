@@ -87,7 +87,7 @@ void main() {
       await tap('type-ELEVATOR_OUT_OF_ORDER');
       await tap('zone-INSIDE');
       await reveal(tester, find.byKey(const Key('report-text')));
-      await tester.enterText(find.byKey(const Key('report-text')), 'Ascenseur arrêté. Je viens tous les mardis à 9h15.');
+      await typeIn(tester, find.byKey(const Key('report-text')), 'Ascenseur arrêté. Je viens tous les mardis à 9h15.');
       FocusManager.instance.primaryFocus?.unfocus();
       await hold(tester, 1);
       await tester.tap(find.byKey(const Key('preview-report')));
@@ -131,7 +131,7 @@ void main() {
     await shot(tester, 'f1406-refaire');
     await tester.tap(find.byKey(const Key('keep-template')));
     await waitFor(tester, find.byKey(const Key('template-name')));
-    await tester.enterText(find.byKey(const Key('template-name')), 'Mon samedi');
+    await typeIn(tester, find.byKey(const Key('template-name')), 'Mon samedi');
     await hold(tester, 1);
     await tester.tap(find.text('Garder'));
     await hold(tester, 2);

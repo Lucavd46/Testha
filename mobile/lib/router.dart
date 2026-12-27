@@ -18,6 +18,10 @@ import 'features/beta/inbox_screen.dart';
 import 'features/explore/explore_screen.dart';
 import 'features/explore/place_detail_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/help/help_form.dart';
+import 'features/help/help_need_screen.dart';
+import 'features/help/help_screen.dart';
+import 'features/help/received_help_screen.dart';
 import 'features/life/helpers_screen.dart';
 import 'features/life/life_screen.dart';
 import 'features/life/life_settings_screen.dart';
@@ -110,7 +114,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/places/:id', builder: (_, s) => PlaceDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/planner', builder: (_, s) => PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
       GoRoute(path: '/plans/:id', builder: (_, s) => PlanDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/plans/:id/edit', builder: (_, s) => PlanEditScreen(planId: s.pathParameters['id']!)),
+      GoRoute(path: '/plans/:id/edit', builder: (_, s) => PlanEditScreen(planId: s.pathParameters['id']!, departAt: s.uri.queryParameters['depart'])),
       GoRoute(path: '/plans/:id/questions', builder: (_, s) => VenueQuestionsScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/outing', builder: (_, _) => const OutingScreen()),
       GoRoute(path: '/outing/problem', builder: (_, s) => OutingProblemScreen(goHome: s.uri.queryParameters['now'] == '1')),
@@ -147,6 +151,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Phase 3 : Freedom Life (fonctions secondaires du Planning) et Freedom Pass.
       GoRoute(path: '/life/routines', builder: (_, _) => const RoutinesScreen()),
       GoRoute(path: '/life/helpers', builder: (_, _) => const HelpersScreen()),
+      GoRoute(path: '/life/help', builder: (_, _) => const HelpScreen()),
+      GoRoute(path: '/life/help/new', builder: (_, s) => HelpFormScreen(draft: s.extra is HelpDraft ? s.extra! as HelpDraft : const HelpDraft())),
+      GoRoute(path: '/life/help/:id', builder: (_, s) => HelpNeedScreen(key: ValueKey(s.uri.path), id: s.pathParameters['id']!)),
+      // Sans le besoin déjà chargé (lien direct), sa fiche s'ouvre : elle mène à « Modifier ».
+      GoRoute(path: '/life/help/:id/edit', builder: (_, s) => s.extra is HelpNeed ? HelpFormScreen(existing: s.extra! as HelpNeed) : HelpNeedScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/help/:id', builder: (_, s) => ReceivedHelpScreen(key: ValueKey(s.uri.path), id: s.pathParameters['id']!)),
       GoRoute(path: '/life/settings', builder: (_, _) => const LifeSettingsScreen()),
       GoRoute(path: '/life/share', builder: (_, _) => const ShareScheduleScreen()),
       GoRoute(path: '/together', builder: (_, _) => const TogetherScreen()),

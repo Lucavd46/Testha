@@ -160,6 +160,10 @@ class DemoData {
         return (200, _places(q));
       case '/places/reports/mine':
         return (200, _noReports);
+      case '/life/help':
+        return (200, {'timeZone': 'Europe/Paris', 'items': <dynamic>[], 'coverage': {'gaps': <dynamic>[], 'overlaps': <dynamic>[]}});
+      case '/together/help/received':
+        return (200, {'items': <dynamic>[]});
       case '/life/agenda':
         return (200, _agendaRange(DateTime.parse(q['from']!), DateTime.parse(q['to']!)));
       case '/life/day':
@@ -303,6 +307,8 @@ class DemoData {
         return _changeEvent(id, method == 'PATCH' ? body : null);
       case ['planner', 'plans'] when method == 'POST':
         return (201, _items('/planner/plans').first);
+      case ['life', 'help', ...] || ['together', 'help', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, personne ne peut répondre : les demandes d’aide ne sont pas enregistrées.');
       case ['outing-sessions', 'current']:
         return (200, {'session': null});
       case ['outing-reviews', ...] || ['outing-templates', ...]:

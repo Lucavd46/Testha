@@ -30,7 +30,9 @@ String _two(int v) => '$v'.padLeft(2, '0');
 /// un aperçu avant et après, puis une application demandée explicitement.
 class PlanEditScreen extends ConsumerStatefulWidget {
   final String planId;
-  const PlanEditScreen({super.key, required this.planId});
+  /// Départ proposé (HH:MM) après une aide humaine décalée : mis en aperçu, jamais appliqué seul.
+  final String? departAt;
+  const PlanEditScreen({super.key, required this.planId, this.departAt});
   @override
   ConsumerState<PlanEditScreen> createState() => _PlanEditState();
 }
@@ -58,10 +60,16 @@ class _PlanEditState extends ConsumerState<PlanEditScreen> {
     super.dispose();
   }
 
+  bool _departDone = false;
   Future<void> _load() async {
     setState(() => _data = const AsyncLoading());
     final r = await AsyncValue.guard(() => _repo.planEdit(widget.planId));
-    if (mounted) setState(() => _data = r);
+    if (!mounted) return;
+    setState(() => _data = r);
+    if (widget.departAt case final at? when r.hasValue && !_departDone) {
+      _departDone = true;
+      _add([{'type': 'departure', 'at': at}]);
+    }
   }
 
   /// Une seule demande à la fois. Après une coupure ou un refus, l'aperçu du serveur est relu : rien n'est rejoué en aveugle.

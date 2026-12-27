@@ -25,6 +25,7 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   lifeRoutine: ['title', 'notes', 'location'],
   helper: ['name', 'phone', 'notes'],
   helperAbsence: ['note'],
+  helpNeed: ['title', 'note'],
   shareLink: ['label'],
   togetherMessage: ['content'],
   togetherOuting: ['title', 'location'],

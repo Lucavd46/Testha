@@ -16,6 +16,7 @@ import { meetsRouter } from './meets';
 import { launchGuard, togetherOpen } from './launch';
 import { accessStatus, activeSanction, birthSchema, canMeet, confirmAccess, isLocked, listedUser, lockedError, safetyGuard, safetyRouter, sameAgeGroup, tooYoung } from './safety';
 import { canManage, groupLifeExport, groupLifeRouter, groupOutingDto, outingRowSelect, visiblePlace, withdrawFromOuting } from './groupLife';
+import { helpAsksRouter } from '../help/routes';
 import { notifyConnection, notifyGroup, notifyProfile } from '../push/service';
 
 export const togetherRouter = Router();
@@ -35,6 +36,7 @@ togetherRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); 
 // Interrupteur de lancement, puis âge, règles et sanctions : vérifiés ici pour toutes les routes, y compris celles ajoutées plus tard.
 togetherRouter.use(launchGuard, safetyGuard);
 togetherRouter.use(safetyRouter);
+togetherRouter.use('/help', helpAsksRouter);
 
 export const togetherInterests = ['concerts', 'restaurants', 'cinema', 'culture', 'sport', 'shopping', 'voyage', 'jeux', 'musique'] as const;
 export const togetherProfileSchema = z.object({

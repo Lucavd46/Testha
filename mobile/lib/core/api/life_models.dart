@@ -6,7 +6,7 @@ List<String> _sl(Object? v) => (v as List? ?? const []).map((e) => e.toString())
 
 class AgendaItem {
   final String id;
-  /// event | occurrence | profile_routine | prep
+  /// event | occurrence | profile_routine | prep | help
   final String kind;
   final String title;
   final String category;
@@ -24,6 +24,8 @@ class AgendaItem {
   final String? occurrenceDate;
   final bool moved;
   final String? parentId;
+  /// Aide humaine : besoin d'origine, et état tant que personne ne vient (TO_COVER | PENDING | PROPOSED).
+  final String? needId, toCover;
 
   AgendaItem.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -43,7 +45,9 @@ class AgendaItem {
         routineId = j['routineId'] as String?,
         occurrenceDate = j['occurrenceDate'] as String?,
         moved = j['moved'] as bool? ?? false,
-        parentId = j['parentId'] as String?;
+        parentId = j['parentId'] as String?,
+        needId = j['needId'] as String?,
+        toCover = j['toCover'] as String?;
 
   bool get isPrep => kind == 'prep';
   bool get isEvent => kind == 'event';

@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [app, together, duo, vagues, recette]
+        suite: [app, together, duo, vagues, vagues2, recette]
     services:
       postgres:
         image: postgres:16

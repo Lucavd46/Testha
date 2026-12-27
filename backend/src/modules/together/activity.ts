@@ -12,7 +12,7 @@ export async function notificationPrefs(tx: Tx, profileId: string) {
   return prefs;
 }
 
-export type Activity = { key: string; kind: string; title: string; count: number; at: Date; connectionId?: string; groupId?: string; outingId?: string; meetId?: string };
+export type Activity = { key: string; kind: string; title: string; count: number; at: Date; connectionId?: string; groupId?: string; outingId?: string; meetId?: string; askId?: string; needId?: string };
 
 /** Selon ses préférences, sans les groupes coupés ni les personnes bloquées. Aucun extrait de message. */
 export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
@@ -29,6 +29,26 @@ export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
     const u = unread.get(l.id);
     if (prefs.messages && u) items.push({ key: `message:${l.id}`, kind: 'MESSAGE', title: other.alias, count: u.count, at: u.at, connectionId: l.id });
     if (prefs.invitations && !l.acceptedAt && l.requestedBy !== me.id) items.push({ key: `contact:${l.id}`, kind: 'CONTACT_INVITE', title: other.alias, count: 1, at: l.createdAt, connectionId: l.id });
+  }
+  // F16 : demandes d'aide reçues, et réponses aux miennes. Ni tâche, ni horaire.
+  if (prefs.invitations) {
+    const [received, answers] = [
+      await tx.helpAsk.findMany({
+        where: { profileId: me.id, OR: [{ state: 'PENDING', replyBy: { gt: new Date() } }, { state: 'ACCEPTED', changedAt: { not: null } }] },
+        select: { id: true, state: true, sentAt: true, changedAt: true, helperSeenAt: true, need: { select: { userId: true, user: { select: { togetherProfile: { select: { alias: true } } } } } } },
+      }),
+      await tx.helpAsk.findMany({ where: { need: { userId: me.userId }, answeredAt: { not: null } }, select: { id: true, needId: true, answeredAt: true, ownerSeenAt: true, profile: { select: { alias: true, userId: true } } } }),
+    ];
+    for (const a of received) {
+      const alias = a.need.user.togetherProfile?.alias;
+      if (!alias || excluded.includes(a.need.userId)) continue;
+      if (a.state === 'PENDING') items.push({ key: `help-ask:${a.id}`, kind: 'HELP_ASK', title: alias, count: 1, at: a.sentAt, askId: a.id });
+      else if (!a.helperSeenAt || a.helperSeenAt < a.changedAt!) items.push({ key: `help-change:${a.id}`, kind: 'HELP_CHANGE', title: alias, count: 1, at: a.changedAt!, askId: a.id });
+    }
+    for (const a of answers) {
+      if (excluded.includes(a.profile.userId) || (a.ownerSeenAt && a.ownerSeenAt >= a.answeredAt!)) continue;
+      items.push({ key: `help-answer:${a.id}`, kind: 'HELP_ANSWER', title: a.profile.alias, count: 1, at: a.answeredAt!, needId: a.needId });
+    }
   }
   const memberships = await tx.togetherGroupMember.findMany({
     where: { profileId: me.id, group: { members: { none: { joinedAt: { not: null }, profile: { userId: { in: excluded } } } } } },

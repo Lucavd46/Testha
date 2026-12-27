@@ -54,15 +54,7 @@ void main() {
     // 2. Les cinq demandes en chaîne.
     Future<void> say(String text) async {
       final field = find.byType(TextField).last;
-      // Comme une personne : toucher le champ, attendre le clavier, écrire. Le clavier d'Android peut rendre un
-      // texte vide s'il s'ouvre pendant l'écriture (vu en CI : le deuxième message n'est jamais parti).
-      for (var i = 0; i < 3 && tester.widget<TextField>(field).controller!.text != text; i++) {
-        await tester.tap(field);
-        await hold(tester, 2);
-        await tester.enterText(field, text);
-        await hold(tester, 1);
-      }
-      expect(tester.widget<TextField>(field).controller!.text, text, reason: 'texte écrit dans le Copilot');
+      await typeIn(tester, field, text);
       FocusManager.instance.primaryFocus?.unfocus();
       await hold(tester, 1);
       await tester.tap(find.byTooltip('Envoyer'));

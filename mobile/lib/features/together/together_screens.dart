@@ -174,6 +174,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
   static const _icons = {
     'MESSAGE': Icons.forum_rounded, 'GROUP_MESSAGE': Icons.groups_rounded, 'GROUP_INVITE': Icons.group_add_rounded,
     'OUTING': Icons.celebration_rounded, 'RIDE_REQUEST': Icons.directions_car_rounded, 'POLL': Icons.how_to_vote_rounded, 'MEET': Icons.event_available_rounded,
+    'HELP_ASK': Icons.volunteer_activism_rounded, 'HELP_CHANGE': Icons.update_rounded, 'HELP_ANSWER': Icons.mark_email_read_rounded,
   };
 
   List<Widget> _member(TogetherDashboard data, TogetherProfile me) {

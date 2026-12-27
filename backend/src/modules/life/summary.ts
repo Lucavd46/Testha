@@ -17,7 +17,8 @@ export async function daySummary(userId: string, date: string | undefined, now =
   const dayEnd = addLocalDays(dayStart, 1, tz);
   const a = await agendaFor(userId, dayStart, dayEnd, now);
   const fmt = (d: Date) => fmtHm(d, tz);
-  const main = a.items.filter((i) => i.kind !== 'prep');
+  // Une aide pas encore trouvée est un point d'attention, pas un élément prévu.
+  const main = a.items.filter((i) => i.kind !== 'prep' && !i.toCover);
   const isToday = localDateStr(now, tz) === localDateStr(dayStart, tz);
   const upcoming = isToday ? main.filter((i) => i.endAt > now) : main;
   const care = main.filter((i) => i.prescribed || i.category === 'CARE');
@@ -42,7 +43,7 @@ export async function daySummary(userId: string, date: string | undefined, now =
     const longest = [...windows].sort((x, y) => y.endAt.getTime() - y.startAt.getTime() - (x.endAt.getTime() - x.startAt.getTime()))[0];
     lines.push(`Plus long moment libre : ${fmt(longest.startAt)}–${fmt(longest.endAt)}.`);
   } else if (main.length) lines.push('Pas de moment libre de plus de 45 min dans vos heures choisies.');
-  const strip = (i: AgendaItem) => ({ id: i.id, kind: i.kind, title: i.title, category: i.category, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed, isFixed: i.isFixed, helperName: i.helperName, prepMinutes: i.prepMinutes });
+  const strip = (i: AgendaItem) => ({ id: i.id, kind: i.kind, title: i.title, category: i.category, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed, isFixed: i.isFixed, helperName: i.helperName, prepMinutes: i.prepMinutes, toCover: i.toCover });
   return {
     date: localDateStr(dayStart, tz),
     timeZone: tz,

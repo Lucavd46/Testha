@@ -112,7 +112,7 @@ export async function briefing(userId: string, date: string | undefined, now = n
     used.push('life');
     const d = await daySummary(userId, day, now);
     for (const l of d.lines) lines.push({ module: 'life', text: l });
-    lifeItems = d.items.filter((i) => i.kind !== 'prep').map((i) => ({ title: i.title, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed }));
+    lifeItems = d.items.filter((i) => i.kind !== 'prep' && !i.toCover).map((i) => ({ title: i.title, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed }));
     freeSlots = d.freeWindows;
     for (const c of d.conflicts) {
       // L'agenda ne propose de créneau que pour un élément déplaçable : ni soin, ni aide humaine, ni élément fixe.

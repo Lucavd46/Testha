@@ -51,6 +51,7 @@ model User {
   obstaclesModerated ObstacleReport[] @relation("obstacleModerator")
   lifeRoutines       LifeRoutine[]
   helpers            Helper[]
+  helpNeeds          HelpNeed[]
   shareLinks         ShareLink[]
   freedomPass        FreedomPass?
   togetherProfile    TogetherProfile?
@@ -462,6 +463,7 @@ model Plan {
   /// F13 : ce que la personne ne veut pas voir changer (date, time, place, transport).
   locks      String[]        @default([])
   edits      PlanEdit[]
+  helpNeeds  HelpNeed[]
 
   @@index([userId, date])
   @@index([replacesId])
@@ -814,6 +816,8 @@ model Helper {
   absences       HelperAbsence[]
   events         CalendarEvent[]
   routines       LifeRoutine[]
+  helpNeeds      HelpNeed[]
+  helpDays       HelpDay[]
 
   @@index([userId])
 }
@@ -903,6 +907,7 @@ model TogetherProfile {
   ownedGroups  TogetherGroup[]
   groupMembers TogetherGroupMember[]
   notificationPrefs TogetherNotificationPrefs?
+  helpAsks     HelpAsk[]
 
   @@index([discoverable, alias, id])
 }
@@ -922,6 +927,7 @@ model TogetherConnection {
   high        TogetherProfile @relation("togetherHigh", fields: [highId], references: [id], onDelete: Cascade)
   messages    TogetherMessage[]
   outings     TogetherOuting[]
+  helpAsks    HelpAsk[]
 
   @@unique([lowId, highId])
   @@index([highId])
@@ -1794,4 +1800,107 @@ model OutingTemplate {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, updatedAt])
+}
+
+// ── F16 : aide humaine ──
+enum HelpMode {
+  /// Déjà convenue avec une personne de « Aides » : simple note, personne n'est contacté.
+  NOTED
+  /// À demander à un membre inscrit, une personne à la fois.
+  ASKED
+}
+
+enum HelpAskState {
+  PENDING
+  ACCEPTED
+  DECLINED
+  PROPOSED
+  /// Avait accepté, ne peut plus.
+  QUIT
+  /// Quelqu'un d'autre a répondu avant.
+  TAKEN
+}
+
+/// Besoin d'aide ponctuel (sans fréquence) ou récurrent. Un besoin n'est couvert que par une réponse, jamais par une demande.
+model HelpNeed {
+  id              String          @id @default(uuid())
+  userId          String
+  clientId        String
+  mode            HelpMode
+  /// Tâche facultative : lue par la personne sollicitée, après aperçu.
+  title           String?
+  /// Note personnelle, jamais partagée.
+  note            String?
+  helperId        String?
+  /// Sortie liée : sert à signaler une aide qui finirait après le départ. Le plan n'est jamais modifié d'ici.
+  planId          String?
+  freq            RecurrenceFreq?
+  interval        Int             @default(1)
+  byWeekday       Int[]           @default([])
+  byMonthDay      Int?
+  startsOn        String
+  endsOn          String?
+  /// Plage possible, heure locale. Une fin avant le début passe minuit.
+  windowStart     String
+  windowEnd       String
+  durationMinutes Int
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  helper          Helper?         @relation(fields: [helperId], references: [id], onDelete: SetNull)
+  plan            Plan?           @relation(fields: [planId], references: [id], onDelete: SetNull)
+  days            HelpDay[]
+  asks            HelpAsk[]
+
+  @@unique([userId, clientId])
+}
+
+/// Exception d'une série pour une seule date ; les autres semaines ne changent pas.
+model HelpDay {
+  id       String    @id @default(uuid())
+  needId   String
+  /// Date locale d'origine (AAAA-MM-JJ)
+  date     String
+  skipped  Boolean   @default(false)
+  startAt  DateTime?
+  endAt    DateTime?
+  /// La personne de la série ne couvre pas cette date (horaire déplacé à reconfirmer, ou désistement).
+  released Boolean   @default(false)
+  /// Désistement : seule la personne peut revenir dessus.
+  quit     Boolean   @default(false)
+  /// Pour ce jour seulement, déjà convenu avec une autre personne de « Aides ».
+  helperId String?
+  helper   Helper?   @relation(fields: [helperId], references: [id], onDelete: SetNull)
+  need     HelpNeed  @relation(fields: [needId], references: [id], onDelete: Cascade)
+
+  @@unique([needId, date])
+}
+
+/// Demande adressée à une seule personne. Retirer le contact, le bloquer ou supprimer un compte l'efface.
+/// En base, une seule demande acceptée par place (index unique partiel, voir la migration).
+model HelpAsk {
+  id           String             @id @default(uuid())
+  needId       String
+  connectionId String
+  profileId    String
+  /// Vide : toute la série.
+  date         String?
+  state        HelpAskState       @default(PENDING)
+  replyBy      DateTime
+  /// Heure retenue ou proposée : locale pour une série, exacte pour une date.
+  startTime    String?
+  startAt      DateTime?
+  sentAt       DateTime           @default(now())
+  answeredAt   DateTime?
+  ownerSeenAt  DateTime?
+  /// Changement décidé par la personne aidée après l'accord (date annulée ou rétablie).
+  changedAt    DateTime?
+  helperSeenAt DateTime?
+  need         HelpNeed           @relation(fields: [needId], references: [id], onDelete: Cascade)
+  connection   TogetherConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  profile      TogetherProfile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([needId])
+  @@index([profileId, state])
+  @@index([connectionId])
 }

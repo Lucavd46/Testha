@@ -22,7 +22,7 @@ const auditThemes = {
 final screens = <String, FakeRepository Function()>{
   for (final r in [
     '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/plans/p/questions', '/plans/p/edit', '/plans/p/bilan', '/plans/p/refaire', '/bilans', '/modeles', '/places/x/signaler?nom=Mus%C3%A9e', '/ideas?window=now', '/ideas?window=weekend', '/ideas/settings', '/ideas/dismissed', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
-    '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
+    '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/life/help', '/life/help/new', '/life/help/weekly', '/life/help/single', '/help/ask', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
     '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/pass', '/pass/edit', '/pass/share',
   ]) r: FakeRepository.new,
   for (final r in ['/outing', '/outing/problem', '/outing/problem?now=1']) r: () => FakeRepository()..startOutingJson('p'),

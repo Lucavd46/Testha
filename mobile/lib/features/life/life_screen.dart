@@ -214,6 +214,7 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
   Future<void> _organize() async {
     final a = await showActionSheet<String>(context, title: 'Organiser', actions: const [
       (Icons.repeat_rounded, 'Routines', 'Ce qui revient : soins, passages d’aide, habitudes', 'routines'),
+      (Icons.volunteer_activism_rounded, 'Aide humaine', 'Prévoir une aide, demander à quelqu’un, voir ce qui reste à couvrir', 'help'),
       (Icons.handshake_rounded, 'Aides', 'Les personnes qui vous accompagnent et leurs disponibilités', 'helpers'),
       (Icons.notifications_rounded, 'Horaires et rappels', 'Vos heures, vos pauses, vos alertes', 'settings'),
       (Icons.ios_share_rounded, 'Partager et synchroniser', 'Un lien choisi par vous, ou un autre calendrier', 'share'),
@@ -280,7 +281,7 @@ class _LifeScreenState extends ConsumerState<LifeScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(i.kind.startsWith('helper') ? Icons.person_off_rounded : Icons.schedule_rounded, color: p.muted),
+                Icon(i.kind.startsWith('help') ? Icons.person_off_rounded : Icons.schedule_rounded, color: p.muted),
                 const SizedBox(width: Space.s),
                 Expanded(child: Text(i.message)),
               ],
@@ -386,15 +387,16 @@ class _ItemTile extends ConsumerWidget {
       '${hm(e.startAt)}–${hm(e.endAt)}',
       eventCategoryLabels[e.category] ?? e.category,
       if (e.prescribed) 'soin prescrit',
-      if (e.isFixed && !e.prescribed) 'non déplaçable',
+      if (e.isFixed && !e.prescribed && e.kind != 'help') 'non déplaçable',
       if (e.kind == 'occurrence') e.moved ? 'routine (déplacée)' : 'routine',
       if (e.kind == 'profile_routine') 'routine du profil',
+      if (e.toCover != null) 'à couvrir : ${e.toCover == 'PENDING' ? 'réponse attendue' : e.toCover == 'PROPOSED' ? 'autre horaire proposé' : 'personne pour le moment'}',
       if (e.helperName != null) 'avec ${e.helperName}',
       if (e.reminderMinutes.isNotEmpty) 'rappel',
       if (e.location != null) e.location!,
     ];
     return ListTile(
-      leading: Icon(e.prescribed ? Icons.medical_services_rounded : eventCategoryIcons[e.category] ?? Icons.event_rounded, color: e.isFixed ? p.accent : p.primary),
+      leading: Icon(e.toCover != null ? Icons.person_search_rounded : e.prescribed ? Icons.medical_services_rounded : eventCategoryIcons[e.category] ?? Icons.event_rounded, color: e.toCover != null ? p.declared : e.isFixed ? p.accent : p.primary),
       title: Text(e.title),
       // Le jour est écrit dans l'en-tête de la liste ; à l'oreille, chaque ligne doit le dire aussi.
       subtitle: Text.rich(TextSpan(children: [TextSpan(text: tags.first, style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w700)), TextSpan(text: '\n${tags.skip(1).join(' · ')}')]), semanticsLabel: '${dayLabel(e.startAt)}, ${tags.join(', ')}'),
@@ -405,6 +407,11 @@ class _ItemTile extends ConsumerWidget {
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     if (item.kind == 'profile_routine') {
       context.push('/profile/needs');
+      return;
+    }
+    if (item.kind == 'help') {
+      await context.push('/life/help/${item.needId}');
+      onChanged();
       return;
     }
     if (item.kind == 'occurrence') {

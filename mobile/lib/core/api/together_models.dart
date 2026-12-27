@@ -401,7 +401,7 @@ class TogetherPoll {
 
 class TogetherActivityItem {
   final String key;
-  final String kind; // MESSAGE | CONTACT_INVITE | GROUP_INVITE | GROUP_MESSAGE | OUTING | RIDE_REQUEST | POLL | MEET
+  final String kind; // MESSAGE | CONTACT_INVITE | GROUP_INVITE | GROUP_MESSAGE | OUTING | RIDE_REQUEST | POLL | MEET | HELP_ASK | HELP_CHANGE | HELP_ANSWER
   final String title;
   final int count;
   final DateTime at;
@@ -409,10 +409,13 @@ class TogetherActivityItem {
   final String? groupId;
   final String? outingId;
   final String? meetId;
-  const TogetherActivityItem({required this.key, required this.kind, required this.title, this.count = 1, required this.at, this.connectionId, this.groupId, this.outingId, this.meetId});
+  /// Aide humaine : demande reçue, ou besoin auquel on vient de répondre.
+  final String? askId, needId;
+  const TogetherActivityItem({required this.key, required this.kind, required this.title, this.count = 1, required this.at, this.connectionId, this.groupId, this.outingId, this.meetId, this.askId, this.needId});
   factory TogetherActivityItem.fromJson(Map<String, dynamic> j) => TogetherActivityItem(
     key: j['key'] as String, kind: j['kind'] as String, title: j['title'] as String, count: (j['count'] as num).toInt(), at: _t(j['at']),
     connectionId: j['connectionId'] as String?, groupId: j['groupId'] as String?, outingId: j['outingId'] as String?, meetId: j['meetId'] as String?,
+    askId: j['askId'] as String?, needId: j['needId'] as String?,
   );
   /// Écran qui permet d'agir sur cet élément.
   String get route => switch (kind) {
@@ -422,6 +425,8 @@ class TogetherActivityItem {
     'POLL' => '/together/groups/$groupId?section=polls',
     'MEET' => '/together/groups/$groupId/meets/$meetId',
     'GROUP_INVITE' => '/together/groups/$groupId',
+    'HELP_ASK' || 'HELP_CHANGE' => '/help/$askId',
+    'HELP_ANSWER' => '/life/help/$needId',
     _ => '/together',
   };
 }

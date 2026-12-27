@@ -583,6 +583,19 @@ function latestIn(s: Snapshot, origin: Point, dest: Point, notBefore: Date, arri
   return bestJ;
 }
 
+/** Même recherche, à la minute près : le tout dernier départ qui arrive encore à temps. */
+export function lastDepartureBefore(s: Snapshot, origin: Point, dest: Point, notBefore: Date, arriveBy: Date, opts: JourneyOptions): Journey | null {
+  let best = latestDepartureBefore(s, origin, dest, notBefore, arriveBy, opts);
+  // Un trajet dont l'accessibilité est déclarée mauvaise n'en remplace jamais un meilleur, même s'il part plus tard.
+  const worse = (j: Journey) => !!opts.avoidInaccessible && !!best && j.declaredInaccessible.length > best.declaredInaccessible.length;
+  for (let guard = 0; best && guard < 60; guard++) {
+    const next = earliestArrival(s, origin, dest, new Date(new Date(best.departure).getTime() + 60_000), opts);
+    if (!next || new Date(next.arrival) > arriveBy || worse(next)) break;
+    best = next;
+  }
+  return best;
+}
+
 export function searchStops(s: Snapshot, q: string, limit = 10) {
   const norm = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const nq = norm(q.trim());

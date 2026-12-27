@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unlimited/app.dart';
 import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
+import 'package:unlimited/core/api/outing_check.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/auth/auth_controller.dart';
 import 'package:unlimited/core/auth/token_storage.dart';
@@ -365,6 +366,23 @@ class FakeRepository extends Repository {
   Future<Plan> applyFallback(String id, List<String> issues, String solutionId) async {
     calls.add('applyFallback:$id:${issues.join(',')}:$solutionId');
     return planJson == null ? Plan.fromJson({...fixture('plan_v8'), 'id': 'repli', 'replacesId': id}) : throw ApiException(409, 'solution_gone', 'Cette solution n’est plus possible : regardez les solutions à jour');
+  }
+
+  /// Réponses réelles du serveur (backend/tests/f8.outing-check.test.ts), par scénario.
+  String outingScenario = 'ok';
+  final outingBodies = <Map<String, dynamic>>[];
+  ApiException? outingError;
+  @override
+  Future<OutingCheck> checkOuting(Map<String, dynamic> body) async {
+    outingBodies.add(body);
+    if (outingError != null) throw outingError!;
+    return OutingCheck.fromJson(fixture('outing_checks')[outingScenario] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Plan> saveOuting(Map<String, dynamic> body) async {
+    calls.add('saveOuting:${body['proposalId']}');
+    return Plan.fromJson({...fixture('plan_v8'), 'id': 'garde'});
   }
 
   @override

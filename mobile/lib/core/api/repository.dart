@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
+import 'outing_check.dart';
 import 'life_models.dart';
 import 'together_models.dart';
 import 'wave3_models.dart';
@@ -60,6 +61,11 @@ class Repository {
   /// Choix explicite : crée un brouillon ; le plan d'origine ne change qu'à sa validation.
   Future<Plan> applyFallback(String id, List<String> issues, String solutionId) async =>
       Plan.fromJson(await api.post('/planner/plans/$id/fallbacks/apply', {'issues': issues, 'solutionId': solutionId}) as Map<String, dynamic>);
+
+  /// « Vérifier ma sortie » : lecture seule.
+  Future<OutingCheck> checkOuting(Map<String, dynamic> body) async => OutingCheck.fromJson(await api.post('/planner/outing-checks', body) as Map<String, dynamic>);
+  /// Garde la proposition choisie dans un brouillon.
+  Future<Plan> saveOuting(Map<String, dynamic> body) async => Plan.fromJson(await api.post('/planner/outing-checks/save', body) as Map<String, dynamic>);
 
   Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
     final r = await api.post('/assistant/messages', {'message': message, 'conversationId': ?conversationId}) as Map<String, dynamic>;

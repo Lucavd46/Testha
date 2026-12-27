@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parcours E2E sur émulateur Android (lancé par la CI dans android-emulator-runner).
-# Usage : e2e_android.sh [app|together]   (« app » : parcours général ; « together » : Freedom Together, puis petit écran)
+# Usage : e2e_android.sh [app|together|vagues]   (« app » : parcours général ; « together » : Freedom Together, puis petit écran)
 # Prérequis : API UNLIMITED joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -66,6 +66,9 @@ if [ "$SUITE" = together ]; then
   adb shell settings put system font_scale 1.0
   adb shell wm size reset
   adb shell wm density reset
+elif [ "$SUITE" = vagues ]; then
+  # Feuille de route F8 à F30 : un parcours par vague (captures fNNx).
+  run_target outing_check_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

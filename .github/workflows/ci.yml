@@ -1,9 +1,14 @@
 name: CI
 
+# Une branche de travail est vérifiée par sa pull request : la lancer aussi au push doublait chaque exécution.
 on:
   push:
-    branches: [main, master, 'claude/**']
+    branches: [main, master, claude/project-thread-80xkfd]
   pull_request:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   backend:
@@ -92,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [app, together, duo]
+        suite: [app, together, duo, vagues]
     services:
       postgres:
         image: postgres:16

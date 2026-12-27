@@ -1,3 +1,5 @@
+import 'outing_check.dart';
+
 // Modèles de données échangés avec l'API UNLIMITED.
 
 DateTime _d(Object? v) => DateTime.parse(v as String).toLocal();
@@ -414,6 +416,8 @@ class Plan {
   final String? headline;
   /// Plan d'origine que ce brouillon remplacera s'il est validé.
   final String? replacesId;
+  /// Chronologie porte à porte, si la sortie a été vérifiée.
+  final DoorToDoor? door;
 
   Plan.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -425,6 +429,7 @@ class Plan {
         findings = ((j['content'] as Map)['findings'] as List? ?? const []).map((e) => PlanFinding.fromJson(e as Map<String, dynamic>)).toList(),
         headline = (j['content'] as Map)['headline'] as String?,
         replacesId = j['replacesId'] as String?,
+        door = (j['content'] as Map)['door'] == null ? null : DoorToDoor.fromJson(((j['content'] as Map)['door'] as Map).cast()),
         feasibility = (j['content'] as Map)['feasibility'] as String,
         feasibilityReasons = _sl((j['content'] as Map)['feasibilityReasons']),
         place = (j['content'] as Map)['place'] == null ? null : PlanPlace.fromJson((j['content'] as Map)['place'] as Map<String, dynamic>),

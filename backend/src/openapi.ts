@@ -18,6 +18,7 @@ import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
 import { eventSchema, rangeSchema } from './modules/calendar/routes';
 import { fallbackApplySchema, fallbackSchema } from './modules/planner/routes';
+import { outingCheckSchema, outingSaveSchema } from './modules/planner/outingCheck';
 import { eventSearchSchema } from './modules/events/routes';
 import { profileUpdateSchema } from './modules/profile/service';
 import {
@@ -111,6 +112,8 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/planner/plans/{id}/confirm': { tag: 'Freedom Planner', summary: 'Valider et ajouter au planning (sérialisé, recalcul avant écriture). Aucune réservation.' },
   'POST /api/v1/planner/plans/{id}/fallbacks': { tag: 'Freedom Planner', summary: 'Un imprévu : solutions de repli tirées des données connues. Lecture seule.', body: fallbackSchema },
   'POST /api/v1/planner/plans/{id}/fallbacks/apply': { tag: 'Freedom Planner', summary: 'Choisir une solution de repli : crée un brouillon à relire. Le plan d’origine ne change qu’à la validation.', body: fallbackApplySchema, status: 201 },
+  'POST /api/v1/planner/outing-checks': { tag: 'Freedom Planner', summary: 'Vérifier une sortie porte à porte, aller et retour : jusqu’à trois propositions. Lecture seule.', body: outingCheckSchema },
+  'POST /api/v1/planner/outing-checks/save': { tag: 'Freedom Planner', summary: 'Garder une proposition dans un brouillon à relire. Aucune réservation.', body: outingSaveSchema, status: 201 },
   'PUT /api/v1/planner/plans/{id}/checklist/{itemId}': { tag: 'Freedom Planner', summary: 'Cocher un élément de la checklist' },
   'POST /api/v1/planner/plans/{id}/cancel': { tag: 'Freedom Planner', summary: 'Annuler un plan' },
   'GET /api/v1/assistant/conversations': { tag: 'Freedom Copilot', summary: 'Historique des conversations' },

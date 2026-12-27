@@ -68,6 +68,12 @@ for (const issue of ['transport', 'companion', 'place']) {
   fallbacks[issue] = { answer, plans };
 }
 
+// « Vérifier ma sortie » : le plan d'essai et chaque lieu fictif, avec les mêmes réponses.
+const outingChecks = {};
+const door = { leaveAt: '22:15', tripMinutes: 25, comfortMinutes: 15, returnBy: '23:30' };
+outingChecks[draft.id] = await me.post('/planner/outing-checks', { planId: draft.id, door: { tripMinutes: 25, comfortMinutes: 15, returnBy: '23:30' } });
+for (const p of (await me.get('/places?dataset=demo&limit=100')).items) outingChecks[p.id] = await me.post('/planner/outing-checks', { placeId: p.id, date: localDate(at(12, 12)), startTime: '19:30', door });
+
 // Freedom Pass, démarche, Copilot.
 await me.put('/pass', { identity: { firstName: 'Alex' }, mobility: { modes: ['electric_wheelchair'], details: null }, access: { needs: ['step_free_entrance', 'accessible_toilet'], details: null }, support: { needs: ['help_with_doors'], details: null }, communication: { prefs: ['speak_to_me_directly', 'ask_before_helping'], languages: ['Français'], details: null }, practical: { items: [] } });
 const adminCase = await me.post('/admin/cases', { kind: 'AAH', status: 'SUBMITTED', submittedOn: localDate(at(-20, 12)) });
@@ -136,5 +142,5 @@ today.lines = today.lines.map((l) => l.replace(/^Aujourd’hui/, cap(dayText(now
 
 const out = new URL('../../mobile/assets/demo/snapshot.json', import.meta.url);
 mkdirSync(new URL('.', out), { recursive: true });
-writeFileSync(out, JSON.stringify(plain({ monday: localDate(monday), capturedAt: now.toISOString(), get, agenda, days, reminders, chat, fallbacks })) + '\n');
+writeFileSync(out, JSON.stringify(plain({ monday: localDate(monday), capturedAt: now.toISOString(), get, agenda, days, reminders, chat, fallbacks, outingChecks })) + '\n');
 console.log(`Enregistré : ${Object.keys(get).length} chemins, ${agenda.items.length} éléments de planning, ${reminders.reminders.length} rappels.`);

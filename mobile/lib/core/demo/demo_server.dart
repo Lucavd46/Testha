@@ -39,6 +39,8 @@ typedef DemoReply = (int status, Object? json);
 typedef DemoJson = Map<String, dynamic>;
 
 final _isoDateTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$');
+/// Heure écrite avec son décalage : c'est l'heure murale qui avance, le décalage reste.
+final _isoOffset = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$');
 final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 const _days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const _months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -67,6 +69,7 @@ class DemoData {
     _dayByDate = {for (final e in (snapshot['days'] as DemoJson).entries) _shift(e.key) as String: _shift(e.value) as DemoJson};
     _reminders = _shift(snapshot['reminders']) as DemoJson;
     _chat = (_shift(snapshot['chat']) as List).cast<DemoJson>();
+    _outingChecks = (_shift(snapshot['outingChecks'] ?? const {}) as Map).cast<String, dynamic>();
     _fallbacks = (_shift(snapshot['fallbacks'] ?? const {}) as Map).cast<String, dynamic>();
   }
 
@@ -80,6 +83,8 @@ class DemoData {
   late final List<DemoJson> _chat;
   /// Solutions de repli enregistrées pour le plan d'essai, par imprévu.
   late final DemoJson _fallbacks;
+  /// Vérifications de sortie enregistrées, par lieu ou plan d'essai.
+  late final DemoJson _outingChecks;
   int _seq = 0;
   /// Accords et retours donnés pendant l'essai : en mémoire seulement.
   late final List<DemoJson> _consents = [if (_get['/me/profile'] case {'needsConsent': {'granted': true, 'version': final v, 'acceptedAt': final at}}) {'type': 'NEEDS', 'version': v, 'granted': true, 'createdAt': at}];
@@ -93,6 +98,7 @@ class DemoData {
   Object? _shift(Object? v) {
     if (v is String) {
       if (_isoDateTime.hasMatch(v)) return _move(DateTime.parse(v).toLocal()).toUtc().toIso8601String();
+      if (_isoOffset.hasMatch(v)) return '${_move(DateTime.parse(v.substring(0, 19))).toIso8601String().substring(0, 19)}${v.substring(19)}';
       if (_isoDate.hasMatch(v)) return _date(_move(DateTime.parse(v)));
       return v.replaceAllMapped(_frenchDate, (m) {
         final month = _months.indexOf(m[3]!.toLowerCase()) + 1;
@@ -283,6 +289,12 @@ class DemoData {
         return _changeEvent(id, method == 'PATCH' ? body : null);
       case ['planner', 'plans'] when method == 'POST':
         return (201, _items('/planner/plans').first);
+      case ['planner', 'outing-checks']:
+        final check = _outingChecks[body['planId'] ?? body['placeId']] as Map?;
+        // Enregistrées d'avance : un changement ne peut pas être recalculé sans serveur, et l'écran le dit.
+        return check == null
+            ? _error(422, 'demo_unavailable', 'En mode essai, cette vérification n’existe que pour les lieux d’essai et le premier plan. Avec un serveur, elle est calculée pour chaque sortie.')
+            : (200, {...check.cast<String, dynamic>(), 'note': 'Mode essai : exemple enregistré, avec des lieux fictifs. Vos changements ne sont pas recalculés ici.'});
       case ['planner', 'plans', final id, 'fallbacks'] when _get.containsKey('/planner/plans/$id'):
         final f = _fallback(id, body);
         return (200, f?['answer'] ?? {

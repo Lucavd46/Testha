@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
+import '../../core/api/outing_check.dart';
 import '../../core/api/repository.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'findings_view.dart';
+import 'outing_check_screen.dart';
 import 'travel_card.dart';
 
 const _examples = [
@@ -389,6 +391,22 @@ class _PlanBodyState extends State<_PlanBody> {
         ],
         if (plan.place != null && plan.status != 'CANCELLED' && plan.date.isAfter(DateTime.now())) ...[
           const SizedBox(height: Space.m),
+          if (plan.door != null)
+            GlassCard(
+              key: const Key('plan-door'),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Semantics(header: true, child: Text('De chez vous à chez vous', style: t.titleMedium)),
+                DoorFacts(plan.door!),
+                MoreContent(always: true, about: 'le trajet, étape par étape', children: [DoorTimeline(plan.door!)]),
+              ]),
+            ),
+          FilledButton.tonalIcon(
+            key: const Key('check-outing'),
+            onPressed: busy ? null : () => context.push(OutingSubject.route(planId: plan.id)),
+            icon: const Icon(Icons.fact_check_rounded),
+            label: Text(plan.door == null ? 'Vérifier ma sortie' : 'Revoir l’aller et le retour'),
+          ),
+          const SizedBox(height: Space.s),
           OutlinedButton.icon(
             onPressed: busy ? null : () => context.push('/plans/${plan.id}/imprevu'),
             icon: const Icon(Icons.alt_route_rounded),

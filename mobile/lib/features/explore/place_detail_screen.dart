@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
+import '../../core/api/outing_check.dart';
 import '../../core/api/repository.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
@@ -44,8 +45,14 @@ class PlaceDetailScreen extends ConsumerWidget {
           ? null
           : BottomActionBar(children: [
               PrimaryAction(
-                icon: Icons.auto_awesome_rounded,
-                label: 'Planifier une sortie ici',
+                key: const Key('check-outing'),
+                icon: Icons.fact_check_rounded,
+                label: 'Vérifier ma sortie',
+                onPressed: () => context.push(OutingSubject.route(placeId: detail.value!.summary.id)),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.auto_awesome_rounded),
+                label: const Text('Planifier une sortie ici'),
                 onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[detail.value!.summary.category] ?? 'sortie'} samedi soir')}&placeId=${detail.value!.summary.id}'),
               ),
             ]),
@@ -189,6 +196,11 @@ class _Body extends ConsumerWidget {
                   Text('${dayLabel(DateTime.parse(e['startsAt'] as String).toLocal())} · ${hm(DateTime.parse(e['startsAt'] as String).toLocal())}', style: TextStyle(color: p.muted)),
                   if (e['pmrInfo'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('PMR : ${e['pmrInfo']}')),
                   if (e['organizerContact'] != null) Text('Contact : ${e['organizerContact']}', style: TextStyle(color: p.muted)),
+                  TextButton.icon(
+                    onPressed: () => context.push(OutingSubject.route(placeId: s.id, eventId: e['id'] as String)),
+                    icon: const Icon(Icons.fact_check_rounded),
+                    label: Text('Vérifier cette sortie', semanticsLabel: 'Vérifier ma sortie : ${e['title']}'),
+                  ),
                 ]),
               ),
             ),

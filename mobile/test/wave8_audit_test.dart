@@ -21,7 +21,7 @@ const auditThemes = {
 
 final screens = <String, FakeRepository Function()>{
   for (final r in [
-    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/favorites', '/calendar',
+    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
     '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/pass', '/pass/edit', '/pass/share',
   ]) r: FakeRepository.new,

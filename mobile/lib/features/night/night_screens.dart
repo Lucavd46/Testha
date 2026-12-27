@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
+import '../../core/api/outing_check.dart';
 import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
@@ -338,7 +339,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       ),
       bottomNavigationBar: detail.value == null
           ? null
-          : BottomActionBar(children: [PrimaryAction(key: const Key('organise-outing'), busy: _busy, onPressed: _organise, icon: Icons.auto_awesome_rounded, label: 'Organiser ma sortie')]),
+          : BottomActionBar(children: [
+              PrimaryAction(key: const Key('check-outing'), icon: Icons.fact_check_rounded, label: 'Vérifier ma sortie', onPressed: () => context.push(OutingSubject.route(cultureEventId: widget.id))),
+              OutlinedButton.icon(key: const Key('organise-outing'), onPressed: _busy ? null : _organise, icon: const Icon(Icons.auto_awesome_rounded), label: const Text('Organiser ma sortie')),
+            ]),
     );
   }
 

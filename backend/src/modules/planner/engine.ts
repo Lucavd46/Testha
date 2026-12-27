@@ -11,6 +11,7 @@ import { trustHeadline, type Finding, type FindingAction, type FindingState } fr
 import { addLocalDays, atLocalTime, fmtHm, localHour, localParts, startOfLocalDay } from '../../lib/tz';
 import { accord, plural } from '../../lib/plural';
 import { eventVisibility } from '../events/routes';
+import { afterStart, beforeStart, doorToDoor, returnSentence, type DoorSettings, type DoorToDoor } from './doorToDoor';
 import { estimateTravel, type TravelEstimate } from '../move/service';
 import { EXPIRING_DAYS, findStop } from '../move/transit';
 
@@ -86,6 +87,8 @@ export interface PlanContent {
   adjustments?: PlanAdjustments;
   /** Raisons issues des règles de la vague 8 : jamais prises pour un changement sur un plan validé avant elles. */
   newRuleReasons?: string[];
+  /** Chronologie porte à porte, quand la personne a vérifié sa sortie. */
+  door?: DoorToDoor;
 }
 
 /** Choix explicites faits après un imprévu. Rien ici n'est décidé par l'application. */
@@ -100,6 +103,8 @@ export interface PlanAdjustments {
   /** Prendre un autre départ : arriver avant, ou repartir après, cette heure (ISO). */
   arriveBy?: string;
   leaveAfter?: string;
+  /** « Vérifier ma sortie » : durées et heures données par la personne, porte à porte. */
+  door?: DoorSettings;
 }
 
 /** Hypothèses par défaut, toujours présentées comme des estimations. */
@@ -339,9 +344,12 @@ function adjusted(profile: FullProfile, adj?: PlanAdjustments): FullProfile {
   return {
     ...profile,
     transportPrefs: adj.transport ? [adj.transport] : profile.transportPrefs,
-    sensitive: adj.withoutCompanion
-      ? { ...profile.sensitive, needsCompanion: false, accessNeeds: profile.sensitive.accessNeeds.filter((n) => n !== 'companion_allowed') }
-      : profile.sensitive,
+    sensitive: {
+      ...profile.sensitive,
+      ...(adj.withoutCompanion ? { needsCompanion: false, accessNeeds: profile.sensitive.accessNeeds.filter((n) => n !== 'companion_allowed') } : {}),
+      // null : « pas d'heure limite cette fois », différent de « non précisé ».
+      ...(adj.door?.returnBy !== undefined ? { returnBy: adj.door.returnBy } : {}),
+    },
   };
 }
 
@@ -402,7 +410,8 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     timeSource = intent.timeExplicit ? 'Horaire indiqué dans votre demande' : `Horaire par défaut pour ${intent.activityLabel}`;
   }
   const stay = intent.nights ?? 0;
-  const end = chosenCandidate?.event?.endsAt && wantsEvent
+  const door = stay ? undefined : adj?.door;
+  const end = door?.leaveAt ? afterStart(door.leaveAt, start, tz) : chosenCandidate?.event?.endsAt && wantsEvent
     ? chosenCandidate.event.endsAt
     : stay
       ? atLocalTime(addLocalDays(start, stay, tz), STAY_END, tz)
@@ -415,27 +424,42 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   const homePos = chosenPlace && chosenPlace.latitude != null && (profile.sensitive.homeStopId || (profile.city && profile.city.toLowerCase() !== chosenPlace.city.toLowerCase())) ? await homePosition(profile) : null;
   const distanceKm = homePos ? Math.round(haversineKm(homePos.lat, homePos.lon, chosenPlace!.latitude, chosenPlace!.longitude)) : 0;
   const far = distanceKm > FAR_KM;
-  const fixedMinutes = far ? farMinutes(distanceKm) : DEFAULT_TRAVEL_MIN;
+  const fixedMinutes = door?.tripMinutes ?? (far ? farMinutes(distanceKm) : DEFAULT_TRAVEL_MIN);
+  const settle = door?.settleMinutes ?? ARRIVAL_MARGIN_MIN;
+  const wanted = addMin(start, -settle);
+  const limit = door?.arriveBy ? beforeStart(door.arriveBy, start, tz) : wanted;
+  const arriveTarget = limit < wanted ? limit : wanted;
+  // La marge après la fin (rangement, vestiaire) est déjà dans une heure de sortie donnée par la personne.
+  const leaveVenue = door?.leaveAt ? end : addMin(end, 15);
+  // Le bus doit arriver assez tôt pour laisser le temps du dernier tronçon.
+  const stopDeadline = returnDeadline && door?.stopToHomeMinutes ? addMin(returnDeadline, -door.stopToHomeMinutes) : returnDeadline;
   const travel: TravelEstimate | undefined = chosenPlace
     ? await estimateTravel(
         profile,
         { lat: chosenPlace.latitude ?? null, lon: chosenPlace.longitude ?? null, name: chosenPlace.name },
-        adj?.arriveBy ? new Date(adj.arriveBy) : addMin(start, -ARRIVAL_MARGIN_MIN),
-        adj?.leaveAfter ? new Date(adj.leaveAfter) : addMin(end, 15),
-        returnDeadline,
+        adj?.arriveBy ? new Date(Math.min(new Date(adj.arriveBy).getTime(), arriveTarget.getTime())) : arriveTarget,
+        adj?.leaveAfter ? new Date(adj.leaveAfter) : leaveVenue,
+        stopDeadline,
         fixedMinutes,
+        door ? { connectionMinutes: door.connectionMinutes, latestReturn: { from: start, comfortMinutes: door.comfortMinutes ?? 0 } } : {},
       )
     : undefined;
   if (travel?.method === 'fixed_estimate') {
-    if (adj?.transport && adj.transport !== 'public_transport') travel.reason = `Transport choisi après un imprévu : ${TRANSPORT_LABEL[adj.transport] ?? adj.transport}. Durée forfaitaire.`;
+    if (door && adj?.transport && adj.transport !== 'public_transport') travel.reason = `Trajet : ${TRANSPORT_LABEL[adj.transport] ?? adj.transport}. ${door.tripMinutes != null ? 'Durée que vous avez donnée.' : 'Durée non connue : 45 min sont comptées par défaut.'}`;
+    else if (adj?.transport && adj.transport !== 'public_transport') travel.reason = `Transport choisi après un imprévu : ${TRANSPORT_LABEL[adj.transport] ?? adj.transport}. Durée forfaitaire.`;
     // « Choisissez votre arrêt » ne servirait à rien pour une autre ville : les autres raisons restent dites.
     if (far) travel.reason = `Lieu à environ ${distanceKm} km à vol d’oiseau : durée estimée d’après la distance. Ni train, ni car, ni route n’ont été vérifiés.${travel.reason.startsWith('Choisissez') ? '' : ` ${travel.reason}`}`;
   }
   const calc = travel?.method === 'calculated' ? travel : null;
-  const departure = calc?.outbound ? new Date(calc.outbound.departure) : addMin(start, -(fixedMinutes + ARRIVAL_MARGIN_MIN));
+  const stopDeparture = calc?.outbound ? new Date(calc.outbound.departure) : null;
+  const departure = stopDeparture ? addMin(stopDeparture, -(door?.homeToStopMinutes ?? 0)) : addMin(arriveTarget, -fixedMinutes);
   const prepStart = addMin(departure, -prep);
-  const returnDeparture = calc?.inbound ? new Date(calc.inbound.departure) : addMin(end, 15);
-  const homeArrival = calc?.inbound ? new Date(calc.inbound.arrival) : addMin(returnDeparture, fixedMinutes);
+  // Un retour trop tardif reste montré quand la personne vérifie sa sortie : elle voit de combien elle dépasse.
+  const back = calc?.inbound ?? (door ? calc?.lateInbound : null) ?? null;
+  const returnDeparture = back ? new Date(back.departure) : leaveVenue;
+  const stopArrival = back ? new Date(back.arrival) : null;
+  const homeArrival = stopArrival ? addMin(stopArrival, door?.stopToHomeMinutes ?? 0) : addMin(returnDeparture, fixedMinutes);
+  const doorPlan = door && travel && chosen ? doorToDoor({ door, travel, start, leaveVenue, deadline: returnDeadline, arriveTarget, settleMinutes: settle, place: chosen.name, activity: intent.activityLabel[0].toUpperCase() + intent.activityLabel.slice(1) }) : undefined;
   if (calc?.outbound) {
     disclaimers[0] = `Trajets calculés sur les horaires théoriques réels du réseau ${calc.source.network} (GTFS) : retards, travaux et pannes ne sont pas pris en compte. L’accessibilité du trajet n’est pas confirmée sauf mention contraire.`;
   }
@@ -602,16 +626,16 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   let transportWarning = false;
   if (calc?.outbound) {
     transportDetails.push(
-      `Aller calculé : départ de ${calc.homeStop.name} à ${hhmm(departure)}, arrivée ${hhmm(new Date(calc.outbound.arrival))} — ${describe(calc.outbound)}.`,
+      `Aller calculé : départ de ${calc.homeStop.name} à ${hhmm(stopDeparture!)}, arrivée ${hhmm(new Date(calc.outbound.arrival))} — ${describe(calc.outbound)}.`,
       calc.inbound
-        ? `Retour calculé : départ ${hhmm(returnDeparture)}, arrivée ${hhmm(homeArrival)} — ${describe(calc.inbound)}.`
+        ? `Retour calculé : départ ${hhmm(returnDeparture)}, arrivée ${hhmm(stopArrival!)} — ${describe(calc.inbound)}.`
         : `Retour : ${calc.inboundReason ?? 'non calculé'} Arrivée estimée ${hhmm(homeArrival)} (forfait ${fixedMinutes} min).`,
-      `Le temps pour rejoindre l’arrêt ${calc.homeStop.name} depuis chez vous n’est pas compté.`,
+      ...(door?.homeToStopMinutes == null || door.stopToHomeMinutes == null ? [`Le temps ${door?.homeToStopMinutes == null && door?.stopToHomeMinutes == null ? 'entre chez vous et l’arrêt' : door?.homeToStopMinutes == null ? 'de chez vous à l’arrêt' : 'de l’arrêt à chez vous'} ${calc.homeStop.name} n’est pas compté.`] : [`Avec vos temps jusqu’à l’arrêt : départ de chez vous à ${hhmm(departure)}, retour chez vous à ${hhmm(homeArrival)}.`]),
       ...calc.outbound.accessibilityNotes.slice(0, 3),
     );
   } else {
     transportDetails.push(
-      `Départ conseillé vers ${hhmm(departure)} (durée forfaitaire ${fixedMinutes} min, non calculée, + ${ARRIVAL_MARGIN_MIN} min de marge pour l'installation).`,
+      `Départ conseillé vers ${hhmm(departure)} (${door?.tripMinutes != null ? `durée que vous avez donnée : ${fixedMinutes} min` : `durée forfaitaire ${fixedMinutes} min, non calculée`}, + ${settle} min de marge pour l'installation).`,
       `Retour : départ vers ${hhmm(returnDeparture)}, arrivée estimée ${hhmm(homeArrival)}.`,
     );
     if (travel?.method === 'fixed_estimate') transportDetails.push(travel.reason);
@@ -628,7 +652,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   if (far && travel?.method === 'fixed_estimate') confirmNew(`Lieu à environ ${distanceKm} km : ${durationLabel(travel.minutes)} de trajet estimées d’après la distance. Train, car ou route à organiser et à vérifier vous-même.`);
   else if (stepFree && travel?.method === 'fixed_estimate') {
     const booked = prefs.includes('adapted_transport') || prefs.includes('taxi');
-    confirm(`Durée de trajet forfaitaire (${travel.minutes} min), non calculée : ${booked ? 'transport adapté ou taxi accessible à réserver, disponibilité non vérifiée' : 'trajet et accessibilité à vérifier'}.`);
+    confirm(`${door?.tripMinutes != null ? `Durée de trajet que vous avez donnée (${travel.minutes} min)` : `Durée de trajet forfaitaire (${travel.minutes} min), non calculée`} : ${booked ? 'transport adapté ou taxi accessible à réserver, disponibilité non vérifiée' : 'trajet et accessibilité à vérifier'}.`);
   }
   if (travel?.obstacles.length) {
     transportWarning = true;
@@ -637,12 +661,16 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   }
   if (returnDeadline && homeArrival.getTime() > returnDeadline.getTime()) {
     transportWarning = true;
-    confirm(`Retour estimé à ${hhmm(homeArrival)}, après votre heure limite (${hhmm(returnDeadline)}).`);
+    confirm(doorPlan?.state === 'late' ? returnSentence(doorPlan, tz)! : `Retour estimé à ${hhmm(homeArrival)}, après votre heure limite (${hhmm(returnDeadline)}).`);
     transportDetails.push(`Heure limite de retour (${hhmm(returnDeadline)}) dépassée : partez plus tôt ou prévoyez un transport adapté / taxi.`);
   } else if (returnDeadline && (!calc || calc.inbound)) {
     transportDetails.push(`Retour avant votre heure limite (${hhmm(returnDeadline)})${calc ? '' : ', selon la durée forfaitaire'}.`);
   }
-  if (calc && !calc.inbound) {
+  if (doorPlan && (doorPlan.state === 'short' || doorPlan.state === 'unknown')) {
+    transportWarning = true;
+    confirm(returnSentence(doorPlan, tz)!);
+  }
+  if (calc && !back) {
     transportWarning = true;
     confirm('Pas de retour en transports en commun trouvé : prévoyez une autre solution.');
   } else if (calc?.lastReturn) {
@@ -676,7 +704,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     title: 'Organisation du transport',
     status: transportWarning ? 'warning' : prefs.includes('adapted_transport') || prefs.includes('taxi') ? 'action_required' : 'info',
     summary: calc?.outbound
-      ? `Trajet calculé : départ ${hhmm(departure)} de ${calc.homeStop.name}, retour ${calc.inbound ? `à ${hhmm(homeArrival)}` : 'à organiser'}. Accessibilité du trajet non confirmée.`
+      ? `Trajet calculé : départ ${hhmm(stopDeparture!)} de ${calc.homeStop.name}, retour ${back ? `à ${hhmm(homeArrival)}` : 'à organiser'}. Accessibilité du trajet non confirmée.`
       : `Départ vers ${hhmm(departure)}, retour estimé à ${hhmm(homeArrival)} (durées forfaitaires).`,
     details: transportDetails,
     userActions: transportActions,
@@ -791,11 +819,11 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   // ── Étape 8 : planning complet ──────────────────────────────────────────────
   const timeline: TimelineItem[] = [
     { time: hhmm(prepStart), iso: prepStart.toISOString(), label: 'Début de la préparation', kind: 'prep' },
-    { time: hhmm(departure), iso: departure.toISOString(), label: calc?.outbound ? `Départ — ${calc.homeStop.name}` : 'Départ (estimation)', kind: 'transport' },
+    { time: hhmm(departure), iso: departure.toISOString(), label: calc?.outbound ? (door?.homeToStopMinutes != null ? 'Départ de chez vous' : `Départ — ${calc.homeStop.name}`) : 'Départ (estimation)', kind: 'transport' },
     { time: hhmm(start), iso: start.toISOString(), label: chosen?.event && wantsEvent ? chosen.event.title : `${intent.activityLabel[0].toUpperCase()}${intent.activityLabel.slice(1)}${chosen ? ` — ${chosen.name}` : ''}`, kind: 'activity' },
     { time: hhmm(end), iso: end.toISOString(), label: stay ? `Fin du séjour, ${end.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz })}` : 'Fin prévue', kind: 'activity' },
-    { time: hhmm(returnDeparture), iso: returnDeparture.toISOString(), label: calc?.inbound ? 'Départ retour (horaire calculé)' : 'Départ retour', kind: 'return' },
-    { time: hhmm(homeArrival), iso: homeArrival.toISOString(), label: calc?.inbound ? 'Arrivée calculée' : 'Arrivée estimée', kind: 'return' },
+    { time: hhmm(returnDeparture), iso: returnDeparture.toISOString(), label: back ? 'Départ retour (horaire calculé)' : 'Départ retour', kind: 'return' },
+    { time: hhmm(homeArrival), iso: homeArrival.toISOString(), label: back ? (door?.stopToHomeMinutes != null ? 'Arrivée chez vous' : door ? `Arrivée — ${calc!.homeStop.name}` : 'Arrivée calculée') : 'Arrivée estimée', kind: 'return' },
   ];
   steps.push({
     id: 'schedule',
@@ -818,6 +846,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     findings,
     headline: trustHeadline(findings),
     ...(adj ? { adjustments: adj } : {}),
+    ...(doorPlan ? { door: doorPlan } : {}),
     place: chosen ?? null,
     alternatives,
     steps,
@@ -895,8 +924,8 @@ function travelFindings(
     if (closed.length && o.stepFree) find('obstacle', 'Accessibilité du trajet', `Déclaré non accessible : ${closed.join(', ')}.`, { source: `Données du réseau ${t.source.network}`, essential: true });
     else if (legs.length && legs.every((j) => j.accessibility === 'confirmed')) find('uncertain', 'Accessibilité du trajet', 'Arrêts et véhicules déclarés accessibles, pas vérifiés sur place.', { source: `Données du réseau ${t.source.network}` });
     else find('missing', 'Accessibilité du trajet', 'Les données publiées ne disent pas si tous les arrêts et véhicules sont accessibles.', { source: `Données du réseau ${t.source.network}`, essential: o.stepFree, action: infoLine(t) });
-    if (!t.inbound) find('obstacle', 'Retour', t.inboundReason ?? 'Aucun retour trouvé dans les horaires publiés.', { source: src, essential: true });
-    else if (t.lastReturn) find('uncertain', 'Retour', `Départ de ${hhmm(new Date(t.inbound.departure))} : c’est le dernier retour utilisable.`, { source: src });
+    if (!t.inbound && !t.lateInbound) find('obstacle', 'Retour', t.inboundReason ?? 'Aucun retour trouvé dans les horaires publiés.', { source: src, essential: true });
+    else if (t.inbound && t.lastReturn) find('uncertain', 'Retour', `Départ de ${hhmm(new Date(t.inbound.departure))} : c’est le dernier retour utilisable.`, { source: src });
   } else {
     find('uncertain', 'Durée du trajet', o.far ? `${durationLabel(t.minutes)}, estimées d’après la distance (environ ${o.distanceKm} km).` : `${t.minutes} min forfaitaires, non calculées.`, { source: t.reason, action: t.reason.includes('Déplacements') ? { label: 'Choisir mon arrêt de départ', route: '/profile/mobility' } : null });
     const booked = o.prefs.filter((p) => p === 'adapted_transport' || p === 'taxi');

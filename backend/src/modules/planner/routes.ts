@@ -8,6 +8,9 @@ import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { buildPlan, planTitle, type BuildOptions, type PlanContent } from './engine';
 import { findFallbacks, ISSUES, replacedPlanIds } from './fallback';
+import { DEFAULT_TZ } from '../../lib/tz';
+import { doorInZone } from './doorToDoor';
+import { checkOuting, outingCheckSchema, outingSaveSchema, saveOuting } from './outingCheck';
 import { eventVisibility } from '../events/routes';
 import { reasonLabel } from '../places/accessibility';
 
@@ -40,7 +43,7 @@ const serialize = (p: { id: string; intent: string; status: string; title: strin
     createdAt: p.createdAt,
     /** Plan d'origine, gardé tel quel jusqu'à la validation de cette solution de repli. */
     replacesId: p.replacesId ?? null,
-    content,
+    content: content.door ? { ...content, door: doorInZone(content.door, content.timeZone ?? DEFAULT_TZ) } : content,
     checklist: checklistItems(content, (p.checklist ?? {}) as Record<string, boolean>),
   };
 };
@@ -82,6 +85,22 @@ plannerRouter.get(
   ah(async (req, res) => {
     const plans = await prisma.plan.findMany({ where: { userId: uid(req), status: { not: 'CANCELLED' } }, orderBy: { date: 'asc' }, take: 50 });
     res.json({ items: plans.map(serialize) });
+  }),
+);
+
+/** « Vérifier ma sortie » : aller et retour porte à porte. Lecture seule. */
+plannerRouter.post(
+  '/outing-checks',
+  ah(async (req, res) => {
+    res.json((await checkOuting(uid(req), outingCheckSchema.parse(req.body))).answer);
+  }),
+);
+
+/** Garde la proposition choisie : un brouillon, jamais une réservation ni un ajout au planning. */
+plannerRouter.post(
+  '/outing-checks/save',
+  ah(async (req, res) => {
+    res.status(201).json(serialize(await saveOuting(uid(req), outingSaveSchema.parse(req.body))));
   }),
 );
 

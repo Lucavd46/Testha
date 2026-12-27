@@ -3,6 +3,7 @@ import type { FullProfile } from '../profile/service';
 import {
   earliestArrival,
   findStop,
+  lastDepartureBefore,
   freshness,
   latestDepartureBefore,
   OutOfValidityError,
@@ -56,6 +57,10 @@ export type TravelEstimate =
       /** Premier retour utilisable après l'activité, arrivant avant l'heure limite s'il y en a une. */
       inbound: Journey | null;
       inboundReason: string | null;
+      /** Retour qui existe mais arrive après l'heure limite : montré pour expliquer le refus, jamais retenu en silence. */
+      lateInbound?: Journey | null;
+      /** Dernier retour qui respecte l'heure limite (marge comprise) : dit jusqu'à quand on peut rester. */
+      latestInbound?: Journey | null;
       /** Aucun autre retour raisonnable après celui-ci. */
       lastReturn: boolean;
       homeStop: { id: string; name: string };
@@ -74,6 +79,14 @@ export type TravelEstimate =
     };
 type Obstacle = { id: string; kind: string; description: string | null; createdAt: Date };
 
+/** Réglages de « Vérifier ma sortie » (planner/doorToDoor.ts). */
+export interface TravelOptions {
+  /** Marge dite par la personne avant chaque montée ; 0 est une vraie réponse. */
+  connectionMinutes?: number | null;
+  /** Calcule aussi le dernier retour possible, en gardant cette marge avant l'heure limite. */
+  latestReturn?: { from: Date; comfortMinutes: number };
+}
+
 /** Au-delà, attendre un départ n'est plus un retour de sortie. */
 const MAX_WAIT_MS = 90 * 60_000;
 
@@ -88,6 +101,7 @@ export async function estimateTravel(
   leaveAfter: Date,
   returnDeadline: Date | null,
   fixedMinutes: number,
+  options: TravelOptions = {},
 ): Promise<TravelEstimate> {
   const home = findStop(profile.sensitive.homeStopId);
   // Numéros utiles là où se passe la sortie ; à défaut de position, ceux du réseau habituel.
@@ -112,6 +126,7 @@ export async function estimateTravel(
   const { snapshot: snap, stop } = home;
   if (zone && zone.id !== snap.network.id) return fixed(`Ce lieu est hors du réseau ${snap.network.short} de votre arrêt habituel : aucun trajet calculé.`);
   const base = journeyOptions(profile);
+  if (options.connectionMinutes != null) base.transferBufferS = options.connectionMinutes * 60;
   const opts = { ...base, boardingBufferS: base.transferBufferS };
   const origin: Point = { lat: stop.lat, lon: stop.lon, label: stop.name };
   const target: Point = { lat: dest.lat, lon: dest.lon, label: dest.name };
@@ -134,6 +149,8 @@ export async function estimateTravel(
   let inbound: Journey | null = null;
   let inboundReason: string | null = null;
   let lastReturn = false;
+  let lateInbound: Journey | null = null;
+  let latestInbound: Journey | null = null;
   try {
     // Rentrer dès que possible après la fin, jamais « au dernier moment avant l'heure limite ».
     inbound = earliestArrival(snap, target, origin, leaveAfter, opts);
@@ -145,6 +162,7 @@ export async function estimateTravel(
       inbound = null;
     } else if (late(inbound)) {
       inboundReason = "Aucun retour en transports en commun ne permet d'être rentré avant l'heure limite.";
+      lateInbound = inbound;
       inbound = null;
     } else {
       const [first, ride] = inbound.legs;
@@ -156,17 +174,21 @@ export async function estimateTravel(
         lastReturn = !next || late(next) || (next.declaredInaccessible.length > 0 && !inbound.declaredInaccessible.length) || new Date(next.departure).getTime() - missed.getTime() > MAX_WAIT_MS;
       }
     }
+    const ask = options.latestReturn;
+    if (ask && returnDeadline) latestInbound = lastDepartureBefore(snap, target, origin, ask.from, new Date(returnDeadline.getTime() - ask.comfortMinutes * 60_000), opts);
   } catch (e) {
     if (!(e instanceof OutOfValidityError)) throw e;
     inboundReason = `Retour hors de la période des horaires publiés (${periodLabel(snap)}).`;
   }
-  const obstacles = await obstaclesNear([origin, target, ...[...outbound.legs, ...(inbound?.legs ?? [])].flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
+  const obstacles = await obstaclesNear([origin, target, ...[...outbound.legs, ...((inbound ?? lateInbound)?.legs ?? [])].flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
   return {
     method: 'calculated',
     outbound,
     inbound,
     inboundReason,
     lastReturn,
+    ...(lateInbound ? { lateInbound } : {}),
+    ...(latestInbound ? { latestInbound } : {}),
     homeStop: { id: stop.id, name: stop.name },
     source: transitSource(snap),
     assumptions: [

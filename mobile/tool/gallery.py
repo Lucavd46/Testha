@@ -10,6 +10,7 @@ from PIL import Image
 TITLES = {
     'app': 'Application : plan, Explorer, planning, Pass, fauteuil', 'together': 'Together : amis, groupes, sorties, modération',
     'duo': 'Deux émulateurs, deux comptes', 'vagues': 'Vérifier, préparer, vivre et refaire une sortie', 'vagues2': 'Aide humaine, créneau commun, temps limité, voyage',
+    'vagues3': 'Dossier, logements, frais, widget, Copilot', 'recits': 'Trois récits complets',
     'recette': 'Une soirée complète, avec coupures',
 }
 

@@ -532,10 +532,14 @@ class MyReport {
   final String state; // RECEIVED | IN_PROGRESS | DONE
   final DateTime createdAt;
   final DateTime? closedAt;
-  const MyReport({required this.id, required this.subject, this.place, required this.state, required this.createdAt, this.closedAt});
+  /// Lieux seulement : VISIBLE | EXPIRED | CLOSED | NOT_KEPT | IN_REVIEW.
+  final String? outcome;
+  final bool canResolve, canAppeal;
+  const MyReport({required this.id, required this.subject, this.place, required this.state, required this.createdAt, this.closedAt, this.outcome, this.canResolve = false, this.canAppeal = false});
   factory MyReport.fromJson(Map<String, dynamic> j) => MyReport(
     id: j['id'] as String, subject: (j['reason'] ?? j['type']) as String, place: j['place'] == null ? null : _m(j['place'])['name'] as String,
     state: j['state'] as String, createdAt: _t(j['createdAt']), closedAt: j['closedAt'] == null ? null : _t(j['closedAt']),
+    outcome: j['outcome'] as String?, canResolve: j['canResolve'] == true, canAppeal: j['canAppeal'] == true,
   );
 }
 

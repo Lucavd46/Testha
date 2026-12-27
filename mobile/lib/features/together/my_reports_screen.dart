@@ -14,7 +14,7 @@ class MyReportsScreen extends ConsumerStatefulWidget {
   ConsumerState<MyReportsScreen> createState() => _MyReportsState();
 }
 
-class _MyReportsState extends ConsumerState<MyReportsScreen> {
+class _MyReportsState extends ConsumerState<MyReportsScreen> with BusyAction {
   late final _live = Live<({List<MyReport> members, List<MyReport> places})>(() async {
     final repo = ref.read(repositoryProvider);
     return (members: await repo.myReports(places: false), places: await repo.myReports(places: true));
@@ -41,7 +41,7 @@ class _MyReportsState extends ConsumerState<MyReportsScreen> {
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s),
-      child: GlassCard(child: MergeSemantics(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [MergeSemantics(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(icon, color: p.primary),
         const SizedBox(width: Space.m),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -50,9 +50,30 @@ class _MyReportsState extends ConsumerState<MyReportsScreen> {
           Text((r.place == null ? reportReasonLabels[r.subject] : reportTypeLabels[r.subject]) ?? r.subject),
           Text('Envoyé le ${togetherDate(r.createdAt)}', style: TextStyle(color: p.muted)),
           if (r.closedAt != null) Text('Traité le ${togetherDate(r.closedAt!)}', style: TextStyle(color: p.muted)),
+          if (_outcomes[r.outcome] != null) Text(_outcomes[r.outcome]!),
         ])),
-      ]))),
+      ])),
+      // Lieux seulement : la personne garde la main sur ce qu'elle a publié.
+      if (r.outcome != null) Wrap(spacing: Space.s, children: [
+        if (r.canResolve) TextButton.icon(key: Key('resolve-${r.id}'), onPressed: busy ? null : () => _act(r, 'resolve'), icon: const Icon(Icons.check_rounded), label: Text('C’est réglé', semanticsLabel: 'C’est réglé : ${_name(r)}')),
+        if (r.canAppeal) TextButton.icon(key: Key('appeal-${r.id}'), onPressed: busy ? null : () => _act(r, 'appeal'), icon: const Icon(Icons.rate_review_rounded), label: Text('Demander une autre lecture', semanticsLabel: 'Demander une autre lecture : ${_name(r)}')),
+        TextButton.icon(key: Key('withdraw-${r.id}'), onPressed: busy ? null : () => _act(r, 'withdraw'), icon: const Icon(Icons.delete_outline_rounded), label: Text('Retirer', semanticsLabel: 'Retirer : ${_name(r)}')),
+      ]),
+      ])),
     );
+  }
+
+  static const _outcomes = {
+    'VISIBLE': 'Visible sur la fiche du lieu.', 'EXPIRED': 'Expiré : il ne compte plus. Signalez de nouveau si le problème est toujours là.',
+    'NOT_KEPT': 'Non retenu par la modération.', 'IN_REVIEW': 'Une autre personne le relit. Il n’est pas visible pendant ce temps.',
+  };
+  String _name(MyReport r) => '${reportTypeLabels[r.subject] ?? r.subject}, ${r.place ?? ''}, envoyé le ${togetherDate(r.createdAt)}';
+
+  Future<void> _act(MyReport r, String action) async {
+    if (action == 'withdraw' && (!await confirmAction(context, title: 'Retirer ce signalement ?', body: 'Il disparaît complètement, texte compris.', action: 'Retirer') || !mounted)) return;
+    await run((repo) => action == 'withdraw' ? repo.withdrawReport(r.id) : repo.followReport(r.id, action),
+        success: switch (action) { 'withdraw' => 'Signalement retiré', 'resolve' => 'Merci, le lieu est à jour', _ => 'Une autre personne va le relire' });
+    if (mounted) await _live.reload(quiet: true);
   }
 
   @override

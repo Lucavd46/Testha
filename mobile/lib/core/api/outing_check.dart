@@ -103,7 +103,7 @@ class OutingProposal {
 
 class OutingCheck {
   final String title, placeName, city, accessLevel, date, startTime, note;
-  final bool isDemo, fixedTime, reused, returnByFromProfile;
+  final bool isDemo, fixedTime, reused, marginApplied, returnByFromProfile;
   final DateTime startsAt;
   final int defaultSettle;
   final String? planId, planStatus, headline, noTransit, assumedLeaveAt;
@@ -128,6 +128,7 @@ class OutingCheck {
         headline = j['headline'] as String?,
         noTransit = j['noTransit'] as String?,
         reused = (j['settings'] as Map)['reused'] as bool? ?? false,
+        marginApplied = (j['settings'] as Map)['marginApplied'] as bool? ?? false,
         returnByFromProfile = (j['settings'] as Map)['returnByFromProfile'] as bool? ?? false,
         defaultSettle = (j['settings'] as Map)['defaultSettleMinutes'] as int? ?? 30,
         assumedLeaveAt = (j['settings'] as Map)['assumedLeaveAt'] as String?,

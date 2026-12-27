@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F14 : relire le prompt 14 du fichier, auditer l'existant, puis développer. Lire d'abord dans la CI le résultat du parcours F13 (suite `vagues`).
+F15 : relire le prompt 15 du fichier (point de contrôle, recoupe la bêta privée). Lire d'abord dans la CI les parcours F13 et F14 (suite `vagues`).
 
 ## Avancement
 
@@ -19,6 +19,7 @@ F14 : relire le prompt 14 du fichier, auditer l'existant, puis développer. Lire
 | F11 | Sortie à plusieurs : créneaux, codes, rendez-vous | oui | `f11.group-meets.test.ts` (10), matrice de sécurité Together, `f11_group_meets_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1101 à f1108) | téléphone réel ; vrai groupe |
 | F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1201 à f1207) | horaires d'ouverture à réimporter ; téléphone réel |
 | F13 | Copilot qui modifie le plan avec précision | oui | `f13.plan-edit.test.ts` (53), `f13_plan_edit_test.dart` (36), audit d'écran | parcours `plan_edit_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | téléphone réel |
+| F14 | Retours de terrain et sorties réutilisables | oui | `f14.field-reports.test.ts` (32), `f14_field_reports_test.dart` (42), audit d'écran | parcours `field_reports_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | cette PR |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -69,6 +70,19 @@ F14 : relire le prompt 14 du fichier, auditer l'existant, puis développer. Lire
 - **Règles** : rien ne change avant « Appliquer ». Une demande ambiguë donne une question, jamais une supposition. Le lieu gardé ne bouge pas. Un plan modifié ailleurs entre-temps doit être relu. Appliquer deux fois ne fait qu'un changement. Aucun service d'IA externe n'est appelé.
 - **Mode essai** : modification refusée avec une explication, car rien n'y est recalculé.
 - **Retour arrière** : supprimer la table `PlanEdit` et la colonne `locks`.
+
+## F14 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : signalement d'un lieu ou d'un arrêt, modération, suivi « Mes signalements ».
+- **Ajouté** : bilan privé (`outing/reviews.ts`), marge personnelle, « Refaire cette sortie » et modèles (`outing/templates.ts`), aperçu avant publication (`lib/redact.ts`, `places/reports.ts`), endroit, jour observé, fin prévue, avis contraires, contestation d'un refus. Tables `OutingReview`, `OutingSettings`, `OutingTemplate` (bilans et modèles chiffrés, tout est exporté) et `ReportDenial`. Écrans `/plans/:id/bilan`, `/bilans`, `/plans/:id/refaire`, `/modeles`, `/places/:id/signaler`.
+- **Règles** : un bilan n'est jamais publié. Un signalement montre exactement ce qui sera visible, et ce qui a été retiré. Deux avis opposés donnent « à vérifier », jamais une moyenne. Aucun nom d'auteur. Un refus contesté est relu par une autre personne de la modération. La marge demande un accord, trois réponses, puis un appui. Refaire ne reprend ni date, ni réservation, ni vote.
+- **Limite** : le retrait automatique (adresse, téléphone, heure, habitude) suit des règles simples et peut laisser passer une tournure ; c'est pour cela que la personne relit avant de publier.
+- **Mode essai** : bilans et modèles refusés avec une explication.
+- **Retour arrière** : supprimer les quatre tables ; les colonnes ajoutées à `Report` et `ObstacleReport` sont facultatives ou ont une valeur par défaut.
+
+## Défauts trouvés sur l'émulateur (commit cdd5799)
+
+- Parcours `app`, `together` et `duo` réussis, F8 à F12 aussi. F13 arrêté après la première demande : le champ du Copilot est resté vide quand le test a écrit pendant l'ouverture du clavier Android. Le parcours touche maintenant le champ, attend le clavier et vérifie le texte.
 
 ## Défauts trouvés sur l'émulateur (commit e672734)
 

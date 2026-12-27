@@ -10,6 +10,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../outing/outing_screen.dart' show StartOutingButton;
+import '../together/widgets.dart' show ActionTile;
 import '../together/meet_form.dart' show MeetDraft;
 import 'findings_view.dart';
 import 'outing_check_screen.dart';
@@ -100,6 +101,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           Wrap(spacing: Space.s, runSpacing: Space.s, children: [
             for (final e in _examples) ActionChip(label: Text(e), onPressed: _busy ? null : () => setState(() => _c.text = e)),
           ]),
+          const SizedBox(height: Space.m),
+          ActionTile(key: const Key('templates'), icon: Icons.bookmark_rounded, title: 'Mes modèles', subtitle: 'Refaire une sortie que vous aimez', onTap: () => context.push('/modeles')),
+          const SizedBox(height: Space.s),
+          ActionTile(key: const Key('reviews'), icon: Icons.rate_review_rounded, title: 'Mes bilans', subtitle: 'Vos notes privées et votre marge de trajet', onTap: () => context.push('/bilans')),
           const SectionHeader('Mes plans'),
           AsyncView<List<Plan>>(
             value: plans,
@@ -437,6 +442,14 @@ class _PlanBodyState extends State<_PlanBody> {
             icon: const Icon(Icons.alt_route_rounded),
             label: const Text('Un imprévu ?', semanticsLabel: 'Un imprévu ? Chercher une solution de repli'),
           ),
+        ],
+        if (plan.place != null && plan.status == 'CONFIRMED' && plan.date.isBefore(DateTime.now())) ...[
+          const SizedBox(height: Space.m),
+          FilledButton.tonalIcon(key: const Key('plan-review'), onPressed: () => context.push('/plans/${plan.id}/bilan'), icon: const Icon(Icons.rate_review_rounded), label: const Text('Faire le bilan')),
+        ],
+        if (plan.place != null && !plan.place!.virtualVenue) ...[
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(key: const Key('plan-redo'), onPressed: busy ? null : () => context.push('/plans/${plan.id}/refaire'), icon: const Icon(Icons.replay_rounded), label: const Text('Refaire cette sortie')),
         ],
         if (plan.findings.isNotEmpty) FindingsView(findings: plan.findings),
         if (plan.cultureEvent != null) ...[

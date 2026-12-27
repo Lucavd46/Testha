@@ -227,7 +227,7 @@ describe('Textes des lieux et suivi des signalements', () => {
     await ok(m.post(`${mod}/reports/${id}/decision`, { decision: 'resolve', note: 'note interne' }));
     const done = await state();
     expect(done.state).toBe('DONE');
-    expect(Object.keys(done).sort()).toEqual(['closedAt', 'createdAt', 'id', 'place', 'state', 'type']);
+    expect(Object.keys(done).sort()).toEqual(['canAppeal', 'canResolve', 'closedAt', 'createdAt', 'expiresAt', 'id', 'observedOn', 'outcome', 'place', 'state', 'type', 'zone']);
     expect((await ok(b.get('/api/v1/places/reports/mine'))).items).toEqual([]);
   });
 

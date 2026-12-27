@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
+import '../../core/api/field_reports.dart' show OutingTemplate;
 import '../../core/api/outing_check.dart';
 import '../../core/api/repository.dart';
 import '../../design/theme.dart';
@@ -18,14 +19,16 @@ String minutesText(int m) => m < 60 ? '$m min' : '${m ~/ 60} h${m % 60 == 0 ? ''
 /// « Vérifier ma sortie » : aller et retour porte à porte. Rien n'est enregistré avant « Garder ».
 class OutingCheckScreen extends ConsumerStatefulWidget {
   final OutingSubject subject;
-  const OutingCheckScreen({super.key, required this.subject});
+  /// Sortie refaite ou modèle : préférences reprises, jour à choisir, tout le reste recalculé.
+  final OutingTemplate? from;
+  const OutingCheckScreen({super.key, required this.subject, this.from});
   @override
   ConsumerState<OutingCheckScreen> createState() => _OutingCheckScreenState();
 }
 
 class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
   /// Réponses de la personne ; seules celles qu'elle a données partent au serveur.
-  DoorSettings _door = {};
+  late DoorSettings _door = {...?widget.from?.door};
   /// Réglages d'avant la modification prévisualisée.
   DoorSettings? _before;
   String? _preview;
@@ -51,6 +54,8 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
       _day = day;
       _time = TimeOfDay(hour: int.parse(at[1]!), minute: int.parse(at[2]!));
     }
+    final kept = widget.from?.startTime?.split(':').map(int.parse).toList();
+    if (kept != null) _time = TimeOfDay(hour: kept[0], minute: kept[1]);
     if ((!s.needsTime || chosen) && !s.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _run());
   }
 
@@ -59,6 +64,7 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
         ...widget.subject.toJson(),
         if (_sendTime) 'date': DateFormat('yyyy-MM-dd').format(_day),
         if (_sendTime) 'startTime': _hm(_time),
+        'transport': ?widget.from?.transport,
         'door': _door,
       };
 
@@ -193,6 +199,11 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
             if (c.isDemo) const Padding(padding: EdgeInsets.only(top: Space.xs), child: Align(alignment: Alignment.centerLeft, child: DemoBadge())),
           ] else
             Text('Aller, retour et temps jusqu’à chez vous. Rien n’est enregistré tant que vous ne gardez pas une proposition.', style: t.bodyLarge?.copyWith(color: p.muted)),
+          if (widget.from != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s),
+              child: Text('Vos choix de « ${widget.from!.name} » sont repris. Choisissez le jour : horaires, accès et prix sont vérifiés de nouveau.', key: const Key('reused-from'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
           const SizedBox(height: Space.m),
           if (_error != null)
             Padding(
@@ -214,6 +225,7 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
               _time2('returnBy', Icons.home_rounded, 'Être chez moi avant', 'Pas d’heure limite', extra: c?.returnByFromProfile == true ? ' (votre profil)' : ''),
             ]),
           ),
+          if (c?.marginApplied == true) Padding(padding: const EdgeInsets.only(top: Space.s), child: Text('Votre marge personnelle de ${c!.settings['comfortMinutes']} min est comptée avant votre heure limite.', key: const Key('margin-applied'), style: TextStyle(color: p.muted))),
           if (c?.reused == true) Padding(padding: const EdgeInsets.only(top: Space.s), child: Text('Vos durées sont reprises de votre dernière sortie gardée. Changez-les si besoin.', style: TextStyle(color: p.muted))),
           const SizedBox(height: Space.s),
           MoreContent(always: true, about: 'temps jusqu’à l’arrêt, marges', children: [

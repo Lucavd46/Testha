@@ -17,6 +17,8 @@ import { plannerRouter } from './modules/planner/routes';
 import { outingRouter } from './modules/outing/routes';
 import { planEditRouter } from './modules/planner/edit/routes';
 import { ideasRouter } from './modules/ideas/routes';
+import { outingReviewsRouter } from './modules/outing/reviews';
+import { outingTemplatesRouter } from './modules/outing/templates';
 import { assistantRouter } from './modules/assistant/routes';
 import { homeRouter } from './modules/home/routes';
 import { sessionRouter } from './modules/auth/sessionRoutes';
@@ -78,6 +80,8 @@ export function createApp() {
   api.use('/planner', plannerRouter);
   api.use('/planner', planEditRouter);
   api.use('/outing-sessions', outingRouter);
+  api.use('/outing-reviews', outingReviewsRouter);
+  api.use('/outing-templates', outingTemplatesRouter);
   api.use('/ideas', ideasRouter);
   api.use('/assistant', assistantRouter);
   api.use('/move', moveRouter);

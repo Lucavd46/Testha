@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma';
 import { checkNeeds } from '../places/accessibility';
-import { demoFilter, OPEN_REPORTS_INCLUDE } from '../places/service';
+import { demoFilter } from '../places/service';
+import { openReports } from '../places/reports';
 import type { FullProfile } from '../profile/service';
 import { localDateStr } from '../../lib/tz';
 import { loadAnswers, usable, withAnswers } from './answers';
@@ -16,7 +17,7 @@ export async function placeChanged(userId: string, plans: { id: string; content:
   if (!checked.length) return out;
   const places = await prisma.place.findMany({
     where: { id: { in: checked.map((p) => p.content.place!.placeId) }, ...demoFilter() },
-    select: { id: true, attributes: true, reports: OPEN_REPORTS_INCLUDE },
+    select: { id: true, attributes: true, reports: openReports() },
   });
   const answers = await loadAnswers(userId);
   const rank = { met: 0, unknown: 1, unmet: 2 };

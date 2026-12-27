@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { contributionSchema, reportSchema, reviewSchema, searchSchema } from './modules/places/routes';
+import { contributionSchema, reviewSchema, searchSchema } from './modules/places/routes';
 import { loginSchema, refreshSchema, registerSchema, resetSchema } from './modules/auth/routes';
 import { passwordChangeSchema } from './modules/auth/sessionRoutes';
 import { feedbackSchema, feedbackStatusSchema, inboxQuery } from './modules/beta/service';
@@ -26,6 +26,9 @@ import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
 import { editApplySchema, editRevisionSchema, editSchema } from './modules/planner/edit/service';
 import { dismissSchema, ideaCostsSchema, settingsSchema as ideaSettingsSchema } from './modules/ideas/notes';
 import { ideasSchema } from './modules/ideas/search';
+import { marginSchema, reviewSchema as outingReviewSchema, reviewSettingsSchema } from './modules/outing/reviews';
+import { templateNameSchema, templateSchema } from './modules/outing/templates';
+import { denialSchema, reportSchema } from './modules/places/reports';
 import { outingCheckSchema, outingSaveSchema } from './modules/planner/outingCheck';
 import { eventSearchSchema } from './modules/events/routes';
 import { profileUpdateSchema } from './modules/profile/service';
@@ -129,6 +132,29 @@ export const OPERATIONS: Record<string, Op> = {
   'GET /api/v1/ideas/dismissed': { tag: 'Idées de sortie', summary: 'Idées écartées et leurs raisons' },
   'PUT /api/v1/ideas/dismissed': { tag: 'Idées de sortie', summary: 'Écarter une idée ou changer la raison', body: dismissSchema, status: 204 },
   'DELETE /api/v1/ideas/dismissed/{key}': { tag: 'Idées de sortie', summary: 'Reprendre une idée écartée', status: 204 },
+  'POST /api/v1/places/{id}/reports/preview': { tag: 'Lieux', summary: 'Aperçu expurgé d’un signalement : ce qui sera publié, et ce qui est retiré. Rien n’est enregistré.', body: reportSchema },
+  'POST /api/v1/places/reports/{id}/resolve': { tag: 'Lieux', summary: 'Dire que le problème que j’ai signalé est réglé', status: 204 },
+  'POST /api/v1/places/reports/{id}/appeal': { tag: 'Lieux', summary: 'Contester une fois un refus ; une autre personne relit', status: 204 },
+  'DELETE /api/v1/places/reports/{id}': { tag: 'Lieux', summary: 'Retirer mon signalement', status: 204 },
+  'PUT /api/v1/places/reports/{id}/denial': { tag: 'Lieux', summary: 'Je n’ai pas vu ce problème : l’information devient incertaine', body: denialSchema, status: 204 },
+  'DELETE /api/v1/places/reports/{id}/denial': { tag: 'Lieux', summary: 'Retirer mon avis contraire', status: 204 },
+  'PUT /api/v1/move/obstacles/{id}/denial': { tag: 'Freedom Move', summary: 'Je n’ai pas vu cet obstacle : l’information devient incertaine', body: denialSchema, status: 204 },
+  'DELETE /api/v1/move/obstacles/{id}/denial': { tag: 'Freedom Move', summary: 'Retirer mon avis contraire', status: 204 },
+  'GET /api/v1/outing-reviews': { tag: 'Bilans privés', summary: 'Mes bilans de sortie, visibles par moi seul·e' },
+  'GET /api/v1/outing-reviews/pending': { tag: 'Bilans privés', summary: 'Sortie récente sans bilan, ou null' },
+  'GET /api/v1/outing-reviews/settings': { tag: 'Bilans privés', summary: 'Demander un bilan, accord et marge personnelle avec son explication' },
+  'PUT /api/v1/outing-reviews/settings': { tag: 'Bilans privés', summary: 'Ne plus demander ; donner ou retirer l’accord pour la marge', body: reviewSettingsSchema },
+  'POST /api/v1/outing-reviews/margin': { tag: 'Bilans privés', summary: 'Accepter la marge proposée', body: marginSchema },
+  'DELETE /api/v1/outing-reviews/margin': { tag: 'Bilans privés', summary: 'Remettre la marge à zéro' },
+  'GET /api/v1/outing-reviews/{planId}': { tag: 'Bilans privés', summary: 'Bilan d’une sortie terminée' },
+  'PUT /api/v1/outing-reviews/{planId}': { tag: 'Bilans privés', summary: 'Garder mon bilan ; chaque réponse est facultative', body: outingReviewSchema },
+  'POST /api/v1/outing-reviews/{planId}/skip': { tag: 'Bilans privés', summary: 'Pas de bilan pour cette sortie', status: 204 },
+  'DELETE /api/v1/outing-reviews/{planId}': { tag: 'Bilans privés', summary: 'Effacer mon bilan', status: 204 },
+  'GET /api/v1/outing-templates': { tag: 'Modèles de sortie', summary: 'Mes modèles personnels' },
+  'GET /api/v1/outing-templates/from-plan/{id}': { tag: 'Modèles de sortie', summary: 'Refaire cette sortie : préférences reprises, date à choisir, tout le reste à recalculer' },
+  'POST /api/v1/outing-templates': { tag: 'Modèles de sortie', summary: 'Garder une sortie comme modèle', body: templateSchema, status: 201 },
+  'PATCH /api/v1/outing-templates/{id}': { tag: 'Modèles de sortie', summary: 'Renommer un modèle', body: templateNameSchema },
+  'DELETE /api/v1/outing-templates/{id}': { tag: 'Modèles de sortie', summary: 'Effacer un modèle', status: 204 },
   'POST /api/v1/outing-sessions': { tag: 'En sortie', summary: 'Lancer une sortie validée, le jour même (rejouable)', body: startSchema, status: 201 },
   'GET /api/v1/outing-sessions/current': { tag: 'En sortie', summary: 'Sortie en cours, ou null' },
   'GET /api/v1/outing-sessions/{id}': { tag: 'En sortie', summary: 'Déroulé, étape actuelle, marge de retour, versions précédentes' },

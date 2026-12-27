@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'core/api/field_reports.dart';
 import 'core/api/outing_check.dart';
 import 'core/api/repository.dart';
 import 'core/auth/auth_controller.dart';
@@ -50,6 +51,9 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'features/planner/fallback_screen.dart';
 import 'features/outing/outing_problem_screen.dart';
 import 'features/outing/outing_screen.dart';
+import 'features/outing/reuse_screens.dart';
+import 'features/outing/review_screen.dart';
+import 'features/explore/report_screen.dart';
 import 'features/planner/idea_forms.dart';
 import 'features/planner/ideas_screen.dart';
 import 'features/planner/outing_check_screen.dart';
@@ -110,7 +114,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/plans/:id/questions', builder: (_, s) => VenueQuestionsScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/outing', builder: (_, _) => const OutingScreen()),
       GoRoute(path: '/outing/problem', builder: (_, s) => OutingProblemScreen(goHome: s.uri.queryParameters['now'] == '1')),
-      GoRoute(path: '/outing-check', builder: (_, s) => OutingCheckScreen(key: ValueKey(s.uri.toString()), subject: OutingSubject.fromQuery(s.uri.queryParameters))),
+      GoRoute(path: '/outing-check', builder: (_, s) => OutingCheckScreen(key: ValueKey(s.uri.toString()), subject: OutingSubject.fromQuery(s.uri.queryParameters), from: s.extra is OutingTemplate ? s.extra! as OutingTemplate : null)),
+      GoRoute(path: '/bilans', builder: (_, _) => const MyReviewsScreen()),
+      GoRoute(path: '/modeles', builder: (_, _) => const TemplatesScreen()),
+      GoRoute(path: '/plans/:id/bilan', builder: (_, s) => OutingReviewScreen(planId: s.pathParameters['id']!)),
+      GoRoute(path: '/plans/:id/refaire', builder: (_, s) => ReuseScreen(planId: s.pathParameters['id']!)),
+      GoRoute(path: '/places/:id/signaler', builder: (_, s) => ReportInfoScreen(placeId: s.pathParameters['id']!, name: s.uri.queryParameters['nom'] ?? 'Ce lieu', day: s.uri.queryParameters['jour'])),
       GoRoute(path: '/ideas', builder: (_, s) => IdeasScreen(window: s.uri.queryParameters['window'] ?? 'now')),
       GoRoute(path: '/ideas/settings', builder: (_, _) => const IdeaSettingsScreen()),
       GoRoute(path: '/ideas/dismissed', builder: (_, _) => const DismissedIdeasScreen()),

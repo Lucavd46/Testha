@@ -4,7 +4,8 @@ import { prisma } from '../../lib/prisma';
 import { ah } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
-import { assertPlaceVisible, demoFilter, OPEN_REPORTS_INCLUDE, placeSummary } from '../places/service';
+import { assertPlaceVisible, demoFilter, placeSummary } from '../places/service';
+import { openReports } from '../places/reports';
 
 export const favoritesRouter = Router();
 
@@ -16,7 +17,7 @@ favoritesRouter.get(
     const favs = await prisma.favorite.findMany({
       where: { userId, place: demoFilter() },
       orderBy: { createdAt: 'desc' },
-      include: { place: { include: { attributes: true, reports: OPEN_REPORTS_INCLUDE } } },
+      include: { place: { include: { attributes: true, reports: openReports() } } },
     });
     res.json({ items: favs.map((f) => placeSummary(f.place, profile.sensitive)) });
   }),

@@ -390,24 +390,26 @@ class _SourceCard extends StatelessWidget {
 }
 
 /// Feuille de signalement d'un obstacle sur un arrêt (ou une position connue).
-Future<bool?> showObstacleSheet(BuildContext context, {double? lat, double? lon, String? placeName}) => showModalBottomSheet<bool>(
+Future<bool?> showObstacleSheet(BuildContext context, {double? lat, double? lon, String? placeName, ({String id, String name})? stop}) => showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _ObstacleSheet(lat: lat, lon: lon, placeName: placeName),
+      builder: (_) => _ObstacleSheet(lat: lat, lon: lon, placeName: placeName, stop: stop),
     );
 
 class _ObstacleSheet extends ConsumerStatefulWidget {
   final double? lat, lon;
   final String? placeName;
-  const _ObstacleSheet({this.lat, this.lon, this.placeName});
+  /// Arrêt déjà connu, d'un trajet terminé par exemple.
+  final ({String id, String name})? stop;
+  const _ObstacleSheet({this.lat, this.lon, this.placeName, this.stop});
   @override
   ConsumerState<_ObstacleSheet> createState() => _ObstacleSheetState();
 }
 
 class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
   String _kind = 'ELEVATOR_OUT_OF_ORDER';
-  TransitStop? _stop;
+  late ({String id, String name})? _stop = widget.stop;
   int _days = 7;
   final _desc = TextEditingController();
   bool _sending = false;
@@ -428,7 +430,7 @@ class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Semantics(header: true, child: Text('Signaler un obstacle', style: Theme.of(context).textTheme.titleLarge)),
-          Text('Visible par les autres après vérification par la modération. Ne mentionnez aucune information personnelle.', style: TextStyle(color: p.muted)),
+          Text('Visible par les autres après vérification par la modération. Adresses, numéros, heures et phrases sur vos habitudes sont retirés.', style: TextStyle(color: p.muted)),
           const SizedBox(height: Space.m),
           Wrap(spacing: Space.s, runSpacing: Space.s, children: [
             for (final e in obstacleKindLabels.entries)
@@ -443,7 +445,7 @@ class _ObstacleSheetState extends ConsumerState<_ObstacleSheet> {
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () async {
               final s = await pickStop(context, ref);
-              if (s != null) setState(() => _stop = s);
+              if (s != null) setState(() => _stop = (id: s.id, name: s.name));
             },
           ),
           TextField(controller: _desc, maxLength: 500, maxLines: 3, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),

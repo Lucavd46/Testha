@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import { isContested } from '../places/reports';
 import type { FullProfile } from '../profile/service';
 import {
   earliestArrival,
@@ -77,7 +78,7 @@ export type TravelEstimate =
       /** Obstacles publiés près du lieu : ils comptent aussi en taxi ou en transport adapté. */
       obstacles: Obstacle[];
     };
-type Obstacle = { id: string; kind: string; description: string | null; createdAt: Date };
+type Obstacle = { id: string; kind: string; description: string | null; createdAt: Date; observedOn: string; /** Quelqu'un est passé depuis et ne l'a pas vu. */ contested: boolean };
 
 /** Réglages de « Vérifier ma sortie » (planner/doorToDoor.ts). */
 export interface TravelOptions {
@@ -211,8 +212,8 @@ export async function obstaclesNear(points: { lat: number; lon: number }[]) {
       expiresAt: { gt: new Date() },
       OR: points.map((p) => ({ lat: { gte: p.lat - d, lte: p.lat + d }, lon: { gte: p.lon - d * 1.5, lte: p.lon + d * 1.5 } })),
     },
-    select: { id: true, kind: true, description: true, createdAt: true },
+    select: { id: true, kind: true, description: true, createdAt: true, observedOn: true, denials: { select: { observedOn: true } } },
     take: 20,
   });
-  return rows;
+  return rows.map(({ denials, observedOn, ...o }) => ({ ...o, observedOn: observedOn.toISOString().slice(0, 10), contested: isContested({ observedOn, denials }) }));
 }

@@ -148,6 +148,10 @@ class DemoData {
         return (200, {'items': _feedback});
       case '/ideas/settings':
         return (200, _ideaSettings);
+      case '/outing-templates' || '/outing-reviews':
+        return (200, {'items': <dynamic>[]});
+      case '/outing-reviews/settings':
+        return (200, {'askReview': true, 'marginConsent': false, 'marginMinutes': null, 'suggestion': null, 'explanation': 'Aucun calcul sans votre accord.'});
       case '/ideas/dismissed':
         return (200, {'items': _dismissed.values.toList()});
       case '/home':
@@ -301,6 +305,8 @@ class DemoData {
         return (201, _items('/planner/plans').first);
       case ['outing-sessions', 'current']:
         return (200, {'session': null});
+      case ['outing-reviews', ...] || ['outing-templates', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, bilans et modèles ne sont pas gardés : ils partent de vos vraies sorties.');
       case ['outing-sessions', ...]:
         return _error(422, 'demo_unavailable', 'En mode essai, le suivi d’une sortie en direct n’est pas disponible : il recalcule la suite avec le serveur.');
       case ['ideas', 'search']:

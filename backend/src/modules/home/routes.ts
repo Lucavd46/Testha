@@ -12,6 +12,7 @@ import { eventSummary, eventVisibility } from '../events/routes';
 import { findStop, freshness, missingNetworks } from '../move/transit';
 import { plural } from '../../lib/plural';
 import { dayLabel, type PlanContent } from '../planner/engine';
+import { pendingReview } from '../outing/reviews';
 import { placeChanged } from '../planner/changes';
 
 export const homeRouter = Router();
@@ -174,6 +175,8 @@ homeRouter.get(
       timeZone: tz,
       next,
       outing: await outingOf(userId, soon, now),
+      /** Sortie récente dont on peut faire le bilan ; null si la personne ne veut plus être sollicitée. */
+      review: await pendingReview(userId, now),
       toConfirm,
       transit,
       today: items.filter((i) => overlaps(i, startsToday)).map(({ planId: _p, helperId: _h, location: _l, ...i }) => i),

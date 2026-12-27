@@ -6,6 +6,7 @@ import { HttpError, notFound } from '../../lib/errors';
 import { fmtHm, fromLocalDateStr, localDateStr, LOCAL_DATE_RE, startOfLocalDay } from '../../lib/tz';
 import { demoFilter } from '../places/service';
 import { eventVisibility } from '../events/routes';
+import { personalMargin } from '../outing/reviews';
 import { getFullProfile, type FullProfile } from '../profile/service';
 import { ARRIVAL_MARGIN_MIN, buildPlan, dayLabel, planTitle, type BuildOptions, type PlanAdjustments, type PlanContent } from './engine';
 import { doorInZone, returnSentence, type DoorSettings, type DoorToDoor } from './doorToDoor';
@@ -43,6 +44,8 @@ const subject = {
   planId: z.string().uuid().optional(),
   date: z.string().regex(LOCAL_DATE_RE).optional(),
   startTime: hm.optional(),
+  /** Transport préféré, repris d'une sortie ou d'un modèle : essayé en premier, jamais imposé. */
+  transport: z.enum(['public_transport', 'adapted_transport', 'taxi', 'car', 'walking', 'driven_by_relative']).optional(),
   door: doorSchema.default({}),
 };
 const oneSubject = (b: { placeId?: string; cultureEventId?: string; planId?: string }) => [b.placeId, b.cultureEventId, b.planId].filter(Boolean).length === 1;
@@ -176,10 +179,12 @@ function moveIntent(intent: ParsedIntent, input: OutingCheckInput, tz: string) {
 }
 
 /** Durées habituelles, relues dans le dernier plan vérifié : la personne ne les ressaisit pas. */
-async function usualDurations(userId: string): Promise<DoorSettings | null> {
-  const plans = await prisma.plan.findMany({ where: { userId, status: { not: 'CANCELLED' } }, orderBy: { updatedAt: 'desc' }, take: 10, select: { content: true } });
-  const last = plans.map((p) => (p.content as unknown as PlanContent).adjustments?.door).find((d) => d);
-  if (!last) return null;
+async function usualDurations(userId: string, marginResetAt: Date | null = null): Promise<DoorSettings | null> {
+  const plans = await prisma.plan.findMany({ where: { userId, status: { not: 'CANCELLED' } }, orderBy: { updatedAt: 'desc' }, take: 10, select: { content: true, updatedAt: true } });
+  const from = plans.map((p) => ({ at: p.updatedAt, door: (p.content as unknown as PlanContent).adjustments?.door })).find((p) => p.door);
+  if (!from?.door) return null;
+  // Marge remise à zéro : celle d'une ancienne sortie ne revient pas par ce chemin.
+  const last = marginResetAt && from.at < marginResetAt ? { ...from.door, comfortMinutes: undefined } : from.door;
   const keep = ['homeToStopMinutes', 'stopToHomeMinutes', 'settleMinutes', 'connectionMinutes', 'comfortMinutes'] as const;
   const found = keep.filter((k) => last[k] != null);
   return found.length ? Object.fromEntries(found.map((k) => [k, last[k]])) : null;
@@ -200,8 +205,11 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
   const tz = profile.timeZone;
   const s = await readSubject(userId, input, profile, now);
   const previous = s.options.adjustments;
-  const usual = previous?.door ? null : await usualDurations(userId);
-  const door: DoorSettings = { ...usual, ...previous?.door, ...input.door };
+  const personal = await personalMargin(userId);
+  const usual = previous?.door ? null : await usualDurations(userId, personal?.marginResetAt);
+  const margin = personal?.marginMinutes ?? null;
+  const door: DoorSettings = { ...usual, ...(margin == null ? {} : { comfortMinutes: margin }), ...previous?.door, ...input.door };
+  const marginApplied = margin != null && door.comfortMinutes === margin && input.door.comfortMinutes === undefined && previous?.door?.comfortMinutes === undefined;
   const prefs = profile.transportPrefs;
   const build = (d: DoorSettings, transport?: string) => {
     const adjustments: PlanAdjustments = { issues: [], ...previous, door: d, ...(transport ? { transport } : {}) };
@@ -210,7 +218,8 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
   };
 
   const gone = new Set(previous?.unavailableTransport);
-  const wanted = previous?.transport ? [previous.transport, ...prefs.filter((m) => m !== previous.transport)] : prefs.length ? prefs : ['public_transport'];
+  const favourite = input.transport ?? previous?.transport;
+  const wanted = favourite ? [favourite, ...prefs.filter((m) => m !== favourite)] : prefs.length ? prefs : ['public_transport'];
   // Sans préférence, les transports en commun sont essayés d'abord ; un trajet non calculé n'est jamais présenté comme un bus.
   const modes = wanted.filter((m) => !gone.has(m));
   const first = await Promise.all((modes.length ? modes : ['public_transport']).slice(0, 5).map(async (mode) => ({ mode, ...(await build(door, mode)) })));
@@ -295,6 +304,8 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
         returnByFromProfile: door.returnBy === undefined && profile.sensitive.returnBy != null,
         /** Durées reprises de la dernière vérification gardée : à dire à l'écran. */
         reused: !!usual && Object.keys(usual).some((k) => !(k in input.door)),
+        /** Marge personnelle acceptée après plusieurs bilans, appliquée ici. */
+        marginApplied,
         defaultSettleMinutes: ARRIVAL_MARGIN_MIN,
         assumedLeaveAt: door.leaveAt ? null : fmtHm(new Date((kept[0]?.door ?? sample.door)!.leaveVenue), tz),
       },

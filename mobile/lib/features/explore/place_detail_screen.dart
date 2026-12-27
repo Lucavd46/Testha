@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'report_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
@@ -126,19 +127,7 @@ class _Body extends ConsumerWidget {
         ]),
         if (d.openReports.isNotEmpty) ...[
           const SectionHeader('Signalements récents'),
-          for (final r in d.openReports)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s),
-              child: GlassCard(
-                tint: p.declared.withValues(alpha: 0.10),
-                child: Row(children: [
-                  Icon(Icons.report_rounded, color: p.declared),
-                  const SizedBox(width: Space.s),
-                  Expanded(child: Text('${reportTypeLabels[r['type']] ?? r['type']}${r['description'] != null ? ' — ${r['description']}' : ''}'
-                      '${_textState(r['textStatus'] as String?, r['textReason'] as String?) == null ? '' : '\n${_textState(r['textStatus'] as String?, r['textReason'] as String?)}'}')),
-                ]),
-              ),
-            ),
+          for (final r in d.openReports) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: _ReportCard(r, onDeny: () => _deny(context, ref, r))),
         ],
         if (s.needs.isNotEmpty) ...[
           const SectionHeader('Pour vous'),
@@ -159,7 +148,7 @@ class _Body extends ConsumerWidget {
           ),
         ],
         MoreContent(about: 'tous les détails d’accessibilité', children: [
-        SectionHeader('Accessibilité en détail', trailing: TextButton(onPressed: () => _report(context, ref), child: const Text('Signaler'))),
+        SectionHeader('Accessibilité en détail', trailing: TextButton(onPressed: () => _report(context), child: const Text('Signaler'))),
         GlassCard(
           padding: const EdgeInsets.symmetric(vertical: Space.s),
           child: Column(children: [
@@ -243,9 +232,17 @@ class _Body extends ConsumerWidget {
     if (ok == true) refresh();
   }
 
-  Future<void> _report(BuildContext context, WidgetRef ref) async {
-    final ok = await showAppSheet<bool>(context, title: 'Signaler un problème', form: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
-    if (ok == true) refresh();
+  Future<void> _report(BuildContext context) => context.push(reportRoute(d.summary.id, d.summary.name));
+
+  Future<void> _deny(BuildContext context, WidgetRef ref, Map<String, dynamic> r) async {
+    final denied = r['deniedByMe'] != true;
+    try {
+      await ref.read(repositoryProvider).denyReport(r['id'] as String, denied: denied);
+      if (context.mounted) showDone(context, denied ? 'Merci. Les deux avis sont montrés, à vérifier.' : 'Votre avis est retiré.');
+      refresh();
+    } catch (e) {
+      if (context.mounted) showMessage(context, ApiException.from(e).message);
+    }
   }
 }
 
@@ -463,49 +460,6 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
   }
 }
 
-class _ReportSheet extends ConsumerStatefulWidget {
-  final String placeId;
-  const _ReportSheet({required this.placeId});
-  @override
-  ConsumerState<_ReportSheet> createState() => _ReportSheetState();
-}
-
-class _ReportSheetState extends ConsumerState<_ReportSheet> {
-  String? _type;
-  final _desc = TextEditingController();
-  bool _busy = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          RadioGroup<String>(
-            groupValue: _type,
-            onChanged: (v) => setState(() => _type = v),
-            child: Column(children: [for (final e in reportTypeLabels.entries) RadioListTile<String>(value: e.key, title: Text(e.value))]),
-          ),
-          TextField(controller: _desc, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Précisions (facultatif)', helperText: 'Le type de problème est visible tout de suite. Vos précisions, après relecture.', helperMaxLines: 4)),
-          FilledButton(
-            onPressed: _busy || _type == null
-                ? null
-                : () async {
-                    setState(() => _busy = true);
-                    try {
-                      await ref.read(repositoryProvider).report(widget.placeId, _type!, _desc.text.trim().isEmpty ? null : _desc.text.trim());
-                      if (context.mounted) {
-                        showMessage(context, 'Merci, votre signalement aide toute la communauté.');
-                        Navigator.pop(context, true);
-                      }
-                    } catch (e) {
-                      if (context.mounted) showMessage(context, ApiException.from(e).message);
-                      if (mounted) setState(() => _busy = false);
-                    }
-                  },
-            child: const Text('Envoyer le signalement'),
-          ),
-        ]);
-  }
-}
-
 class _QuickAction extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -518,4 +472,47 @@ class _QuickAction extends StatelessWidget {
         label: Text(label),
         onPressed: onTap,
       );
+}
+
+/// Un témoignage daté, avec sa fin prévue. Jamais présenté comme vérifié.
+class _ReportCard extends StatelessWidget {
+  final Map<String, dynamic> r;
+  final VoidCallback onDeny;
+  const _ReportCard(this.r, {required this.onDeny});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final type = reportTypeLabels[r['type']] ?? '${r['type']}';
+    final zone = reportZoneLabels[r['zone']];
+    final people = r['people'] as int? ?? 1;
+    final contested = r['contested'] == true;
+    final state = _textState(r['textStatus'] as String?, r['textReason'] as String?);
+    return GlassCard(
+      tint: p.declared.withValues(alpha: 0.10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        MergeSemantics(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(contested ? Icons.compare_arrows_rounded : Icons.report_rounded, color: p.declared),
+            const SizedBox(width: Space.s),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text([type, ?zone].join(', '), style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (r['description'] != null) Text('${r['description']}'),
+              if (r['observedOn'] != null)
+                Text('Vu ${observedLabel(r['observedOn'] as String)}${people > 1 ? ', signalé par $people personnes' : ', par une seule personne'}. Non vérifié.', style: TextStyle(color: p.muted)),
+              if (contested) const Text('Une autre personne ne l’a pas vu depuis : à vérifier avant de partir.', style: TextStyle(fontWeight: FontWeight.w600)),
+              if (state != null) Text(state),
+            ])),
+          ]),
+        ),
+        // Le mien se règle ou se retire dans « Mes signalements ».
+        if (r['observedOn'] != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: r['mine'] == true
+                ? TextButton.icon(onPressed: () => context.push('/together/reports'), icon: const Icon(Icons.edit_note_rounded), label: Text('C’est le mien : régler ou retirer', semanticsLabel: 'C’est le mien, régler ou retirer : $type'))
+                : TextButton.icon(key: Key('deny-${r['id']}'), onPressed: onDeny, icon: Icon(r['deniedByMe'] == true ? Icons.undo_rounded : Icons.visibility_off_rounded), label: Text(r['deniedByMe'] == true ? 'Retirer mon avis contraire' : 'Je n’ai pas vu ce problème', semanticsLabel: r['deniedByMe'] == true ? 'Retirer mon avis contraire : $type' : 'Je n’ai pas vu ce problème : $type')),
+          ),
+      ]),
+    );
+  }
 }

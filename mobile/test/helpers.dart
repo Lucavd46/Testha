@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unlimited/app.dart';
 import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
+import 'package:unlimited/core/api/field_reports.dart';
 import 'package:unlimited/core/api/ideas.dart';
 import 'package:unlimited/core/api/outing_check.dart';
 import 'package:unlimited/core/api/outing_session.dart' show Replan;
@@ -425,7 +426,7 @@ class FakeRepository extends Repository {
   }
 
   @override
-  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson(fixture(id == 'real' ? 'place_detail_real' : 'place_detail'));
+  Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson({...fixture(id == 'real' ? 'place_detail_real' : 'place_detail'), 'openReports': ?openReportRows});
   @override
   Future<PlanFallbacks> planFallbacks(String id, List<String> issues) async {
     calls.add('fallbacks:$id:${issues.join(',')}');
@@ -494,6 +495,76 @@ class FakeRepository extends Repository {
   void _outingNet() {
     if (outingOffline) throw ApiException(null, 'offline', 'Pas de connexion');
   }
+
+  /// F14 : réponses réelles du serveur (backend/tests/f14.field-reports.test.ts), lieux et personnes fictifs.
+  late final Map<String, dynamic> fieldFixture = fixture('field_reports');
+  Map<String, dynamic> f14(String key) => (fieldFixture[key] as Map).cast();
+  String marginStep = 'off';
+  bool failReview = false;
+  List<Map<String, dynamic>>? openReportRows;
+  final reviewBodies = <Map<String, dynamic>>[];
+  final reportBodies = <Map<String, dynamic>>[];
+  late List<Map<String, dynamic>> templateRows = [for (final t in f14('templates')['items'] as List) (t as Map).cast()];
+  @override
+  Future<ReviewContext> reviewContext(String planId) async => ReviewContext.fromJson({...f14('context'), 'planId': planId, if (planId == 'measured') 'measuredMinutes': 12, 'stops': [{'id': 'tcl:B', 'name': 'Arrêt Fictif'}]});
+  @override
+  Future<List<OutingReview>> outingReviews() async => [for (final r in fieldFixture['reviews'] as List) OutingReview.fromJson((r as Map).cast())];
+  @override
+  Future<void> saveOutingReview(String planId, Map<String, dynamic> body) async {
+    if (failReview) throw ApiException(null, 'offline', 'Pas de connexion');
+    reviewBodies.add(body);
+  }
+
+  @override
+  Future<void> skipOutingReview(String planId) async => calls.add('skipReview $planId');
+  @override
+  Future<void> deleteOutingReview(String planId) async => calls.add('deleteReview $planId');
+  @override
+  Future<ReviewSettings> reviewSettings() async => ReviewSettings.fromJson((f14('settings')[marginStep] as Map).cast());
+  @override
+  Future<void> saveReviewSettings({bool? askReview, bool? marginConsent}) async {
+    calls.add('reviewSettings $askReview $marginConsent');
+    if (marginConsent != null) marginStep = marginConsent ? 'on' : 'off';
+  }
+
+  @override
+  Future<void> acceptMargin(int minutes) async {
+    calls.add('margin $minutes');
+    marginStep = 'accepted';
+  }
+
+  @override
+  Future<void> resetMargin() async {
+    calls.add('resetMargin');
+    marginStep = 'off';
+  }
+
+  @override
+  Future<OutingTemplate> reuseOuting(String planId) async => OutingTemplate.fromJson({...f14('reuse'), if (planId == 'gone') 'available': false});
+  @override
+  Future<List<OutingTemplate>> outingTemplates() async => [for (final t in templateRows) OutingTemplate.fromJson(t)];
+  @override
+  Future<void> createOutingTemplate(String planId, String name) async => calls.add('template $planId $name');
+  @override
+  Future<void> renameOutingTemplate(String id, String name) async => templateRows = [for (final t in templateRows) t['id'] == id ? {...t, 'name': name} : t];
+  @override
+  Future<void> deleteOutingTemplate(String id) async => templateRows = [for (final t in templateRows) if (t['id'] != id) t];
+  @override
+  Future<ReportPreview> previewReport(String placeId, Map<String, dynamic> body) async {
+    calls.add('previewReport $placeId');
+    return ReportPreview.fromJson({...f14('preview'), 'type': body['type'], 'zone': body['zone'], 'observedOn': body['observedOn'], if (body['description'] == null) ...{'description': null, 'removed': <String>[], 'visibleLater': null}});
+  }
+
+  @override
+  Future<void> reportPlace(String placeId, Map<String, dynamic> body) async => reportBodies.add(body);
+  @override
+  Future<void> denyReport(String id, {required bool denied}) async => calls.add('deny $denied');
+  @override
+  Future<void> followReport(String id, String action) async => calls.add('report $action');
+  @override
+  Future<void> withdrawReport(String id) async => calls.add('report withdraw');
+  @override
+  Future<void> reviewRefusal(String id, {required bool restore}) async => calls.add('refusal $restore');
 
   @override
   Future<Map<String, dynamic>?> currentOutingJson() async {

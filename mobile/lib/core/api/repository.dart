@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
+import 'field_reports.dart';
 import 'ideas.dart';
 import 'outing_check.dart';
 import 'outing_session.dart' show Replan;
@@ -35,7 +36,26 @@ class Repository {
       ((await api.get('/favorites') as Map)['items'] as List).map((e) => PlaceSummary.fromJson(e as Map<String, dynamic>)).toList();
   Future<void> review(String placeId, {required int rating, int? accessibilityRating, String? comment}) =>
       api.put('/places/$placeId/review', {'rating': rating, 'accessibilityRating': accessibilityRating, 'comment': comment});
-  Future<void> report(String placeId, String type, String? description) => api.post('/places/$placeId/reports', {'type': type, 'description': description});
+  Future<ReportPreview> previewReport(String placeId, Map<String, dynamic> body) async => ReportPreview.fromJson((await api.post('/places/$placeId/reports/preview', body) as Map).cast());
+  Future<void> reportPlace(String placeId, Map<String, dynamic> body) => api.post('/places/$placeId/reports', body);
+  Future<void> denyReport(String id, {required bool denied}) => denied ? api.put('/places/reports/$id/denial', const <String, dynamic>{}) : api.delete('/places/reports/$id/denial');
+  /// « C'est réglé », « Contester le refus ».
+  Future<void> followReport(String id, String action) => api.post('/places/reports/$id/$action');
+  Future<void> withdrawReport(String id) => api.delete('/places/reports/$id');
+  Future<ReviewContext> reviewContext(String planId) async => ReviewContext.fromJson((await api.get('/outing-reviews/$planId') as Map).cast());
+  Future<List<OutingReview>> outingReviews() async => [for (final r in (await api.get('/outing-reviews') as Map)['items'] as List) OutingReview.fromJson((r as Map).cast())];
+  Future<void> saveOutingReview(String planId, Map<String, dynamic> body) => api.put('/outing-reviews/$planId', body);
+  Future<void> skipOutingReview(String planId) => api.post('/outing-reviews/$planId/skip');
+  Future<void> deleteOutingReview(String planId) => api.delete('/outing-reviews/$planId');
+  Future<ReviewSettings> reviewSettings() async => ReviewSettings.fromJson((await api.get('/outing-reviews/settings') as Map).cast());
+  Future<void> saveReviewSettings({bool? askReview, bool? marginConsent}) => api.put('/outing-reviews/settings', {'askReview': ?askReview, 'marginConsent': ?marginConsent});
+  Future<void> acceptMargin(int minutes) => api.post('/outing-reviews/margin', {'minutes': minutes});
+  Future<void> resetMargin() => api.delete('/outing-reviews/margin');
+  Future<OutingTemplate> reuseOuting(String planId) async => OutingTemplate.fromJson((await api.get('/outing-templates/from-plan/$planId') as Map).cast());
+  Future<List<OutingTemplate>> outingTemplates() async => [for (final t in (await api.get('/outing-templates') as Map)['items'] as List) OutingTemplate.fromJson((t as Map).cast())];
+  Future<void> createOutingTemplate(String planId, String name) => api.post('/outing-templates', {'planId': planId, 'name': name});
+  Future<void> renameOutingTemplate(String id, String name) => api.patch('/outing-templates/$id', {'name': name});
+  Future<void> deleteOutingTemplate(String id) => api.delete('/outing-templates/$id');
   Future<String> contribute(String placeId, String key, String value) async =>
       ((await api.post('/places/$placeId/contributions', {'key': key, 'value': value})) as Map)['outcome'] as String;
 
@@ -176,6 +196,8 @@ class Repository {
 
   Future<List<Map<String, dynamic>>> moderationQueue(String kind) async =>
       ((await api.get('/moderation/$kind') as Map)['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
+  /// Relecture d'un refus contesté : maintenir, ou remettre en ligne.
+  Future<void> reviewRefusal(String id, {required bool restore}) => api.post('/moderation/reports/$id/decision', {'decision': restore ? 'restore' : 'reject'});
   Future<void> moderate(String kind, String id, bool approve, {String? note}) =>
       api.post('/moderation/$kind/$id/decision', {'decision': approve ? (kind == 'reports' ? 'resolve' : 'approve') : 'reject', if (note != null && note.isNotEmpty) 'note': note});
 

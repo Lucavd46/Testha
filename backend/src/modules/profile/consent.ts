@@ -53,6 +53,10 @@ export async function withdrawNeedsConsent(userId: string, { everything = false 
     await tx.venueAnswer.deleteMany({ where: { userId } });
     await tx.outingSession.deleteMany({ where: { userId } });
     await tx.planEdit.deleteMany({ where: { userId } });
+    // Bilans et modèles parlent d'obstacles et de durées liés aux besoins ; la marge en découle.
+    await tx.outingReview.deleteMany({ where: { userId } });
+    await tx.outingTemplate.deleteMany({ where: { userId } });
+    await tx.outingSettings.updateMany({ where: { userId }, data: { marginConsentAt: null, marginMinutes: null, marginResetAt: now } });
     // Une idée écartée peut dire pourquoi ; les réglages (budget, durée) ne disent rien des besoins.
     await tx.ideaNote.deleteMany({ where: { userId, NOT: { ref: 'settings' } } });
     for (const p of plans) await tx.plan.updateMany({ where: { id: p.id, userId }, data: { content: withoutNeeds(p.content as unknown as PlanContent) as unknown as Prisma.InputJsonValue } });

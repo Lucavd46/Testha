@@ -4,6 +4,7 @@ import { config } from '../../config';
 import { accessLevel, checkNeeds, hasEssentialUnmet, haversineKm, matchScore, serializeAttributes, type Attr } from './accessibility';
 import type { Sensitive } from '../profile/service';
 import { freedomScore } from './score';
+import { activeReports, isContested, openReports } from './reports';
 
 type PlaceWithAttrs = Place & { attributes: AccessibilityAttribute[]; reports?: { type: ReportType }[] };
 type NeedsInput = Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'> & { essentialNeeds?: string[] | null; maxStepCm?: number | null };
@@ -28,9 +29,6 @@ export interface SearchParams {
   limit?: number;
   offset?: number;
 }
-
-/** Les signalements ouverts influencent le statut effectif (ex. ascenseur en panne). */
-export const OPEN_REPORTS_INCLUDE = { where: { status: 'OPEN' as const }, select: { type: true } };
 
 const roundedKm = (origin: { lat: number; lng: number }, p: { latitude: number; longitude: number }) =>
   Math.round(haversineKm(origin.lat, origin.lng, p.latitude, p.longitude) * 10) / 10;
@@ -153,7 +151,7 @@ async function rankRows(params: SearchParams) {
     SELECT p."id", p."name", p."latitude", p."longitude",
       (SELECT json_agg(json_build_array(a."key", a."value", a."status", ${ms('verifiedAt')}, a."source", a."contested", ${ms('collectedAt')}, ${ms('updatedAt')}))
          FROM "AccessibilityAttribute" a WHERE a."placeId" = p."id" AND a."status" <> 'UNKNOWN') AS "attrs",
-      (SELECT json_agg(r."type") FROM "Report" r WHERE r."placeId" = p."id" AND r."status" = 'OPEN') AS "reports"
+      (SELECT json_agg(r."type") FROM "Report" r WHERE r."placeId" = p."id" AND r."status" = 'OPEN' AND r."expiresAt" > now()) AS "reports"
     FROM "Place" p WHERE ${Prisma.join(and, ' AND ')}`;
 }
 
@@ -178,7 +176,7 @@ export async function searchPlaces(params: SearchParams, sensitive?: NeedsInput)
   const offset = params.offset ?? 0;
   const limit = params.limit ?? 100;
   const ids = ranked.slice(offset, offset + limit).map((r) => r.id);
-  const rows = await prisma.place.findMany({ where: { id: { in: ids } }, include: { attributes: true, reports: OPEN_REPORTS_INCLUDE } });
+  const rows = await prisma.place.findMany({ where: { id: { in: ids } }, include: { attributes: true, reports: openReports() } });
   const byId = new Map(rows.map((p) => [p.id, p]));
   const items = ids.flatMap((id) => (byId.has(id) ? [placeSummary(byId.get(id)!, sensitive, origin)] : []));
   return { items, total: ranked.length, offset, limit };
@@ -190,7 +188,8 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
     include: {
       attributes: true,
       reviews: { orderBy: { createdAt: 'desc' }, take: 20, include: { user: { select: { displayName: true } } } },
-      reports: { where: { status: 'OPEN' }, orderBy: { createdAt: 'desc' }, take: 20 },
+      // Les signalements ouverts influencent le statut effectif (ex. ascenseur en panne) ; expirés, ils ne comptent plus.
+      reports: { where: activeReports(), orderBy: [{ observedOn: 'desc' }, { createdAt: 'desc' }], take: 20, include: { denials: { select: { userId: true, observedOn: true } } } },
       venueEvents: { where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: 'asc' }, take: 10 },
       favorites: { where: { userId } },
       attributeChanges: { orderBy: { changedAt: 'desc' }, take: 10 },
@@ -231,7 +230,11 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
     }),
     openReports: p.reports.map((r) => {
       const { text, state } = readable(r.description, r.descriptionStatus, r.descriptionReason, r.userId === userId);
-      return { id: r.id, type: r.type, description: text, ...state, mine: r.userId === userId, createdAt: r.createdAt };
+      return { id: r.id, type: r.type, description: text, ...state, mine: r.userId === userId, createdAt: r.createdAt,
+        zone: r.zone, observedOn: r.observedOn.toISOString().slice(0, 10), temporary: r.temporary, expiresAt: r.expiresAt,
+        // Combien de personnes disent la même chose, et si quelqu'un dit le contraire depuis.
+        people: new Set(p.reports.filter((x) => x.type === r.type).map((x) => x.userId)).size,
+        contested: isContested(r), deniedByMe: r.denials.some((d) => d.userId === userId) };
     }),
     upcomingEvents: p.venueEvents,
   };

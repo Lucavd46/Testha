@@ -1,7 +1,8 @@
 // F11 : ce que chacun lit d'un créneau à plusieurs. Une seule fonction pour l'écran, l'aperçu avant partage et l'export.
 import { Prisma } from '@prisma/client';
 import { type Tx } from '../../lib/prisma';
-import { OPEN_REPORTS_INCLUDE } from '../places/service';
+import { } from '../places/service';
+import { openReports } from '../places/reports';
 import { accessLevel } from '../places/accessibility';
 import { threadOrder, type GroupAccess } from './core';
 
@@ -9,7 +10,7 @@ export const meetSelect = {
   id: true, title: true, status: true, creatorId: true, planId: true, chosenOptionId: true, outingId: true, createdAt: true,
   options: {
     orderBy: { position: 'asc' },
-    select: { id: true, position: true, label: true, startAt: true, endAt: true, suggested: true, place: { include: { attributes: true, reports: OPEN_REPORTS_INCLUDE } }, choices: { select: { memberId: true, ok: true } } },
+    select: { id: true, position: true, label: true, startAt: true, endAt: true, suggested: true, place: { include: { attributes: true, reports: openReports() } }, choices: { select: { memberId: true, ok: true } } },
   },
   answers: { select: { memberId: true, declined: true, share: true, meetingPoint: true } },
 } satisfies Prisma.TogetherMeetSelect;

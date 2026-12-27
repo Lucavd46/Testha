@@ -2,7 +2,8 @@ import type { AccessibilityAttribute, Place, VenueEvent } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { ReportType } from '@prisma/client';
 import { ACCESS_KEY_LABELS, accessLevel, checkNeeds, effectiveOf, hasEssentialUnknown, hasEssentialUnmet, isStale, matchScore, NEED_KEY, reasonLabel, needsStepFree, saysWheelchair, usesWheelchair, haversineKm, type AccessLevel, type NeedCheck } from '../places/accessibility';
-import { demoFilter, knownCities, OPEN_REPORTS_INCLUDE } from '../places/service';
+import { demoFilter, knownCities } from '../places/service';
+import { contestedTypes, openReports } from '../places/reports';
 import type { FullProfile } from '../profile/service';
 import { detectConflicts, isImmovable, overlaps, type Slot } from '../calendar/conflicts';
 import { loadSlots } from '../calendar/routes';
@@ -126,7 +127,7 @@ export const TRANSPORT_LABEL: Record<string, string> = {
 };
 const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
 
-type Candidate = { place: Place & { attributes: AccessibilityAttribute[]; reports: { type: ReportType }[] }; event: VenueEvent | null };
+type Candidate = { place: Place & { attributes: AccessibilityAttribute[]; reports: { type: ReportType; observedOn: Date; denials: { observedOn: Date }[] }[] }; event: VenueEvent | null };
 
 const OBSTACLE_LABEL: Record<string, string> = {
   ELEVATOR_OUT_OF_ORDER: 'ascenseur en panne',
@@ -222,7 +223,7 @@ async function findCandidates(intent: ParsedIntent, city: string | null, tz: str
     },
     include: {
       attributes: true,
-      reports: OPEN_REPORTS_INCLUDE,
+      reports: openReports(),
       venueEvents: { where: { startsAt: { gte: intent.date, lt: dayEnd } }, orderBy: { startsAt: 'asc' } },
     },
     // Toute la ville : une coupe arbitraire écarterait le meilleur lieu (2 093 restaurants à Lyon).
@@ -257,7 +258,7 @@ async function cultureCandidate(eventId: string, tz: string, now: Date): Promise
   const e = await prisma.cultureEvent.findFirst({ where: { id: eventId, ...eventVisibility(now) } });
   if (!e) return null;
   const linked = e.placeId
-    ? await prisma.place.findFirst({ where: { id: e.placeId, ...demoFilter() }, include: { attributes: true, reports: OPEN_REPORTS_INCLUDE } })
+    ? await prisma.place.findFirst({ where: { id: e.placeId, ...demoFilter() }, include: { attributes: true, reports: openReports() } })
     : null;
   const place =
     linked ??
@@ -554,7 +555,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     else if (wantsEvent && !culture && !chosen.event) confirmNew('Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.');
     if (stay) confirmNew(`${plural(stay, 'nuit')} sur place : hébergement adapté à trouver et à réserver vous-même. UNLIMITED ne vérifie aucune disponibilité.`);
     if (profile.sensitive.needsCompanion && /^(no|non)\b/i.test(effectiveOf(p.attributes, 'COMPANION_POLICY', now).value ?? '')) confirm('Accompagnant·e non accepté·e selon les informations du lieu.');
-    placeFindings(find, { place: p, needs: chosen.needs, level: chosen.accessLevel, reports: placeReports, needMissing, now });
+    placeFindings(find, { place: p, needs: chosen.needs, level: chosen.accessLevel, reports: placeReports, contested: contestedTypes(p.reports), needMissing, now });
     if (culture && !culture.event.accessibilityPublished) find('missing', 'Accueil prévu par l’organisateur', 'Rien n’est publié sur l’accessibilité de cet événement.', { source: `Source : ${culture.event.source}` });
     if (chosen.event && wantsEvent) find('uncertain', 'Événement', culture?.event.allDay ? 'Heure de début non publiée : 20:00 est une hypothèse.' : `« ${chosen.event.title} » à ${hhmm(start)}, tel que publié.`, { source: culture ? `Source : ${culture.event.source}, non revérifiée` : 'Programme du lieu, non revérifié' });
     else if (wantsEvent) find('missing', 'Événement', opts.forceEventId ? 'L’événement choisi n’est plus programmé dans ce lieu.' : 'Aucun événement connu dans ce lieu ce jour-là.');
@@ -911,7 +912,7 @@ type Find = (state: FindingState, topic: string, text: string, o?: { source?: st
 const frDay = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' });
 
 /** Ce que l'on sait du lieu, besoin par besoin. « Déclaré » n'est jamais rangé avec « vérifié ». */
-function placeFindings(find: Find, o: { place: Candidate['place']; needs: NeedCheck[]; level: AccessLevel; reports: ReportType[]; needMissing: boolean; now: Date }) {
+function placeFindings(find: Find, o: { place: Candidate['place']; needs: NeedCheck[]; level: AccessLevel; reports: ReportType[]; contested: Set<ReportType>; needMissing: boolean; now: Date }) {
   const { place, needs, level, reports, now } = o;
   const virtual = place.id.startsWith('event-venue:');
   const action: FindingAction | null = place.phone ? { label: 'Appeler le lieu', phone: place.phone } : virtual ? null : { label: 'Voir la fiche du lieu', route: `/places/${place.id}` };
@@ -943,6 +944,10 @@ function placeFindings(find: Find, o: { place: Candidate['place']; needs: NeedCh
   }
   if (o.needMissing) find('missing', 'Vos besoins', '« Entrée sans marche » n’est pas dans votre profil : les marches ne sont pas vérifiées pour vous.', { action: { label: 'Compléter mes besoins', route: '/profile/needs' }, essential: true });
   for (const r of reports) {
+    if (o.contested.has(r)) {
+      find('uncertain', 'Signalement', `${REPORT_LABEL[r][0].toUpperCase()}${REPORT_LABEL[r].slice(1)}, signalé puis contredit par une autre personne : à vérifier.`, { source: 'Deux témoignages contraires, non vérifiés', action });
+      continue;
+    }
     find(BLOCKING_REPORT.has(r) ? 'obstacle' : 'uncertain', 'Signalement', `${REPORT_LABEL[r][0].toUpperCase()}${REPORT_LABEL[r].slice(1)}, signalé récemment.`, { source: 'Signalé par une personne, non vérifié', action });
   }
 }
@@ -971,7 +976,11 @@ function travelFindings(
     else if (o.stepFree) find('missing', 'Accessibilité du trajet', 'Aucun trajet n’a pu être vérifié.', { essential: true, action: infoLine(t) });
     if (hhmm(o.homeArrival) < '05:00' || hhmm(o.homeArrival) >= '23:30') find('uncertain', 'Retour de nuit', `Arrivée estimée à ${hhmm(o.homeArrival)} : les transports peuvent ne plus circuler.`);
   }
-  for (const k of new Set(t.obstacles.map((x) => x.kind))) find('obstacle', 'Près du trajet', `${(OBSTACLE_LABEL[k] ?? k).replace(/^./, (c) => c.toUpperCase())}.`, { source: 'Signalement relu par la modération' });
+  for (const k of new Set(t.obstacles.map((x) => x.kind))) {
+    const label = (OBSTACLE_LABEL[k] ?? k).replace(/^./, (c) => c.toUpperCase());
+    if (t.obstacles.filter((x) => x.kind === k).every((x) => x.contested)) find('uncertain', 'Près du trajet', `${label}, signalé puis contredit par une autre personne : à vérifier.`, { source: 'Deux témoignages contraires' });
+    else find('obstacle', 'Près du trajet', `${label}.`, { source: 'Signalement relu par la modération' });
+  }
   if (o.returnDeadline && o.homeArrival > o.returnDeadline) find('obstacle', 'Heure limite de retour', `Retour estimé à ${hhmm(o.homeArrival)}, après ${hhmm(o.returnDeadline)}.`, { source: 'Votre profil', essential: true });
 }
 const ymdFr = (x: string) => `${x.slice(6, 8)}/${x.slice(4, 6)}/${x.slice(0, 4)}`;

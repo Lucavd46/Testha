@@ -124,6 +124,7 @@ class _OutingScreenState extends ConsumerState<OutingScreen> {
             const SizedBox(height: Space.s),
             Text(s == null ? 'Le jour venu, ouvrez votre plan validé puis « Commencer ma sortie ».' : 'Les rappels de cette sortie sont annulés.', textAlign: TextAlign.center),
             const SizedBox(height: Space.m),
+            if (s != null) ...[FilledButton.icon(key: const Key('outing-review'), onPressed: () => context.push('/plans/${s.planId}/bilan'), icon: const Icon(Icons.rate_review_rounded), label: const Text('Faire le bilan')), const SizedBox(height: Space.s)],
             OutlinedButton(onPressed: () => context.go('/home'), child: const Text('Revenir à l’accueil')),
           ]),
         ),

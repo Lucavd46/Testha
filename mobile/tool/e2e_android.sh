@@ -81,6 +81,7 @@ elif [ "$SUITE" = vagues ]; then
   run_target group_meets_test.dart
   run_target ideas_test.dart
   run_target plan_edit_test.dart
+  run_target field_reports_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

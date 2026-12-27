@@ -11,6 +11,7 @@ import { alternativesAt } from '../move/networks';
 import { doorToDoor } from '../planner/doorToDoor';
 import type { PlanContent } from '../planner/engine';
 import { getFullProfile } from '../profile/service';
+import { arrivalGap } from './reviews';
 import { endSession } from './session';
 import { contactsOf, dayStart, inZone, ISSUES, replan, stillPossible, summary, VENUE, type Live, type Proposal } from './live';
 
@@ -252,7 +253,9 @@ outingRouter.put('/:id/step', ah(async (req, res) => {
   active(s, body.version);
   if (body.step > s.content.steps.length) throw new HttpError(422, 'no_step', 'Cette étape n’existe pas');
   // Avancer ou revenir en arrière : les propositions calculées pour une autre étape ne valent plus.
-  await prisma.outingSession.updateMany({ where: { id: s.id, version: s.version, state: 'ACTIVE' }, data: { step: body.step, ...(body.step === s.step ? {} : { pending: Prisma.DbNull }) } });
+  // Arrivée chez soi : l'écart en minutes, seulement si la personne a accepté ce calcul.
+  const gap = body.step === s.content.steps.length && s.step < body.step ? await arrivalGap(s.userId, summary(s.content).home, new Date()) : null;
+  await prisma.outingSession.updateMany({ where: { id: s.id, version: s.version, state: 'ACTIVE' }, data: { step: body.step, ...(gap == null ? {} : { content: json({ ...s.content, arrivalGapMinutes: gap }) }), ...(body.step === s.step ? {} : { pending: Prisma.DbNull }) } });
   res.json(await view(await own(uid(req), s.id)));
 }));
 outingRouter.post('/:id/replan', ah(async (req, res) => { res.json(await proposeNext(uid(req), id(req), replanSchema.parse(req.body))); }));

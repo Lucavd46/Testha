@@ -41,7 +41,11 @@ const simple = (found: { userId: string; status: string } | null, open: string, 
 };
 const QUEUES: { path: string; queue: ModerationQueue; check: (tx: Tx, id: string, me: string) => Promise<void> }[] = [
   { path: 'contributions', queue: 'CONTRIBUTION', check: async (tx, id, me) => simple(await tx.contribution.findUnique({ where: { id } }), 'PENDING', me) },
-  { path: 'reports', queue: 'PLACE_REPORT', check: async (tx, id, me) => simple(await tx.report.findUnique({ where: { id } }), 'OPEN', me) },
+  { path: 'reports', queue: 'PLACE_REPORT', check: async (tx, id, me) => {
+    const r = await tx.report.findUnique({ where: { id } });
+    simple(r && { userId: r.userId, status: r.status === 'APPEALED' ? 'OPEN' : r.status }, 'OPEN', me);
+    if (r!.status === 'APPEALED' && r!.moderatorId === me) throw new HttpError(403, 'same_moderator', 'Une autre personne de la modération doit relire ce refus');
+  } },
   { path: 'obstacles', queue: 'OBSTACLE', check: async (tx, id, me) => simple(await tx.obstacleReport.findUnique({ where: { id } }), 'PENDING', me) },
   { path: 'texts', queue: 'PLACE_TEXT', check: async (tx, id, me) => {
     const review = await tx.review.findUnique({ where: { id } });

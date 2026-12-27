@@ -52,7 +52,7 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   review: ['commentReason'],
   report: ['descriptionReason'],
 };
-const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'], outingSession: ['content', 'pending'], outingRevision: ['content'], ideaNote: ['content'], planEdit: ['content'] };
+const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'], outingSession: ['content', 'pending'], outingRevision: ['content'], ideaNote: ['content'], planEdit: ['content'], outingReview: ['content'], outingTemplate: ['content'] };
 const READ_JSON = new Set(['content', 'payload', 'pending']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
 const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason', 'meetingPoint']);

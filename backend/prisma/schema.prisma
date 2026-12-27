@@ -38,6 +38,10 @@ model User {
   outingSessions OutingSession[]
   ideaNotes IdeaNote[]
   planEdits  PlanEdit[]
+  reportDenials            ReportDenial[]
+  outingReviews            OutingReview[]
+  outingTemplates          OutingTemplate[]
+  outingSettings           OutingSettings?
   conversations      Conversation[]
   aiUsage            AiUsage[]
   contributions      Contribution[]   @relation("contributor")
@@ -304,6 +308,17 @@ enum ReportStatus {
   OPEN
   RESOLVED
   REJECTED
+  /// F14 : refusé, puis contesté par son auteur. Sans effet tant qu'une autre personne ne l'a pas relu.
+  APPEALED
+}
+
+/// F14 : partie du lieu concernée. Jamais une position ni une adresse personnelle.
+enum ReportZone {
+  ENTRANCE
+  INSIDE
+  TOILET
+  PARKING
+  SURROUNDINGS
 }
 
 model Report {
@@ -327,8 +342,35 @@ model Report {
   descriptionModeratorId String?
   descriptionModerator   User?           @relation("reportTextModerator", fields: [descriptionModeratorId], references: [id], onDelete: SetNull)
 
+  /// F14 : partie du lieu, jour d'observation (sans heure), caractère temporaire et fin automatique.
+  zone       ReportZone?
+  observedOn DateTime       @default(now()) @db.Date
+  temporary  Boolean        @default(true)
+  expiresAt  DateTime       @default(dbgenerated("(now() + '30 days'::interval)"))
+  /// Une seule contestation par signalement refusé.
+  appealedAt DateTime?
+  denials    ReportDenial[]
+
   @@index([placeId, status])
   @@index([descriptionStatus, createdAt])
+}
+
+/// F14 : « Je n'ai pas vu ce problème ». Un avis contraire crée un doute, jamais une garantie.
+model ReportDenial {
+  id         String          @id @default(uuid())
+  userId     String
+  reportId   String?
+  obstacleId String?
+  observedOn DateTime        @db.Date
+  createdAt  DateTime        @default(now())
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  report     Report?         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  obstacle   ObstacleReport? @relation(fields: [obstacleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, reportId])
+  @@unique([userId, obstacleId])
+  @@index([reportId])
+  @@index([obstacleId])
 }
 
 model Favorite {
@@ -415,6 +457,7 @@ model Plan {
   replaces   Plan?   @relation("PlanFallback", fields: [replacesId], references: [id], onDelete: SetNull)
   fallbacks  Plan[]  @relation("PlanFallback")
   outingSession OutingSession?
+  outingReview  OutingReview?
   togetherMeets TogetherMeet[]
   /// F13 : ce que la personne ne veut pas voir changer (date, time, place, transport).
   locks      String[]        @default([])
@@ -669,6 +712,9 @@ model ObstacleReport {
   moderatedAt    DateTime?
   /// Un obstacle temporaire disparaît automatiquement à cette date
   expiresAt      DateTime
+  /// F14 : jour d'observation, sans heure.
+  observedOn     DateTime       @default(now()) @db.Date
+  denials        ReportDenial[]
   createdAt      DateTime       @default(now())
   user           User           @relation("obstacleAuthor", fields: [userId], references: [id], onDelete: Cascade)
   moderator      User?          @relation("obstacleModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
@@ -1614,6 +1660,7 @@ model BetaFeedback {
   @@index([userId, createdAt])
   @@index([status, createdAt])
 }
+
 /// Vague 8 : relecture des textes libres sur les lieux.
 enum PlaceTextStatus {
   PENDING
@@ -1697,4 +1744,54 @@ model OutingRevision {
   session    OutingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, number])
+}
+
+// ─────────────────────────── F14 : bilans privés et sorties réutilisables ───────────────────────────
+
+enum OutingReviewState {
+  DONE
+  SKIPPED
+}
+
+/// Bilan privé d'une sortie : jamais publié, jamais montré à un groupe.
+model OutingReview {
+  id        String            @id @default(uuid())
+  userId    String
+  planId    String            @unique
+  state     OutingReviewState @default(DONE)
+  /// Ce qui a marché, obstacle, minutes en plus, note : chiffrés ({ enc }).
+  content   Json
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan              @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model OutingSettings {
+  userId          String    @id
+  /// « Ne plus demander » le met à faux.
+  askReview       Boolean   @default(true)
+  /// Accord pour calculer une marge à partir des bilans.
+  marginConsentAt DateTime?
+  /// Marge acceptée par la personne ; null : aucune.
+  marginMinutes   Int?
+  /// Seuls les bilans gardés après cette date comptent.
+  marginResetAt   DateTime?
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Modèle personnel : des préférences, jamais des horaires de bus, des prix ou des confirmations.
+model OutingTemplate {
+  id        String   @id @default(uuid())
+  userId    String
+  /// Nom, lieu, heure, durées, transport : chiffrés ({ enc }).
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
 }

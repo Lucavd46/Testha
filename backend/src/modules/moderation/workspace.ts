@@ -2,6 +2,7 @@
 // Le rôle et « Cache-Control: no-store » viennent de moderationRouter, qui monte ce routeur.
 import { Router } from 'express';
 import { z } from 'zod';
+import { pendingReports } from '../places/reports';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { uid } from '../../lib/auth';
@@ -35,7 +36,7 @@ workspaceRouter.get('/overview', ah(async (req, res) => {
       select: { id: true, createdAt: true, sanction: { select: { moderatorId: true, userId: true, report: { select: { reporterId: true } } } } },
     }),
     prisma.contribution.aggregate({ where: { status: 'PENDING', userId: { not: me } }, ...dated }),
-    prisma.report.aggregate({ where: { status: 'OPEN', userId: { not: me } }, ...dated }),
+    prisma.report.aggregate({ where: { ...pendingReports(), userId: { not: me } }, ...dated }),
     prisma.obstacleReport.aggregate({ where: { status: 'PENDING', userId: { not: me } }, ...dated }),
     prisma.togetherSanction.count({ where: { AND: [foreignSanction(me), effectiveSanction()] } }),
     moderators(prisma),

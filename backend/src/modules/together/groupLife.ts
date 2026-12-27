@@ -8,7 +8,8 @@ import { Prisma } from '@prisma/client';
 import { type Tx } from '../../lib/prisma';
 import { uid } from '../../lib/auth';
 import { ah, HttpError, notFound } from '../../lib/errors';
-import { demoFilter, OPEN_REPORTS_INCLUDE, placeSummary } from '../places/service';
+import { demoFilter, placeSummary } from '../places/service';
+import { openReports } from '../places/reports';
 import { accessLevel } from '../places/accessibility';
 import { getFullProfile } from '../profile/service';
 import {
@@ -89,7 +90,7 @@ export const notificationPrefsSchema = z.object({
 }).strict().refine((p) => (p.quietStart === null) === (p.quietEnd === null), 'Indiquez le début et la fin des heures calmes');
 
 // ── Lieux ──
-export const placeInclude = { attributes: true, reports: OPEN_REPORTS_INCLUDE } as const;
+export const placeInclude = () => ({ attributes: true, reports: openReports() }) as const;
 
 /** Un lieu lié doit exister et être visible (données fictives exclues selon la configuration). */
 export async function visiblePlace(tx: Tx, placeId: string) {
@@ -97,7 +98,7 @@ export async function visiblePlace(tx: Tx, placeId: string) {
   if (!place) throw notFound('Lieu');
 }
 
-type LinkedPlace = Prisma.PlaceGetPayload<{ include: typeof placeInclude }>;
+type LinkedPlace = Prisma.PlaceGetPayload<{ include: ReturnType<typeof placeInclude> }>;
 /** Informations publiques du lieu ; « inconnu » reste inconnu, jamais supposé accessible. */
 export const placeBrief = (p: LinkedPlace | null) => p && {
   id: p.id, name: p.name, city: p.city, isDemo: p.isDemo,
@@ -107,7 +108,7 @@ export const placeBrief = (p: LinkedPlace | null) => p && {
 // ── Sorties (partagé avec les routes V3) ──
 export const outingRowSelect = {
   id: true, title: true, location: true, startAt: true, cancelledAt: true, creatorId: true, meetingPoint: true,
-  place: { include: placeInclude },
+  place: { include: placeInclude() },
   rsvps: { where: { member: { joinedAt: { not: null } } }, select: { memberId: true, decision: true } },
 } satisfies Prisma.TogetherGroupOutingSelect;
 type OutingDetailRow = Prisma.TogetherGroupOutingGetPayload<{ select: typeof outingRowSelect }>;
@@ -257,7 +258,7 @@ export const pollSelect = {
   id: true, kind: true, title: true, multiple: true, closedAt: true, createdAt: true, creatorId: true,
   options: {
     orderBy: { position: 'asc' },
-    select: { id: true, label: true, startAt: true, place: { include: placeInclude }, votes: { select: { memberId: true } } },
+    select: { id: true, label: true, startAt: true, place: { include: placeInclude() }, votes: { select: { memberId: true } } },
   },
 } satisfies Prisma.TogetherPollSelect;
 type PollRow = Prisma.TogetherPollGetPayload<{ select: typeof pollSelect }>;

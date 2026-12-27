@@ -192,7 +192,7 @@ insightsRouter.get('/groups/:id/suggestions', ah(async (req, res) => {
       if (items.length) break;
       const events = await tx.cultureEvent.findMany({
         where: { isDemo, city: inCity, types: { hasSome: interests.flatMap((i) => MATCH[i.key].events) }, startDate: { gte: zoned(today.year, today.month, today.day), lte: until } },
-        orderBy: [{ startDate: 'asc' }, { id: 'asc' }], take: 40, include: { place: { include: placeInclude } },
+        orderBy: [{ startDate: 'asc' }, { id: 'asc' }], take: 40, include: { place: { include: placeInclude() } },
       });
       let n = 0;
       for (const e of events) {
@@ -203,9 +203,9 @@ insightsRouter.get('/groups/:id/suggestions', ah(async (req, res) => {
       }
       n = 0;
       // Un tour par centre d'intérêt : aucune catégorie n'occupe toute la liste.
-      const queues: { i: Interest; rows: Prisma.PlaceGetPayload<{ include: typeof placeInclude }>[] }[] = [];
+      const queues: { i: Interest; rows: Prisma.PlaceGetPayload<{ include: ReturnType<typeof placeInclude> }>[] }[] = [];
       for (const i of interests) {
-        const rows = await tx.place.findMany({ where: { isDemo, city: inCity, category: { in: MATCH[i.key].places } }, include: placeInclude, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: 60 });
+        const rows = await tx.place.findMany({ where: { isDemo, city: inCity, category: { in: MATCH[i.key].places } }, include: placeInclude(), orderBy: [{ name: 'asc' }, { id: 'asc' }], take: 60 });
         queues.push({ i, rows: rows.sort((x, y) => ACCESS_ORDER.indexOf(placeBrief(x)!.accessLevel) - ACCESS_ORDER.indexOf(placeBrief(y)!.accessLevel)) });
       }
       const seen = new Set<string>();

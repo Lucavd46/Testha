@@ -6,6 +6,7 @@ import '../../design/labels.dart' show reportTypeLabels;
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../explore/report_screen.dart' show observedLabel, reportZoneLabels;
 import '../profile/account_screens.dart';
 import '../together/widgets.dart';
 import 'together_decision_screen.dart';
@@ -42,7 +43,15 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen> w
     final where = place == null ? null : '${place['name']}${place['city'] != null ? ' (${place['city']})' : ''}';
     return switch (widget.kind) {
       'contributions' => ('${it['key']} → ${it['value']}', [?where, if (it['contradicts'] == true) 'Contredit une information existante.', ?claimText(it)]),
-      'reports' => ('${it['type']}', [?where, if (it['description'] != null) '${it['description']}', ?claimText(it)]),
+      'reports' => (reportTypeLabels[it['type']] ?? '${it['type']}', [
+        ?where,
+        if (reportZoneLabels[it['zone']] != null) 'Endroit : ${reportZoneLabels[it['zone']]}',
+        if (it['observedOn'] != null) 'Vu ${observedLabel((it['observedOn'] as String).substring(0, 10))}',
+        if (it['description'] != null) '${it['description']}',
+        if ((it['denials'] as int? ?? 0) > 0) '${plural(it['denials'] as int, 'personne')} ${it['denials'] == 1 ? 'n’a' : 'n’ont'} pas vu ce problème.',
+        if (it['status'] == 'APPEALED') 'Refus contesté par la personne qui a signalé.',
+        ?claimText(it),
+      ]),
       'texts' => (it['kind'] == 'REVIEW' ? 'Commentaire d’un avis' : 'Précisions d’un signalement', [
         ?where,
         if (it['rating'] != null) 'Note donnée : ${it['rating']} sur 5',
@@ -83,6 +92,12 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen> w
     );
     if (ok != true || !mounted) return;
     await run((r) => r.moderate(widget.kind, it['id'] as String, approve, note: note.text.trim()), success: 'Décision enregistrée');
+    if (mounted) await _live.reload(quiet: true);
+  }
+
+  Future<void> _reviewRefusal(Map<String, dynamic> it, bool restore) async {
+    if (!await confirmTogether(context, restore ? 'Remettre en ligne ?' : 'Maintenir le refus ?', restore ? 'Le signalement compte de nouveau sur la fiche du lieu.' : 'La personne ne pourra plus contester.') || !mounted) return;
+    await run((r) => r.reviewRefusal(it['id'] as String, restore: restore), success: 'Décision enregistrée');
     if (mounted) await _live.reload(quiet: true);
   }
 
@@ -141,6 +156,14 @@ class _ModerationQueueScreenState extends ConsumerState<ModerationQueueScreen> w
         OutlinedButton.icon(onPressed: busy ? null : () => _decideText(it, false), icon: const Icon(Icons.close_rounded), label: actionLabel('Refuser', subject)),
         ..._claimAction(it, subject),
       ],
+    // Un refus contesté est relu par une autre personne que celle qui l'a décidé.
+    'reports' when it['status'] == 'APPEALED' => it['sameModerator'] == true
+        ? const [Text('Vous avez refusé ce signalement : une autre personne de la modération doit le relire.')]
+        : [
+            FilledButton.icon(onPressed: busy ? null : () => _reviewRefusal(it, true), icon: const Icon(Icons.undo_rounded), label: actionLabel('Remettre en ligne', subject)),
+            OutlinedButton.icon(onPressed: busy ? null : () => _reviewRefusal(it, false), icon: const Icon(Icons.close_rounded), label: actionLabel('Maintenir le refus', subject)),
+            ..._claimAction(it, subject),
+          ],
     _ => [
         FilledButton.icon(onPressed: busy ? null : () => _decide(it, true), icon: const Icon(Icons.check_rounded), label: actionLabel(widget.kind == 'reports' ? 'Traité' : 'Approuver', subject)),
         OutlinedButton.icon(onPressed: busy ? null : () => _decide(it, false), icon: const Icon(Icons.close_rounded), label: actionLabel('Refuser', subject)),

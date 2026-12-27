@@ -7,6 +7,7 @@ import { serial } from '../together/core';
 import { assertModerator } from './access';
 import { assertFree, claimsFor, claimsRouter, dropClaim } from './claims';
 import { textsRouter } from './texts';
+import { isContested, pendingReports } from '../places/reports';
 import { togetherModerationRouter } from './together';
 import { workspaceRouter } from './workspace';
 
@@ -95,13 +96,17 @@ moderationRouter.get(
   ah(async (req, res) => {
     const { status } = z.object({ status: z.enum(['OPEN', 'RESOLVED', 'REJECTED']).default('OPEN') }).parse(req.query);
     const items = await prisma.report.findMany({
-      where: { status, userId: { not: uid(req) } },
+      where: { ...(status === 'OPEN' ? pendingReports() : { status }), userId: { not: uid(req) } },
       orderBy: { createdAt: 'asc' },
       take: 100,
-      include: { place: { select: { id: true, name: true, city: true } } },
+      include: { place: { select: { id: true, name: true, city: true } }, denials: { select: { observedOn: true } } },
     });
     const claims = await claimsFor(prisma, 'PLACE_REPORT', items.map((r) => r.id), uid(req));
-    res.json({ items: items.map(({ userId: _u, moderatorId: _m, ...r }) => ({ ...r, claim: claims.get(r.id) ?? null })) });
+    res.json({ items: items.map(({ userId: _u, moderatorId, denials, ...r }) => ({
+      ...r, claim: claims.get(r.id) ?? null, denials: denials.length, contested: isContested({ ...r, denials }),
+      // Un refus contesté revient à une autre personne que celle qui l'a décidé.
+      sameModerator: r.status === 'APPEALED' && moderatorId === uid(req),
+    })) });
   }),
 );
 
@@ -109,18 +114,21 @@ moderationRouter.post(
   '/reports/:id/decision',
   ah(async (req, res) => {
     const id = z.string().uuid().parse(req.params.id);
-    const { decision, note } = z.object({ decision: z.enum(['resolve', 'reject']), note: z.string().trim().max(500).optional() }).parse(req.body);
+    const { decision, note } = z.object({ decision: z.enum(['resolve', 'reject', 'restore']), note: z.string().trim().max(500).optional() }).parse(req.body);
     const moderatorId = uid(req);
     const result = await serial(async (tx) => {
       await assertModerator(tx, moderatorId);
       const report = await tx.report.findUnique({ where: { id } });
       if (!report) throw notFound('Signalement');
       if (report.userId === moderatorId) throw new HttpError(403, 'self_moderation', 'Impossible de modérer son propre signalement');
-      if (report.status !== 'OPEN') throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
+      const appealed = report.status === 'APPEALED';
+      if (report.status !== 'OPEN' && !appealed) throw new HttpError(409, 'already_moderated', 'Ce signalement a déjà été traité');
+      if (appealed && report.moderatorId === moderatorId) throw new HttpError(403, 'same_moderator', 'Une autre personne de la modération doit relire ce refus');
+      if (!(appealed ? ['restore', 'reject'] : ['resolve', 'reject']).includes(decision)) throw new HttpError(422, 'wrong_decision', appealed ? 'Relisez ce refus : le maintenir ou remettre le signalement en ligne' : 'Ce signalement n’est pas contesté');
       await assertFree(tx, 'PLACE_REPORT', id, moderatorId);
       await dropClaim(tx, 'PLACE_REPORT', id);
       await dropClaim(tx, 'PLACE_TEXT', id);
-      return tx.report.update({ where: { id }, data: { status: decision === 'resolve' ? 'RESOLVED' : 'REJECTED', moderatorId, moderationNote: note ?? null, moderatedAt: new Date() } });
+      return tx.report.update({ where: { id }, data: { status: decision === 'resolve' ? 'RESOLVED' : decision === 'restore' ? 'OPEN' : 'REJECTED', moderatorId, moderationNote: note ?? null, moderatedAt: new Date() } });
     });
     const { userId: _u, ...out } = result;
     res.json(out);

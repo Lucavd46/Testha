@@ -21,7 +21,7 @@ const auditThemes = {
 
 final screens = <String, FakeRepository Function()>{
   for (final r in [
-    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/plans/p/questions', '/plans/p/edit', '/ideas?window=now', '/ideas?window=weekend', '/ideas/settings', '/ideas/dismissed', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
+    '/home', '/explore', '/events', '/events/e1', '/places/x', '/places/real', '/planner', '/plans/p', '/plans/p/questions', '/plans/p/edit', '/plans/p/bilan', '/plans/p/refaire', '/bilans', '/modeles', '/places/x/signaler?nom=Mus%C3%A9e', '/ideas?window=now', '/ideas?window=weekend', '/ideas/settings', '/ideas/dismissed', '/outing-check?planId=p', '/outing-check?placeId=x', '/favorites', '/calendar',
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
     '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/pass', '/pass/edit', '/pass/share',
   ]) r: FakeRepository.new,
@@ -113,7 +113,7 @@ Future<void> scrollPage(WidgetTester tester, Future<void> Function() at) async {
   await at();
   final page = _page(tester);
   if (page == null) return;
-  for (var i = 0; i < 90 && page.mounted && page.position.pixels < page.position.maxScrollExtent; i++) {
+  for (var i = 0; i < 300 && page.mounted && page.position.pixels < page.position.maxScrollExtent; i++) {
     page.position.jumpTo((page.position.pixels + page.position.viewportDimension * 0.4).clamp(0, page.position.maxScrollExtent));
     await tester.pumpAndSettle();
     await at();

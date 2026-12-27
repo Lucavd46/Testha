@@ -125,3 +125,11 @@ Couvert par `backend/tests/w4.moderation.test.ts`. Détail : [docs/VAGUE4_MODERA
 - **Mineurs** : séparation avec les adultes vérifiée à chaque invitation, acceptation et entrée dans un groupe. Âge déclaré, non vérifié. Les dates gardées pour un mineur permettent de déduire son mois de naissance.
 - **Conservation** : extraits signalés effacés 183 jours après la décision, sauf réexamen en cours.
 - **Export** : âge déclaré et mesures inclus dans l'export du compte. **Suppression du compte** : tout est effacé, mesures comprises, ce qui permet de contourner une mesure par une réinscription.
+
+## Vague 8 et F8 à F15 (2026-12-27)
+
+- `GET /auth/config` est public et donne l'âge minimal et la présence d'un code d'invitation. Rien de personnel.
+- Invitations et codes de mot de passe : usage limité, expiration, révocation ; seule une empreinte est gardée.
+- Nouvelles tables personnelles chiffrées, exportées, effacées au retrait de l'accord : `VenueAnswer`, `OutingSession`, `OutingRevision`, `PlanEdit`, `OutingReview`, `OutingTemplate`.
+- Un signalement passe par un filtre (adresse, téléphone, heure, habitude) puis par la relecture de son auteur. Le filtre peut laisser passer une tournure.
+- Une sortie en cours est gardée sur le téléphone dans le stockage chiffré du système, effacée à la déconnexion ou à la fermeture de la session.

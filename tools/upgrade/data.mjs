@@ -29,7 +29,7 @@ if (mode === 'create') {
   const read = async (p) => call('GET', p, t);
   writeFileSync(file, JSON.stringify({ email, refreshToken, placeId: place.id, draft: draft.id, confirmed: confirmed.id, profile: await read('/me/profile'), plans: await read('/planner/plans'), schedule: await read(`/calendar?from=${day(0)}T00:00:00.000Z&to=${day(10)}T00:00:00.000Z`) }));
   console.log('  Compte, profil avec besoins, 2 plans, favori et signalement créés par l’ancienne API.');
-} else {
+} else if (mode === 'check') {
   const s = JSON.parse(readFileSync(file, 'utf8'));
   // Session ouverte avant la mise à niveau : elle continue.
   const { accessToken: t } = await call('POST', '/auth/refresh', null, { refreshToken: s.refreshToken });
@@ -53,12 +53,24 @@ if (mode === 'create') {
   assert.ok((await call('GET', '/favorites', t)).items.length >= 1); ok('favori conservé');
   // Les nouvelles fonctions s'appliquent aux anciennes données.
   await call('GET', `/planner/plans/${s.draft}/edit`, t);
-  const edit = await call('POST', `/planner/plans/${s.draft}/edit`, t, { text: 'Garde ce lieu' }, [200, 201, 400, 404, 405, 422]);
-  ok(`ancien brouillon ouvert dans « Modifier ce plan »${edit?.error ? ' (lecture)' : ''}`);
+  await call('POST', `/planner/plans/${s.draft}/edit`, t, { ops: [{ type: 'friends', add: 1 }], revision: 0 });
+  ok('ancien brouillon modifié avec aperçu');
   await call('GET', `/outing-templates/from-plan/${s.confirmed}`, t); ok('ancien plan refaisable');
   await call('GET', '/home', t); ok('accueil chargé');
   const dump = await call('GET', '/me/export', t);
   assert.ok(JSON.stringify(dump).includes(s.confirmed)); ok('export complet');
+  console.log(`  ${done} contrôles réussis.`);
+}
+if (mode === 'back') {
+  // L'ancien serveur, remis sur la base migrée : les tables et colonnes ajoutées ne le gênent pas.
+  const s = JSON.parse(readFileSync(file, 'utf8'));
+  const { accessToken: t } = await call('POST', '/auth/login', null, { email: s.email, password });
+  ok('connexion');
+  assert.deepEqual(subset(await call('GET', '/me/profile', t), s.profile), s.profile); ok('profil relu à l’identique');
+  assert.deepEqual((await call('GET', '/planner/plans', t)).items.map((p) => p.id).sort(), s.plans.items.map((p) => p.id).sort()); ok('plans relus');
+  const plan = await call('POST', '/planner/plans', t, { intent: 'Un musée dans 4 jours' });
+  assert.ok(plan.id); ok('nouveau plan créé');
+  await call('POST', `/places/${s.placeId}/reports`, t, { type: 'OTHER', description: 'Porte lourde' }); ok('nouveau signalement');
   await call('DELETE', '/me', t, { password }); ok('compte supprimé');
   console.log(`  ${done} contrôles réussis.`);
 }

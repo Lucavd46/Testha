@@ -56,6 +56,8 @@ follow() { # phase
 adb shell cmd uimode night yes
 adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell pm set-permission-flags $PKG android.permission.POST_NOTIFICATIONS user-fixed || true
+# Changer de thème fait recréer l'écran en cours par Android : on attend que ce soit fini avant de lancer l'application.
+sleep 10
 begin 1
 follow 1
 if [ "$(cat "$OUT/result-recette-1.txt")" = ok ]; then
@@ -64,7 +66,7 @@ if [ "$(cat "$OUT/result-recette-1.txt")" = ok ]; then
   adb shell cmd uimode night no
   adb shell wm size 720x1280
   adb shell wm density 320
-  sleep 3
+  sleep 10
   begin 2
   follow 2
 else

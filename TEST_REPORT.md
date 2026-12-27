@@ -2,6 +2,21 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+## Bêta privée et F8 à F15 (27 décembre 2026)
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **640 réussis**, 6 ignorés (générateurs d'exemples, lancés avec `FIXTURES=1`) ; typecheck sans erreur |
+| Flutter | **1 040/1 040** ; analyse sans problème |
+| Mise à niveau depuis `40e4fb7`, puis retour | 11 + 6 contrôles réussis (`tools/upgrade/exercise.sh`) |
+| Performances | [PERFORMANCES_V8.md](docs/PERFORMANCES_V8.md) : égalité, aucun gain annoncé |
+| Émulateurs Android 14 | État exact par vague, commit et captures : [CONTINUITE.md](docs/CONTINUITE.md) |
+| APK ARM64 de test | Construit, 36,4 Mo, même signature que la version précédente. **Jamais installé sur un téléphone** |
+
+Défauts trouvés et verdict : [VAGUE8_BETA_PRIVEE.md](docs/VAGUE8_BETA_PRIVEE.md).
+
+Non testé : TalkBack, contacteur, téléphone réel, iOS, vraie notification du serveur, vraies données TCL, terrain.
+
 ## Vague 7 : audit, fauteuil, modération, performances (26 décembre 2026)
 
 | Suite | Résultat |

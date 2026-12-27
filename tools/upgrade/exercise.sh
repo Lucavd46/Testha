@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exercice de mise à niveau, en local : une ancienne version crée de vraies données par son API, la version actuelle
-# migre la même base, démarre, relit tout et s'en sert. Base jetable, comptes fictifs.
+# migre la même base, démarre, relit tout et s'en sert. L'ancienne version est ensuite relancée sur la base migrée. Base jetable, comptes fictifs.
 #
 # Usage : DATABASE_URL=postgresql://…@localhost:5432/unlimited bash tools/upgrade/exercise.sh [ancien-commit]
 set -euo pipefail
@@ -42,4 +42,9 @@ echo "== Version actuelle"
 prepare "$root/backend"
 serve "$root/backend"
 node "$root/tools/upgrade/data.mjs" check "$dir/state.json"
+kill $pid; wait $pid 2>/dev/null || true; pid=
+echo "== Retour à l'ancienne version, sur la base migrée"
+(cd "$dir/old/backend" && npx prisma generate >/dev/null 2>&1)
+serve "$dir/old/backend"
+node "$root/tools/upgrade/data.mjs" back "$dir/state.json"
 echo "Exercice réussi."

@@ -48,3 +48,4 @@ Joués avec des comptes neufs à chaque passage. Personnes, lieux, prix et messa
 6. **Un test qui ne vérifiait rien** : dans F25, le contrôle « pas de nom de pièce dans les rappels » lisait une réponse d'erreur. Il lit maintenant de vrais rappels.
 7. **Un test fragile** : dans l'envoi de notifications, une acceptation immédiate pouvait passer avant l'envoi sur une machine chargée.
 8. **Visite introuvable sans réseau** : trouvé sur l'émulateur, invisible en répétition locale. Après un arrêt de l'application en mode avion, la fiche et la visite étaient bien gardées, mais la liste « Mes logements » affichait « Pas de connexion » : aucun chemin n'y menait. La liste est maintenant gardée elle aussi, chiffrée, effacée à la déconnexion.
+9. **Obstacle dit trop bas** : vu sur une capture de l'émulateur. Avec une porte de 72 cm pour 75 cm demandés, le haut du plan ne parlait que d'une information manquante. « Obstacle connu : porte assez large » vient maintenant en premier.

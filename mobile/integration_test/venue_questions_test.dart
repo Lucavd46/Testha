@@ -76,9 +76,11 @@ void main() {
     await reveal(tester, find.text('Obstacles'));
     await shot(tester, 'f906-obstacle');
     expect((await testApi('GET', '/planner/plans/$planId', token: token))['content']['findings'].toString(), contains('72 cm'));
+    // L'obstacle est dit dès le haut du plan.
+    await reveal(tester, find.textContaining('Obstacle connu : porte assez large'), delta: -300);
 
     // 4. Supprimer la note : le point redevient à confirmer, sans trace.
-    await reveal(tester, find.byKey(const Key('venue-questions')), delta: -300);
+    await reveal(tester, find.byKey(const Key('venue-questions')));
     await tester.tap(find.byKey(const Key('venue-questions')));
     await hold(tester, 2);
     await reveal(tester, find.byKey(const Key('answer-door_width')));

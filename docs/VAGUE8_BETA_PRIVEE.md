@@ -41,8 +41,8 @@ Point de départ : `40e4fb7` (PR #15 fusionnée). Serveur relancé avant tout ch
 | A3 | Développé, automatique | Historique des accords, gardé après retrait |
 | A4 | Développé, automatique | Liste `COVERED` de `profile/consentText.ts` |
 | A5 | Développé, automatique | Une invitation par personne, révocable : `npm run invite` |
-| A6 | Développé, automatique. Le code est remis à la main par l'équipe : aucun e-mail n'est envoyé | `npm run reset-code` |
-| A7 | Développé, automatique | « Donner mon avis », `w8.feedback.test.ts` |
+| A6 | Développé, automatique, émulateur (`beta_test.dart`, capture `b111`). Le code est remis à la main par l'équipe : aucun e-mail n'est envoyé | `npm run reset-code` |
+| A7 | Développé, automatique, émulateur (`beta_test.dart`, capture `b109`) | « Donner mon avis », `w8.feedback.test.ts` |
 | A8 | **Bloqué, hors code** | Voir `CHECKLIST_LANCEMENT.md`, parties 1, 2 et 5 |
 | A9 | Développé, automatique | Export en fichier, sans l'identifiant du modérateur |
 | A10 | Développé, automatique | Textes visibles après relecture seulement |

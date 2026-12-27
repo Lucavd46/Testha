@@ -74,7 +74,10 @@ describe('Que demander au lieu ?', () => {
     expect(r.status).toBe(201);
     let door = (await findings(id)).find((f) => f.source?.includes('72 cm'))!;
     expect(door).toMatchObject({ state: 'obstacle', essential: true });
-    expect((await u.get(`/api/v1/planner/plans/${id}`)).body.content.feasibility).toBe('blocked');
+    const seen = (await u.get(`/api/v1/planner/plans/${id}`)).body.content;
+    expect(seen.feasibility).toBe('blocked');
+    // L'obstacle connu passe avant ce qui manque.
+    expect(seen.headline).toMatch(/^Obstacle connu : porte assez large/);
     const del = await u.del(`/api/v1/planner/plans/${id}/answers/${r.body.answers[0].id}`);
     expect(del.body.answers).toEqual([]);
     door = (await findings(id)).find((f) => /porte/i.test(f.topic))!;

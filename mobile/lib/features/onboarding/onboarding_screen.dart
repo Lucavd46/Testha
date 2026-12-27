@@ -319,12 +319,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           Padding(
             padding: const EdgeInsets.all(Space.m),
-            child: Row(children: [
-              if (at > 0)
-                Expanded(child: OutlinedButton(onPressed: _saving ? null : _previous, child: const Text('Précédent'))),
+            child: HandRow(children: [
+              // Une flèche : écrit en entier, « Précédent » se coupait en deux sur un téléphone étroit ou en texte agrandi.
+              if (at > 0) IconButton.outlined(tooltip: 'Précédent', onPressed: _saving ? null : _previous, icon: const Icon(Icons.arrow_back_rounded)),
               if (at > 0) const SizedBox(width: Space.s),
               Expanded(
-                flex: 2,
                 child: FilledButton(
                   onPressed: !ready ? null : (last ? _finish : _next),
                   child: Text(last ? 'C’est parti' : (_step == _Step.outing && _wish.text.trim().length >= 3 ? 'Préparer ma sortie' : 'Suivant')),

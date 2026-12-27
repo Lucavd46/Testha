@@ -26,13 +26,15 @@ export interface Finding {
 
 const list = (f: Finding[]) => [...new Set(f.map((x) => x.topic.toLowerCase()))].join(', ');
 
-/** Phrase de tête quand une information indispensable n'est pas sûre ; null sinon. */
+/** Phrase de tête quand un point indispensable est bloqué ou n'est pas sûr ; null sinon. L'obstacle connu est dit en premier. */
 export function trustHeadline(findings: Finding[]): string | null {
+  const blocked = findings.filter((f) => f.essential && f.state === 'obstacle');
   const missing = findings.filter((f) => f.essential && f.state === 'missing');
   const doubtful = findings.filter((f) => f.essential && f.state === 'uncertain');
   const parts = [
     missing.length ? `Information indispensable manquante : ${list(missing)}.` : null,
     doubtful.length ? `Information indispensable à revérifier : ${list(doubtful)}.` : null,
   ].filter(Boolean);
-  return parts.length ? `${parts.join(' ')} Ne partez pas sans l’avoir vérifiée.` : null;
+  const unsure = parts.length ? `${parts.join(' ')} Ne partez pas sans l’avoir vérifiée.` : null;
+  return [blocked.length ? `Obstacle connu : ${list(blocked)}.` : null, unsure].filter(Boolean).join(' ') || null;
 }

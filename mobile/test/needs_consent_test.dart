@@ -56,7 +56,7 @@ void main() {
       await _tap(tester, _box);
       await _tap(tester, find.text('Suivant'));
       await _tap(tester, find.text('Scooter'));
-      await _tap(tester, find.text('Précédent'));
+      await _tap(tester, find.byTooltip('Précédent'));
       await _tap(tester, _box);
       await _tap(tester, find.text('Retirer et effacer'));
       expect(h.repo.calls, contains('withdrawNeedsConsent'));

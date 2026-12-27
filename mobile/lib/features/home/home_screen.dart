@@ -11,6 +11,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../life/life_providers.dart' show daySummaryProvider;
 import '../night/night_screens.dart';
+import '../planner/ideas_screen.dart' show IdeasEntry;
 import '../together/home_card.dart';
 import '../together/widgets.dart' show ActionTile;
 import '../autonomy/autonomy.dart';
@@ -340,6 +341,8 @@ class _PlannerHeroState extends State<PlannerHero> {
           for (final s in widget.suggestions.take(4))
             SuggestionChip(label: s, onTap: () => s.startsWith('Je veux') ? _go(s) : context.go('/assistant?q=${Uri.encodeQueryComponent(s)}')),
         ]),
+        const SizedBox(height: Space.m),
+        const IdeasEntry(),
       ]),
     );
   }

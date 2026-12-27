@@ -55,7 +55,10 @@ export interface Change {
   label: string;
   door: DoorSettings;
 }
+/** Ce qui bloque ou reste à vérifier : lu par la recherche d'idées pour dire quel filtre écarte une sortie. */
+export type About = 'return' | 'engagement' | 'access' | 'arrival' | 'departure' | 'transport';
 export interface Issue {
+  about: About;
   level: 'blocking' | 'warning' | 'missing';
   text: string;
   change: Change | null;
@@ -77,7 +80,7 @@ interface Built extends Proposal {
   options: BuildOptions;
 }
 
-const ACTIVITY: Partial<Record<PlaceCategory, { label: string; minutes: number }>> = {
+export const ACTIVITY: Partial<Record<PlaceCategory, { label: string; minutes: number }>> = {
   RESTAURANT: { label: 'restaurant', minutes: 120 },
   BAR: { label: 'bar', minutes: 150 },
   NIGHTCLUB: { label: 'soirée en club', minutes: 240 },
@@ -313,19 +316,19 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
       return { label: `Voir en sortant à ${pretty(t)}`, door: { ...door, leaveAt: t } };
     };
     const sentence = returnSentence(d, tz);
-    if (d.state === 'late') issues.push({ level: 'blocking', text: sentence!, change: earlier() });
-    if (d.state === 'short') issues.push({ level: 'warning', text: sentence!, change: earlier() ?? { label: `Voir avec ${d.marginMinutes} min de marge`, door: { ...door, comfortMinutes: d.marginMinutes! } } });
+    if (d.state === 'late') issues.push({ about: 'return', level: 'blocking', text: sentence!, change: earlier() });
+    if (d.state === 'short') issues.push({ about: 'return', level: 'warning', text: sentence!, change: earlier() ?? { label: `Voir avec ${d.marginMinutes} min de marge`, door: { ...door, comfortMinutes: d.marginMinutes! } } });
     const care = content.steps.filter((x) => (x.id === 'timing' || x.id === 'routines') && x.status === 'warning');
-    for (const c of care) issues.push({ level: 'blocking', text: `${c.summary} Un soin, une aide ou un engagement fixe n’est jamais déplacé : choisissez une autre heure.`, change: null });
-    if (content.feasibility === 'blocked') for (const r of content.feasibilityReasons.filter((r) => /indispensable non satisfait|plus disponible/.test(r))) issues.push({ level: 'blocking', text: r, change: null });
+    for (const c of care) issues.push({ about: 'engagement', level: 'blocking', text: `${c.summary} Un soin, une aide ou un engagement fixe n’est jamais déplacé : choisissez une autre heure.`, change: null });
+    if (content.feasibility === 'blocked') for (const r of content.feasibilityReasons.filter((r) => /indispensable non satisfait|plus disponible/.test(r))) issues.push({ about: 'access', level: 'blocking', text: r, change: null });
     const t = content.travel;
-    if (t?.method === 'calculated' && !t.inbound && !t.lateInbound) issues.push({ level: 'blocking', text: t.inboundReason ?? 'Aucun retour trouvé dans les horaires publiés.', change: earlier() });
-    if (d.arriveVenue && content.window && new Date(d.arriveVenue) > new Date(content.window.start)) issues.push({ level: 'blocking', text: 'Arrivée après le début.', change: null });
-    if (d.leaveHome && new Date(d.leaveHome) <= now) issues.push({ level: 'blocking', text: `Il faudrait déjà être parti·e (${pretty(fmtHm(new Date(d.leaveHome), tz))}).`, change: null });
+    if (t?.method === 'calculated' && !t.inbound && !t.lateInbound) issues.push({ about: 'return', level: 'blocking', text: t.inboundReason ?? 'Aucun retour trouvé dans les horaires publiés.', change: earlier() });
+    if (d.arriveVenue && content.window && new Date(d.arriveVenue) > new Date(content.window.start)) issues.push({ about: 'arrival', level: 'blocking', text: 'Arrivée après le début.', change: null });
+    if (d.leaveHome && new Date(d.leaveHome) <= now) issues.push({ about: 'departure', level: 'blocking', text: `Il faudrait déjà être parti·e (${pretty(fmtHm(new Date(d.leaveHome), tz))}).`, change: null });
     for (const f of content.findings ?? []) {
-      if (f.topic === 'Accessibilité du trajet' && f.essential) issues.push({ level: f.state === 'obstacle' ? 'blocking' : 'missing', text: f.text, change: null });
-      if (f.topic === 'Transport à réserver') issues.push({ level: 'missing', text: f.text, change: null });
-      if (f.topic === 'Près du trajet') issues.push({ level: 'warning', text: `Signalé près du trajet : ${f.text}`, change: null });
+      if (f.topic === 'Accessibilité du trajet' && f.essential) issues.push({ about: 'access', level: f.state === 'obstacle' ? 'blocking' : 'missing', text: f.text, change: null });
+      if (f.topic === 'Transport à réserver') issues.push({ about: 'transport', level: 'missing', text: f.text, change: null });
+      if (f.topic === 'Près du trajet') issues.push({ about: 'access', level: 'warning', text: `Signalé près du trajet : ${f.text}`, change: null });
     }
     // Le besoin indispensable inconnu (une rampe, par exemple) reste « à confirmer » même si les horaires passent.
     const unknownNeed = content.headline != null || content.feasibility !== 'ready';

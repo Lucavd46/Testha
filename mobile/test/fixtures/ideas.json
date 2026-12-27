@@ -1,0 +1,395 @@
+{
+ "found": {
+  "window": {
+   "kind": "now",
+   "from": "2027-01-16T09:00:00.000Z",
+   "to": "2027-01-17T03:00:00.000Z"
+  },
+  "timeZone": "Europe/Paris",
+  "city": "Ville Fictive",
+  "dataset": "real",
+  "demoAvailable": true,
+  "until": null,
+  "departStop": "Arrêt Maison",
+  "applied": {
+   "budgetCents": 4500,
+   "reserveCents": null,
+   "maxTripMinutes": null,
+   "withCompanion": false,
+   "returnBy": "21:00",
+   "costs": {
+    "outbound": 400,
+    "inbound": 800,
+    "fees": 200
+   }
+  },
+  "ideas": [
+   {
+    "key": "culture:ff248f23-863e-439a-95bf-c6c47c281c9d",
+    "kind": "culture",
+    "placeId": "1d64f9ab-cc9a-4f8e-9028-7e24b4935332",
+    "eventId": null,
+    "cultureEventId": "ff248f23-863e-439a-95bf-c6c47c281c9d",
+    "title": "Concert fictif de l’après-midi",
+    "venue": "Concert fictif de l’après-midi (salle)",
+    "city": "Ville Fictive",
+    "lat": 45.77,
+    "lon": 4.86,
+    "isDemo": false,
+    "favorite": false,
+    "accessLevel": "partial",
+    "date": "2027-01-16",
+    "startTime": "14:00",
+    "startsAt": "2027-01-16T14:00:00+01:00",
+    "leaveHome": null,
+    "leaveStop": "2027-01-16T12:54:00+01:00",
+    "backAtStop": "2027-01-16T16:45:00+01:00",
+    "home": null,
+    "tripMinutes": 21,
+    "transport": "En transports en commun",
+    "verdict": "to_confirm",
+    "reasons": [],
+    "toCheck": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu."
+    ],
+    "returnText": "Retour à l’arrêt à 16 h 45. Heure d’arrivée chez vous inconnue : il manque le temps entre l’arrêt et chez vous.",
+    "opening": {
+     "state": "open",
+     "text": "Horaire publié par l’organisateur, à revérifier avant de partir."
+    },
+    "budget": {
+     "state": "within",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": 2800,
+       "source": "published"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": 400,
+       "source": "usual"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": 800,
+       "source": "usual"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": 200,
+       "source": "usual"
+      }
+     ],
+     "knownCents": 4200,
+     "capCents": 4500,
+     "leftCents": 300,
+     "overCents": null,
+     "missing": [],
+     "text": "Total 42 €, reste 3 €."
+    },
+    "dismissed": false
+   },
+   {
+    "key": "place:75ffb896-afb7-4380-bad5-fedf4f0c7b50",
+    "kind": "place",
+    "placeId": "75ffb896-afb7-4380-bad5-fedf4f0c7b50",
+    "eventId": null,
+    "cultureEventId": null,
+    "title": "Musée Fictif",
+    "venue": "Musée Fictif",
+    "city": "Ville Fictive",
+    "lat": 45.77,
+    "lon": 4.86,
+    "isDemo": false,
+    "favorite": false,
+    "accessLevel": "partial",
+    "date": "2027-01-16",
+    "startTime": "11:15",
+    "startsAt": "2027-01-16T11:15:00+01:00",
+    "leaveHome": null,
+    "leaveStop": "2027-01-16T10:24:00+01:00",
+    "backAtStop": "2027-01-16T14:15:00+01:00",
+    "home": null,
+    "tripMinutes": 21,
+    "transport": "En transports en commun",
+    "verdict": "to_confirm",
+    "reasons": [],
+    "toCheck": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Total incomplet : 14 € connus. Prix inconnu : billet ou entrée."
+    ],
+    "returnText": "Retour à l’arrêt à 14 h 15. Heure d’arrivée chez vous inconnue : il manque le temps entre l’arrêt et chez vous.",
+    "opening": {
+     "state": "open",
+     "text": "Ouvert jusqu’à 20 h 00, selon la source."
+    },
+    "budget": {
+     "state": "incomplete",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": 400,
+       "source": "usual"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": 800,
+       "source": "usual"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": 200,
+       "source": "usual"
+      }
+     ],
+     "knownCents": 1400,
+     "capCents": 4500,
+     "leftCents": null,
+     "overCents": null,
+     "missing": [
+      "Billet ou entrée"
+     ],
+     "text": "Total incomplet : 14 € connus. Prix inconnu : billet ou entrée."
+    },
+    "dismissed": false
+   },
+   {
+    "key": "place:ffd91deb-0588-4edf-98c7-c5da97da4d70",
+    "kind": "place",
+    "placeId": "ffd91deb-0588-4edf-98c7-c5da97da4d70",
+    "eventId": null,
+    "cultureEventId": null,
+    "title": "Café Fictif",
+    "venue": "Café Fictif",
+    "city": "Ville Fictive",
+    "lat": 45.77,
+    "lon": 4.86,
+    "isDemo": false,
+    "favorite": false,
+    "accessLevel": "partial",
+    "date": "2027-01-16",
+    "startTime": "11:15",
+    "startsAt": "2027-01-16T11:15:00+01:00",
+    "leaveHome": null,
+    "leaveStop": "2027-01-16T10:24:00+01:00",
+    "backAtStop": "2027-01-16T14:45:00+01:00",
+    "home": null,
+    "tripMinutes": 21,
+    "transport": "En transports en commun",
+    "verdict": "to_confirm",
+    "reasons": [],
+    "toCheck": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Horaires d’ouverture inconnus : à vérifier.",
+     "Total incomplet : 14 € connus. Prix inconnu : billet ou entrée."
+    ],
+    "returnText": "Retour à l’arrêt à 14 h 45. Heure d’arrivée chez vous inconnue : il manque le temps entre l’arrêt et chez vous.",
+    "opening": {
+     "state": "unknown",
+     "text": "Horaires d’ouverture inconnus : à vérifier."
+    },
+    "budget": {
+     "state": "incomplete",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": 400,
+       "source": "usual"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": 800,
+       "source": "usual"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": 200,
+       "source": "usual"
+      }
+     ],
+     "knownCents": 1400,
+     "capCents": 4500,
+     "leftCents": null,
+     "overCents": null,
+     "missing": [
+      "Billet ou entrée"
+     ],
+     "text": "Total incomplet : 14 € connus. Prix inconnu : billet ou entrée."
+    },
+    "dismissed": false
+   }
+  ],
+  "considered": 3,
+  "excluded": [],
+  "blockers": [],
+  "note": "Rien n’est réservé ni ajouté à votre planning. Les horaires et les prix viennent des sources citées ou de vous."
+ },
+ "empty": {
+  "window": {
+   "kind": "now",
+   "from": "2027-01-16T09:00:00.000Z",
+   "to": "2027-01-17T03:00:00.000Z"
+  },
+  "timeZone": "Europe/Paris",
+  "city": "Ville Fictive",
+  "dataset": "real",
+  "demoAvailable": true,
+  "until": null,
+  "departStop": "Arrêt Maison",
+  "applied": {
+   "budgetCents": 1000,
+   "reserveCents": null,
+   "maxTripMinutes": 10,
+   "withCompanion": false,
+   "returnBy": "21:00",
+   "costs": {
+    "outbound": 400,
+    "inbound": 800,
+    "fees": 200
+   }
+  },
+  "ideas": [],
+  "considered": 3,
+  "excluded": [
+   {
+    "key": "culture:ff248f23-863e-439a-95bf-c6c47c281c9d",
+    "title": "Concert fictif de l’après-midi",
+    "venue": "Concert fictif de l’après-midi (salle)",
+    "isDemo": false,
+    "reasons": [
+     {
+      "filter": "trip",
+      "text": "21 min de trajet à l’aller, pour 10 acceptées."
+     },
+     {
+      "filter": "budget",
+      "text": "Budget : 32 € de dépassement."
+     }
+    ]
+   },
+   {
+    "key": "place:ffd91deb-0588-4edf-98c7-c5da97da4d70",
+    "title": "Café Fictif",
+    "venue": "Café Fictif",
+    "isDemo": false,
+    "reasons": [
+     {
+      "filter": "trip",
+      "text": "21 min de trajet à l’aller, pour 10 acceptées."
+     },
+     {
+      "filter": "budget",
+      "text": "Budget : 4 € de dépassement, sans compter ce qui manque. Prix inconnu : billet ou entrée."
+     }
+    ]
+   },
+   {
+    "key": "place:75ffb896-afb7-4380-bad5-fedf4f0c7b50",
+    "title": "Musée Fictif",
+    "venue": "Musée Fictif",
+    "isDemo": false,
+    "reasons": [
+     {
+      "filter": "trip",
+      "text": "21 min de trajet à l’aller, pour 10 acceptées."
+     },
+     {
+      "filter": "budget",
+      "text": "Budget : 4 € de dépassement, sans compter ce qui manque. Prix inconnu : billet ou entrée."
+     }
+    ]
+   }
+  ],
+  "blockers": [
+   {
+    "filter": "trip",
+    "label": "Durée du trajet",
+    "count": 3,
+    "aloneCount": 0,
+    "relax": {
+     "label": "Accepter 25 min de trajet",
+     "change": {
+      "maxTripMinutes": 25
+     }
+    },
+    "fixedText": null
+   },
+   {
+    "filter": "budget",
+    "label": "Budget",
+    "count": 3,
+    "aloneCount": 0,
+    "relax": {
+     "label": "Monter le budget à 14 €",
+     "change": {
+      "budgetCents": 1400
+     }
+    },
+    "fixedText": null
+   }
+  ],
+  "note": "Rien n’est réservé ni ajouté à votre planning. Les horaires et les prix viennent des sources citées ou de vous."
+ },
+ "settings": {
+  "budgetCents": 4500,
+  "reserveCents": null,
+  "maxTripMinutes": null,
+  "costs": {
+   "outbound": 400,
+   "inbound": 800,
+   "fees": 200
+  }
+ },
+ "dismissed": {
+  "items": [],
+  "reasons": [
+   {
+    "id": "NOT_INTERESTED",
+    "label": "Ça ne m’intéresse pas"
+   },
+   {
+    "id": "TOO_FAR",
+    "label": "Trop loin"
+   },
+   {
+    "id": "TOO_EXPENSIVE",
+    "label": "Trop cher"
+   },
+   {
+    "id": "NOT_ADAPTED",
+    "label": "Pas adapté pour moi"
+   },
+   {
+    "id": "ALREADY_DONE",
+    "label": "Déjà fait"
+   },
+   {
+    "id": "OTHER",
+    "label": "Autre raison"
+   }
+  ]
+ }
+}

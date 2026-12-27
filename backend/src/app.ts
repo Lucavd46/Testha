@@ -15,6 +15,7 @@ import { favoritesRouter } from './modules/favorites/routes';
 import { calendarRouter } from './modules/calendar/routes';
 import { plannerRouter } from './modules/planner/routes';
 import { outingRouter } from './modules/outing/routes';
+import { ideasRouter } from './modules/ideas/routes';
 import { assistantRouter } from './modules/assistant/routes';
 import { homeRouter } from './modules/home/routes';
 import { sessionRouter } from './modules/auth/sessionRoutes';
@@ -75,6 +76,7 @@ export function createApp() {
   api.use('/calendar', calendarRouter);
   api.use('/planner', plannerRouter);
   api.use('/outing-sessions', outingRouter);
+  api.use('/ideas', ideasRouter);
   api.use('/assistant', assistantRouter);
   api.use('/move', moveRouter);
   api.use('/events', eventsRouter);

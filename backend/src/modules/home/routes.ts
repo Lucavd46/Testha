@@ -16,7 +16,7 @@ import { placeChanged } from '../planner/changes';
 
 export const homeRouter = Router();
 
-const INTEREST_TO_GENRES: Record<string, string[]> = {
+export const INTEREST_TO_GENRES: Record<string, string[]> = {
   concerts: ['Concert', 'Musique'],
   musique: ['Concert', 'Musique'],
   culture: ['Exposition', 'Théâtre', 'Spectacle'],
@@ -26,7 +26,7 @@ const INTEREST_TO_GENRES: Record<string, string[]> = {
   famille: ['Jeune public'],
 };
 
-const INTEREST_TO_CATEGORY: Record<string, PlaceCategory[]> = {
+export const INTEREST_TO_CATEGORY: Record<string, PlaceCategory[]> = {
   concerts: ['CONCERT_VENUE', 'FESTIVAL'],
   musique: ['CONCERT_VENUE', 'FESTIVAL'],
   restaurants: ['RESTAURANT'],

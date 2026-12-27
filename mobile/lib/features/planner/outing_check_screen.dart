@@ -44,7 +44,14 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
     final now = DateTime.now();
     // Samedi qui vient : proposé, visible et modifiable avant tout calcul.
     _day = DateTime(now.year, now.month, now.day + ((DateTime.saturday - now.weekday) % 7 == 0 ? 7 : (DateTime.saturday - now.weekday) % 7));
-    if (!widget.subject.needsTime && !widget.subject.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+    final s = widget.subject;
+    final day = DateTime.tryParse(s.date ?? ''), at = RegExp(r'^(\d{2}):(\d{2})$').firstMatch(s.time ?? '');
+    final chosen = day != null && at != null;
+    if (chosen) {
+      _day = day;
+      _time = TimeOfDay(hour: int.parse(at[1]!), minute: int.parse(at[2]!));
+    }
+    if ((!s.needsTime || chosen) && !s.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _run());
   }
 
   bool get _sendTime => widget.subject.needsTime || _timeChanged;

@@ -36,6 +36,7 @@ model User {
   plans              Plan[]
   venueAnswers       VenueAnswer[]
   outingSessions OutingSession[]
+  ideaNotes IdeaNote[]
   conversations      Conversation[]
   aiUsage            AiUsage[]
   contributions      Contribution[]   @relation("contributor")
@@ -181,6 +182,8 @@ model Place {
   importedAt      DateTime?
   sourceUrl       String?
   photoUrls       String[]
+  /// Horaires tels que publiés par la source (syntaxe OpenStreetMap « opening_hours »), sinon null. Jamais déduits.
+  openingHours    String?
   /// Crédit de la photo principale : { url, pageUrl, license, author, source } (photos sous licence libre uniquement)
   photoCredit     Json?
   createdAt       DateTime      @default(now())
@@ -1611,6 +1614,21 @@ enum OutingState {
 }
 
 /// F10 : sortie en cours. Une seule active par personne (index partiel dans la migration).
+/// F12 : idée écartée ou prix notés par la personne, et ses réglages de recherche (ref « settings »).
+model IdeaNote {
+  id        String   @id @default(uuid())
+  userId    String
+  /// « place:… », « event:… », « culture:… » ou « settings ».
+  ref       String
+  /// Raison, prix en centimes, réglages : chiffrés ({ enc }).
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ref])
+}
+
 model OutingSession {
   id          String           @id @default(uuid())
   userId      String

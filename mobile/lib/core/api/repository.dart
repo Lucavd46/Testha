@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
+import 'ideas.dart';
 import 'outing_check.dart';
 import 'outing_session.dart' show Replan;
 import 'plan_questions.dart';
@@ -81,6 +82,15 @@ class Repository {
   Future<Map<String, dynamic>> restoreOutingJson(String id, int number, int version) async => await api.post('/outing-sessions/$id/restore', {'number': number, 'version': version}) as Map<String, dynamic>;
   Future<Map<String, dynamic>> setOutingRemindersJson(String id, bool on) async => await api.put('/outing-sessions/$id/reminders', {'on': on}) as Map<String, dynamic>;
   Future<Map<String, dynamic>> endOutingJson(String id) async => await api.post('/outing-sessions/$id/end') as Map<String, dynamic>;
+
+  /// Idées de sortie : lecture seule. Prix et raisons d'écart sont des notes privées.
+  Future<IdeasResult> searchIdeas(Map<String, dynamic> body) async => IdeasResult.fromJson(await api.post('/ideas/search', body) as Map<String, dynamic>);
+  Future<IdeaSettings> ideaSettings() async => IdeaSettings.fromJson(await api.get('/ideas/settings') as Map<String, dynamic>);
+  Future<void> saveIdeaSettings(IdeaSettings s) => api.put('/ideas/settings', s.toJson());
+  Future<void> setIdeaCosts(String key, String title, Map<String, int?> costs) => api.put('/ideas/costs', {'key': key, 'title': title, 'costs': costs});
+  Future<List<DismissedIdea>> dismissedIdeas() async => [for (final i in (await api.get('/ideas/dismissed') as Map)['items'] as List) DismissedIdea.fromJson((i as Map).cast())];
+  Future<void> dismissIdea(String key, String title, String reason) => api.put('/ideas/dismissed', {'key': key, 'title': title, 'reason': reason});
+  Future<void> restoreIdea(String key) => api.delete('/ideas/dismissed/$key');
 
   /// « Vérifier ma sortie » : lecture seule.
   Future<OutingCheck> checkOuting(Map<String, dynamic> body) async => OutingCheck.fromJson(await api.post('/planner/outing-checks', body) as Map<String, dynamic>);

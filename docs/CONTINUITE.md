@@ -7,16 +7,17 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F12 « Trouver une sortie qui rentre dans ma journée » : relire le prompt 12, écrire `backend/src/modules/ideas/` à partir de `planner/outingCheck.ts`. Lire d'abord dans la CI le résultat des parcours F9, F10 et F11.
+F13 : relire le prompt 13 du fichier, auditer l'existant, puis développer. Lire d'abord dans la CI le résultat des parcours F11 et F12 (suite `vagues`).
 
 ## Avancement
 
 | Vague | Objet | Développé | Automatique | Émulateur | Reste |
 |---|---|---|---|---|---|
 | F8 | Vérifier ma sortie, porte à porte | oui | `f8.outing-check.test.ts` (18), `f8_outing_check_test.dart` (9), audit d'écran | **réussi** sur Android 14 (commit 74e096d, suite `vagues`, captures f801 à f807) | téléphone réel ; données TCL absentes |
-| F9 | Que demander au lieu, notes privées | oui | `f9.venue-answers.test.ts` (11), `f9_venue_questions_test.dart` (5), audit d'écran | échec sur 71e2b4a : le test cherchait le nom du lieu avant la fin du chargement. Test corrigé, à rejouer dans la CI | téléphone réel |
-| F10 | En sortie : étapes, imprévu, retour à l'ancien déroulé | oui | `f10.outing-session.test.ts` (11), `f10_outing_session_test.dart`, audit d'écran | parcours `outing_session_test.dart` ajouté à la suite `vagues`, résultat à lire dans la CI | téléphone réel ; vrais horaires en direct absents |
+| F9 | Que demander au lieu, notes privées | oui | `f9.venue-answers.test.ts` (11), `f9_venue_questions_test.dart` (5), audit d'écran | **réussi** sur Android 14 (commit 590a63c, suite `vagues`, captures f901 à f907) | téléphone réel |
+| F10 | En sortie : étapes, imprévu, retour à l'ancien déroulé | oui | `f10.outing-session.test.ts` (11), `f10_outing_session_test.dart`, audit d'écran | **réussi** sur Android 14 (commit 590a63c, suite `vagues`, captures f1001 à f1008) | téléphone réel ; vrais horaires en direct absents |
 | F11 | Sortie à plusieurs : créneaux, codes, rendez-vous | oui | `f11.group-meets.test.ts` (10), matrice de sécurité Together, `f11_group_meets_test.dart` (26), audit d'écran | parcours `group_meets_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | téléphone réel ; vrai groupe |
+| F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | parcours `ideas_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | horaires d'ouverture à réimporter ; téléphone réel |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -50,6 +51,15 @@ F12 « Trouver une sortie qui rentre dans ma journée » : relire le prompt 12, 
 - **Limite dite à l'écran** : ce qui a déjà été lu ou copié hors ligne ne peut pas être effacé à distance.
 - **Mode essai** : aucun créneau ni code inventé, les listes sont vides.
 - **Retour arrière** : supprimer les tables `TogetherMeet*` et `TogetherGroupLink` ; les colonnes ajoutées ont une valeur par défaut.
+
+## F12 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : recherche de lieux et d'événements, « Vérifier ma sortie », favoris, carte, disponibilités des aides.
+- **Ajouté** : `modules/ideas/` (`search.ts` recherche et classement, `budget.ts` centimes, `hours.ts` horaires OpenStreetMap, `notes.ts` prix, idées écartées, réglages), table `IdeaNote` (chiffrée, exportée), colonne `Place.openingHours`, écrans `/ideas`, `/ideas/settings`, `/ideas/dismissed`, entrées dans l'accueil et dans Explorer.
+- **Un seul calcul** : chaque idée passe par `checkOuting`. L'app n'additionne aucun montant.
+- **Règles** : un prix inconnu n'est jamais zéro. Un tarif publié n'est repris que s'il donne un seul montant. Une idée bloquée est écartée et comptée par filtre ; l'assouplissement est un choix de la personne, pour cette recherche seulement. L'accessibilité, les soins et les engagements ne s'assouplissent pas ici. Les données fictives sont dans une liste à part. Horaires non compris ou jour férié : inconnu.
+- **À savoir** : les fichiers de données actuels ne contiennent pas les horaires d'ouverture. L'import et `build_snapshot.py` les acceptent ; d'ici une nouvelle extraction, l'app dit « horaires inconnus ».
+- **Retour arrière** : supprimer la table `IdeaNote` et la colonne `openingHours`.
 
 ## Outils pour reprendre
 

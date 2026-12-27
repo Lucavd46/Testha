@@ -280,7 +280,7 @@ def build(src, zone):
         places.append({
             'sourceName': 'openstreetmap', 'externalId': key, 'name': name, 'category': cat, 'activity': t.get('amenity') or t.get('tourism'),
             'address': f"{street}, {city}" if street else city, 'city': city, 'latitude': lat, 'longitude': lon,
-            'website': t.get('website') or t.get('contact:website'), 'phone': t.get('phone') or t.get('contact:phone'),
+            'website': t.get('website') or t.get('contact:website'), 'phone': t.get('phone') or t.get('contact:phone'), 'openingHours': t.get('opening_hours'),
             'license': 'ODbL 1.0 — © les contributeurs d’OpenStreetMap', 'sourceUrl': f"https://www.openstreetmap.org/{key}",
             # Date de dernière modification de l'objet OSM (out meta) ; à défaut, date de l'extraction.
             'sourceUpdatedAt': el.get('timestamp') or osm['osm_base'], 'attributes': osm_attrs(t, cat),

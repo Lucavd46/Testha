@@ -31,6 +31,8 @@ export interface SnapshotPlace {
   longitude: number;
   website?: string | null;
   phone?: string | null;
+  /** Tag « opening_hours » tel que publié. */
+  openingHours?: string | null;
   license: string;
   sourceUrl?: string | null;
   sourceUpdatedAt?: string | null;
@@ -95,6 +97,7 @@ export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { r
       longitude: sp.longitude,
       website: sp.website ?? null,
       phone: sp.phone ?? null,
+      openingHours: sp.openingHours?.slice(0, 300) ?? null,
       isDemo: false,
       origin: 'IMPORTED' as const,
       source: SOURCE_LABELS[sp.sourceName] ?? sp.sourceName,

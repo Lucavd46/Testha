@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unlimited/app.dart';
 import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
+import 'package:unlimited/core/api/ideas.dart';
 import 'package:unlimited/core/api/outing_check.dart';
 import 'package:unlimited/core/api/outing_session.dart' show Replan;
 import 'package:unlimited/core/api/plan_questions.dart';
@@ -502,6 +503,39 @@ class FakeRepository extends Repository {
     calls.add('deletePlanAnswer $answerId');
     questionsJson = {...questionsJson, 'answers': <dynamic>[]};
   }
+
+  /// Idées de sortie : réponses réelles du serveur, dans une ville fictive.
+  final List<Map<String, dynamic>> ideaBodies = [];
+  bool noIdeas = false;
+  ApiException? ideasError;
+  late Map<String, dynamic> ideasFixture = fixture('ideas');
+  IdeaSettings? savedIdeaSettings;
+  @override
+  Future<IdeasResult> searchIdeas(Map<String, dynamic> body) async {
+    ideaBodies.add(body);
+    if (ideasError != null) throw ideasError!;
+    return IdeasResult.fromJson(ideasFixture[noIdeas ? 'empty' : 'found'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<IdeaSettings> ideaSettings() async => savedIdeaSettings ?? IdeaSettings.fromJson(ideasFixture['settings'] as Map<String, dynamic>);
+  @override
+  Future<void> saveIdeaSettings(IdeaSettings s) async => savedIdeaSettings = s;
+  @override
+  Future<void> setIdeaCosts(String key, String title, Map<String, int?> costs) async => calls.add('ideaCosts:$costs');
+  final List<DismissedIdea> dismissed = [];
+  @override
+  Future<List<DismissedIdea>> dismissedIdeas() async => dismissed;
+  @override
+  Future<void> dismissIdea(String key, String title, String reason) async {
+    calls.add('dismiss:$reason');
+    dismissed
+      ..removeWhere((d) => d.key == key)
+      ..add(DismissedIdea.fromJson({'key': key, 'title': title, 'reason': reason, 'reasonLabel': dismissReasons[reason], 'note': null}));
+  }
+
+  @override
+  Future<void> restoreIdea(String key) async => dismissed.removeWhere((d) => d.key == key);
 
   ApiException? outingError;
   @override

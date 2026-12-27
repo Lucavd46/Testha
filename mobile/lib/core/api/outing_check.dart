@@ -6,7 +6,7 @@ typedef Json = Map<String, dynamic>;
 
 /// Heure du lieu de la sortie : avec un décalage écrit (« …+01:00 »), on garde l'heure affichée au mur là-bas,
 /// même si le téléphone est réglé sur un autre fuseau.
-DateTime? _date(Object? v) {
+DateTime? wallClock(Object? v) {
   if (v == null) return null;
   final s = v as String;
   return RegExp(r'T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$').hasMatch(s) ? DateTime.parse(s.substring(0, 19)) : DateTime.parse(s).toLocal();
@@ -15,8 +15,10 @@ DateTime? _date(Object? v) {
 /// Ce que l'on vérifie : un lieu, un événement ou un plan, toujours par son identifiant exact.
 class OutingSubject {
   final String? placeId, eventId, cultureEventId, planId;
-  const OutingSubject({this.placeId, this.eventId, this.cultureEventId, this.planId});
-  OutingSubject.fromQuery(Map<String, String> q) : placeId = q['placeId'], eventId = q['eventId'], cultureEventId = q['cultureEventId'], planId = q['planId'];
+  /// Jour (AAAA-MM-JJ) et heure (HH:MM) déjà choisis, par une idée de sortie par exemple. Restent modifiables.
+  final String? date, time;
+  const OutingSubject({this.placeId, this.eventId, this.cultureEventId, this.planId, this.date, this.time});
+  OutingSubject.fromQuery(Map<String, String> q) : placeId = q['placeId'], eventId = q['eventId'], cultureEventId = q['cultureEventId'], planId = q['planId'], date = q['date'], time = q['time'];
 
   Json toJson() => {'placeId': ?placeId, 'eventId': ?eventId, 'cultureEventId': ?cultureEventId, 'planId': ?planId};
   bool get isEmpty => placeId == null && cultureEventId == null && planId == null;
@@ -52,8 +54,8 @@ class DoorSegment {
         way = j['way'] as String,
         label = j['label'] as String,
         basis = j['basis'] as String,
-        from = _date(j['from']),
-        to = _date(j['to']),
+        from = wallClock(j['from']),
+        to = wallClock(j['to']),
         minutes = j['minutes'] as int?;
 }
 
@@ -65,14 +67,14 @@ class DoorToDoor {
   final String state;
   DoorToDoor.fromJson(Json j)
       : segments = [for (final s in j['segments'] as List) DoorSegment.fromJson((s as Map).cast())],
-        leaveHome = _date(j['leaveHome']),
-        leaveStop = _date(j['leaveStop']),
-        arriveVenue = _date(j['arriveVenue']),
-        leaveVenue = _date(j['leaveVenue'])!,
-        latestExit = _date(j['latestExit']),
-        backAtStop = _date(j['backAtStop']),
-        home = _date(j['home']),
-        deadline = _date(j['deadline']),
+        leaveHome = wallClock(j['leaveHome']),
+        leaveStop = wallClock(j['leaveStop']),
+        arriveVenue = wallClock(j['arriveVenue']),
+        leaveVenue = wallClock(j['leaveVenue'])!,
+        latestExit = wallClock(j['latestExit']),
+        backAtStop = wallClock(j['backAtStop']),
+        home = wallClock(j['home']),
+        deadline = wallClock(j['deadline']),
         marginMinutes = j['marginMinutes'] as int?,
         comfortMinutes = j['comfortMinutes'] as int?,
         missingMinutes = j['missingMinutes'] as int?,
@@ -120,7 +122,7 @@ class OutingCheck {
         planStatus = j['planStatus'] as String?,
         date = j['date'] as String,
         startTime = j['startTime'] as String,
-        startsAt = _date(j['startsAt'])!,
+        startsAt = wallClock(j['startsAt'])!,
         fixedTime = j['fixedTime'] as bool,
         note = j['note'] as String,
         headline = j['headline'] as String?,

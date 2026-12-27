@@ -23,6 +23,8 @@ import { eventSchema, rangeSchema } from './modules/calendar/routes';
 import { fallbackApplySchema, fallbackSchema } from './modules/planner/routes';
 import { applySchema, remindersSchema, replanSchema, restoreSchema, startSchema, stepSchema } from './modules/outing/routes';
 import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
+import { dismissSchema, ideaCostsSchema, settingsSchema as ideaSettingsSchema } from './modules/ideas/notes';
+import { ideasSchema } from './modules/ideas/search';
 import { outingCheckSchema, outingSaveSchema } from './modules/planner/outingCheck';
 import { eventSearchSchema } from './modules/events/routes';
 import { profileUpdateSchema } from './modules/profile/service';
@@ -119,6 +121,13 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/planner/plans/{id}/fallbacks/apply': { tag: 'Freedom Planner', summary: 'Choisir une solution de repli : crée un brouillon à relire. Le plan d’origine ne change qu’à la validation.', body: fallbackApplySchema, status: 201 },
   'POST /api/v1/planner/outing-checks': { tag: 'Freedom Planner', summary: 'Vérifier une sortie porte à porte, aller et retour : jusqu’à trois propositions. Lecture seule.', body: outingCheckSchema },
   'POST /api/v1/planner/outing-checks/save': { tag: 'Freedom Planner', summary: 'Garder une proposition dans un brouillon à relire. Aucune réservation.', body: outingSaveSchema, status: 201 },
+  'POST /api/v1/ideas/search': { tag: 'Idées de sortie', summary: 'Au plus trois sorties qui tiennent maintenant ou ce week-end, et ce que chaque filtre écarte. Lecture seule.', body: ideasSchema },
+  'GET /api/v1/ideas/settings': { tag: 'Idées de sortie', summary: 'Budget, durée de trajet acceptée et prix habituels (centimes)' },
+  'PUT /api/v1/ideas/settings': { tag: 'Idées de sortie', summary: 'Enregistrer ces réglages. Un prix null est inconnu, jamais zéro.', body: ideaSettingsSchema },
+  'PUT /api/v1/ideas/costs': { tag: 'Idées de sortie', summary: 'Noter ses prix pour une idée', body: ideaCostsSchema, status: 204 },
+  'GET /api/v1/ideas/dismissed': { tag: 'Idées de sortie', summary: 'Idées écartées et leurs raisons' },
+  'PUT /api/v1/ideas/dismissed': { tag: 'Idées de sortie', summary: 'Écarter une idée ou changer la raison', body: dismissSchema, status: 204 },
+  'DELETE /api/v1/ideas/dismissed/{key}': { tag: 'Idées de sortie', summary: 'Reprendre une idée écartée', status: 204 },
   'POST /api/v1/outing-sessions': { tag: 'En sortie', summary: 'Lancer une sortie validée, le jour même (rejouable)', body: startSchema, status: 201 },
   'GET /api/v1/outing-sessions/current': { tag: 'En sortie', summary: 'Sortie en cours, ou null' },
   'GET /api/v1/outing-sessions/{id}': { tag: 'En sortie', summary: 'Déroulé, étape actuelle, marge de retour, versions précédentes' },

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import '../api/ideas.dart' show dismissReasons;
 
 /// « Mode essai » : l'application complète sans aucun serveur, avec des données fictives embarquées.
 ///
@@ -70,6 +71,7 @@ class DemoData {
     _reminders = _shift(snapshot['reminders']) as DemoJson;
     _chat = (_shift(snapshot['chat']) as List).cast<DemoJson>();
     _outingChecks = (_shift(snapshot['outingChecks'] ?? const {}) as Map).cast<String, dynamic>();
+    _ideas = (_shift(snapshot['ideas']) as Map?)?.cast<String, dynamic>();
     _fallbacks = (_shift(snapshot['fallbacks'] ?? const {}) as Map).cast<String, dynamic>();
   }
 
@@ -85,6 +87,10 @@ class DemoData {
   late final DemoJson _fallbacks;
   /// Vérifications de sortie enregistrées, par lieu ou plan d'essai.
   late final DemoJson _outingChecks;
+  /// Idées du week-end enregistrées ; réglages et idées écartées pendant l'essai, en mémoire seulement.
+  late final DemoJson? _ideas;
+  DemoJson _ideaSettings = {'budgetCents': null, 'reserveCents': null, 'maxTripMinutes': null, 'costs': <String, dynamic>{}};
+  final Map<String, DemoJson> _dismissed = {};
   int _seq = 0;
   /// Accords et retours donnés pendant l'essai : en mémoire seulement.
   late final List<DemoJson> _consents = [if (_get['/me/profile'] case {'needsConsent': {'granted': true, 'version': final v, 'acceptedAt': final at}}) {'type': 'NEEDS', 'version': v, 'granted': true, 'createdAt': at}];
@@ -140,6 +146,10 @@ class DemoData {
         return (200, {'items': _consents});
       case '/beta/feedback':
         return (200, {'items': _feedback});
+      case '/ideas/settings':
+        return (200, _ideaSettings);
+      case '/ideas/dismissed':
+        return (200, {'items': _dismissed.values.toList()});
       case '/home':
         return (200, _home());
       case '/places':
@@ -293,6 +303,22 @@ class DemoData {
         return (200, {'session': null});
       case ['outing-sessions', ...]:
         return _error(422, 'demo_unavailable', 'En mode essai, le suivi d’une sortie en direct n’est pas disponible : il recalcule la suite avec le serveur.');
+      case ['ideas', 'search']:
+        // « Maintenant » dépend de l'heure et du planning : sans serveur, rien n'est inventé.
+        if (body['window'] != 'weekend' || _ideas == null) return _error(422, 'demo_unavailable', 'En mode essai, seules les idées de « Ce week-end » sont enregistrées. Avec un serveur, elles sont calculées selon l’heure et votre planning.');
+        return (200, {
+          ..._ideas,
+          'ideas': [for (final i in _ideas['ideas'] as List) if (body['includeDismissed'] == true || !_dismissed.containsKey((i as Map)['key'])) i],
+          'note': 'Mode essai : exemple enregistré, avec des lieux fictifs. Vos changements ne sont pas recalculés ici.',
+        });
+      case ['ideas', 'settings'] when method == 'PUT':
+        return (200, _ideaSettings = body);
+      case ['ideas', 'dismissed'] when method == 'PUT':
+        _dismissed[body['key'] as String] = {'note': null, ...body, 'reasonLabel': dismissReasons[body['reason']], 'at': _stamp()};
+        return _noContent;
+      case ['ideas', 'dismissed', final key] when method == 'DELETE':
+        _dismissed.remove(key);
+        return _noContent;
       case ['planner', 'outing-checks']:
         final check = _outingChecks[body['planId'] ?? body['placeId']] as Map?;
         // Enregistrées d'avance : un changement ne peut pas être recalculé sans serveur, et l'écran le dit.

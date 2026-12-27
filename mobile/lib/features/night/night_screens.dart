@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../../core/api/outing_check.dart';
+import '../planner/ideas_screen.dart' show IdeasEntry;
 import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
@@ -125,6 +126,7 @@ class _EventsBrowserState extends ConsumerState<EventsBrowser> {
     final genres = facets.value?.genres ?? const <String>[];
     final cities = facets.value?.cities ?? const <String>[];
     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Padding(padding: EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0), child: IdeasEntry()),
       Padding(
         padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.xs),
         child: TextField(

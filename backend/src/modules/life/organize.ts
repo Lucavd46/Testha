@@ -26,7 +26,7 @@ export interface OrganizationProposal {
 }
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const OUTING_COMPANIONS = new Set(['COMPANION', 'RELATIVE', 'CAREGIVER', 'HOME_AIDE']);
+export const OUTING_COMPANIONS = new Set(['COMPANION', 'RELATIVE', 'CAREGIVER', 'HOME_AIDE']);
 
 export async function proposeOrganization(userId: string, request: string, now = new Date()) {
   const profile = await getFullProfile(userId);

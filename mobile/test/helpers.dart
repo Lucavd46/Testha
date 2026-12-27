@@ -11,6 +11,7 @@ import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/field_reports.dart';
 import 'package:unlimited/core/api/ideas.dart';
+import 'package:unlimited/core/api/spontaneous.dart';
 import 'package:unlimited/core/api/outing_check.dart';
 import 'package:unlimited/core/api/outing_session.dart' show Replan;
 import 'package:unlimited/core/api/plan_edit.dart';
@@ -727,6 +728,16 @@ class FakeRepository extends Repository {
     ideaBodies.add(body);
     if (ideasError != null) throw ideasError!;
     return IdeasResult.fromJson(ideasFixture[noIdeas ? 'empty' : 'found'] as Map<String, dynamic>);
+  }
+
+  /// « J'ai 2 heures » : réponses du serveur, choisies selon la demande.
+  final List<Map<String, dynamic>> timeBodies = [];
+  String Function(Map<String, dynamic> body) timeCase = (_) => 'found';
+  @override
+  Future<Spontaneous> spontaneous(Map<String, dynamic> body) async {
+    timeBodies.add(body);
+    if (ideasError != null) throw ideasError!;
+    return Spontaneous.fromJson(fixture('spontaneous')[timeCase(body)] as Map<String, dynamic>);
   }
 
   @override

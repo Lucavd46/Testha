@@ -177,7 +177,7 @@ outingReviewsRouter.get('/:planId', ah(async (req, res) => {
     /** Écart mesuré avec accord, à confirmer par la personne. */
     measuredMinutes: live?.arrivalGapMinutes ?? null,
     /** Arrêts empruntés, pour un signalement de trajet. L'arrêt habituel n'y figure pas : il situerait le domicile. */
-    stops: [...stops].filter(([k]) => c.travel?.method !== 'calculated' || k !== c.travel.homeStop.id).map(([id, name]) => ({ id, name })),
+    stops: [...stops].filter(([k]) => c.travel?.method !== 'calculated' || ![c.travel.homeStop.id, c.travel.returnStop?.id].includes(k)).map(([id, name]) => ({ id, name })),
   });
 }));
 outingReviewsRouter.put('/:planId', ah(async (req, res) => {

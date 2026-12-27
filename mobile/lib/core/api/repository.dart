@@ -3,6 +3,7 @@ import 'api_client.dart';
 import 'models.dart';
 import 'field_reports.dart';
 import 'ideas.dart';
+import 'spontaneous.dart';
 import 'outing_check.dart';
 import 'outing_session.dart' show Replan;
 import 'plan_edit.dart';
@@ -123,6 +124,7 @@ class Repository {
 
   /// Idées de sortie : lecture seule. Prix et raisons d'écart sont des notes privées.
   Future<IdeasResult> searchIdeas(Map<String, dynamic> body) async => IdeasResult.fromJson(await api.post('/ideas/search', body) as Map<String, dynamic>);
+  Future<Spontaneous> spontaneous(Map<String, dynamic> body) async => Spontaneous.fromJson(await api.post('/ideas/spontaneous', body) as Map<String, dynamic>);
   Future<IdeaSettings> ideaSettings() async => IdeaSettings.fromJson(await api.get('/ideas/settings') as Map<String, dynamic>);
   Future<void> saveIdeaSettings(IdeaSettings s) => api.put('/ideas/settings', s.toJson());
   Future<void> setIdeaCosts(String key, String title, Map<String, int?> costs) => api.put('/ideas/costs', {'key': key, 'title': title, 'costs': costs});
@@ -544,6 +546,7 @@ class PlaceQuery {
 
 final repositoryProvider = Provider<Repository>((ref) => Repository(ref.watch(apiProvider)));
 
+final ideaSettingsProvider = FutureProvider.autoDispose<IdeaSettings>((ref) => ref.watch(repositoryProvider).ideaSettings());
 final homeProvider = FutureProvider.autoDispose<HomeData>((ref) => ref.watch(repositoryProvider).home());
 final placesProvider = FutureProvider.autoDispose.family<List<PlaceSummary>, PlaceQuery>((ref, q) => ref.watch(repositoryProvider).places(q));
 final placeDetailProvider = FutureProvider.autoDispose.family<PlaceDetail, String>((ref, id) => ref.watch(repositoryProvider).place(id));

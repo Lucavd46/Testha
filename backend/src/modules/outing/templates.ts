@@ -23,7 +23,7 @@ const name = z.string().trim().min(1, 'Donnez un nom à ce modèle').max(80);
 export const templateSchema = z.object({ planId: z.string().uuid(), name: name.optional(), keep: z.array(z.enum(KEEP)).max(KEEP.length).default([...KEEP]) }).strict();
 export const templateNameSchema = z.object({ name }).strict();
 
-const DURATIONS = ['homeToStopMinutes', 'stopToHomeMinutes', 'tripMinutes', 'settleMinutes', 'connectionMinutes', 'comfortMinutes'] as const;
+const DURATIONS = ['homeToStopMinutes', 'stopToHomeMinutes', 'tripMinutes', 'settleMinutes', 'connectionMinutes', 'comfortMinutes', 'prepMinutes', 'tripBackMinutes'] as const;
 export interface TemplateContent {
   name: string;
   placeId: string;

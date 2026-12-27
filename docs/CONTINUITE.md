@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F18 : relire le prompt 18 du fichier. Lire d'abord dans la CI du commit qui ajoute F17 les suites `vagues2` (F16 et F17) et `recette` (seconde partie de F15).
+F19 : relire le prompt 19 du fichier (week-end dans une autre ville). Lire d'abord dans la CI du commit qui ajoute F18 les suites `vagues2` (F16 à F18) et `recette` (seconde partie de F15).
 
 ## Avancement
 
@@ -19,10 +19,11 @@ F18 : relire le prompt 18 du fichier. Lire d'abord dans la CI du commit qui ajou
 | F11 | Sortie à plusieurs : créneaux, codes, rendez-vous | oui | `f11.group-meets.test.ts` (10), matrice de sécurité Together, `f11_group_meets_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1101 à f1108) | téléphone réel ; vrai groupe |
 | F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1201 à f1207) | horaires d'ouverture à réimporter ; téléphone réel |
 | F13 | Copilot qui modifie le plan avec précision | oui | `f13.plan-edit.test.ts` (53), `f13_plan_edit_test.dart` (36), audit d'écran | **réussi** sur Android 14 (commit bf17c9a, suite `vagues`, captures f1301 à f1307) | téléphone réel |
-| F14 | Retours de terrain et sorties réutilisables | oui | `f14.field-reports.test.ts` (32), `f14_field_reports_test.dart` (42), audit d'écran | jusqu'à f1407 sur Android 14 (commit bf17c9a) ; la dernière étape (modèle) a échoué, corrigée, à relire dans la CI | téléphone réel |
+| F14 | Retours de terrain et sorties réutilisables | oui | `f14.field-reports.test.ts` (32), `f14_field_reports_test.dart` (42), audit d'écran | **réussi** sur Android 14 (commit 65ac453, suite `vagues`, captures f1401 à f1407) | téléphone réel |
 | F15 | Point de contrôle, bêta privée | oui | suites complètes serveur et app, `tools/upgrade` (mise à niveau et retour arrière) | suites `app`, `together`, `duo` **réussies** (commit bf17c9a) ; soirée complète `recette` : première partie réussie (commit 65ac453, captures r101 à r108), seconde partie (après l'arrêt forcé) à relire dans la CI | téléphone réel, décisions de luca |
 | F16 | Aide humaine : besoin, série, exceptions, réponses | oui | `f16.help.test.ts` (17), matrice de sécurité, `f16_help_test.dart` (30), audit d'écran | **réussi** sur Android 14 (commit 65ac453, suite `vagues2`, captures f1601 à f1609). Un seul émulateur, deux comptes l'un après l'autre | téléphone réel ; vraies personnes aidantes |
 | F17 | Créneau commun à partir des heures libres | oui | `f17.common-slot.test.ts` (14), matrice de sécurité, `f17_common_slot_test.dart` (39), audit d'écran | parcours `common_slot_test.dart` (suite `vagues2`), répété sans émulateur seulement, à lire dans la CI. Un écran, deux autres comptes par l'API | téléphone réel ; vrai groupe |
+| F18 | « J'ai 2 heures » : temps limité, hypothèses, déblocages | oui | `f18.spontaneous.test.ts` (14), `f18_spontaneous_test.dart` (28), audit d'écran | parcours `spontaneous_test.dart` (suite `vagues2`), répété sans émulateur seulement, à lire dans la CI | téléphone réel ; vrais horaires d'ouverture et vrais trajets à Lyon |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -107,6 +108,18 @@ F18 : relire le prompt 18 du fichier. Lire d'abord dans la CI du commit qui ajou
 - **Limite** : un créneau commun laisse deviner une partie des disponibilités dans un petit groupe ; c'est écrit à l'écran.
 - **Mode essai** : liste vide.
 - **Retour arrière** : supprimer les deux tables.
+
+## F18 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : F12 « J'ai du temps maintenant », qui cherche jusqu'au prochain engagement, et F8, qui calcule un trajet porte à porte.
+- **Ajouté** : `ideas/spontaneous.ts` (`POST /ideas/spontaneous`, lecture seule), écran `/ideas/time`, raccourci d'accueil dont la durée se règle ou se masque (`quickMinutes`, dans les réglages d'idées déjà chiffrés). Aucune migration.
+- **Porte à porte étendu** : `adjustments.door` accepte un retour de durée différente, une préparation propre à la sortie, un départ et un retour choisis à la main (arrêt ou nom). Absent veut dire « comme d'habitude », `null` veut dire « inconnu ». F10 (sortie en cours) en tient compte pour le retour.
+- **Règles** : seul l'aller est demandé quand il manque. Un retour inconnu met la sortie dans une liste à part, sans heure de départ. Chaque durée dit d'où elle vient (vous, profil, dernière sortie, supposée, horaires publiés). Les changements proposés sont recalculés un par un ; aucun n'est annoncé s'il ne débloque rien. L'accès et les soins ne se débloquent jamais. Aucune position n'est lue ni acceptée par la route.
+- **Copilot** : « dans 2 heures » part de maintenant (il était compris comme 2 h du matin) ; « j'ai deux heures » est une durée.
+- **Limites** : sans arrêt choisi, la même durée d'aller vaut pour tous les lieux, puisque c'est la personne qui la donne. La durée d'un événement non publiée est une durée habituelle, et c'est dit.
+- **Mode essai** : refusé avec une explication, car tout dépend de l'heure.
+- **Test corrigé** : F11 cherchait « 83 » jusque dans les identifiants et les millisecondes, et échouait au hasard. Il lit maintenant tout le reste de la réponse.
+- **Retour arrière** : retirer la route et l'écran ; les réglages en plus dans un plan sont ignorés par l'ancienne version.
 
 ## Défauts trouvés sur l'émulateur (commit 65ac453)
 

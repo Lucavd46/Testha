@@ -114,7 +114,7 @@ export async function liveFromPlan(content: PlanContent, companion: boolean): Pr
     activity: c.intent.activityLabel[0].toUpperCase() + c.intent.activityLabel.slice(1),
     timeZone: c.timeZone ?? 'Europe/Paris',
     venue,
-    homeStop: t?.method === 'calculated' ? t.homeStop : null,
+    homeStop: t?.method === 'calculated' ? (t.returnByRoad ? null : (t.returnStop ?? t.homeStop)) : null,
     start: w.start,
     leaveVenue: d.leaveVenue,
     deadline: d.deadline,

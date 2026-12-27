@@ -29,7 +29,7 @@ import { readNotes } from './notes';
  *  - aucun filtre n'est assoupli seul, et l'accessibilité ne s'assouplit jamais depuis ici ;
  *  - les données fictives sont dans une liste à part, demandée explicitement.
  */
-const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure attendue : HH:MM');
+export const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure attendue : HH:MM');
 export const FILTERS = ['access', 'engagement', 'closed', 'time', 'departure', 'return', 'trip', 'budget', 'dismissed'] as const;
 export type Filter = (typeof FILTERS)[number];
 export const ideasSchema = z
@@ -91,7 +91,7 @@ interface Block {
   maxTripMinutes?: number;
   returnBy?: string;
 }
-interface Candidate {
+export interface Candidate {
   key: string;
   kind: Idea['kind'];
   id: string;
@@ -121,8 +121,8 @@ const OUTINGS: PlaceCategory[] = ['MUSEUM', 'CINEMA', 'RESTAURANT', 'BAR', 'SPOR
 const USUAL_TIME: Partial<Record<PlaceCategory, string>> = { MUSEUM: '14:30', CINEMA: '17:00', RESTAURANT: '12:30', BAR: '18:00', SPORT: '15:00', SHOP: '15:00' };
 const MIN = 60_000;
 const add = (d: Date, m: number) => new Date(d.getTime() + m * MIN);
-const pretty = (d: Date, tz: string) => fmtHm(d, tz).replace(':', ' h ');
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export const pretty = (d: Date, tz: string) => fmtHm(d, tz).replace(':', ' h ');
+export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 export async function searchIdeas(userId: string, raw: IdeasInput, now = new Date(), known?: FullProfile) {
   const input = ideasSchema.parse(raw);
@@ -164,7 +164,7 @@ export async function searchIdeas(userId: string, raw: IdeasInput, now = new Dat
   if (input.window === 'now') for (const s of fixed) if (s.startAt <= from && s.endAt > from) from = s.endAt;
   const next = input.window === 'now' ? (fixed.find((s) => s.startAt > from) ?? null) : null;
 
-  const candidates = await gather();
+  const candidates = await gatherCandidates({ userId, saved, dataset: input.dataset, from, to, now });
   const favoriteHelpers = withCompanion ? (await loadHelpers(userId)).filter((h) => OUTING_COMPANIONS.has(h.role)) : [];
 
   // ── Calcul ──
@@ -225,50 +225,6 @@ export async function searchIdeas(userId: string, raw: IdeasInput, now = new Dat
       if (filter === 'dismissed' && alone.length) relax = { label: 'Revoir les idées écartées', change: { includeDismissed: true } };
       return { filter, label: FILTER_LABEL[filter], count: hit.length, aloneCount: only.length, relax, fixedText: FIXED[filter] ?? null };
     }).filter((x) => x !== null);
-  }
-
-  async function gather(): Promise<Candidate[]> {
-    const demo = input.dataset === 'demo';
-    if (demo && !config.SHOW_DEMO_DATA) return [];
-    const city = saved.city!;
-    const liked = new Set(saved.interests.flatMap((i) => INTEREST_TO_CATEGORY[i.toLowerCase()] ?? []));
-    const genres = new Set(saved.interests.flatMap((i) => INTEREST_TO_GENRES[i.toLowerCase()] ?? []));
-    const kinds = liked.size ? OUTINGS.filter((c) => liked.has(c)) : OUTINGS;
-    const inCity = { equals: city, mode: 'insensitive' as const };
-    const [culture, venue, places, favPlaces, favEvents] = await Promise.all([
-      prisma.cultureEvent.findMany({
-        where: { AND: [eventVisibility(now), { isDemo: demo, city: inCity, startDate: { lt: to } }, { OR: [{ startDate: { gte: startOfLocalDay(from, tz) } }, { endDate: { gte: from } }] }] },
-        orderBy: { startDate: 'asc' }, take: 60, include: { place: { select: { openingHours: true, category: true } } },
-      }),
-      prisma.venueEvent.findMany({ where: { isDemo: demo, startsAt: { gte: from, lt: to }, place: { isDemo: demo, city: inCity } }, orderBy: { startsAt: 'asc' }, take: 40, include: { place: true } }),
-      searchPlaces({ city, categories: kinds.length ? kinds : OUTINGS, dataset: input.dataset, limit: 24 }, saved.sensitive),
-      prisma.favorite.findMany({ where: { userId, place: { isDemo: demo, city: inCity } }, include: { place: true } }),
-      prisma.eventFavorite.findMany({ where: { userId }, select: { eventId: true } }),
-    ]);
-    const fav = new Set(favPlaces.map((f) => f.placeId));
-    const favEvent = new Set(favEvents.map((f) => f.eventId));
-    const events: Candidate[] = [
-      ...culture.map((e): Candidate => ({
-        key: `culture:${e.id}`, kind: 'culture', id: e.id, placeId: e.placeId, title: e.title, venue: e.venueName ?? e.city ?? city, city: e.city ?? city, lat: e.lat, lon: e.lon, isDemo: e.isDemo,
-        favorite: favEvent.has(e.id), liked: e.types.some((t) => genres.has(t)), category: e.place?.category ?? 'CONCERT_VENUE', priceText: e.priceText, openingHours: null, startsAt: e.startDate, endsAt: e.endDate,
-      })),
-      ...venue.map((e): Candidate => ({
-        key: `event:${e.id}`, kind: 'event', id: e.id, placeId: e.placeId, title: e.title, venue: e.place.name, city: e.place.city, lat: e.place.latitude, lon: e.place.longitude, isDemo: e.isDemo,
-        favorite: fav.has(e.placeId), liked: liked.has(e.place.category), category: e.place.category, priceText: null, openingHours: null, startsAt: e.startsAt, endsAt: e.endsAt,
-      })),
-    ].sort((a, b) => Number(b.favorite) - Number(a.favorite) || Number(b.liked) - Number(a.liked) || +a.startsAt! - +b.startsAt!);
-    const hours = new Map((await prisma.place.findMany({ where: { id: { in: places.items.map((p) => p.id) } }, select: { id: true, openingHours: true } })).map((p) => [p.id, p.openingHours]));
-    const spots: Candidate[] = [
-      ...favPlaces.filter((f) => OUTINGS.includes(f.place.category)).map((f) => ({ ...f.place, openingHours: f.place.openingHours })),
-      ...places.items.filter((p) => !fav.has(p.id)).map((p) => ({ ...p, openingHours: hours.get(p.id) ?? null })),
-    ].map((p) => ({ key: `place:${p.id}`, kind: 'place', id: p.id, placeId: p.id, title: p.name, venue: p.name, city: p.city, lat: p.latitude, lon: p.longitude, isDemo: p.isDemo, favorite: fav.has(p.id), liked: liked.has(p.category), category: p.category, priceText: null, openingHours: p.openingHours, startsAt: null, endsAt: null }));
-    // Deux sources pour la même séance : une seule.
-    const once = new Set<string>();
-    const unique = events.filter((e) => {
-      const k = `${norm(e.title)}|${e.startsAt!.toISOString()}`;
-      return once.has(k) ? false : !!once.add(k);
-    });
-    return [...unique.slice(0, MAX_EVENTS), ...spots.slice(0, MAX_PLACES)];
   }
 
   async function judge(c: Candidate): Promise<{ c: Candidate; idea: Idea | null; blocks: Block[]; rank: number[] }> {
@@ -420,7 +376,53 @@ export async function searchIdeas(userId: string, raw: IdeasInput, now = new Dat
   }
 }
 
-function tripOf(p: Proposal): number | null {
+/** Lieux et événements de la ville, favoris et centres d'intérêt d'abord. Une source ou une séance en double ne compte qu'une fois. */
+export async function gatherCandidates({ userId, saved, dataset, from, to, now }: { userId: string; saved: FullProfile; dataset: 'real' | 'demo'; from: Date; to: Date; now: Date }): Promise<Candidate[]> {
+  const tz = saved.timeZone;
+  const demo = dataset === 'demo';
+  if (demo && !config.SHOW_DEMO_DATA) return [];
+  const city = saved.city!;
+  const liked = new Set(saved.interests.flatMap((i) => INTEREST_TO_CATEGORY[i.toLowerCase()] ?? []));
+  const genres = new Set(saved.interests.flatMap((i) => INTEREST_TO_GENRES[i.toLowerCase()] ?? []));
+  const kinds = liked.size ? OUTINGS.filter((c) => liked.has(c)) : OUTINGS;
+  const inCity = { equals: city, mode: 'insensitive' as const };
+  const [culture, venue, places, favPlaces, favEvents] = await Promise.all([
+    prisma.cultureEvent.findMany({
+      where: { AND: [eventVisibility(now), { isDemo: demo, city: inCity, startDate: { lt: to } }, { OR: [{ startDate: { gte: startOfLocalDay(from, tz) } }, { endDate: { gte: from } }] }] },
+      orderBy: { startDate: 'asc' }, take: 60, include: { place: { select: { openingHours: true, category: true } } },
+    }),
+    prisma.venueEvent.findMany({ where: { isDemo: demo, startsAt: { gte: from, lt: to }, place: { isDemo: demo, city: inCity } }, orderBy: { startsAt: 'asc' }, take: 40, include: { place: true } }),
+    searchPlaces({ city, categories: kinds.length ? kinds : OUTINGS, dataset, limit: 24 }, saved.sensitive),
+    prisma.favorite.findMany({ where: { userId, place: { isDemo: demo, city: inCity } }, include: { place: true } }),
+    prisma.eventFavorite.findMany({ where: { userId }, select: { eventId: true } }),
+  ]);
+  const fav = new Set(favPlaces.map((f) => f.placeId));
+  const favEvent = new Set(favEvents.map((f) => f.eventId));
+  const events: Candidate[] = [
+    ...culture.map((e): Candidate => ({
+      key: `culture:${e.id}`, kind: 'culture', id: e.id, placeId: e.placeId, title: e.title, venue: e.venueName ?? e.city ?? city, city: e.city ?? city, lat: e.lat, lon: e.lon, isDemo: e.isDemo,
+      favorite: favEvent.has(e.id), liked: e.types.some((t) => genres.has(t)), category: e.place?.category ?? 'CONCERT_VENUE', priceText: e.priceText, openingHours: null, startsAt: e.startDate, endsAt: e.endDate,
+    })),
+    ...venue.map((e): Candidate => ({
+      key: `event:${e.id}`, kind: 'event', id: e.id, placeId: e.placeId, title: e.title, venue: e.place.name, city: e.place.city, lat: e.place.latitude, lon: e.place.longitude, isDemo: e.isDemo,
+      favorite: fav.has(e.placeId), liked: liked.has(e.place.category), category: e.place.category, priceText: null, openingHours: null, startsAt: e.startsAt, endsAt: e.endsAt,
+    })),
+  ].sort((a, b) => Number(b.favorite) - Number(a.favorite) || Number(b.liked) - Number(a.liked) || +a.startsAt! - +b.startsAt!);
+  const hours = new Map((await prisma.place.findMany({ where: { id: { in: places.items.map((p) => p.id) } }, select: { id: true, openingHours: true } })).map((p) => [p.id, p.openingHours]));
+  const spots: Candidate[] = [
+    ...favPlaces.filter((f) => OUTINGS.includes(f.place.category)).map((f) => ({ ...f.place, openingHours: f.place.openingHours })),
+    ...places.items.filter((p) => !fav.has(p.id)).map((p) => ({ ...p, openingHours: hours.get(p.id) ?? null })),
+  ].map((p) => ({ key: `place:${p.id}`, kind: 'place', id: p.id, placeId: p.id, title: p.name, venue: p.name, city: p.city, lat: p.latitude, lon: p.longitude, isDemo: p.isDemo, favorite: fav.has(p.id), liked: liked.has(p.category), category: p.category, priceText: null, openingHours: p.openingHours, startsAt: null, endsAt: null }));
+  // Deux sources pour la même séance : une seule.
+  const once = new Set<string>();
+  const unique = events.filter((e) => {
+    const k = `${norm(e.title)}|${e.startsAt!.toISOString()}`;
+    return once.has(k) ? false : !!once.add(k);
+  });
+  return [...unique.slice(0, MAX_EVENTS), ...spots.slice(0, MAX_PLACES)];
+}
+
+export function tripOf(p: Proposal): number | null {
   const d = p.door;
   const from = d.leaveHome ?? d.leaveStop;
   return from && d.arriveVenue ? Math.round((+new Date(d.arriveVenue) - +new Date(from)) / MIN) : null;

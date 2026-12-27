@@ -24,6 +24,15 @@ export interface DoorSettings {
   arriveBy?: string | null;
   /** Heure limite de retour chez soi (HH:MM). Absente : celle du profil ; null : aucune. */
   returnBy?: string | null;
+  /** Retour sans transport publié. Absente : même durée que l'aller ; null : inconnue. */
+  tripBackMinutes?: number | null;
+  /** Préparation, pour cette sortie seulement. Absente : celle du profil. */
+  prepMinutes?: number | null;
+  /** Arrêts et noms choisis à la main quand on ne part pas de chez soi, ou que l'on rentre ailleurs. */
+  departStopId?: string | null;
+  returnStopId?: string | null;
+  departLabel?: string | null;
+  returnLabel?: string | null;
 }
 
 export type Basis = 'published' | 'estimated' | 'declared' | 'default' | 'unknown';
@@ -59,6 +68,9 @@ export interface DoorToDoor {
   missingMinutes: number | null;
   overrunMinutes: number | null;
   state: ReturnState;
+  /** Point de retour choisi à la main ; absent : chez soi. */
+  returnTo?: string;
+  leaveFrom?: string;
 }
 
 const addMin = (iso: string | Date, m: number) => new Date(new Date(iso).getTime() + m * 60_000);
@@ -123,6 +135,19 @@ export function doorToDoor(i: DoorInput): DoorToDoor {
     if (i.settleMinutes > 0) add('settle', 'stay', 'Entrer et s’installer', addMin(start, -i.settleMinutes), i.settleMinutes, settleBasis);
     add('activity', 'stay', i.activity, start, minutesBetween(start, leaveVenue), door.leaveAt ? 'declared' : 'default');
   };
+  const depart = door.departLabel || 'chez vous';
+  const returnPlace = door.returnLabel || 'chez vous';
+  const returnStop = t.method === 'calculated' ? (t.returnStop ?? t.homeStop) : null;
+  /** Retour par la route : durée dite, inconnue (null), ou la même que l'aller. */
+  const saidBack = door.tripBackMinutes === undefined ? (door.tripMinutes ?? null) : door.tripBackMinutes;
+  const road = () => {
+    home = saidBack == null ? null : addMin(leaveVenue, saidBack).toISOString();
+    add('trip', 'inbound', door.returnLabel ? `Trajet vers ${door.returnLabel}` : 'Trajet porte à porte', saidBack == null ? null : leaveVenue, saidBack, saidBack == null ? 'unknown' : 'declared');
+    if (saidBack != null && deadline) {
+      const last = addMin(deadline, -(saidBack + (door.comfortMinutes ?? 0)));
+      latestExit = last > start ? last.toISOString() : null;
+    }
+  };
   let leaveHome: string | null;
   let leaveStop: string | null = null;
   let arriveVenue: string;
@@ -135,7 +160,7 @@ export function doorToDoor(i: DoorInput): DoorToDoor {
     leaveStop = t.outbound.departure;
     leaveHome = toStop == null ? null : addMin(leaveStop, -toStop).toISOString();
     arriveVenue = t.outbound.arrival;
-    if (toStop !== 0) add('home_stop', 'outbound', `De chez vous à ${t.homeStop.name}`, leaveHome, toStop, toStop == null ? 'unknown' : 'declared');
+    if (toStop !== 0) add('home_stop', 'outbound', `De ${depart} à ${t.homeStop.name}`, leaveHome, toStop, toStop == null ? 'unknown' : 'declared');
     segments.push(...journeySegments(t.outbound, 'outbound'));
     stay(arriveVenue);
     const back = t.inbound ?? t.lateInbound ?? null;
@@ -146,23 +171,19 @@ export function doorToDoor(i: DoorInput): DoorToDoor {
       const toHome = door.stopToHomeMinutes ?? null;
       backAtStop = back.arrival;
       home = toHome == null ? null : addMin(back.arrival, toHome).toISOString();
-      if (toHome !== 0) add('stop_home', 'inbound', `De ${t.homeStop.name} à chez vous`, back.arrival, toHome, toHome == null ? 'unknown' : 'declared');
+      if (toHome !== 0) add('stop_home', 'inbound', `De ${returnStop!.name} à ${returnPlace}`, back.arrival, toHome, toHome == null ? 'unknown' : 'declared');
     }
     latestExit = t.latestInbound?.departure ?? null;
+    if (t.returnByRoad) road();
   } else {
     // Aucun trajet calculé : seule une durée dite par la personne permet d'annoncer une heure chez elle.
     const said = door.tripMinutes ?? null;
-    const label = 'Trajet porte à porte';
+    const label = door.departLabel ? `Trajet depuis ${door.departLabel}` : 'Trajet porte à porte';
     arriveVenue = i.arriveTarget.toISOString();
     leaveHome = said == null ? null : addMin(arriveVenue, -said).toISOString();
     add('trip', 'outbound', label, leaveHome, said, said == null ? 'unknown' : 'declared');
     stay(arriveVenue);
-    home = said == null ? null : addMin(leaveVenue, said).toISOString();
-    add('trip', 'inbound', label, said == null ? null : leaveVenue, said, said == null ? 'unknown' : 'declared');
-    if (said != null && deadline) {
-      const last = addMin(deadline, -(said + (door.comfortMinutes ?? 0)));
-      latestExit = last > start ? last.toISOString() : null;
-    }
+    road();
   }
 
   const comfort = door.comfortMinutes ?? null;
@@ -185,6 +206,8 @@ export function doorToDoor(i: DoorInput): DoorToDoor {
     missingMinutes: state === 'short' ? comfort! - margin! : null,
     overrunMinutes: margin != null && margin < 0 ? -margin : null,
     state,
+    ...(door.returnLabel ? { returnTo: door.returnLabel } : {}),
+    ...(door.departLabel ? { leaveFrom: door.departLabel } : {}),
   };
 }
 
@@ -208,20 +231,21 @@ export function doorInZone(d: DoorToDoor, tz: string): DoorToDoor {
 /** Phrase unique sur le retour, reprise par le plan et par « Vérifier ma sortie ». */
 export function returnSentence(d: DoorToDoor, tz: string): string | null {
   const at = (iso: string) => fmtHm(new Date(iso), tz).replace(':', ' h ');
+  const there = d.returnTo ? `à destination (${d.returnTo})` : 'chez vous';
   switch (d.state) {
     case 'late':
       return d.home
-        ? `Arrivée chez vous à ${at(d.home)} : ${d.overrunMinutes} min après votre heure limite (${at(d.deadline!)}).`
+        ? `Arrivée ${there} à ${at(d.home)} : ${d.overrunMinutes} min après votre heure limite (${at(d.deadline!)}).`
         : `Vous seriez encore à l’arrêt à ${at(d.backAtStop!)}, après votre heure limite (${at(d.deadline!)}).`;
     case 'short':
-      return `Arrivée chez vous à ${at(d.home!)} : ${d.marginMinutes} min de marge, il en manque ${d.missingMinutes} sur les ${d.comfortMinutes} souhaitées.`;
+      return `Arrivée ${there} à ${at(d.home!)} : ${d.marginMinutes} min de marge, il en manque ${d.missingMinutes} sur les ${d.comfortMinutes} souhaitées.`;
     case 'ok':
-      return `Arrivée chez vous à ${at(d.home!)} : ${d.marginMinutes} min de marge avant ${at(d.deadline!)}.`;
+      return `Arrivée ${there} à ${at(d.home!)} : ${d.marginMinutes} min de marge avant ${at(d.deadline!)}.`;
     case 'unknown':
       return d.backAtStop
-        ? `Retour à l’arrêt à ${at(d.backAtStop)}. Heure d’arrivée chez vous inconnue : il manque le temps entre l’arrêt et chez vous.`
-        : 'Heure d’arrivée chez vous inconnue : la durée du trajet n’est pas connue.';
+        ? `Retour à l’arrêt à ${at(d.backAtStop)}. Heure d’arrivée ${there} inconnue : il manque le temps entre l’arrêt et ce lieu.`
+        : `Heure d’arrivée ${there} inconnue : la durée du trajet n’est pas connue.`;
     default:
-      return d.home ? `Arrivée chez vous à ${at(d.home)}.` : null;
+      return d.home ? `Arrivée ${there} à ${at(d.home)}.` : null;
   }
 }

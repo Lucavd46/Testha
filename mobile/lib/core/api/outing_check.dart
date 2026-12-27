@@ -33,6 +33,16 @@ class OutingSubject {
 typedef DoorSettings = Map<String, Object?>;
 const doorKeys = ['leaveAt', 'homeToStopMinutes', 'stopToHomeMinutes', 'tripMinutes', 'settleMinutes', 'connectionMinutes', 'comfortMinutes', 'arriveBy', 'returnBy'];
 
+/// Réglages transmis d'un écran à l'autre : jamais dans l'adresse, qui peut être affichée ou gardée.
+class OutingStart {
+  final DoorSettings door;
+  final String? transport;
+  const OutingStart({required this.door, this.transport});
+}
+
+/// Propres à une sortie : absentes, la valeur habituelle s'applique ; `null` veut dire « inconnu ».
+const ownDoorKeys = ['tripBackMinutes', 'prepMinutes', 'departStopId', 'returnStopId', 'departLabel', 'returnLabel'];
+
 class DoorChange {
   final String label;
   final DoorSettings door;
@@ -65,8 +75,12 @@ class DoorToDoor {
   final DateTime leaveVenue;
   final int? marginMinutes, comfortMinutes, missingMinutes, overrunMinutes;
   final String state;
+  /// Lieux choisis à la main ; null : chez soi.
+  final String? leaveFrom, returnTo;
   DoorToDoor.fromJson(Json j)
-      : segments = [for (final s in j['segments'] as List) DoorSegment.fromJson((s as Map).cast())],
+      : leaveFrom = j['leaveFrom'] as String?,
+        returnTo = j['returnTo'] as String?,
+        segments = [for (final s in j['segments'] as List) DoorSegment.fromJson((s as Map).cast())],
         leaveHome = wallClock(j['leaveHome']),
         leaveStop = wallClock(j['leaveStop']),
         arriveVenue = wallClock(j['arriveVenue']),
@@ -132,7 +146,7 @@ class OutingCheck {
         returnByFromProfile = (j['settings'] as Map)['returnByFromProfile'] as bool? ?? false,
         defaultSettle = (j['settings'] as Map)['defaultSettleMinutes'] as int? ?? 30,
         assumedLeaveAt = (j['settings'] as Map)['assumedLeaveAt'] as String?,
-        settings = {for (final k in doorKeys) k: (j['settings'] as Map)[k]},
+        settings = {for (final k in doorKeys) k: (j['settings'] as Map)[k], for (final k in ownDoorKeys) if ((j['settings'] as Map).containsKey(k)) k: (j['settings'] as Map)[k]},
         questions = [for (final q in (j['questions'] as List).cast<Map>()) (field: q['field'] as String, text: q['text'] as String, route: q['route'] as String?)],
         proposals = [for (final p in j['proposals'] as List) OutingProposal.fromJson((p as Map).cast())],
         access = [

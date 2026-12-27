@@ -33,6 +33,12 @@ export const doorSchema = z
     comfortMinutes: minutes(180),
     arriveBy: hm.nullable().optional(),
     returnBy: hm.nullable().optional(),
+    tripBackMinutes: minutes(24 * 60),
+    prepMinutes: minutes(300),
+    departStopId: z.string().min(1).max(40).nullable().optional(),
+    returnStopId: z.string().min(1).max(40).nullable().optional(),
+    departLabel: z.string().trim().min(1).max(60).nullable().optional(),
+    returnLabel: z.string().trim().min(1).max(60).nullable().optional(),
   })
   .strict();
 const subject = {
@@ -179,7 +185,7 @@ function moveIntent(intent: ParsedIntent, input: OutingCheckInput, tz: string) {
 }
 
 /** Durées habituelles, relues dans le dernier plan vérifié : la personne ne les ressaisit pas. */
-async function usualDurations(userId: string, marginResetAt: Date | null = null): Promise<DoorSettings | null> {
+export async function usualDurations(userId: string, marginResetAt: Date | null = null): Promise<DoorSettings | null> {
   const plans = await prisma.plan.findMany({ where: { userId, status: { not: 'CANCELLED' } }, orderBy: { updatedAt: 'desc' }, take: 10, select: { content: true, updatedAt: true } });
   const from = plans.map((p) => ({ at: p.updatedAt, door: (p.content as unknown as PlanContent).adjustments?.door })).find((p) => p.door);
   if (!from?.door) return null;
@@ -190,9 +196,11 @@ async function usualDurations(userId: string, marginResetAt: Date | null = null)
   return found.length ? Object.fromEntries(found.map((k) => [k, last[k]])) : null;
 }
 
+const OWN = ['tripBackMinutes', 'prepMinutes', 'departStopId', 'returnStopId', 'departLabel', 'returnLabel'] as const;
 const MISSING_TEXT = {
   homeToStopMinutes: 'Combien de temps faut-il de chez vous à votre arrêt ?',
   stopToHomeMinutes: 'Combien de temps faut-il de votre arrêt à chez vous ?',
+  tripBackMinutes: 'Combien de temps dure le retour ?',
   tripMinutes: 'Combien de temps dure le trajet, de porte à porte ?',
   leaveAt: 'À quelle heure pensez-vous sortir ?',
   homeStop: 'Quel est votre arrêt habituel ?',
@@ -270,7 +278,8 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
   const ask = (field: Question['field'], route: string | null = null) => questions.push({ field, text: MISSING_TEXT[field], route });
   if (kept.some((p) => p.door.leaveStop && !p.door.leaveHome)) ask('homeToStopMinutes');
   if (kept.some((p) => p.door.backAtStop && !p.door.home)) ask('stopToHomeMinutes');
-  if (kept.some((p) => !p.door.leaveStop && !p.door.home)) ask('tripMinutes');
+  if (kept.some((p) => !p.door.leaveStop && !p.door.leaveHome)) ask('tripMinutes');
+  if (door.tripBackMinutes === null && kept.some((p) => !p.door.home && !p.door.backAtStop)) ask('tripBackMinutes');
   if (!door.leaveAt && !s.endKnown) ask('leaveAt');
   if (noTransit && !profile.sensitive.homeStopId && wanted.includes('public_transport')) ask('homeStop', '/profile/mobility');
 
@@ -300,6 +309,8 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
         connectionMinutes: door.connectionMinutes ?? null,
         comfortMinutes: door.comfortMinutes ?? null,
         arriveBy: door.arriveBy ?? null,
+        // Propres à cette sortie : absentes quand la personne ne les a pas données.
+        ...Object.fromEntries(OWN.filter((k) => door[k] !== undefined).map((k) => [k, door[k]])),
         returnBy: door.returnBy === undefined ? profile.sensitive.returnBy : door.returnBy,
         returnByFromProfile: door.returnBy === undefined && profile.sensitive.returnBy != null,
         /** Durées reprises de la dernière vérification gardée : à dire à l'écran. */
@@ -333,7 +344,7 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
     for (const c of care) issues.push({ about: 'engagement', level: 'blocking', text: `${c.summary} Un soin, une aide ou un engagement fixe n’est jamais déplacé : choisissez une autre heure.`, change: null });
     if (content.feasibility === 'blocked') for (const r of content.feasibilityReasons.filter((r) => /indispensable non satisfait|plus disponible/.test(r))) issues.push({ about: 'access', level: 'blocking', text: r, change: null });
     const t = content.travel;
-    if (t?.method === 'calculated' && !t.inbound && !t.lateInbound) issues.push({ about: 'return', level: 'blocking', text: t.inboundReason ?? 'Aucun retour trouvé dans les horaires publiés.', change: earlier() });
+    if (t?.method === 'calculated' && !t.inbound && !t.lateInbound && !t.returnByRoad) issues.push({ about: 'return', level: 'blocking', text: t.inboundReason ?? 'Aucun retour trouvé dans les horaires publiés.', change: earlier() });
     if (d.arriveVenue && content.window && new Date(d.arriveVenue) > new Date(content.window.start)) issues.push({ about: 'arrival', level: 'blocking', text: 'Arrivée après le début.', change: null });
     if (d.leaveHome && new Date(d.leaveHome) <= now) issues.push({ about: 'departure', level: 'blocking', text: `Il faudrait déjà être parti·e (${pretty(fmtHm(new Date(d.leaveHome), tz))}).`, change: null });
     for (const f of content.findings ?? []) {

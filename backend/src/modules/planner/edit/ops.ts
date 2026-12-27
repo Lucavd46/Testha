@@ -141,7 +141,7 @@ async function applyOp(ctx: EditContext, s: EditState, op: StoredOp): Promise<Ed
     case 'transport': {
       if (op.mode !== s.adjustments.transport) checkLock(s, 'transport', op);
       const a = freeTimes(s.adjustments);
-      return { ...s, adjustments: { ...a, transport: op.mode, unavailableTransport: a.unavailableTransport?.filter((m) => m !== op.mode), ...(a.door ? { door: { ...a.door, tripMinutes: null } } : {}) } };
+      return { ...s, adjustments: { ...a, transport: op.mode, unavailableTransport: a.unavailableTransport?.filter((m) => m !== op.mode), ...(a.door ? { door: { ...a.door, tripMinutes: null, tripBackMinutes: undefined } } : {}) } };
     }
     case 'place': {
       if (op.placeId === s.placeId) return s;
@@ -150,7 +150,7 @@ async function applyOp(ctx: EditContext, s: EditState, op: StoredOp): Promise<Ed
       if (!(await prisma.place.findFirst({ where: { id: op.placeId, ...demoFilter() }, select: { id: true } }))) throw notFound('Lieu');
       const a = freeTimes(s.adjustments);
       // La durée du trajet dite par la personne valait pour l'ancien lieu.
-      return { ...s, placeId: op.placeId, eventId: null, adjustments: { ...a, ...(a.door ? { door: { ...a.door, tripMinutes: null } } : {}) } };
+      return { ...s, placeId: op.placeId, eventId: null, adjustments: { ...a, ...(a.door ? { door: { ...a.door, tripMinutes: null, tripBackMinutes: undefined } } : {}) } };
     }
     case 'event':
       return chooseEvent(ctx, s, op);

@@ -62,6 +62,7 @@ import 'features/outing/review_screen.dart';
 import 'features/explore/report_screen.dart';
 import 'features/planner/idea_forms.dart';
 import 'features/planner/ideas_screen.dart';
+import 'features/planner/spontaneous_screen.dart';
 import 'features/planner/outing_check_screen.dart';
 import 'features/planner/venue_questions_screen.dart';
 import 'features/planner/plan_edit_screen.dart';
@@ -120,13 +121,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/plans/:id/questions', builder: (_, s) => VenueQuestionsScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/outing', builder: (_, _) => const OutingScreen()),
       GoRoute(path: '/outing/problem', builder: (_, s) => OutingProblemScreen(goHome: s.uri.queryParameters['now'] == '1')),
-      GoRoute(path: '/outing-check', builder: (_, s) => OutingCheckScreen(key: ValueKey(s.uri.toString()), subject: OutingSubject.fromQuery(s.uri.queryParameters), from: s.extra is OutingTemplate ? s.extra! as OutingTemplate : null)),
+      GoRoute(path: '/outing-check', builder: (_, s) => OutingCheckScreen(key: ValueKey(s.uri.toString()), subject: OutingSubject.fromQuery(s.uri.queryParameters), from: s.extra is OutingTemplate ? s.extra! as OutingTemplate : null, start: s.extra is OutingStart ? s.extra! as OutingStart : null)),
       GoRoute(path: '/bilans', builder: (_, _) => const MyReviewsScreen()),
       GoRoute(path: '/modeles', builder: (_, _) => const TemplatesScreen()),
       GoRoute(path: '/plans/:id/bilan', builder: (_, s) => OutingReviewScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/plans/:id/refaire', builder: (_, s) => ReuseScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/places/:id/signaler', builder: (_, s) => ReportInfoScreen(placeId: s.pathParameters['id']!, name: s.uri.queryParameters['nom'] ?? 'Ce lieu', day: s.uri.queryParameters['jour'])),
       GoRoute(path: '/ideas', builder: (_, s) => IdeasScreen(window: s.uri.queryParameters['window'] ?? 'now')),
+      GoRoute(path: '/ideas/time', builder: (_, s) => SpontaneousScreen(minutes: int.tryParse(s.uri.queryParameters['minutes'] ?? ''))),
       GoRoute(path: '/ideas/settings', builder: (_, _) => const IdeaSettingsScreen()),
       GoRoute(path: '/ideas/dismissed', builder: (_, _) => const DismissedIdeasScreen()),
       GoRoute(path: '/plans/:id/imprevu', builder: (_, s) => FallbackScreen(planId: s.pathParameters['id']!)),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/ideas.dart';
 import '../../core/api/repository.dart';
+import '../../core/api/spontaneous.dart' show spanText;
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
@@ -103,7 +104,7 @@ class _IdeaSettingsScreenState extends ConsumerState<IdeaSettingsScreen> {
     ('fees', 'Frais', 'Réservation, vestiaire. Écrivez 0 s’il n’y en a jamais.'),
   ];
   Map<String, TextEditingController>? _c;
-  int? _trip;
+  int? _trip, _quick;
   ApiException? _error;
   bool _busy = false;
 
@@ -120,6 +121,7 @@ class _IdeaSettingsScreenState extends ConsumerState<IdeaSettingsScreen> {
       setState(() {
         _error = null;
         _trip = s.maxTripMinutes;
+        _quick = s.quickMinutes;
         final values = {'budget': s.budgetCents, 'reserve': s.reserveCents, ...s.costs};
         _c = {for (final (k, _, _) in _fields) k: TextEditingController(text: moneyText(values[k]))};
       });
@@ -142,10 +144,11 @@ class _IdeaSettingsScreenState extends ConsumerState<IdeaSettingsScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(repositoryProvider).saveIdeaSettings(IdeaSettings(
-            budgetCents: v('budget'), reserveCents: v('reserve'), maxTripMinutes: _trip,
+            budgetCents: v('budget'), reserveCents: v('reserve'), maxTripMinutes: _trip, quickMinutes: _quick,
             costs: {for (final k in const ['outbound', 'inbound', 'companion', 'fees']) k: v(k)},
           ));
       if (!mounted) return;
+      ref.invalidate(ideaSettingsProvider);
       showDone(context, 'Réglages enregistrés');
       context.canPop() ? context.pop() : context.go('/ideas');
     } catch (e) {
@@ -175,6 +178,8 @@ class _IdeaSettingsScreenState extends ConsumerState<IdeaSettingsScreen> {
                   money(1),
                   SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Limiter la durée du trajet'), value: _trip != null, onChanged: (on) => setState(() => _trip = on ? 45 : null)),
                   if (_trip != null) StepperField(label: 'Trajet aller au plus', value: _trip!, min: 5, max: 240, step: 5, format: (v) => '$v min', onChanged: (v) => setState(() => _trip = v)),
+                  SwitchListTile(key: const Key('quick-on'), contentPadding: EdgeInsets.zero, title: const Text('Raccourci « J’ai du temps »'), subtitle: const Text('Un bouton sur l’accueil, avec la durée de votre choix.'), value: _quick != null, onChanged: (on) => setState(() => _quick = on ? 120 : null)),
+                  if (_quick != null) StepperField(label: 'Durée du raccourci', value: _quick!, min: 30, max: 480, step: 15, format: spanText, onChanged: (v) => setState(() => _quick = v)),
                   const SectionHeader('Mes prix habituels'),
                   for (var i = 2; i < _fields.length; i++) money(i),
                 ]),

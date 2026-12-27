@@ -1,0 +1,824 @@
+{
+ "ask": {
+  "timeZone": "Europe/Paris",
+  "city": "Tempsville",
+  "dataset": "real",
+  "demoAvailable": true,
+  "transport": "taxi",
+  "window": {
+   "from": "2027-01-16T16:00:00+01:00",
+   "to": "2027-01-16T18:00:00+01:00",
+   "minutes": 120,
+   "askedMinutes": 120,
+   "onSiteMinutes": null,
+   "startsAt": null,
+   "leaveBy": null,
+   "homeBy": "2027-01-16T17:50:00+01:00"
+  },
+  "notices": [],
+  "depart": {
+   "label": null,
+   "stop": null,
+   "usual": true
+  },
+  "back": {
+   "label": null,
+   "stop": null,
+   "same": true
+  },
+  "assumptions": [
+   {
+    "field": "prepMinutes",
+    "label": "Préparation",
+    "minutes": 10,
+    "source": "profile"
+   },
+   {
+    "field": "tripMinutes",
+    "label": "Aller",
+    "minutes": null,
+    "source": "unknown"
+   },
+   {
+    "field": "waitMinutes",
+    "label": "Attente et installation",
+    "minutes": 15,
+    "source": "default"
+   },
+   {
+    "field": "minStayMinutes",
+    "label": "Au moins sur place",
+    "minutes": 45,
+    "source": "default"
+   },
+   {
+    "field": "tripBackMinutes",
+    "label": "Retour",
+    "minutes": null,
+    "source": "unknown"
+   },
+   {
+    "field": "marginMinutes",
+    "label": "Marge avant la fin",
+    "minutes": 10,
+    "source": "default"
+   }
+  ],
+  "questions": [
+   {
+    "field": "tripMinutes",
+    "text": "Combien de temps dure l’aller, de porte à porte ?",
+    "blocking": true
+   },
+   {
+    "field": "tripBackMinutes",
+    "text": "Combien de temps dure le retour ?",
+    "blocking": false
+   }
+  ],
+  "budget": {
+   "capCents": null,
+   "withCompanion": false
+  },
+  "options": [],
+  "toCheck": [],
+  "excluded": [],
+  "unlocks": [],
+  "note": "Rien n’est réservé ni ajouté à votre planning, et aucune position n’est lue. Les horaires et les prix viennent des sources citées ou de vous."
+ },
+ "found": {
+  "timeZone": "Europe/Paris",
+  "city": "Tempsville",
+  "dataset": "real",
+  "demoAvailable": true,
+  "transport": "taxi",
+  "window": {
+   "from": "2027-01-16T16:00:00+01:00",
+   "to": "2027-01-16T18:00:00+01:00",
+   "minutes": 120,
+   "askedMinutes": 120,
+   "onSiteMinutes": 40,
+   "startsAt": "2027-01-16T16:45:00+01:00",
+   "leaveBy": "2027-01-16T17:25:00+01:00",
+   "homeBy": "2027-01-16T17:50:00+01:00"
+  },
+  "notices": [],
+  "depart": {
+   "label": null,
+   "stop": null,
+   "usual": true
+  },
+  "back": {
+   "label": null,
+   "stop": null,
+   "same": true
+  },
+  "assumptions": [
+   {
+    "field": "prepMinutes",
+    "label": "Préparation",
+    "minutes": 10,
+    "source": "profile"
+   },
+   {
+    "field": "tripMinutes",
+    "label": "Aller",
+    "minutes": 20,
+    "source": "you"
+   },
+   {
+    "field": "waitMinutes",
+    "label": "Attente et installation",
+    "minutes": 15,
+    "source": "you"
+   },
+   {
+    "field": "minStayMinutes",
+    "label": "Au moins sur place",
+    "minutes": 40,
+    "source": "you"
+   },
+   {
+    "field": "tripBackMinutes",
+    "label": "Retour",
+    "minutes": 25,
+    "source": "you"
+   },
+   {
+    "field": "marginMinutes",
+    "label": "Marge avant la fin",
+    "minutes": 10,
+    "source": "you"
+   }
+  ],
+  "questions": [],
+  "budget": {
+   "capCents": 4500,
+   "withCompanion": false
+  },
+  "options": [
+   {
+    "key": "place:1ac2644e-a203-42e1-b435-8fb552ac13e1",
+    "title": "Café Fictif",
+    "venue": "Café Fictif",
+    "isDemo": false,
+    "favorite": false,
+    "category": "BAR",
+    "verdict": "to_confirm",
+    "leaveHome": "2027-01-16T16:10:00+01:00",
+    "leaveStop": null,
+    "startsAt": "2027-01-16T16:45:00+01:00",
+    "leaveBy": "2027-01-16T17:25:00+01:00",
+    "home": "2027-01-16T17:50:00+01:00",
+    "onSiteMinutes": 40,
+    "neededMinutes": 40,
+    "tripMinutes": 20,
+    "transport": "En taxi accessible",
+    "returnText": "Arrivée chez vous à 17 h 50 : 10 min de marge avant 18 h 00.",
+    "toCheck": [
+     "Horaires d’ouverture inconnus : à vérifier.",
+     "Taxi accessible : disponibilité non vérifiée.",
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Durée de trajet que vous avez donnée (20 min) : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée.",
+     "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    ],
+    "budget": {
+     "state": "incomplete",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": null,
+       "source": "unknown"
+      }
+     ],
+     "knownCents": 0,
+     "capCents": 4500,
+     "leftCents": null,
+     "overCents": null,
+     "missing": [
+      "Billet ou entrée",
+      "Trajet aller",
+      "Trajet retour",
+      "Frais (réservation, vestiaire)"
+     ],
+     "text": "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    },
+    "check": {
+     "placeId": "1ac2644e-a203-42e1-b435-8fb552ac13e1",
+     "date": "2027-01-16",
+     "startTime": "16:45",
+     "transport": "taxi",
+     "door": {
+      "prepMinutes": 10,
+      "settleMinutes": 15,
+      "comfortMinutes": 10,
+      "returnBy": "18:00",
+      "tripMinutes": 20,
+      "tripBackMinutes": 25,
+      "leaveAt": "17:25"
+     }
+    }
+   },
+   {
+    "key": "place:23988ffc-d2b9-4102-b80d-8db6382e13af",
+    "title": "Musée Fictif",
+    "venue": "Musée Fictif",
+    "isDemo": false,
+    "favorite": false,
+    "category": "MUSEUM",
+    "verdict": "to_confirm",
+    "leaveHome": "2027-01-16T16:10:00+01:00",
+    "leaveStop": null,
+    "startsAt": "2027-01-16T16:45:00+01:00",
+    "leaveBy": "2027-01-16T17:25:00+01:00",
+    "home": "2027-01-16T17:50:00+01:00",
+    "onSiteMinutes": 40,
+    "neededMinutes": 40,
+    "tripMinutes": 20,
+    "transport": "En taxi accessible",
+    "returnText": "Arrivée chez vous à 17 h 50 : 10 min de marge avant 18 h 00.",
+    "toCheck": [
+     "Taxi accessible : disponibilité non vérifiée.",
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Durée de trajet que vous avez donnée (20 min) : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée.",
+     "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    ],
+    "budget": {
+     "state": "incomplete",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": null,
+       "source": "unknown"
+      }
+     ],
+     "knownCents": 0,
+     "capCents": 4500,
+     "leftCents": null,
+     "overCents": null,
+     "missing": [
+      "Billet ou entrée",
+      "Trajet aller",
+      "Trajet retour",
+      "Frais (réservation, vestiaire)"
+     ],
+     "text": "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    },
+    "check": {
+     "placeId": "23988ffc-d2b9-4102-b80d-8db6382e13af",
+     "date": "2027-01-16",
+     "startTime": "16:45",
+     "transport": "taxi",
+     "door": {
+      "prepMinutes": 10,
+      "settleMinutes": 15,
+      "comfortMinutes": 10,
+      "returnBy": "18:00",
+      "tripMinutes": 20,
+      "tripBackMinutes": 25,
+      "leaveAt": "17:25"
+     }
+    }
+   }
+  ],
+  "toCheck": [],
+  "excluded": [
+   {
+    "key": "culture:7cd7bc45-4494-4f20-b995-4909ed5c6087",
+    "title": "Concert de 45 minutes",
+    "venue": "Concert de 45 minutes (salle)",
+    "isDemo": false,
+    "filter": "time",
+    "text": "Il reste 40 min sur place, il en faut 45."
+   }
+  ],
+  "unlocks": [
+   {
+    "field": "minutes",
+    "label": "Avoir 15 min de plus",
+    "change": {
+     "minutes": 135
+    },
+    "count": 1,
+    "titles": [
+     "Concert de 45 minutes"
+    ]
+   },
+   {
+    "field": "marginMinutes",
+    "label": "Garder 5 min de marge au lieu de 10",
+    "change": {
+     "marginMinutes": 5
+    },
+    "count": 1,
+    "titles": [
+     "Concert de 45 minutes"
+    ]
+   }
+  ],
+  "note": "Rien n’est réservé ni ajouté à votre planning, et aucune position n’est lue. Les horaires et les prix viennent des sources citées ou de vous."
+ },
+ "none": {
+  "timeZone": "Europe/Paris",
+  "city": "Tempsville",
+  "dataset": "real",
+  "demoAvailable": true,
+  "transport": "taxi",
+  "window": {
+   "from": "2027-01-16T16:00:00+01:00",
+   "to": "2027-01-16T18:00:00+01:00",
+   "minutes": 120,
+   "askedMinutes": 120,
+   "onSiteMinutes": 40,
+   "startsAt": "2027-01-16T16:45:00+01:00",
+   "leaveBy": "2027-01-16T17:25:00+01:00",
+   "homeBy": "2027-01-16T17:50:00+01:00"
+  },
+  "notices": [],
+  "depart": {
+   "label": null,
+   "stop": null,
+   "usual": true
+  },
+  "back": {
+   "label": null,
+   "stop": null,
+   "same": true
+  },
+  "assumptions": [
+   {
+    "field": "prepMinutes",
+    "label": "Préparation",
+    "minutes": 10,
+    "source": "profile"
+   },
+   {
+    "field": "tripMinutes",
+    "label": "Aller",
+    "minutes": 20,
+    "source": "you"
+   },
+   {
+    "field": "waitMinutes",
+    "label": "Attente et installation",
+    "minutes": 15,
+    "source": "you"
+   },
+   {
+    "field": "minStayMinutes",
+    "label": "Au moins sur place",
+    "minutes": 45,
+    "source": "you"
+   },
+   {
+    "field": "tripBackMinutes",
+    "label": "Retour",
+    "minutes": 25,
+    "source": "you"
+   },
+   {
+    "field": "marginMinutes",
+    "label": "Marge avant la fin",
+    "minutes": 10,
+    "source": "you"
+   }
+  ],
+  "questions": [],
+  "budget": {
+   "capCents": 4500,
+   "withCompanion": false
+  },
+  "options": [],
+  "toCheck": [],
+  "excluded": [
+   {
+    "key": "culture:7cd7bc45-4494-4f20-b995-4909ed5c6087",
+    "title": "Concert de 45 minutes",
+    "venue": "Concert de 45 minutes (salle)",
+    "isDemo": false,
+    "filter": "time",
+    "text": "Il reste 40 min sur place, il en faut 45."
+   },
+   {
+    "key": "place:1ac2644e-a203-42e1-b435-8fb552ac13e1",
+    "title": "Café Fictif",
+    "venue": "Café Fictif",
+    "isDemo": false,
+    "filter": "time",
+    "text": "Il reste 40 min sur place, il en faut 45."
+   },
+   {
+    "key": "place:23988ffc-d2b9-4102-b80d-8db6382e13af",
+    "title": "Musée Fictif",
+    "venue": "Musée Fictif",
+    "isDemo": false,
+    "filter": "time",
+    "text": "Il reste 40 min sur place, il en faut 45."
+   }
+  ],
+  "unlocks": [
+   {
+    "field": "minutes",
+    "label": "Avoir 15 min de plus",
+    "change": {
+     "minutes": 135
+    },
+    "count": 3,
+    "titles": [
+     "Concert de 45 minutes",
+     "Café Fictif",
+     "Musée Fictif"
+    ]
+   },
+   {
+    "field": "minStayMinutes",
+    "label": "Rester 40 min au lieu de 45",
+    "change": {
+     "minStayMinutes": 40
+    },
+    "count": 2,
+    "titles": [
+     "Café Fictif",
+     "Musée Fictif"
+    ]
+   },
+   {
+    "field": "marginMinutes",
+    "label": "Garder 5 min de marge au lieu de 10",
+    "change": {
+     "marginMinutes": 5
+    },
+    "count": 3,
+    "titles": [
+     "Concert de 45 minutes",
+     "Café Fictif",
+     "Musée Fictif"
+    ]
+   }
+  ],
+  "note": "Rien n’est réservé ni ajouté à votre planning, et aucune position n’est lue. Les horaires et les prix viennent des sources citées ou de vous."
+ },
+ "unknownBack": {
+  "timeZone": "Europe/Paris",
+  "city": "Tempsville",
+  "dataset": "real",
+  "demoAvailable": true,
+  "transport": "taxi",
+  "window": {
+   "from": "2027-01-16T16:00:00+01:00",
+   "to": "2027-01-16T18:00:00+01:00",
+   "minutes": 120,
+   "askedMinutes": 120,
+   "onSiteMinutes": null,
+   "startsAt": "2027-01-16T16:45:00+01:00",
+   "leaveBy": null,
+   "homeBy": "2027-01-16T17:50:00+01:00"
+  },
+  "notices": [],
+  "depart": {
+   "label": null,
+   "stop": null,
+   "usual": true
+  },
+  "back": {
+   "label": null,
+   "stop": null,
+   "same": true
+  },
+  "assumptions": [
+   {
+    "field": "prepMinutes",
+    "label": "Préparation",
+    "minutes": 10,
+    "source": "profile"
+   },
+   {
+    "field": "tripMinutes",
+    "label": "Aller",
+    "minutes": 20,
+    "source": "you"
+   },
+   {
+    "field": "waitMinutes",
+    "label": "Attente et installation",
+    "minutes": 15,
+    "source": "you"
+   },
+   {
+    "field": "minStayMinutes",
+    "label": "Au moins sur place",
+    "minutes": 40,
+    "source": "you"
+   },
+   {
+    "field": "tripBackMinutes",
+    "label": "Retour",
+    "minutes": null,
+    "source": "unknown"
+   },
+   {
+    "field": "marginMinutes",
+    "label": "Marge avant la fin",
+    "minutes": 10,
+    "source": "you"
+   }
+  ],
+  "questions": [
+   {
+    "field": "tripBackMinutes",
+    "text": "Combien de temps dure le retour ?",
+    "blocking": false
+   }
+  ],
+  "budget": {
+   "capCents": 4500,
+   "withCompanion": false
+  },
+  "options": [],
+  "toCheck": [
+   {
+    "key": "place:1ac2644e-a203-42e1-b435-8fb552ac13e1",
+    "title": "Café Fictif",
+    "venue": "Café Fictif",
+    "isDemo": false,
+    "favorite": false,
+    "category": "BAR",
+    "verdict": "to_confirm",
+    "leaveHome": "2027-01-16T16:10:00+01:00",
+    "leaveStop": null,
+    "startsAt": "2027-01-16T16:45:00+01:00",
+    "leaveBy": null,
+    "home": null,
+    "onSiteMinutes": null,
+    "neededMinutes": 40,
+    "tripMinutes": 20,
+    "transport": "En taxi accessible",
+    "returnText": null,
+    "toCheck": [
+     "Durée du retour inconnue : impossible de dire à quelle heure repartir.",
+     "Horaires d’ouverture inconnus : à vérifier.",
+     "Taxi accessible : disponibilité non vérifiée.",
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Durée de trajet que vous avez donnée (20 min) : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée.",
+     "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    ],
+    "budget": {
+     "state": "incomplete",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": null,
+       "source": "unknown"
+      }
+     ],
+     "knownCents": 0,
+     "capCents": 4500,
+     "leftCents": null,
+     "overCents": null,
+     "missing": [
+      "Billet ou entrée",
+      "Trajet aller",
+      "Trajet retour",
+      "Frais (réservation, vestiaire)"
+     ],
+     "text": "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    },
+    "check": {
+     "placeId": "1ac2644e-a203-42e1-b435-8fb552ac13e1",
+     "date": "2027-01-16",
+     "startTime": "16:45",
+     "transport": "taxi",
+     "door": {
+      "prepMinutes": 10,
+      "settleMinutes": 15,
+      "comfortMinutes": 10,
+      "returnBy": "18:00",
+      "tripMinutes": 20,
+      "tripBackMinutes": null,
+      "leaveAt": "17:25"
+     }
+    }
+   },
+   {
+    "key": "culture:7cd7bc45-4494-4f20-b995-4909ed5c6087",
+    "title": "Concert de 45 minutes",
+    "venue": "Concert de 45 minutes (salle)",
+    "isDemo": false,
+    "favorite": false,
+    "category": "CONCERT_VENUE",
+    "verdict": "to_confirm",
+    "leaveHome": "2027-01-16T16:10:00+01:00",
+    "leaveStop": null,
+    "startsAt": "2027-01-16T16:45:00+01:00",
+    "leaveBy": null,
+    "home": null,
+    "onSiteMinutes": null,
+    "neededMinutes": 45,
+    "tripMinutes": 20,
+    "transport": "En taxi accessible",
+    "returnText": null,
+    "toCheck": [
+     "Durée du retour inconnue : impossible de dire à quelle heure repartir.",
+     "Horaire publié par l’organisateur, à revérifier avant de partir.",
+     "Taxi accessible : disponibilité non vérifiée.",
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Durée de trajet que vous avez donnée (20 min) : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée.",
+     "Total incomplet : 8 € connus. Prix inconnu : trajet aller, trajet retour, frais (réservation, vestiaire)."
+    ],
+    "budget": {
+     "state": "incomplete",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": 800,
+       "source": "published"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": null,
+       "source": "unknown"
+      }
+     ],
+     "knownCents": 800,
+     "capCents": 4500,
+     "leftCents": null,
+     "overCents": null,
+     "missing": [
+      "Trajet aller",
+      "Trajet retour",
+      "Frais (réservation, vestiaire)"
+     ],
+     "text": "Total incomplet : 8 € connus. Prix inconnu : trajet aller, trajet retour, frais (réservation, vestiaire)."
+    },
+    "check": {
+     "cultureEventId": "7cd7bc45-4494-4f20-b995-4909ed5c6087",
+     "transport": "taxi",
+     "door": {
+      "prepMinutes": 10,
+      "settleMinutes": 15,
+      "comfortMinutes": 10,
+      "returnBy": "18:00",
+      "tripMinutes": 20,
+      "tripBackMinutes": null,
+      "leaveAt": "17:30"
+     }
+    }
+   },
+   {
+    "key": "place:23988ffc-d2b9-4102-b80d-8db6382e13af",
+    "title": "Musée Fictif",
+    "venue": "Musée Fictif",
+    "isDemo": false,
+    "favorite": false,
+    "category": "MUSEUM",
+    "verdict": "to_confirm",
+    "leaveHome": "2027-01-16T16:10:00+01:00",
+    "leaveStop": null,
+    "startsAt": "2027-01-16T16:45:00+01:00",
+    "leaveBy": null,
+    "home": null,
+    "onSiteMinutes": null,
+    "neededMinutes": 40,
+    "tripMinutes": 20,
+    "transport": "En taxi accessible",
+    "returnText": null,
+    "toCheck": [
+     "Durée du retour inconnue : impossible de dire à quelle heure repartir.",
+     "Taxi accessible : disponibilité non vérifiée.",
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Durée de trajet que vous avez donnée (20 min) : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée.",
+     "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    ],
+    "budget": {
+     "state": "incomplete",
+     "lines": [
+      {
+       "line": "ticket",
+       "label": "Billet ou entrée",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "outbound",
+       "label": "Trajet aller",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "inbound",
+       "label": "Trajet retour",
+       "cents": null,
+       "source": "unknown"
+      },
+      {
+       "line": "fees",
+       "label": "Frais (réservation, vestiaire)",
+       "cents": null,
+       "source": "unknown"
+      }
+     ],
+     "knownCents": 0,
+     "capCents": 4500,
+     "leftCents": null,
+     "overCents": null,
+     "missing": [
+      "Billet ou entrée",
+      "Trajet aller",
+      "Trajet retour",
+      "Frais (réservation, vestiaire)"
+     ],
+     "text": "Total incomplet : 0 € connus. Prix inconnu : billet ou entrée, trajet aller, trajet retour, frais (réservation, vestiaire)."
+    },
+    "check": {
+     "placeId": "23988ffc-d2b9-4102-b80d-8db6382e13af",
+     "date": "2027-01-16",
+     "startTime": "16:45",
+     "transport": "taxi",
+     "door": {
+      "prepMinutes": 10,
+      "settleMinutes": 15,
+      "comfortMinutes": 10,
+      "returnBy": "18:00",
+      "tripMinutes": 20,
+      "tripBackMinutes": null,
+      "leaveAt": "17:25"
+     }
+    }
+   }
+  ],
+  "excluded": [],
+  "unlocks": [],
+  "note": "Rien n’est réservé ni ajouté à votre planning, et aucune position n’est lue. Les horaires et les prix viennent des sources citées ou de vous."
+ }
+}

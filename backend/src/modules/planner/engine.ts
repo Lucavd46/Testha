@@ -355,6 +355,8 @@ function adjusted(profile: FullProfile, adj?: PlanAdjustments): FullProfile {
       ...(adj.withoutCompanion ? { needsCompanion: false, accessNeeds: profile.sensitive.accessNeeds.filter((n) => n !== 'companion_allowed') } : {}),
       // null : « pas d'heure limite cette fois », différent de « non précisé ».
       ...(adj.door?.returnBy !== undefined ? { returnBy: adj.door.returnBy } : {}),
+      ...(adj.door?.departStopId ? { homeStopId: adj.door.departStopId } : {}),
+      ...(adj.door?.prepMinutes != null ? { prepTimeMinutes: adj.door.prepMinutes } : {}),
     },
   };
 }
@@ -449,7 +451,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
         adj?.leaveAfter ? new Date(adj.leaveAfter) : leaveVenue,
         stopDeadline,
         fixedMinutes,
-        door ? { connectionMinutes: door.connectionMinutes, latestReturn: { from: start, comfortMinutes: door.comfortMinutes ?? 0 } } : {},
+        door ? { connectionMinutes: door.connectionMinutes, latestReturn: { from: start, comfortMinutes: door.comfortMinutes ?? 0 }, returnStopId: door.returnStopId, returnByRoad: door.tripBackMinutes !== undefined } : {},
       )
     : undefined;
   if (travel?.method === 'fixed_estimate') {
@@ -464,9 +466,10 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   const prepStart = addMin(departure, -prep);
   // Un retour trop tardif reste montré quand la personne vérifie sa sortie : elle voit de combien elle dépasse.
   const back = calc?.inbound ?? (door ? calc?.lateInbound : null) ?? null;
+  const backMinutes = door?.tripBackMinutes ?? fixedMinutes;
   const returnDeparture = back ? new Date(back.departure) : leaveVenue;
   const stopArrival = back ? new Date(back.arrival) : null;
-  const homeArrival = stopArrival ? addMin(stopArrival, door?.stopToHomeMinutes ?? 0) : addMin(returnDeparture, fixedMinutes);
+  const homeArrival = stopArrival ? addMin(stopArrival, door?.stopToHomeMinutes ?? 0) : addMin(returnDeparture, backMinutes);
   const doorPlan = door && travel && chosen ? doorToDoor({ door, travel, start, leaveVenue, deadline: returnDeadline, arriveTarget, settleMinutes: settle, place: chosen.name, activity: intent.activityLabel[0].toUpperCase() + intent.activityLabel.slice(1) }) : undefined;
   if (calc?.outbound) {
     disclaimers[0] = `Trajets calculés sur les horaires théoriques réels du réseau ${calc.source.network} (GTFS) : retards, travaux et pannes ne sont pas pris en compte. L’accessibilité du trajet n’est pas confirmée sauf mention contraire.`;
@@ -656,7 +659,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
       `Aller calculé : départ de ${calc.homeStop.name} à ${hhmm(stopDeparture!)}, arrivée ${hhmm(new Date(calc.outbound.arrival))} — ${describe(calc.outbound)}.`,
       calc.inbound
         ? `Retour calculé : départ ${hhmm(returnDeparture)}, arrivée ${hhmm(stopArrival!)} — ${describe(calc.inbound)}.`
-        : `Retour : ${calc.inboundReason ?? 'non calculé'} Arrivée estimée ${hhmm(homeArrival)} (forfait ${fixedMinutes} min).`,
+        : `Retour : ${calc.returnByRoad ? 'sans transport publié.' : (calc.inboundReason ?? 'non calculé')} Arrivée estimée ${hhmm(homeArrival)} ${calc.returnByRoad && door?.tripBackMinutes != null ? `(durée que vous avez donnée : ${backMinutes} min)` : `(forfait ${backMinutes} min)`}.`,
       ...(door?.homeToStopMinutes == null || door.stopToHomeMinutes == null ? [`Le temps ${door?.homeToStopMinutes == null && door?.stopToHomeMinutes == null ? 'entre chez vous et l’arrêt' : door?.homeToStopMinutes == null ? 'de chez vous à l’arrêt' : 'de l’arrêt à chez vous'} ${calc.homeStop.name} n’est pas compté.`] : [`Avec vos temps jusqu’à l’arrêt : départ de chez vous à ${hhmm(departure)}, retour chez vous à ${hhmm(homeArrival)}.`]),
       ...calc.outbound.accessibilityNotes.slice(0, 3),
     );
@@ -697,7 +700,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     transportWarning = true;
     confirm(returnSentence(doorPlan, tz)!);
   }
-  if (calc && !back) {
+  if (calc && !back && !calc.returnByRoad) {
     transportWarning = true;
     confirm('Pas de retour en transports en commun trouvé : prévoyez une autre solution.');
   } else if (calc?.lastReturn) {
@@ -854,11 +857,11 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   // ── Étape 8 : planning complet ──────────────────────────────────────────────
   const timeline: TimelineItem[] = [
     { time: hhmm(prepStart), iso: prepStart.toISOString(), label: 'Début de la préparation', kind: 'prep' },
-    { time: hhmm(departure), iso: departure.toISOString(), label: calc?.outbound ? (door?.homeToStopMinutes != null ? 'Départ de chez vous' : `Départ — ${calc.homeStop.name}`) : 'Départ (estimation)', kind: 'transport' },
+    { time: hhmm(departure), iso: departure.toISOString(), label: calc?.outbound ? (door?.homeToStopMinutes != null ? (door.departLabel ? `Départ — ${door.departLabel}` : 'Départ de chez vous') : `Départ — ${calc.homeStop.name}`) : 'Départ (estimation)', kind: 'transport' },
     { time: hhmm(start), iso: start.toISOString(), label: chosen?.event && wantsEvent ? chosen.event.title : `${intent.activityLabel[0].toUpperCase()}${intent.activityLabel.slice(1)}${chosen ? ` — ${chosen.name}` : ''}`, kind: 'activity' },
     { time: hhmm(end), iso: end.toISOString(), label: stay ? `Fin du séjour, ${end.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz })}` : 'Fin prévue', kind: 'activity' },
     { time: hhmm(returnDeparture), iso: returnDeparture.toISOString(), label: back ? 'Départ retour (horaire calculé)' : 'Départ retour', kind: 'return' },
-    { time: hhmm(homeArrival), iso: homeArrival.toISOString(), label: back ? (door?.stopToHomeMinutes != null ? 'Arrivée chez vous' : door ? `Arrivée — ${calc!.homeStop.name}` : 'Arrivée calculée') : 'Arrivée estimée', kind: 'return' },
+    { time: hhmm(homeArrival), iso: homeArrival.toISOString(), label: back ? (door?.stopToHomeMinutes != null ? (door.returnLabel ? `Arrivée — ${door.returnLabel}` : 'Arrivée chez vous') : door ? `Arrivée — ${(calc!.returnStop ?? calc!.homeStop).name}` : 'Arrivée calculée') : 'Arrivée estimée', kind: 'return' },
   ];
   steps.push({
     id: 'schedule',

@@ -65,6 +65,10 @@ export type TravelEstimate =
       /** Aucun autre retour raisonnable après celui-ci. */
       lastReturn: boolean;
       homeStop: { id: string; name: string };
+      /** Arrêt de retour, seulement s'il diffère de celui de départ. */
+      returnStop?: { id: string; name: string };
+      /** Le retour se fait sans transport publié : durée dite par la personne, ou inconnue. */
+      returnByRoad?: true;
       source: ReturnType<typeof transitSource>;
       assumptions: string[];
       alternatives: Alternative[];
@@ -86,6 +90,9 @@ export interface TravelOptions {
   connectionMinutes?: number | null;
   /** Calcule aussi le dernier retour possible, en gardant cette marge avant l'heure limite. */
   latestReturn?: { from: Date; comfortMinutes: number };
+  /** Rentrer à un autre arrêt que celui de départ. */
+  returnStopId?: string | null;
+  returnByRoad?: boolean;
 }
 
 /** Au-delà, attendre un départ n'est plus un retour de sortie. */
@@ -131,6 +138,10 @@ export async function estimateTravel(
   const opts = { ...base, boardingBufferS: base.transferBufferS };
   const origin: Point = { lat: stop.lat, lon: stop.lon, label: stop.name };
   const target: Point = { lat: dest.lat, lon: dest.lon, label: dest.name };
+  // Un arrêt de retour d'un autre réseau, ou disparu, ne donne aucun retour publié.
+  const other = options.returnStopId && options.returnStopId !== stop.id ? findStop(options.returnStopId) : null;
+  const byRoad = options.returnByRoad || (!!options.returnStopId && options.returnStopId !== stop.id && other?.snapshot !== snap);
+  const backTo: Point = other ? { lat: other.stop.lat, lon: other.stop.lon, label: other.stop.name } : origin;
   let outbound: Journey | null = null;
   try {
     // Arriver à l'heure : dernier départ qui arrive avant `arriveBy` (fenêtre de 3 h).
@@ -152,9 +163,9 @@ export async function estimateTravel(
   let lastReturn = false;
   let lateInbound: Journey | null = null;
   let latestInbound: Journey | null = null;
-  try {
+  if (!byRoad) try {
     // Rentrer dès que possible après la fin, jamais « au dernier moment avant l'heure limite ».
-    inbound = earliestArrival(snap, target, origin, leaveAfter, opts);
+    inbound = earliestArrival(snap, target, backTo, leaveAfter, opts);
     const late = (j: Journey) => !!returnDeadline && new Date(j.arrival) > returnDeadline;
     if (!inbound) inboundReason = 'Aucun retour en transports en commun trouvé après la fin.';
     else if (new Date(inbound.departure).getTime() - leaveAfter.getTime() > MAX_WAIT_MS) {
@@ -170,18 +181,18 @@ export async function estimateTravel(
       if (ride?.kind === 'ride' && first.kind === 'walk') {
         // Et si ce départ est manqué d'une minute ?
         const missed = new Date(new Date(ride.departure).getTime() + 60_000 - first.minutes * 60_000);
-        const next = earliestArrival(snap, target, origin, missed, base);
+        const next = earliestArrival(snap, target, backTo, missed, base);
         // Un arrêt non accessible n'est pas une solution de secours.
         lastReturn = !next || late(next) || (next.declaredInaccessible.length > 0 && !inbound.declaredInaccessible.length) || new Date(next.departure).getTime() - missed.getTime() > MAX_WAIT_MS;
       }
     }
     const ask = options.latestReturn;
-    if (ask && returnDeadline) latestInbound = lastDepartureBefore(snap, target, origin, ask.from, new Date(returnDeadline.getTime() - ask.comfortMinutes * 60_000), opts);
+    if (ask && returnDeadline) latestInbound = lastDepartureBefore(snap, target, backTo, ask.from, new Date(returnDeadline.getTime() - ask.comfortMinutes * 60_000), opts);
   } catch (e) {
     if (!(e instanceof OutOfValidityError)) throw e;
     inboundReason = `Retour hors de la période des horaires publiés (${periodLabel(snap)}).`;
   }
-  const obstacles = await obstaclesNear([origin, target, ...[...outbound.legs, ...((inbound ?? lateInbound)?.legs ?? [])].flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
+  const obstacles = await obstaclesNear([origin, target, ...(other ? [backTo] : []), ...[...outbound.legs, ...((inbound ?? lateInbound)?.legs ?? [])].flatMap((l) => (l.kind === 'ride' ? [l.from, l.to] : []))]);
   return {
     method: 'calculated',
     outbound,
@@ -191,6 +202,8 @@ export async function estimateTravel(
     ...(lateInbound ? { lateInbound } : {}),
     ...(latestInbound ? { latestInbound } : {}),
     homeStop: { id: stop.id, name: stop.name },
+    ...(other && !byRoad ? { returnStop: { id: other.stop.id, name: other.stop.name } } : {}),
+    ...(byRoad ? { returnByRoad: true as const } : {}),
     source: transitSource(snap),
     assumptions: [
       `Marche ou fauteuil : ${opts.speedSource}, distance à vol d'oiseau × 1,3.`,
@@ -200,6 +213,21 @@ export async function estimateTravel(
     alternatives,
     obstacles,
   };
+}
+
+/** Arrivée au plus tôt en partant de l'arrêt à `from` ; null : aucun trajet publié utilisable. */
+export function soonestArrival(profile: Pick<FullProfile, 'mobilityModes' | 'sensitive' | 'timeZone'>, dest: { lat: number | null; lon: number | null; name: string }, from: Date, connectionMinutes?: number | null): Date | null {
+  const home = findStop(profile.sensitive.homeStopId);
+  if (!home || dest.lat == null || dest.lon == null || networkAt({ lat: dest.lat, lon: dest.lon })?.id !== home.snapshot.network.id) return null;
+  const base = journeyOptions(profile);
+  if (connectionMinutes != null) base.transferBufferS = connectionMinutes * 60;
+  try {
+    const j = earliestArrival(home.snapshot, { lat: home.stop.lat, lon: home.stop.lon, label: home.stop.name }, { lat: dest.lat, lon: dest.lon, label: dest.name }, from, { ...base, boardingBufferS: base.transferBufferS });
+    return j && new Date(j.departure).getTime() - from.getTime() <= MAX_WAIT_MS ? new Date(j.arrival) : null;
+  } catch (e) {
+    if (e instanceof OutOfValidityError) return null;
+    throw e;
+  }
 }
 
 /** Obstacles publiés (modérés, non expirés) à moins de 150 m des points du trajet. */

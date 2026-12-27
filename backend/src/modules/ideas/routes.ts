@@ -3,11 +3,14 @@ import { uid } from '../../lib/auth';
 import { ah } from '../../lib/errors';
 import { dismiss, dismissedList, dismissSchema, ideaCostsSchema, ideaKey, readNotes, REASONS, restore, saveSettings, setCosts, settingsSchema } from './notes';
 import { ideasSchema, searchIdeas } from './search';
+import { findSpontaneous, spontaneousSchema } from './spontaneous';
 
 export const ideasRouter = Router();
 
 /** Lecture seule : rien n'est réservé, enregistré ni ajouté au planning. */
 ideasRouter.post('/search', ah(async (req, res) => void res.json(await searchIdeas(uid(req), ideasSchema.parse(req.body)))));
+/** « J'ai deux heures » : temps réellement disponible sur place, et ce qui y tient. Lecture seule. */
+ideasRouter.post('/spontaneous', ah(async (req, res) => void res.json(await findSpontaneous(uid(req), spontaneousSchema.parse(req.body)))));
 
 ideasRouter.get('/settings', ah(async (req, res) => void res.json((await readNotes(uid(req))).settings)));
 ideasRouter.put('/settings', ah(async (req, res) => void res.json(await saveSettings(uid(req), settingsSchema.parse(req.body)))));

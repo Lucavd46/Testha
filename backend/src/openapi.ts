@@ -28,6 +28,7 @@ import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
 import { editApplySchema, editRevisionSchema, editSchema } from './modules/planner/edit/service';
 import { dismissSchema, ideaCostsSchema, settingsSchema as ideaSettingsSchema } from './modules/ideas/notes';
 import { ideasSchema } from './modules/ideas/search';
+import { spontaneousSchema } from './modules/ideas/spontaneous';
 import { marginSchema, reviewSchema as outingReviewSchema, reviewSettingsSchema } from './modules/outing/reviews';
 import { templateNameSchema, templateSchema } from './modules/outing/templates';
 import { denialSchema, reportSchema } from './modules/places/reports';
@@ -128,6 +129,7 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/planner/outing-checks': { tag: 'Freedom Planner', summary: 'Vérifier une sortie porte à porte, aller et retour : jusqu’à trois propositions. Lecture seule.', body: outingCheckSchema },
   'POST /api/v1/planner/outing-checks/save': { tag: 'Freedom Planner', summary: 'Garder une proposition dans un brouillon à relire. Aucune réservation.', body: outingSaveSchema, status: 201 },
   'POST /api/v1/ideas/search': { tag: 'Idées de sortie', summary: 'Au plus trois sorties qui tiennent maintenant ou ce week-end, et ce que chaque filtre écarte. Lecture seule.', body: ideasSchema },
+  'POST /api/v1/ideas/spontaneous': { tag: 'Idées de sortie', summary: 'J’ai un temps limité : temps restant sur place, options, retours à vérifier, exclusions et changement unique qui débloque. Lecture seule, aucune position.', body: spontaneousSchema },
   'GET /api/v1/ideas/settings': { tag: 'Idées de sortie', summary: 'Budget, durée de trajet acceptée et prix habituels (centimes)' },
   'PUT /api/v1/ideas/settings': { tag: 'Idées de sortie', summary: 'Enregistrer ces réglages. Un prix null est inconnu, jamais zéro.', body: ideaSettingsSchema },
   'PUT /api/v1/ideas/costs': { tag: 'Idées de sortie', summary: 'Noter ses prix pour une idée', body: ideaCostsSchema, status: 204 },

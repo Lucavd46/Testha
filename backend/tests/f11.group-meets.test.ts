@@ -149,7 +149,9 @@ describe('F11 — ce qui reste privé', () => {
     expect(JSON.stringify(mine.body.items[0].reasons)).toContain('83');
     const other = await c.post(meet + '/feasibility', { door: { tripMinutes: 20 } });
     expect(other.body.items[0].verdict).not.toBe('refused');
-    expect(JSON.stringify(other.body)).not.toContain('83');
+    // Un identifiant ou une heure à la milliseconde peut contenir « 83 » par hasard : seul le reste compte.
+    const words = (v: unknown) => JSON.stringify(v).replace(/[0-9a-f]{8}-[0-9a-f-]{27}|\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/g, '');
+    expect(words(other.body)).not.toContain('83');
     // Le calcul n'a rien enregistré ni répondu à la place de la personne.
     expect((await read(a, meet)).options[0]).toMatchObject({ waiting: 3, yes: 0 });
 
@@ -161,7 +163,7 @@ describe('F11 — ce qui reste privé', () => {
     const seen = await read(a, meet);
     // Pseudos : seulement qui l'a choisi, seulement sur un oui.
     expect(seen.options.map((o: any) => o.names)).toEqual([['Cyril'], ['Cyril']]);
-    expect(JSON.stringify(seen)).not.toMatch(/Benoit|minDoor|refused|étroit|83/);
+    expect(words(seen)).not.toMatch(/Benoit|minDoor|refused|étroit|83/);
     const exported = JSON.stringify((await a.get('/api/v1/me/export')).body);
     expect(exported).toContain('Concert ensemble');
     expect(exported).not.toMatch(/minDoorWidthCm":83|étroit/);

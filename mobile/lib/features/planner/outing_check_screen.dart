@@ -21,14 +21,16 @@ class OutingCheckScreen extends ConsumerStatefulWidget {
   final OutingSubject subject;
   /// Sortie refaite ou modèle : préférences reprises, jour à choisir, tout le reste recalculé.
   final OutingTemplate? from;
-  const OutingCheckScreen({super.key, required this.subject, this.from});
+  /// Hypothèses déjà données ailleurs (« J'ai 2 heures ») : reprises telles quelles, modifiables ici.
+  final OutingStart? start;
+  const OutingCheckScreen({super.key, required this.subject, this.from, this.start});
   @override
   ConsumerState<OutingCheckScreen> createState() => _OutingCheckScreenState();
 }
 
 class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
   /// Réponses de la personne ; seules celles qu'elle a données partent au serveur.
-  late DoorSettings _door = {...?widget.from?.door};
+  late DoorSettings _door = {...?widget.from?.door, ...?widget.start?.door};
   /// Réglages d'avant la modification prévisualisée.
   DoorSettings? _before;
   String? _preview;
@@ -64,7 +66,7 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
         ...widget.subject.toJson(),
         if (_sendTime) 'date': DateFormat('yyyy-MM-dd').format(_day),
         if (_sendTime) 'startTime': _hm(_time),
-        'transport': ?widget.from?.transport,
+        'transport': ?(widget.start?.transport ?? widget.from?.transport),
         'door': _door,
       };
 
@@ -204,6 +206,7 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
               padding: const EdgeInsets.only(top: Space.s),
               child: Text('Vos choix de « ${widget.from!.name} » sont repris. Choisissez le jour : horaires, accès et prix sont vérifiés de nouveau.', key: const Key('reused-from'), style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
+          if (widget.start != null) const Padding(padding: EdgeInsets.only(top: Space.s), child: Text('Votre temps et vos durées sont repris. Vous pouvez tout changer ici.', key: Key('reused-start'), style: TextStyle(fontWeight: FontWeight.w600))),
           const SizedBox(height: Space.m),
           if (_error != null)
             Padding(
@@ -218,8 +221,8 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
             padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (!fixed) ...[
-                _Answer(icon: Icons.event_rounded, label: 'Jour', value: DateFormat('EEEE d MMMM', 'fr_FR').format(_day), onTap: _pickDay),
-                _Answer(icon: Icons.schedule_rounded, label: 'Début', value: clockText(_hm(_time)), onTap: _pickTime),
+                AnswerRow(icon: Icons.event_rounded, label: 'Jour', value: DateFormat('EEEE d MMMM', 'fr_FR').format(_day), onTap: _pickDay),
+                AnswerRow(icon: Icons.schedule_rounded, label: 'Début', value: clockText(_hm(_time)), onTap: _pickTime),
               ],
               _time2('leaveAt', Icons.logout_rounded, 'Heure de sortie du lieu', c?.assumedLeaveAt == null ? 'Je ne sais pas' : '${clockText(c!.assumedLeaveAt!)} (supposée)'),
               _time2('returnBy', Icons.home_rounded, 'Être chez moi avant', 'Pas d’heure limite', extra: c?.returnByFromProfile == true ? ' (votre profil)' : ''),
@@ -311,16 +314,16 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
 
   Widget _time2(String key, IconData icon, String label, String none, {String extra = ''}) {
     final v = _value(key) as String?;
-    return _Answer(key: Key('answer-$key'), icon: icon, label: label, value: v == null ? none : '${clockText(v)}${_door.containsKey(key) ? '' : extra}', onTap: _busy ? null : () => _askTime(key, label, none.contains('supposée') ? 'Je ne sais pas' : none));
+    return AnswerRow(key: Key('answer-$key'), icon: icon, label: label, value: v == null ? none : '${clockText(v)}${_door.containsKey(key) ? '' : extra}', onTap: _busy ? null : () => _askTime(key, label, none.contains('supposée') ? 'Je ne sais pas' : none));
   }
 
-  Widget _duration(_Duration f, OutingCheck? c) {
+  Widget _duration(DurationField f, OutingCheck? c) {
     final v = _value(f.key) as int?;
-    return _Answer(
+    return AnswerRow(
       key: Key('answer-${f.key}'),
       icon: f.icon,
       label: f.label,
-      value: v == null ? (f.key == 'settleMinutes' ? 'Non précisé : ${c?.defaultSettle ?? 30} min comptées' : f.none) : (v == 0 ? 'Aucun (0 min)' : minutesText(v)),
+      value: v == null && f.key == 'tripBackMinutes' && !_door.containsKey(f.key) && c?.settings.containsKey(f.key) != true ? 'Comme l’aller' : v == null ? (f.key == 'settleMinutes' ? 'Non précisé : ${c?.defaultSettle ?? 30} min comptées' : f.none) : (v == 0 ? 'Aucun (0 min)' : minutesText(v)),
       onTap: _busy ? null : () => _askMinutes(f, c),
     );
   }
@@ -338,40 +341,44 @@ class _OutingCheckScreenState extends ConsumerState<OutingCheckScreen> {
     if (t != null) _set(key, _hm(t));
   }
 
-  Future<void> _askMinutes(_Duration f, OutingCheck? c) async {
-    final r = await showAppSheet<({int? minutes})>(context, title: f.label, builder: (_) => _MinutesSheet(f, _value(f.key) as int?));
+  Future<void> _askMinutes(DurationField f, OutingCheck? c) async {
+    final r = await showAppSheet<({int? minutes})>(context, title: f.label, builder: (_) => MinutesSheet(f, _value(f.key) as int?));
     if (r != null && mounted) _set(f.key, r.minutes);
   }
 
   static String _hm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }
 
-class _Duration {
+class DurationField {
   final String key, label, hint, none;
   final IconData icon;
   final int max;
-  const _Duration(this.key, this.icon, this.label, this.hint, this.max, {this.none = 'Je ne sais pas'});
+  const DurationField(this.key, this.icon, this.label, this.hint, this.max, {this.none = 'Je ne sais pas'});
 }
 
 const _durations = [
-  _Duration('homeToStopMinutes', Icons.directions_walk_rounded, 'De chez moi à l’arrêt', 'Votre temps habituel, sans donner d’adresse.', 120),
-  _Duration('stopToHomeMinutes', Icons.night_shelter_rounded, 'De l’arrêt à chez moi', 'Le soir, ce trajet peut être plus long que l’aller.', 120),
-  _Duration('tripMinutes', Icons.local_taxi_rounded, 'Trajet en voiture ou taxi', 'De porte à porte, installation dans le véhicule comprise.', 1440),
-  _Duration('settleMinutes', Icons.chair_rounded, 'Entrer et m’installer', 'Contrôle, ascenseur, placement.', 180, none: 'Non précisé'),
-  _Duration('connectionMinutes', Icons.transfer_within_a_station_rounded, 'Marge avant chaque bus', 'Temps d’avance souhaité à l’arrêt et aux correspondances.', 60, none: 'Marge du profil'),
-  _Duration('comfortMinutes', Icons.hourglass_bottom_rounded, 'Marge avant l’heure limite', 'Temps d’avance souhaité en rentrant chez vous.', 180, none: 'Aucune marge demandée'),
+  DurationField('homeToStopMinutes', Icons.directions_walk_rounded, 'De chez moi à l’arrêt', 'Votre temps habituel, sans donner d’adresse.', 120),
+  DurationField('stopToHomeMinutes', Icons.night_shelter_rounded, 'De l’arrêt à chez moi', 'Le soir, ce trajet peut être plus long que l’aller.', 120),
+  DurationField('tripMinutes', Icons.local_taxi_rounded, 'Trajet en voiture ou taxi', 'De porte à porte, installation dans le véhicule comprise.', 1440),
+  DurationField('tripBackMinutes', Icons.keyboard_return_rounded, 'Retour en voiture ou taxi', 'S’il ne dure pas comme l’aller.', 1440),
+  DurationField('prepMinutes', Icons.checkroom_rounded, 'Me préparer', 'Pour cette sortie seulement.', 300, none: 'Durée du profil'),
+  DurationField('settleMinutes', Icons.chair_rounded, 'Entrer et m’installer', 'Contrôle, ascenseur, placement.', 180, none: 'Non précisé'),
+  DurationField('connectionMinutes', Icons.transfer_within_a_station_rounded, 'Marge avant chaque bus', 'Temps d’avance souhaité à l’arrêt et aux correspondances.', 60, none: 'Marge du profil'),
+  DurationField('comfortMinutes', Icons.hourglass_bottom_rounded, 'Marge avant l’heure limite', 'Temps d’avance souhaité en rentrant chez vous.', 180, none: 'Aucune marge demandée'),
 ];
 
 /// Choix d'une durée en un appui, ou à la minute près. « Je ne sais pas » et « 0 » sont deux réponses différentes.
-class _MinutesSheet extends StatefulWidget {
-  final _Duration field;
+class MinutesSheet extends StatefulWidget {
+  final DurationField field;
   final int? value;
-  const _MinutesSheet(this.field, this.value);
+  /// Faux quand « je ne sais pas » n'est pas une réponse possible.
+  final bool optional;
+  const MinutesSheet(this.field, this.value, {super.key, this.optional = true});
   @override
-  State<_MinutesSheet> createState() => _MinutesSheetState();
+  State<MinutesSheet> createState() => _MinutesSheetState();
 }
 
-class _MinutesSheetState extends State<_MinutesSheet> {
+class _MinutesSheetState extends State<MinutesSheet> {
   late int _v = widget.value ?? 10;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -385,16 +392,15 @@ class _MinutesSheetState extends State<_MinutesSheet> {
         StepperField(label: 'À la minute près', value: _v, min: 0, max: widget.field.max, format: minutesText, onChanged: (v) => setState(() => _v = v)),
         const SizedBox(height: Space.m),
         PrimaryAction(label: 'Utiliser ${minutesText(_v)}', onPressed: () => Navigator.pop(context, (minutes: _v))),
-        const SizedBox(height: Space.s),
-        OutlinedButton(onPressed: () => Navigator.pop(context, (minutes: null)), child: Text(widget.field.none)),
+        if (widget.optional) ...[const SizedBox(height: Space.s), OutlinedButton(onPressed: () => Navigator.pop(context, (minutes: null)), child: Text(widget.field.none))],
       ]);
 }
 
-class _Answer extends StatelessWidget {
+class AnswerRow extends StatelessWidget {
   final IconData icon;
   final String label, value;
   final VoidCallback? onTap;
-  const _Answer({super.key, required this.icon, required this.label, required this.value, required this.onTap});
+  const AnswerRow({super.key, required this.icon, required this.label, required this.value, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -491,15 +497,15 @@ class DoorFacts extends StatelessWidget {
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (d.leaveHome != null) row('Partir de chez vous', clock(d.leaveHome!)) else if (d.leaveStop != null) row('Être à l’arrêt', '${clock(d.leaveStop!)} (temps depuis chez vous inconnu)') else row('Partir de chez vous', 'Heure inconnue'),
+      if (d.leaveHome != null) row(d.leaveFrom == null ? 'Partir de chez vous' : 'Partir (${d.leaveFrom})', clock(d.leaveHome!)) else if (d.leaveStop != null) row('Être à l’arrêt', '${clock(d.leaveStop!)} (temps depuis chez vous inconnu)') else row('Partir de chez vous', 'Heure inconnue'),
       row('Sortir du lieu', clock(d.leaveVenue)),
       if (d.latestExit != null) row('Dernière heure pour sortir', clock(d.latestExit!)),
       if (d.home != null)
-        row('Arriver chez vous', clock(d.home!), color: d.state == 'late' ? p.danger : null)
+        row(d.returnTo == null ? 'Arriver chez vous' : 'Arriver (${d.returnTo})', clock(d.home!), color: d.state == 'late' ? p.danger : null)
       else if (d.backAtStop != null)
         row('Revenir à l’arrêt', '${clock(d.backAtStop!)} (puis durée inconnue)')
       else
-        row('Arriver chez vous', 'Heure inconnue'),
+        row(d.returnTo == null ? 'Arriver chez vous' : 'Arriver (${d.returnTo})', 'Heure inconnue'),
       if (d.overrunMinutes != null)
         row('Dépassement', '${minutesText(d.overrunMinutes!)} après ${clock(d.deadline!)}', color: p.danger)
       else if (d.marginMinutes != null)

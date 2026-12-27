@@ -154,13 +154,16 @@ class IdeasResult {
 class IdeaSettings {
   final int? budgetCents, reserveCents, maxTripMinutes;
   final Map<String, int?> costs;
-  const IdeaSettings({this.budgetCents, this.reserveCents, this.maxTripMinutes, this.costs = const {}});
+  /// Raccourci « J'ai 2 heures » ; null : masqué.
+  final int? quickMinutes;
+  const IdeaSettings({this.quickMinutes = 120, this.budgetCents, this.reserveCents, this.maxTripMinutes, this.costs = const {}});
   IdeaSettings.fromJson(Json j)
       : budgetCents = j['budgetCents'] as int?,
         reserveCents = j['reserveCents'] as int?,
         maxTripMinutes = j['maxTripMinutes'] as int?,
+        quickMinutes = j.containsKey('quickMinutes') ? j['quickMinutes'] as int? : 120,
         costs = (j['costs'] as Map).cast();
-  Json toJson() => {'budgetCents': budgetCents, 'reserveCents': reserveCents, 'maxTripMinutes': maxTripMinutes, 'costs': costs};
+  Json toJson() => {'budgetCents': budgetCents, 'reserveCents': reserveCents, 'maxTripMinutes': maxTripMinutes, 'costs': costs, 'quickMinutes': quickMinutes};
 }
 
 class DismissedIdea {

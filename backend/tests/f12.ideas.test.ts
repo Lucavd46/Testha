@@ -278,7 +278,7 @@ describe('F12 — « Ce week-end », idées écartées, réglages, confidentiali
 
   it('réglages gardés, chiffrés, exportés ; idées effacées au retrait de l’accord ; rien pour un autre compte', async () => {
     const v = await newUser();
-    const s = { budgetCents: 4500, reserveCents: 500, maxTripMinutes: 40, costs: { outbound: 400, inbound: null } };
+    const s = { budgetCents: 4500, reserveCents: 500, maxTripMinutes: 40, costs: { outbound: 400, inbound: null }, quickMinutes: 90 };
     expect((await v.put('/api/v1/ideas/settings', s)).body).toEqual(s);
     expect((await v.get('/api/v1/ideas/settings')).body).toEqual(s);
     expect((await u.get('/api/v1/ideas/settings')).body.budgetCents).toBeNull();

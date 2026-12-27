@@ -26,10 +26,12 @@ export const settingsSchema = z
     maxTripMinutes: z.number().int().min(5).max(240).nullable(),
     /** Prix habituels : appliqués à toutes les idées, sauf prix noté pour l'une d'elles. */
     costs: costsSchema.omit({ ticket: true }),
+    /** Raccourci « J'ai 2 heures » de l'accueil ; null : masqué. */
+    quickMinutes: z.number().int().min(30).max(480).nullable().default(120),
   })
   .strict();
 export type IdeaSettings = z.infer<typeof settingsSchema>;
-export const DEFAULTS: IdeaSettings = { budgetCents: null, reserveCents: null, maxTripMinutes: null, costs: {} };
+export const DEFAULTS: IdeaSettings = { budgetCents: null, reserveCents: null, maxTripMinutes: null, costs: {}, quickMinutes: 120 };
 
 interface Note {
   title: string;

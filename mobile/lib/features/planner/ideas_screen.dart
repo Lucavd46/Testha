@@ -7,6 +7,7 @@ import '../../core/api/ideas.dart';
 import '../../core/api/models.dart';
 import '../../core/api/outing_check.dart' show Json;
 import '../../core/api/repository.dart';
+import '../../core/api/spontaneous.dart' show spanText;
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
@@ -16,22 +17,27 @@ import 'idea_forms.dart';
 import 'outing_check_screen.dart' show clock, clockText, minutesText;
 
 /// Les deux entrées, dans l'accueil et dans Explorer.
-class IdeasEntry extends StatelessWidget {
+class IdeasEntry extends ConsumerWidget {
   const IdeasEntry({super.key});
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final (window, icon, label) in const [('now', Icons.bolt_rounded, 'J’ai du temps maintenant'), ('weekend', Icons.weekend_rounded, 'Des idées ce week-end')])
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(ideaSettingsProvider);
+    // Réglage pas encore lu ou illisible : la durée habituelle, jamais un bouton qui disparaît.
+    final quick = s.hasValue ? s.value!.quickMinutes : 120;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (window, icon, label) in [if (quick != null) ('time', Icons.timer_rounded, 'J’ai ${spanText(quick)}'), ('now', Icons.bolt_rounded, 'J’ai du temps maintenant'), ('weekend', Icons.weekend_rounded, 'Des idées ce week-end')])
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s),
             child: OutlinedButton.icon(
               key: Key('ideas-$window'),
               style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap), alignment: Alignment.centerLeft),
-              onPressed: () => context.push('/ideas?window=$window'),
+              onPressed: () => context.push(window == 'time' ? '/ideas/time?minutes=$quick' : '/ideas?window=$window'),
               icon: Icon(icon),
               label: Text(label),
             ),
           ),
       ]);
+  }
 }
 
 /// Au plus trois sorties qui tiennent dans la journée. Rien n'est réservé, enregistré ni ajouté au planning.

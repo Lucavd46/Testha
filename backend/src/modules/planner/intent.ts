@@ -1,4 +1,4 @@
-import { addLocalDays, atLocalTime, DEFAULT_TZ, localParts, localWeekday, startOfLocalDay, zoned } from '../../lib/tz';
+import { addLocalDays, atLocalTime, DEFAULT_TZ, fmtHm, localParts, localWeekday, startOfLocalDay, zoned } from '../../lib/tz';
 import type { PlaceCategory } from '@prisma/client';
 
 /**
@@ -128,11 +128,21 @@ function parseTime(t: string, fallback: string): { time: string; explicit: boole
   return { time: fallback, explicit: false };
 }
 
-/** « pendant 3 h », « 2 nuits » : une durée, jamais une heure de début. */
+/** « dans 2 heures », « dans une demi-heure » : un délai depuis maintenant, jamais 02:00. */
+function parseDelay(t: string): number | null {
+  if (/\bdans une demi[- ]heure\b/.test(t)) return 30;
+  const m = t.match(/\bdans (\d{1,3}|une?|deux|trois|quatre)\s*(h(?:eures?)?|min(?:utes?)?)\b(?:\s*(\d{2}|et demie)\b)?/);
+  if (!m) return null;
+  const n = COUNT[m[1]] ?? Number(m[1]);
+  const minutes = m[2][0] === 'h' ? n * 60 + (m[3] === 'et demie' ? 30 : Number(m[3] ?? 0)) : n;
+  return minutes > 0 && minutes <= 24 * 60 ? minutes : null;
+}
+
+/** « pendant 3 h », « j'ai 2 heures », « 2 nuits » : une durée, jamais une heure de début. */
 function parseDuration(t: string): { rest: string; minutes: number | null; nights: number | null } {
   const nights = t.match(/\b(\d{1,2}) nuits?\b/);
-  const d = t.match(/\b(?:(?:pendant|durant)\s+(\d{1,2})|pour\s+([1-4]))\s*h(?:eures?)?\s*(\d{2})?\b/);
-  const minutes = d ? Number(d[1] ?? d[2]) * 60 + Number(d[3] ?? 0) : null;
+  const d = t.match(/\b(?:(?:pendant|durant|j.?ai|il me reste|d.?ici)\s+(\d{1,2}|une|deux|trois|quatre)|pour\s+([1-4]))\s*h(?:eures?)?\s*(\d{2})?\b/);
+  const minutes = d ? (COUNT[d[1]] ?? Number(d[1] ?? d[2])) * 60 + Number(d[3] ?? 0) : null;
   return {
     rest: d ? t.replace(d[0], ' ') : t,
     minutes: minutes && minutes <= 16 * 60 ? minutes : null,
@@ -157,7 +167,11 @@ export function parseIntent(text: string, now: Date, knownCities: string[] = [],
   const { explicit: dateExplicit } = parsedDate;
   let { date } = parsedDate;
   const length = parseDuration(t);
-  const { time, explicit: timeExplicit } = parseTime(length.rest, activity?.defaultTime ?? '19:00');
+  const soon = parseDelay(length.rest);
+  const at = soon == null ? null : new Date(now.getTime() + soon * 60_000);
+  const { time, explicit: timeExplicit } = at ? { time: fmtHm(at, tz), explicit: true } : parseTime(length.rest, activity?.defaultTime ?? '19:00');
+  // « dans 2 heures », dit à 23 h, tombe le lendemain.
+  if (at && !dateExplicit) date = startOfLocalDay(at, tz);
   const nights = activity?.categories[0] === 'HOTEL' ? (length.nights ?? 1) : undefined;
   // « samedi soir » dit un samedi à 23 h : ce samedi-là est passé, on vise le suivant (jamais un plan dans le passé).
   if (parsedDate.weekday && date.getTime() === startOfLocalDay(now, tz).getTime()) {

@@ -261,7 +261,7 @@ export function replan(l: Live, step: number, input: ReplanInput, profile: FullP
       if (ms(back.departure) > leaveAt) steps.push(seg('wait', 'inbound', from.way === 'inbound' && from.atStop ? `Attente à ${leaveFrom.label}` : 'Vous pouvez rester sur place', iso(leaveAt), back.departure, 'published'));
       steps.push(...journeySegments(back, 'inbound'));
       const last = l.door.stopToHomeMinutes ?? null;
-      if (last !== 0) steps.push(last == null ? seg('stop_home', 'inbound', `De ${home.stop.name} à chez vous`, null, null, 'unknown') : seg('stop_home', 'inbound', `De ${home.stop.name} à chez vous`, back.arrival, iso(ms(back.arrival) + last * MIN), 'declared'));
+      if (last !== 0) steps.push(last == null ? seg('stop_home', 'inbound', `De ${home.stop.name} à ${l.door.returnLabel || 'chez vous'}`, null, null, 'unknown') : seg('stop_home', 'inbound', `De ${home.stop.name} à ${l.door.returnLabel || 'chez vous'}`, back.arrival, iso(ms(back.arrival) + last * MIN), 'declared'));
     }
     const rides = steps.flatMap((s) => (s.ride ? [s.ride] : []));
     const closed = [...new Set(journeys.flatMap((j) => j.declaredInaccessible))];
@@ -284,10 +284,15 @@ export function replan(l: Live, step: number, input: ReplanInput, profile: FullP
 
   function byRoad(mode: string): { steps: Segment[]; change: Partial<Live> } | null {
     const d = input.tripMinutes !== undefined ? input.tripMinutes : (l.door.tripMinutes ?? null);
+    // Le retour peut durer autrement que l'aller ; null reste « inconnu ».
+    const b = input.tripMinutes !== undefined || l.door.tripBackMinutes === undefined ? d : l.door.tripBackMinutes;
     const label = `Trajet : ${TRANSPORT_LABEL[mode]}`;
     const from = Math.max(now.getTime(), w?.at ?? (cur.from ? ms(cur.from) : 0) + minutes * MIN);
     const way = w?.way ?? (cur.way === 'stay' ? 'inbound' : cur.way);
-    const trip = (x: 'outbound' | 'inbound', t: number) => (d == null ? seg('trip', x, label, null, null, 'unknown') : seg('trip', x, label, iso(t), iso(t + d * MIN), 'declared'));
+    const trip = (x: 'outbound' | 'inbound', t: number) => {
+      const m = x === 'inbound' ? b : d;
+      return m == null ? seg('trip', x, label, null, null, 'unknown') : seg('trip', x, label, iso(t), iso(t + m * MIN), 'declared');
+    };
     if (way === 'inbound') return { steps: [trip('inbound', from)], change: cur.way === 'stay' ? { leaveVenue: iso(from) } : {} };
     if (d == null) return { steps: [trip('outbound', from), ...l.steps.filter((s, i) => i >= step && s.way === 'stay'), trip('inbound', ms(l.leaveVenue))], change: {} };
     const inside = stay(from + d * MIN);

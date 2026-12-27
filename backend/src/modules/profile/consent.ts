@@ -51,6 +51,7 @@ export async function withdrawNeedsConsent(userId: string, { everything = false 
     await tx.adminCase.deleteMany({ where: { userId } });
     // Les réponses des lieux disent quels besoins ont été demandés.
     await tx.venueAnswer.deleteMany({ where: { userId } });
+    await tx.outingSession.deleteMany({ where: { userId } });
     for (const p of plans) await tx.plan.updateMany({ where: { id: p.id, userId }, data: { content: withoutNeeds(p.content as unknown as PlanContent) as unknown as Prisma.InputJsonValue } });
   }, { timeout: 20_000 });
 }

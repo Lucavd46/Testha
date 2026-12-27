@@ -1,0 +1,429 @@
+{
+ "session": {
+  "id": "b56a3ebb-ed1f-43ab-88ec-6f707488a7ce",
+  "planId": "b7ecb592-7cb9-45a8-aff0-4133c96b5ba1",
+  "state": "ACTIVE",
+  "step": 6,
+  "version": 1,
+  "remindersOn": false,
+  "place": "Salle Fictive",
+  "reason": "Plan validé",
+  "steps": [
+   {
+    "kind": "home_stop",
+    "way": "outbound",
+    "label": "De chez vous à Domicile fictif",
+    "minutes": 12,
+    "basis": "declared",
+    "from": "2027-01-16T18:45:00+01:00",
+    "to": "2027-01-16T18:57:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "wait",
+    "label": "Attente à Domicile fictif",
+    "from": "2027-01-16T18:57:00+01:00",
+    "to": "2027-01-16T19:00:00+01:00",
+    "basis": "published",
+    "way": "outbound",
+    "minutes": 3,
+    "line": null
+   },
+   {
+    "kind": "ride",
+    "label": "Ligne N1, de Domicile fictif à Salle fictive",
+    "from": "2027-01-16T19:00:00+01:00",
+    "to": "2027-01-16T19:14:00+01:00",
+    "basis": "published",
+    "way": "outbound",
+    "minutes": 14,
+    "line": "N1"
+   },
+   {
+    "kind": "walk",
+    "label": "De Salle fictive à Salle Fictive",
+    "from": "2027-01-16T19:14:00+01:00",
+    "to": "2027-01-16T19:24:00+01:00",
+    "basis": "estimated",
+    "way": "outbound",
+    "minutes": 10,
+    "line": null
+   },
+   {
+    "kind": "wait",
+    "way": "stay",
+    "label": "Avance sur place",
+    "minutes": 21,
+    "basis": "estimated",
+    "from": "2027-01-16T19:24:00+01:00",
+    "to": "2027-01-16T19:45:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "settle",
+    "way": "stay",
+    "label": "Entrer et s’installer",
+    "minutes": 15,
+    "basis": "declared",
+    "from": "2027-01-16T19:45:00+01:00",
+    "to": "2027-01-16T20:00:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "activity",
+    "way": "stay",
+    "label": "Concert",
+    "minutes": 225,
+    "basis": "declared",
+    "from": "2027-01-16T20:00:00+01:00",
+    "to": "2027-01-16T23:45:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "walk",
+    "label": "De Salle Fictive à Salle fictive",
+    "from": "2027-01-16T23:45:00+01:00",
+    "to": "2027-01-16T23:55:00+01:00",
+    "basis": "estimated",
+    "way": "inbound",
+    "minutes": 10,
+    "line": null
+   },
+   {
+    "kind": "wait",
+    "label": "Attente à Salle fictive",
+    "from": "2027-01-16T23:55:00+01:00",
+    "to": "2027-01-16T23:58:00+01:00",
+    "basis": "published",
+    "way": "inbound",
+    "minutes": 3,
+    "line": null
+   },
+   {
+    "kind": "ride",
+    "label": "Ligne N1, de Salle fictive à Domicile fictif",
+    "from": "2027-01-16T23:58:00+01:00",
+    "to": "2027-01-17T00:12:00+01:00",
+    "basis": "published",
+    "way": "inbound",
+    "minutes": 14,
+    "line": "N1"
+   },
+   {
+    "kind": "stop_home",
+    "way": "inbound",
+    "label": "De Domicile fictif à chez vous",
+    "minutes": 12,
+    "basis": "declared",
+    "from": "2027-01-17T00:12:00+01:00",
+    "to": "2027-01-17T00:24:00+01:00",
+    "line": null
+   }
+  ],
+  "home": "2027-01-17T00:24:00+01:00",
+  "deadline": "2027-01-17T00:30:00+01:00",
+  "marginMinutes": 6,
+  "returnState": "ok",
+  "costEuros": null,
+  "incidents": [],
+  "contacts": [
+   {
+    "name": "Salle Fictive",
+    "phone": "+33 1 99 00 00 01",
+    "source": "Fiche du lieu"
+   },
+   {
+    "name": "Optibus — transport adapté de l’agglomération lyonnaise",
+    "phone": "04 37 25 24 24",
+    "source": "Site Optibus, SYTRAL Mobilités"
+   },
+   {
+    "name": "Allô TCL — information voyageurs",
+    "phone": "04 26 10 12 12",
+    "source": "Site TCL, page « Nous contacter »"
+   }
+  ],
+  "elevators": [
+   {
+    "id": "venue",
+    "name": "Salle Fictive"
+   },
+   {
+    "id": "tcl:B",
+    "name": "Salle fictive"
+   },
+   {
+    "id": "tcl:A",
+    "name": "Domicile fictif"
+   }
+  ],
+  "data": {
+   "text": "Horaires publiés Réseau fictif",
+   "at": "2026-12-27T02:04:58+01:00"
+  },
+  "revisions": [],
+  "servedAt": "2026-12-27T02:04:58+01:00",
+  "note": "Aucune surveillance en temps réel : l’app ne reçoit ni retards, ni pannes, ni votre position. Vous dites où vous en êtes."
+ },
+ "none": {
+  "issue": "delay",
+  "what": "15 min de retard",
+  "at": "2027-01-16T23:40:00+01:00",
+  "stillHome": false,
+  "proposals": [],
+  "excluded": [],
+  "unknowns": [
+   "Aucun départ publié ne convient depuis cette étape.",
+   "Durée et prix d’un taxi : inconnus. Demandez-les, puis notez-les ici.",
+   "Taxi ou transport adapté libre maintenant : inconnu."
+  ],
+  "manual": [
+   "Appeler un des numéros ci-dessous.",
+   "Demander de l’aide à l’accueil du lieu.",
+   "Appeler une personne de confiance.",
+   "Noter la durée et le prix d’un taxi pour l’ajouter à la suite."
+  ],
+  "version": 1,
+  "before": {
+   "home": "2027-01-17T00:24:00+01:00",
+   "marginMinutes": 6,
+   "costEuros": null
+  },
+  "contacts": [
+   {
+    "name": "Salle Fictive",
+    "phone": "+33 1 99 00 00 01",
+    "source": "Fiche du lieu"
+   },
+   {
+    "name": "Optibus — transport adapté de l’agglomération lyonnaise",
+    "phone": "04 37 25 24 24",
+    "source": "Site Optibus, SYTRAL Mobilités"
+   },
+   {
+    "name": "Allô TCL — information voyageurs",
+    "phone": "04 26 10 12 12",
+    "source": "Site TCL, page « Nous contacter »"
+   }
+  ]
+ },
+ "taxi": {
+  "issue": "delay",
+  "what": "15 min de retard",
+  "at": "2027-01-16T23:40:00+01:00",
+  "stillHome": false,
+  "proposals": [
+   {
+    "title": "Finir en taxi accessible",
+    "mode": "taxi",
+    "steps": [
+     {
+      "kind": "activity",
+      "way": "stay",
+      "label": "Concert",
+      "minutes": 240,
+      "basis": "declared",
+      "from": "2027-01-16T20:00:00+01:00",
+      "to": "2027-01-17T00:00:00+01:00",
+      "line": null
+     },
+     {
+      "kind": "trip",
+      "way": "inbound",
+      "label": "Trajet : taxi accessible",
+      "from": "2027-01-17T00:00:00+01:00",
+      "to": "2027-01-17T00:25:00+01:00",
+      "minutes": 25,
+      "basis": "declared",
+      "line": null
+     }
+    ],
+    "home": "2027-01-17T00:25:00+01:00",
+    "marginMinutes": 5,
+    "state": "ok",
+    "deltaMinutes": 1,
+    "costEuros": 38,
+    "costText": "38 €, prix que vous avez noté. Prix du trajet prévu : inconnu",
+    "accessibility": [
+     "Accessibilité du véhicule : à demander en réservant."
+    ],
+    "redo": [
+     "Appeler et réserver le taxi accessible : disponibilité non vérifiée."
+    ],
+    "toConfirm": [],
+    "id": "656da8811437"
+   }
+  ],
+  "excluded": [],
+  "unknowns": [],
+  "manual": [
+   "Appeler un des numéros ci-dessous.",
+   "Demander de l’aide à l’accueil du lieu.",
+   "Appeler une personne de confiance."
+  ],
+  "version": 1,
+  "before": {
+   "home": "2027-01-17T00:24:00+01:00",
+   "marginMinutes": 6,
+   "costEuros": null
+  },
+  "contacts": [
+   {
+    "name": "Salle Fictive",
+    "phone": "+33 1 99 00 00 01",
+    "source": "Fiche du lieu"
+   },
+   {
+    "name": "Optibus — transport adapté de l’agglomération lyonnaise",
+    "phone": "04 37 25 24 24",
+    "source": "Site Optibus, SYTRAL Mobilités"
+   },
+   {
+    "name": "Allô TCL — information voyageurs",
+    "phone": "04 26 10 12 12",
+    "source": "Site TCL, page « Nous contacter »"
+   }
+  ]
+ },
+ "after": {
+  "id": "b56a3ebb-ed1f-43ab-88ec-6f707488a7ce",
+  "planId": "b7ecb592-7cb9-45a8-aff0-4133c96b5ba1",
+  "state": "ACTIVE",
+  "step": 6,
+  "version": 2,
+  "remindersOn": false,
+  "place": "Salle Fictive",
+  "reason": "15 min de retard",
+  "steps": [
+   {
+    "kind": "home_stop",
+    "way": "outbound",
+    "label": "De chez vous à Domicile fictif",
+    "minutes": 12,
+    "basis": "declared",
+    "from": "2027-01-16T18:45:00+01:00",
+    "to": "2027-01-16T18:57:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "wait",
+    "label": "Attente à Domicile fictif",
+    "from": "2027-01-16T18:57:00+01:00",
+    "to": "2027-01-16T19:00:00+01:00",
+    "basis": "published",
+    "way": "outbound",
+    "minutes": 3,
+    "line": null
+   },
+   {
+    "kind": "ride",
+    "label": "Ligne N1, de Domicile fictif à Salle fictive",
+    "from": "2027-01-16T19:00:00+01:00",
+    "to": "2027-01-16T19:14:00+01:00",
+    "basis": "published",
+    "way": "outbound",
+    "minutes": 14,
+    "line": "N1"
+   },
+   {
+    "kind": "walk",
+    "label": "De Salle fictive à Salle Fictive",
+    "from": "2027-01-16T19:14:00+01:00",
+    "to": "2027-01-16T19:24:00+01:00",
+    "basis": "estimated",
+    "way": "outbound",
+    "minutes": 10,
+    "line": null
+   },
+   {
+    "kind": "wait",
+    "way": "stay",
+    "label": "Avance sur place",
+    "minutes": 21,
+    "basis": "estimated",
+    "from": "2027-01-16T19:24:00+01:00",
+    "to": "2027-01-16T19:45:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "settle",
+    "way": "stay",
+    "label": "Entrer et s’installer",
+    "minutes": 15,
+    "basis": "declared",
+    "from": "2027-01-16T19:45:00+01:00",
+    "to": "2027-01-16T20:00:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "activity",
+    "way": "stay",
+    "label": "Concert",
+    "minutes": 240,
+    "basis": "declared",
+    "from": "2027-01-16T20:00:00+01:00",
+    "to": "2027-01-17T00:00:00+01:00",
+    "line": null
+   },
+   {
+    "kind": "trip",
+    "way": "inbound",
+    "label": "Trajet : taxi accessible",
+    "from": "2027-01-17T00:00:00+01:00",
+    "to": "2027-01-17T00:25:00+01:00",
+    "minutes": 25,
+    "basis": "declared",
+    "line": null
+   }
+  ],
+  "home": "2027-01-17T00:25:00+01:00",
+  "deadline": "2027-01-17T00:30:00+01:00",
+  "marginMinutes": 5,
+  "returnState": "ok",
+  "costEuros": 38,
+  "incidents": [
+   {
+    "kind": "delay",
+    "text": "15 min de retard",
+    "at": "2027-01-16T23:40:00+01:00"
+   }
+  ],
+  "contacts": [
+   {
+    "name": "Salle Fictive",
+    "phone": "+33 1 99 00 00 01",
+    "source": "Fiche du lieu"
+   },
+   {
+    "name": "Optibus — transport adapté de l’agglomération lyonnaise",
+    "phone": "04 37 25 24 24",
+    "source": "Site Optibus, SYTRAL Mobilités"
+   },
+   {
+    "name": "Allô TCL — information voyageurs",
+    "phone": "04 26 10 12 12",
+    "source": "Site TCL, page « Nous contacter »"
+   }
+  ],
+  "elevators": [
+   {
+    "id": "venue",
+    "name": "Salle Fictive"
+   }
+  ],
+  "data": {
+   "text": "Durée donnée par vous",
+   "at": "2027-01-16T23:40:00+01:00"
+  },
+  "revisions": [
+   {
+    "number": 1,
+    "reason": "Plan validé",
+    "home": "2027-01-17T00:24:00+01:00",
+    "problem": null
+   }
+  ],
+  "servedAt": "2026-12-27T02:04:58+01:00",
+  "note": "Aucune surveillance en temps réel : l’app ne reçoit ni retards, ni pannes, ni votre position. Vous dites où vous en êtes."
+ }
+}

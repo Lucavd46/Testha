@@ -358,6 +358,8 @@ export interface JourneyOptions {
   boardingBufferS?: number;
   /** Fauteuil : éviter les arrêts et véhicules déclarés non accessibles tant qu'un autre trajet existe. */
   avoidInaccessible?: boolean;
+  /** Arrêts où l'on ne peut ni monter, ni descendre, ni changer (ascenseur dit en panne). Toujours respecté. */
+  avoidStops?: ReadonlySet<string>;
   tz?: string;
 }
 
@@ -418,7 +420,7 @@ function search(s: Snapshot, origin: Point, dest: Point, departAt: Date, opts: J
   let bestStop = -1;
   const c = connectionsFor(s, date);
   const enter = new Int32Array(s.raw.trips.length).fill(-1);
-  const closed = (stop: number) => strict && s.stops[stop].accessibility === 'declared_not_accessible';
+  const closed = (stop: number) => (strict && s.stops[stop].accessibility === 'declared_not_accessible') || !!opts.avoidStops?.has(s.stops[stop].id);
   // Recherche binaire du premier départ ≥ t0.
   let lo = 0;
   let hi = c.count;

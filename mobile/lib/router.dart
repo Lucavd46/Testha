@@ -45,6 +45,8 @@ import 'features/moderation/report_screen.dart';
 import 'features/night/night_screens.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/planner/fallback_screen.dart';
+import 'features/outing/outing_problem_screen.dart';
+import 'features/outing/outing_screen.dart';
 import 'features/planner/outing_check_screen.dart';
 import 'features/planner/venue_questions_screen.dart';
 import 'features/planner/plan_screens.dart';
@@ -99,6 +101,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/planner', builder: (_, s) => PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
       GoRoute(path: '/plans/:id', builder: (_, s) => PlanDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/plans/:id/questions', builder: (_, s) => VenueQuestionsScreen(planId: s.pathParameters['id']!)),
+      GoRoute(path: '/outing', builder: (_, _) => const OutingScreen()),
+      GoRoute(path: '/outing/problem', builder: (_, s) => OutingProblemScreen(goHome: s.uri.queryParameters['now'] == '1')),
       GoRoute(path: '/outing-check', builder: (_, s) => OutingCheckScreen(key: ValueKey(s.uri.toString()), subject: OutingSubject.fromQuery(s.uri.queryParameters))),
       GoRoute(path: '/plans/:id/imprevu', builder: (_, s) => FallbackScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),

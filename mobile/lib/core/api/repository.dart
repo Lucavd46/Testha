@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
 import 'outing_check.dart';
+import 'outing_session.dart' show Replan;
 import 'plan_questions.dart';
 import 'life_models.dart';
 import 'together_models.dart';
@@ -68,6 +69,16 @@ class Repository {
   Future<void> addPlanAnswer(String id, Map<String, dynamic> body) => api.post('/planner/plans/$id/answers', body);
   Future<void> updatePlanAnswer(String id, String answerId, Map<String, dynamic> body) => api.put('/planner/plans/$id/answers/$answerId', body);
   Future<void> deletePlanAnswer(String id, String answerId) => api.delete('/planner/plans/$id/answers/$answerId');
+
+  /// Mode « En sortie » : JSON gardé tel quel, pour la consultation sans réseau.
+  Future<Map<String, dynamic>?> currentOutingJson() async => ((await api.get('/outing-sessions/current') as Map)['session'] as Map?)?.cast<String, dynamic>();
+  Future<Map<String, dynamic>> startOutingJson(String planId) async => await api.post('/outing-sessions', {'planId': planId}) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> setOutingStepJson(String id, int step, int version) async => await api.put('/outing-sessions/$id/step', {'step': step, 'version': version}) as Map<String, dynamic>;
+  Future<Replan> replanOuting(String id, Map<String, dynamic> body) async => Replan.fromJson(await api.post('/outing-sessions/$id/replan', body) as Map<String, dynamic>);
+  Future<Map<String, dynamic>> applyOutingJson(String id, String proposalId, int version) async => await api.post('/outing-sessions/$id/apply', {'proposalId': proposalId, 'version': version}) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> restoreOutingJson(String id, int number, int version) async => await api.post('/outing-sessions/$id/restore', {'number': number, 'version': version}) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> setOutingRemindersJson(String id, bool on) async => await api.put('/outing-sessions/$id/reminders', {'on': on}) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> endOutingJson(String id) async => await api.post('/outing-sessions/$id/end') as Map<String, dynamic>;
 
   /// « Vérifier ma sortie » : lecture seule.
   Future<OutingCheck> checkOuting(Map<String, dynamic> body) async => OutingCheck.fromJson(await api.post('/planner/outing-checks', body) as Map<String, dynamic>);

@@ -9,6 +9,7 @@ import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../outing/outing_screen.dart' show StartOutingButton;
 import 'findings_view.dart';
 import 'outing_check_screen.dart';
 import 'travel_card.dart';
@@ -391,6 +392,8 @@ class _PlanBodyState extends State<_PlanBody> {
         ],
         if (plan.place != null && plan.status != 'CANCELLED' && plan.date.isAfter(DateTime.now())) ...[
           const SizedBox(height: Space.m),
+          // Le jour J seulement : avant, il n'y a rien à suivre.
+          if (plan.status == 'CONFIRMED' && DateUtils.isSameDay(plan.date, DateTime.now())) ...[StartOutingButton(planId: plan.id), const SizedBox(height: Space.s)],
           if (plan.door != null)
             GlassCard(
               key: const Key('plan-door'),

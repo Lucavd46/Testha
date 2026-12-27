@@ -99,10 +99,10 @@ profileRouter.get(
       prisma.pushDevice.findMany({ where: { userId }, select: { sessionId: true, createdAt: true } }),
     ]);
     // Vague 8 : historique des accords et retours de bêta.
-    const [consents, betaFeedback, venueAnswers] = await Promise.all([consentHistory(userId), feedbackExport(userId), prisma.venueAnswer.findMany({ where: { userId }, omit: { userId: true } })]);
+    const [consents, betaFeedback, venueAnswers, outingSessions] = await Promise.all([consentHistory(userId), feedbackExport(userId), prisma.venueAnswer.findMany({ where: { userId }, omit: { userId: true } }), prisma.outingSession.findMany({ where: { userId }, omit: { userId: true, pending: true }, include: { revisions: true } })]);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together: withoutOthersIds(together), togetherThreads: withoutOthersIds(togetherThreads), togetherGroups: withoutOthersIds(togetherGroups), togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory, pushDevices, consents, betaFeedback, venueAnswers });
+    res.json({ exportedAt: new Date().toISOString(), user, profile, reviews, reports, favorites, events, plans, conversations, contributions, sessions, aiUsage, eventFavorites, obstacles, lifeRoutines, helpers, shares, freedomPass: pass.content, together: withoutOthersIds(together), togetherThreads: withoutOthersIds(togetherThreads), togetherGroups: withoutOthersIds(togetherGroups), togetherNotifications, togetherReports: togetherReports.map(({ evidenceEnc, ...r }) => ({ ...r, evidence: decryptText(evidenceEnc) })), togetherEligibility, togetherSanctions, adminCases, copilotSettings, copilotMemory, pushDevices, consents, betaFeedback, venueAnswers, outingSessions });
   }),
 );
 

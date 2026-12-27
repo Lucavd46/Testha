@@ -289,6 +289,10 @@ class DemoData {
         return _changeEvent(id, method == 'PATCH' ? body : null);
       case ['planner', 'plans'] when method == 'POST':
         return (201, _items('/planner/plans').first);
+      case ['outing-sessions', 'current']:
+        return (200, {'session': null});
+      case ['outing-sessions', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, le suivi d’une sortie en direct n’est pas disponible : il recalcule la suite avec le serveur.');
       case ['planner', 'outing-checks']:
         final check = _outingChecks[body['planId'] ?? body['placeId']] as Map?;
         // Enregistrées d'avance : un changement ne peut pas être recalculé sans serveur, et l'écran le dit.

@@ -44,7 +44,7 @@ void main() {
     await reveal(tester, find.byKey(Key('plan-$planId')));
     await tester.tap(find.byKey(Key('plan-$planId')));
     await waitFor(tester, find.text('Votre plan'));
-    expect(title, findsWidgets);
+    await waitFor(tester, title); // La barre « Votre plan » apparaît avant le contenu.
     await reveal(tester, find.byKey(const Key('venue-questions')));
     await shot(tester, 'f901-plan');
     await tester.tap(find.byKey(const Key('venue-questions')));

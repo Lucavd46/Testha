@@ -50,6 +50,15 @@ async function plansOf(userId: string, profile: FullProfile, from: Date, horizon
   return { upcomingPlans, soon, changed };
 }
 
+/** Sortie en cours, ou sortie validée du jour à lancer. */
+async function outingOf(userId: string, soon: { id: string; status: string; c: PlanContent }[], now: Date) {
+  const s = await prisma.outingSession.findFirst({ where: { userId, state: 'ACTIVE' }, select: { id: true, planId: true, content: true } });
+  if (s) return { sessionId: s.id, planId: s.planId, place: (s.content as unknown as { place: string }).place, active: true };
+  const p = soon.find((x) => x.status === 'CONFIRMED' && x.c.window && x.c.place && startOfLocalDay(new Date(x.c.window.departure), x.c.timeZone) <= now);
+  if (!p || (await prisma.outingSession.count({ where: { planId: p.id } }))) return null;
+  return { sessionId: null, planId: p.id, place: p.c.place!.name, active: false };
+}
+
 /** Tableau de bord : tout ce qui compte aujourd'hui, en une requête. */
 homeRouter.get(
   '/',
@@ -164,6 +173,7 @@ homeRouter.get(
       date: now.toISOString(),
       timeZone: tz,
       next,
+      outing: await outingOf(userId, soon, now),
       toConfirm,
       transit,
       today: items.filter((i) => overlaps(i, startsToday)).map(({ planId: _p, helperId: _h, location: _l, ...i }) => i),

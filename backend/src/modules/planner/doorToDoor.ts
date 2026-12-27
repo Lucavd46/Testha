@@ -37,6 +37,8 @@ export interface Segment {
   to: string | null;
   minutes: number | null;
   basis: Basis;
+  /** Trajet en véhicule : ligne et identifiants des arrêts, pour recalculer la suite en cours de sortie. */
+  ride?: { line: string; from: string; to: string };
 }
 export type ReturnState = 'none' | 'ok' | 'short' | 'late' | 'unknown';
 export interface DoorToDoor {
@@ -89,7 +91,7 @@ export function journeySegments(j: Journey, way: 'outbound' | 'inbound'): Segmen
     }
     if (l.kind === 'ride') {
       if (minutesBetween(clock, l.departure) > 0) push({ kind: 'wait', label: `Attente à ${l.from.name}`, from: clock, to: l.departure, basis: 'published' });
-      push({ kind: 'ride', label: `Ligne ${l.line}, de ${l.from.name} à ${l.to.name}`, from: l.departure, to: l.arrival, basis: 'published' });
+      push({ kind: 'ride', label: `Ligne ${l.line}, de ${l.from.name} à ${l.to.name}`, from: l.departure, to: l.arrival, basis: 'published', ride: { line: l.line, from: l.from.id, to: l.to.id } });
     } else push({ kind: 'walk', label: `De ${l.from} à ${l.to}`, from: l.departure, to: l.arrival, basis: 'estimated' });
   }
   return out;

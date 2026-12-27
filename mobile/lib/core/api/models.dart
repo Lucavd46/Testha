@@ -576,6 +576,8 @@ class HomeData {
   final List<({String kind, String text, String? detail, String route})> toConfirm;
   /// Horaires de transport : à jour, bientôt périmés, périmés ou absents.
   final ({String state, String label})? transit;
+  /// Sortie en cours, ou sortie du jour à lancer.
+  final ({String planId, String place, bool active})? outing;
   final String greeting;
   final List<CalendarEvent> today;
   final List<({String id, String title, DateTime date, String status})> upcomingPlans;
@@ -595,6 +597,7 @@ class HomeData {
                 .map((e) => (kind: (e as Map)['kind'] as String, text: e['text'] as String, detail: null as String?, route: switch (e['kind']) { 'conflict' => '/calendar', 'profile' => '/profile/needs', _ => '/planner' }))
                 .toList()
             : (j['toConfirm'] as List).map((e) => (kind: (e as Map)['kind'] as String, text: e['text'] as String, detail: e['detail'] as String?, route: e['route'] as String)).toList(),
+        outing = j['outing'] == null ? null : (planId: (j['outing'] as Map)['planId'] as String, place: (j['outing'] as Map)['place'] as String, active: (j['outing'] as Map)['active'] as bool),
         transit = j['transit'] == null ? null : (state: (j['transit'] as Map)['state'] as String, label: (j['transit'] as Map)['label'] as String),
         upcomingEvents = (j['upcomingEvents'] as List? ?? const []).map((e) => EventSummary.fromJson(e as Map<String, dynamic>)).toList(),
         setup = (j['setup'] as List? ?? const [])

@@ -18,6 +18,7 @@ import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
 import { eventSchema, rangeSchema } from './modules/calendar/routes';
 import { fallbackApplySchema, fallbackSchema } from './modules/planner/routes';
+import { applySchema, remindersSchema, replanSchema, restoreSchema, startSchema, stepSchema } from './modules/outing/routes';
 import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
 import { outingCheckSchema, outingSaveSchema } from './modules/planner/outingCheck';
 import { eventSearchSchema } from './modules/events/routes';
@@ -115,6 +116,15 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/planner/plans/{id}/fallbacks/apply': { tag: 'Freedom Planner', summary: 'Choisir une solution de repli : crée un brouillon à relire. Le plan d’origine ne change qu’à la validation.', body: fallbackApplySchema, status: 201 },
   'POST /api/v1/planner/outing-checks': { tag: 'Freedom Planner', summary: 'Vérifier une sortie porte à porte, aller et retour : jusqu’à trois propositions. Lecture seule.', body: outingCheckSchema },
   'POST /api/v1/planner/outing-checks/save': { tag: 'Freedom Planner', summary: 'Garder une proposition dans un brouillon à relire. Aucune réservation.', body: outingSaveSchema, status: 201 },
+  'POST /api/v1/outing-sessions': { tag: 'En sortie', summary: 'Lancer une sortie validée, le jour même (rejouable)', body: startSchema, status: 201 },
+  'GET /api/v1/outing-sessions/current': { tag: 'En sortie', summary: 'Sortie en cours, ou null' },
+  'GET /api/v1/outing-sessions/{id}': { tag: 'En sortie', summary: 'Déroulé, étape actuelle, marge de retour, versions précédentes' },
+  'PUT /api/v1/outing-sessions/{id}/step': { tag: 'En sortie', summary: 'Avancer ou revenir d’une étape (dit par la personne, sans GPS)', body: stepSchema },
+  'POST /api/v1/outing-sessions/{id}/replan': { tag: 'En sortie', summary: 'Un imprévu : propositions pour la suite, sans rien changer', body: replanSchema },
+  'POST /api/v1/outing-sessions/{id}/apply': { tag: 'En sortie', summary: 'Retenir une proposition ; deux appuis ne créent qu’une révision', body: applySchema },
+  'POST /api/v1/outing-sessions/{id}/restore': { tag: 'En sortie', summary: 'Reprendre une version précédente, si elle est encore possible', body: restoreSchema },
+  'PUT /api/v1/outing-sessions/{id}/reminders': { tag: 'En sortie', summary: 'Rappels locaux des échéances calculées', body: remindersSchema },
+  'POST /api/v1/outing-sessions/{id}/end': { tag: 'En sortie', summary: 'Terminer : versions, propositions et rappels effacés' },
   'GET /api/v1/planner/plans/{id}/questions': { tag: 'Freedom Planner', summary: 'Que demander au lieu : trois questions prioritaires, texte à relire, notes privées' },
   'POST /api/v1/planner/plans/{id}/answers': { tag: 'Freedom Planner', summary: 'Noter une question posée ou une réponse obtenue (privé, daté, à durée limitée)', body: answerSchema, status: 201 },
   'PUT /api/v1/planner/plans/{id}/answers/{answerId}': { tag: 'Freedom Planner', summary: 'Modifier une note privée', body: answerUpdateSchema },

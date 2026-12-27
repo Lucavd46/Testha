@@ -35,6 +35,7 @@ model User {
   events             CalendarEvent[]
   plans              Plan[]
   venueAnswers       VenueAnswer[]
+  outingSessions OutingSession[]
   conversations      Conversation[]
   aiUsage            AiUsage[]
   contributions      Contribution[]   @relation("contributor")
@@ -408,6 +409,7 @@ model Plan {
   replacesId String?
   replaces   Plan?   @relation("PlanFallback", fields: [replacesId], references: [id], onDelete: SetNull)
   fallbacks  Plan[]  @relation("PlanFallback")
+  outingSession OutingSession?
 
   @@index([userId, date])
   @@index([replacesId])
@@ -1487,4 +1489,47 @@ model ModerationClaim {
 
   @@id([queue, targetId])
   @@index([userId])
+}
+
+enum OutingState {
+  ACTIVE
+  ENDED
+}
+
+/// F10 : sortie en cours. Une seule active par personne (index partiel dans la migration).
+model OutingSession {
+  id          String           @id @default(uuid())
+  userId      String
+  planId      String           @unique
+  state       OutingState      @default(ACTIVE)
+  /// Étape actuelle : avancée par la personne, jamais par une position GPS.
+  step        Int              @default(0)
+  /// Change à chaque nouveau déroulé validé : deux appuis ne créent qu'une révision.
+  version     Int              @default(1)
+  remindersOn Boolean          @default(false)
+  /// Déroulé en cours (chiffré).
+  content     Json
+  /// Propositions calculées, en attente d'un choix (chiffré).
+  pending     Json?
+  startedAt   DateTime         @default(now())
+  endedAt     DateTime?
+  updatedAt   DateTime         @updatedAt
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan        Plan             @relation(fields: [planId], references: [id], onDelete: Cascade)
+  revisions   OutingRevision[]
+
+  @@index([userId, state])
+}
+
+/// Déroulé remplacé, gardé pour y revenir pendant la sortie. Effacé à la fin.
+model OutingRevision {
+  id         String        @id @default(uuid())
+  sessionId  String
+  number     Int
+  proposalId String
+  content    Json
+  createdAt  DateTime      @default(now())
+  session    OutingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, number])
 }

@@ -10,6 +10,7 @@ import { buildPlan, planTitle, type BuildOptions, type PlanContent } from './eng
 import { findFallbacks, ISSUES, replacedPlanIds } from './fallback';
 import { DEFAULT_TZ } from '../../lib/tz';
 import { doorInZone } from './doorToDoor';
+import { endSession } from '../outing/session';
 import { addAnswer, answerSchema, answerUpdateSchema, questionsFor, removeAnswer, updateAnswer } from './questions';
 import { checkOuting, outingCheckSchema, outingSaveSchema, saveOuting } from './outingCheck';
 import { eventVisibility } from '../events/routes';
@@ -328,6 +329,7 @@ plannerRouter.post(
       if (replaced.length) {
         await tx.plan.updateMany({ where: { id: { in: replaced }, userId }, data: { status: 'CANCELLED' } });
         await tx.calendarEvent.deleteMany({ where: { planId: { in: replaced }, userId } });
+        await endSession(tx, { planId: { in: replaced }, userId });
       }
       await tx.calendarEvent.createMany({
         data: [
@@ -407,10 +409,11 @@ plannerRouter.post(
   ah(async (req, res) => {
     const userId = uid(req);
     const plan = await own(userId, z.string().uuid().parse(req.params.id));
-    const [updated] = await prisma.$transaction([
-      prisma.plan.update({ where: { id: plan.id }, data: { status: 'CANCELLED' } }),
-      prisma.calendarEvent.deleteMany({ where: { planId: plan.id, userId } }),
-    ]);
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.calendarEvent.deleteMany({ where: { planId: plan.id, userId } });
+      await endSession(tx, { planId: plan.id, userId });
+      return tx.plan.update({ where: { id: plan.id }, data: { status: 'CANCELLED' } });
+    });
     res.json(serialize(updated));
   }),
 );

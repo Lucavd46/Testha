@@ -10,6 +10,7 @@ import 'package:unlimited/app.dart';
 import 'package:unlimited/core/api/api_client.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/outing_check.dart';
+import 'package:unlimited/core/api/outing_session.dart' show Replan;
 import 'package:unlimited/core/api/plan_questions.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/auth/auth_controller.dart';
@@ -372,6 +373,55 @@ class FakeRepository extends Repository {
   /// Réponses réelles du serveur (backend/tests/f8.outing-check.test.ts), par scénario.
   String outingScenario = 'ok';
   final outingBodies = <Map<String, dynamic>>[];
+  /// Mode « En sortie » : réponses réelles du serveur sur un réseau fictif.
+  late final Map<String, dynamic> _outing = fixture('outing_session');
+  Map<String, dynamic>? outing;
+  bool outingOffline = false;
+  final List<Map<String, dynamic>> replanBodies = [];
+  Map<String, dynamic> get outingFixture => (_outing['session'] as Map).cast<String, dynamic>();
+  void _outingNet() {
+    if (outingOffline) throw ApiException(null, 'offline', 'Pas de connexion');
+  }
+
+  @override
+  Future<Map<String, dynamic>?> currentOutingJson() async {
+    _outingNet();
+    return outing;
+  }
+
+  @override
+  Future<Map<String, dynamic>> startOutingJson(String planId) async => outing = outingFixture;
+  @override
+  Future<Map<String, dynamic>> setOutingStepJson(String id, int step, int version) async {
+    _outingNet();
+    calls.add('outingStep $step');
+    return outing = {...outing!, 'step': step};
+  }
+
+  @override
+  Future<Replan> replanOuting(String id, Map<String, dynamic> body) async {
+    _outingNet();
+    replanBodies.add(body);
+    return Replan.fromJson((_outing[body['tripMinutes'] == null ? 'none' : 'taxi'] as Map).cast());
+  }
+
+  @override
+  Future<Map<String, dynamic>> applyOutingJson(String id, String proposalId, int version) async {
+    calls.add('outingApply $proposalId');
+    return outing = (_outing['after'] as Map).cast<String, dynamic>();
+  }
+
+  @override
+  Future<Map<String, dynamic>> restoreOutingJson(String id, int number, int version) async {
+    calls.add('outingRestore $number');
+    return outing = outingFixture;
+  }
+
+  @override
+  Future<Map<String, dynamic>> setOutingRemindersJson(String id, bool on) async => outing = {...outing!, 'remindersOn': on};
+  @override
+  Future<Map<String, dynamic>> endOutingJson(String id) async => outing = {...outing!, 'state': 'ENDED'};
+
   /// « Que demander au lieu ? » : réponse réelle du serveur sur un lieu fictif.
   late Map<String, dynamic> questionsJson = fixture('plan_questions');
   final List<Map<String, dynamic>> answerBodies = [];

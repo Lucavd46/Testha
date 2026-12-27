@@ -6,6 +6,7 @@ import '../../core/api/repository.dart';
 import '../../core/settings/app_settings.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
+import '../outing/outing_screen.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../life/life_providers.dart' show daySummaryProvider;
@@ -60,6 +61,8 @@ class HomeScreen extends ConsumerWidget {
                   IconButton(tooltip: 'Personnaliser l’accueil', icon: const Icon(Icons.tune_rounded), onPressed: () => _customize(context)),
                 ]),
                 if (settings.demo) const Padding(padding: EdgeInsets.only(top: Space.s), child: DemoModeCard()),
+                // Le jour J, la sortie passe avant tout le reste.
+                if (data.outing != null) Padding(padding: const EdgeInsets.only(top: Space.s), child: OutingHomeCard(outing: data.outing!)),
                 // Mode autonomie maximale : raccourcis favoris et commande vocale en tête.
                 if (settings.autonomy) const Padding(padding: EdgeInsets.only(top: Space.s), child: ShortcutsPanel()),
                 for (final id in settings.homeOrder)

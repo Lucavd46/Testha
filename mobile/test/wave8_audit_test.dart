@@ -25,6 +25,7 @@ final screens = <String, FakeRepository Function()>{
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/profile', '/profile/needs', '/profile/display', '/profile/privacy',
     '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/pass', '/pass/edit', '/pass/share',
   ]) r: FakeRepository.new,
+  for (final r in ['/outing', '/outing/problem', '/outing/problem?now=1']) r: () => FakeRepository()..startOutingJson('p'),
   for (final r in ['/assistant', '/assistant/briefing', '/assistant/settings', '/admin', '/admin/cases/c', '/profile/autonomy']) r: Wave3Repository.new,
   for (final r in [
     '/together', '/together/edit', '/together/discover', '/together/rules', '/together/sanctions', '/together/sanctions/s1/appeal', '/together/groups',

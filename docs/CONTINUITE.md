@@ -7,14 +7,15 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F10 « Pendant la sortie, gérer l’imprévu » : relire le prompt 10, partir de `planner/fallback.ts` (solutions avant le départ seulement) et de `core/notifications/reminders.dart`.
+F11 « Organiser une sortie à plusieurs » : relire le prompt 11, étendre `modules/together` (groupes, sondages, tâches). Lire d'abord dans la CI le résultat des parcours F9 et F10.
 
 ## Avancement
 
 | Vague | Objet | Développé | Automatique | Émulateur | Reste |
 |---|---|---|---|---|---|
 | F8 | Vérifier ma sortie, porte à porte | oui | `f8.outing-check.test.ts` (18), `f8_outing_check_test.dart` (9), audit d'écran | **réussi** sur Android 14 (commit 74e096d, suite `vagues`, captures f801 à f807) | téléphone réel ; données TCL absentes |
-| F9 | Que demander au lieu, notes privées | oui | `f9.venue-answers.test.ts` (11), `f9_venue_questions_test.dart` (5), audit d'écran | parcours `venue_questions_test.dart` ajouté à la suite `vagues`, résultat à lire dans la CI | téléphone réel |
+| F9 | Que demander au lieu, notes privées | oui | `f9.venue-answers.test.ts` (11), `f9_venue_questions_test.dart` (5), audit d'écran | échec sur 71e2b4a : le test cherchait le nom du lieu avant la fin du chargement. Test corrigé, à rejouer dans la CI | téléphone réel |
+| F10 | En sortie : étapes, imprévu, retour à l'ancien déroulé | oui | `f10.outing-session.test.ts` (11), `f10_outing_session_test.dart`, audit d'écran | parcours `outing_session_test.dart` ajouté à la suite `vagues`, résultat à lire dans la CI | téléphone réel ; vrais horaires en direct absents |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -32,6 +33,13 @@ F10 « Pendant la sortie, gérer l’imprévu » : relire le prompt 10, partir d
 - **Ajouté** : table `VenueAnswer` (chiffrée, privée, effacée au retrait de l'accord, présente dans l'export), `planner/answers.ts` (validité et contradictions), `planner/questions.ts` (trois questions, texte neutre, contact officiel), besoin « marche maximale » (`maxStepCm`).
 - **Règles** : une note lève un doute mais n'est jamais « vérifiée ». Elle ne vaut que pour son jour, ou jusqu'à sa date de fin (548 jours au plus). Deux réponses opposées laissent le point ouvert. Une autre entrée ne compte que si elle répond seule à tous les besoins d'accès. Une demande de place PMR n'est jamais une confirmation. Un brouillon est recalculé tout de suite ; un plan validé n'est pas réécrit, ses constats sont relus.
 - **Retour arrière** : supprimer la table suffit, aucun plan n'en dépend.
+
+## F10 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : solutions de repli avant le départ, rappels de l'app.
+- **Ajouté** : `modules/outing/` (sortie en cours, étapes, recalcul depuis l'étape en cours, versions), tables `OutingSession` et `OutingRevision` (chiffrées, effacées au retrait de l'accord, présentes dans l'export), écran « En sortie » lisible hors ligne.
+- **Règles** : une seule sortie en cours par personne. Un imprévu produit une proposition, jamais un changement : la personne compare puis choisit. L'ancien déroulé se reprend seulement s'il est encore possible. Aucun message n'est envoyé à un proche, aucune position n'est lue.
+- **Retour arrière** : supprimer les deux tables suffit, les plans n'en dépendent pas.
 
 ## Outils pour reprendre
 

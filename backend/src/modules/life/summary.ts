@@ -1,3 +1,4 @@
+import { deadlines as outingDeadlines, type Live } from '../outing/live';
 import { addLocalDays, atLocalTime, fmtDayFr, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
 import { plural } from '../../lib/plural';
 import { agendaFor, freeWindows, type AgendaItem } from './agenda';
@@ -68,7 +69,7 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
     const qe = atLocalTime(d, s.quietEnd, tz);
     return qs < qe ? d >= qs && d < qe : d >= qs || d < qe;
   };
-  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep' | 'admin' | 'question'; quiet: boolean; important: boolean }> = [];
+  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep' | 'admin' | 'question' | 'outing'; quiet: boolean; important: boolean }> = [];
   for (const it of a.items) {
     if (it.kind === 'prep' || it.kind === 'profile_routine') continue;
     for (const m of it.reminderMinutes) {
@@ -119,6 +120,14 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
         quiet: inQuiet(at),
         important: false,
       });
+    }
+  }
+  // Sortie en cours, si la personne l'a demandé : échéances du déroulé actuel. Un nouveau déroulé remplace les anciennes.
+  const live = await prisma.outingSession.findFirst({ where: { userId, state: 'ACTIVE', remindersOn: true }, select: { id: true, step: true, content: true } });
+  if (live) {
+    for (const d of outingDeadlines(live.content as unknown as Live, live.step, now)) {
+      if (d.at < from || d.at >= to) continue;
+      out.push({ id: `outing:${live.id}:${d.key}:${+d.at}`, itemId: live.id, at: d.at, startAt: d.at, title: d.text, publicText: `Rappel UNLIMITED à ${fmtHm(d.at, tz)}`, minutesBefore: 0, kind: 'outing', quiet: false, important: false });
     }
   }
   // Réponse attendue d'un lieu : rappel choisi par la personne. Le nom du lieu ne sort pas sur l'écran verrouillé.

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
 
 /**
@@ -7,6 +7,7 @@ import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
  *  - Conversation  : title
  *  - ChatMessage   : content, payload (JSON)
  *  - VenueAnswer   : content (JSON)
+ *  - OutingSession : content, pending ; OutingRevision : content (JSON)
  *  - Plan          : intent, title, content (JSON stocké sous la forme { enc: "v1..." })
  *  - Phase 3       : LifeRoutine (title, notes, location), Helper (name, phone, notes),
  *                    HelperAbsence (note), ShareLink (label)
@@ -47,8 +48,8 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   review: ['commentReason'],
   report: ['descriptionReason'],
 };
-const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'] };
-const READ_JSON = new Set(['content', 'payload']);
+const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'], outingSession: ['content', 'pending'], outingRevision: ['content'] };
+const READ_JSON = new Set(['content', 'payload', 'pending']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
 const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
@@ -65,7 +66,7 @@ function encryptData(model: string, data: unknown): unknown {
     else if (v && typeof v === 'object' && typeof (v as Data).set === 'string') out[f] = { set: encryptText((v as Data).set as string) };
   }
   for (const f of JSON_FIELDS[model] ?? []) {
-    if (out[f] !== undefined && out[f] !== null) out[f] = { enc: encryptJson(out[f]) };
+    if (out[f] !== undefined && out[f] !== null && out[f] !== Prisma.DbNull) out[f] = { enc: encryptJson(out[f]) };
   }
   return out;
 }

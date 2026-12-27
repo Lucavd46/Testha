@@ -70,6 +70,7 @@ elif [ "$SUITE" = vagues ]; then
   # Feuille de route F8 à F30 : un parcours par vague (captures fNNx).
   run_target outing_check_test.dart
   run_target venue_questions_test.dart
+  run_target outing_session_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

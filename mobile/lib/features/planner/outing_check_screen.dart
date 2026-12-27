@@ -489,10 +489,15 @@ class DoorFacts extends StatelessWidget {
   }
 }
 
+IconData segmentIcon(String kind) => switch (kind) { 'ride' => Icons.directions_bus_rounded, 'wait' => Icons.hourglass_empty_rounded, 'activity' => Icons.celebration_rounded, 'settle' => Icons.chair_rounded, 'trip' => Icons.route_rounded, 'transfer' => Icons.transfer_within_a_station_rounded, _ => Icons.accessible_forward_rounded };
+
 /// Chronologie datée : le jour est écrit dès qu'il change.
 class DoorTimeline extends StatelessWidget {
-  final DoorToDoor d;
-  const DoorTimeline(this.d, {super.key});
+  final List<DoorSegment> segments;
+  /// Étape actuelle, pendant la sortie : dite aussi en toutes lettres.
+  final int? current;
+  DoorTimeline(DoorToDoor d, {super.key}) : segments = d.segments, current = null;
+  const DoorTimeline.steps(this.segments, {super.key, this.current});
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -500,7 +505,7 @@ class DoorTimeline extends StatelessWidget {
     final rows = <Widget>[];
     int? day;
     String? way;
-    for (final s in d.segments) {
+    for (final (i, s) in segments.indexed) {
       if (s.way != way) {
         way = s.way;
         rows.add(Padding(padding: const EdgeInsets.only(top: Space.s), child: Semantics(header: true, child: Text(switch (s.way) { 'outbound' => 'Aller', 'inbound' => 'Retour', _ => 'Sur place' }, style: t.titleSmall))));
@@ -513,11 +518,12 @@ class DoorTimeline extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(switch (s.kind) { 'ride' => Icons.directions_bus_rounded, 'wait' => Icons.hourglass_empty_rounded, 'activity' => Icons.celebration_rounded, 'settle' => Icons.chair_rounded, 'trip' => Icons.route_rounded, 'transfer' => Icons.transfer_within_a_station_rounded, _ => Icons.accessible_forward_rounded }, size: 20, color: p.primary),
+            Icon(current != null && i < current! ? Icons.check_circle_rounded : segmentIcon(s.kind), size: 20, color: p.primary),
             const SizedBox(width: Space.s),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.from == null ? 'Durée inconnue' : '${clock(s.from!)} à ${clock(s.to!)} · ${minutesText(s.minutes!)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (i == current) Text('Étape actuelle', style: TextStyle(color: p.primary, fontWeight: FontWeight.w700)),
+                Text(s.from == null || s.to == null ? 'Durée inconnue' : '${clock(s.from!)} à ${clock(s.to!)} · ${minutesText(s.minutes!)}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text(s.label),
                 Text(switch (s.basis) { 'published' => 'Horaires publiés', 'declared' => 'Donné par vous', 'default' => 'Valeur par défaut', 'estimated' => 'Estimation', _ => 'À préciser' }, style: TextStyle(color: p.muted, fontSize: 13)),
               ]),

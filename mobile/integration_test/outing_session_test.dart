@@ -56,11 +56,11 @@ void main() {
     await shot(tester, 'f1002-en-sortie');
     await tester.tap(find.byKey(const Key('step-done')));
     await waitFor(tester, find.textContaining('étape 2 sur'));
-    await tester.tap(find.byKey(const Key('step-done')));
+    await tapReady(tester, const Key('step-done'));
     await waitFor(tester, find.textContaining('étape 3 sur'));
 
     // 2. Un imprévu : 30 min de retard, avec un taxi décrit par la personne.
-    await tester.tap(find.byKey(const Key('problem')));
+    await tapReady(tester, const Key('problem'));
     await waitFor(tester, find.byKey(const Key('issue-delay')));
     await shot(tester, 'f1003-imprevu');
     await tester.tap(find.byKey(const Key('issue-delay')));

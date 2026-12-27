@@ -196,7 +196,7 @@ Future<void> _avant(WidgetTester tester, String tag) async {
   await reveal(tester, find.byKey(const Key('step-done')), delta: -200);
   await tester.tap(find.byKey(const Key('step-done')));
   await waitFor(tester, find.textContaining('étape 2 sur'));
-  await tester.tap(find.byKey(const Key('problem')));
+  await tapReady(tester, const Key('problem'));
   await waitFor(tester, find.byKey(const Key('issue-delay')));
   await tester.tap(find.byKey(const Key('issue-delay')));
   await waitFor(tester, find.byKey(const Key('delay-30')));

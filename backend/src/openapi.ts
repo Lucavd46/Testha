@@ -12,7 +12,10 @@ import { togetherProfileSchema, togetherDiscoverSchema, togetherTargetSchema, to
 import { messageReportSchema as togetherMessageReportSchema, messageSchema as togetherMessageSchema, readSchema as togetherReadSchema, threadQuery as togetherThreadQuery } from './modules/together/core';
 import {
   groupPreferencesSchema, groupSettingsSchema, notificationPrefsSchema, outingPlaceSchema, pollSchema, rideAnswerSchema, rideSchema, sharingSchema, taskActionSchema, taskSchema, voteSchema,
+  outingChangeSchema,
 } from './modules/together/groupLife';
+import { linkJoinSchema, linkPreviewSchema, linkSchema } from './modules/together/links';
+import { meetAlternativesSchema, meetAnswerSchema, meetChooseSchema, meetFeasibilitySchema, meetOptionSchema, meetPointSchema, meetPreviewSchema, meetSchema, memberRoleSchema } from './modules/together/meets';
 import { pushDeviceSchema } from './modules/push/routes';
 import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
@@ -269,6 +272,25 @@ export const OPERATIONS: Record<string, Op> = {
   'GET /api/v1/beta/inbox': { tag: 'Bêta', summary: 'Retours reçus, sans l’identité des auteurs', query: inboxQuery, moderator: true },
   'PATCH /api/v1/beta/inbox/{id}': { tag: 'Bêta', summary: 'Changer l’état d’un retour', body: feedbackStatusSchema, moderator: true },
   // Vague 8 : invitations, visibilité, suggestions, récapitulatif, suivi des signalements, relecture et prise en charge
+  'GET /api/v1/together/groups/{id}/meets': { tag: 'Freedom Together', summary: 'Créneaux à plusieurs : totaux, mes réponses et pseudos partagés volontairement' },
+  'GET /api/v1/together/groups/{id}/meets/{meetId}': { tag: 'Freedom Together', summary: 'Un choix de créneau' },
+  'POST /api/v1/together/groups/{id}/meets/preview': { tag: 'Freedom Together', summary: 'Aperçu avant partage : ce que liront les autres, rien n’est enregistré', body: meetPreviewSchema },
+  'POST /api/v1/together/groups/{id}/meets': { tag: 'Freedom Together', summary: 'Proposer au moins deux créneaux ou lieux, à partir d’un plan qui reste privé', body: meetSchema, status: 201 },
+  'POST /api/v1/together/groups/{id}/meets/{meetId}/options': { tag: 'Freedom Together', summary: 'Proposer un autre créneau', body: meetOptionSchema },
+  'PUT /api/v1/together/groups/{id}/meets/{meetId}/answer': { tag: 'Freedom Together', summary: 'Dire mes disponibilités ou « sans moi », sans motif', body: meetAnswerSchema, status: 204 },
+  'PUT /api/v1/together/groups/{id}/meets/{meetId}/meeting-point': { tag: 'Freedom Together', summary: 'Indiquer un point de rendez-vous qui me convient', body: meetPointSchema, status: 204 },
+  'POST /api/v1/together/groups/{id}/meets/{meetId}/choose': { tag: 'Freedom Together', summary: 'Retenir un créneau possible pour tous et créer la sortie ; chacun confirme ensuite', body: meetChooseSchema, status: 201 },
+  'POST /api/v1/together/groups/{id}/meets/{meetId}/cancel': { tag: 'Freedom Together', summary: 'Arrêter la recherche de créneau', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/meets/{meetId}': { tag: 'Freedom Together', summary: 'Supprimer un choix de créneau', status: 204 },
+  'POST /api/v1/together/groups/{id}/meets/{meetId}/feasibility': { tag: 'Freedom Together', summary: 'Faisabilité calculée pour moi seul, jamais enregistrée ni partagée', body: meetFeasibilitySchema },
+  'POST /api/v1/together/groups/{id}/meets/{meetId}/alternatives': { tag: 'Freedom Together', summary: 'Autres créneaux possibles pour moi, calculés pour moi seul', body: meetAlternativesSchema },
+  'PUT /api/v1/together/groups/{id}/members/{memberId}/role': { tag: 'Freedom Together', summary: 'Changer un rôle : participant ou lecteur (organisateur)', body: memberRoleSchema, status: 204 },
+  'PUT /api/v1/together/groups/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Changer une sortie ; les personnes qui venaient doivent reconfirmer', body: outingChangeSchema },
+  'GET /api/v1/together/groups/{id}/links': { tag: 'Freedom Together', summary: 'Liens d’invitation ouverts, sans leur code (organisateur)' },
+  'POST /api/v1/together/groups/{id}/links': { tag: 'Freedom Together', summary: 'Créer un lien limité dans le temps ; le code n’est montré qu’une fois', body: linkSchema, status: 201 },
+  'DELETE /api/v1/together/groups/{id}/links/{linkId}': { tag: 'Freedom Together', summary: 'Fermer un lien d’invitation', status: 204 },
+  'POST /api/v1/together/links/preview': { tag: 'Freedom Together', summary: 'Aperçu d’un groupe avant de le rejoindre', body: linkPreviewSchema },
+  'POST /api/v1/together/links/join': { tag: 'Freedom Together', summary: 'Rejoindre un groupe, avec accord explicite', body: linkJoinSchema },
   'GET /api/v1/together/invitations': { tag: 'Freedom Together', summary: 'Invitations en attente, reçues et envoyées, contacts et groupes' },
   'GET /api/v1/together/visibility': { tag: 'Freedom Together', summary: 'Qui voit quoi : aperçu de mon profil, annuaire, contacts et partages par groupe' },
   'GET /api/v1/together/reports': { tag: 'Freedom Together', summary: 'Suivi de mes signalements de membres : reçu, en cours, traité (sans détail sur la mesure)' },

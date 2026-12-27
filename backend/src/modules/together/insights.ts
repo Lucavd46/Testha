@@ -11,6 +11,7 @@ import { claimOf } from '../moderation/access';
 import { demoFilter } from '../places/service';
 import { blockedUsers, groupAccess, groupAccesses, member, participant, publicSelect, snapshot, threadOrder, type GroupAccess } from './core';
 import { groupOutingDto, organisation, outingRowSelect, placeBrief, placeInclude, pollDto, pollSelect } from './groupLife';
+import { meetsOf } from './meetView';
 import { listedUser } from './safety';
 
 export const insightsRouter = Router();
@@ -110,12 +111,15 @@ insightsRouter.get('/groups/:id/summary', ah(async (req, res) => {
       const names = going.flatMap((r) => visible.get(r.memberId) ?? []).sort((x, y) => x.localeCompare(y, 'fr'));
       outings.push({ ...groupOutingDto(o, a), attendees: names, others: going.length - names.length, ...(await organisation(tx, a, o.id)) });
     }
+    const meets = await meetsOf(tx, a);
+    const reader = a.own.role === 'READER';
     const open = polls.filter((p) => !p.closedAt).map((p) => pollDto(p, a));
     return {
       groupName: a.group.name, showRsvp: a.own.showRsvp,
       waiting: [
-        ...outings.filter((o) => !o.myDecision).map((o) => ({ kind: 'OUTING', id: o.id, title: o.title, startAt: o.startAt })),
-        ...open.filter((p) => !p.options.some((x) => x.mine)).map((p) => ({ kind: 'POLL', id: p.id, title: p.title, startAt: null })),
+        ...outings.filter((o) => !o.myDecision && !reader).map((o) => ({ kind: 'OUTING', id: o.id, title: o.title, startAt: o.startAt })),
+        ...open.filter((p) => !reader && !p.options.some((x) => x.mine)).map((p) => ({ kind: 'POLL', id: p.id, title: p.title, startAt: null })),
+        ...meets.filter((m) => m.canAnswer && m.myAnswer !== 'DECLINED' && m.options.some((o) => o.mine === null && !o.past)).map((m) => ({ kind: 'MEET', id: m.id, title: m.title, startAt: null })),
         ...outings.filter((o) => o.rides.some((r) => r.requests.some((x) => x.state === 'PENDING'))).map((o) => ({ kind: 'RIDE_REQUEST', id: o.id, title: o.title, startAt: o.startAt })),
       ],
       confirmed: outings.filter((o) => o.going >= CONFIRMED_FROM), upcoming: outings.filter((o) => o.going < CONFIRMED_FROM),
@@ -175,7 +179,7 @@ insightsRouter.get('/groups/:id/suggestions', ah(async (req, res) => {
     // Ville : celle des sorties déjà faites avec ce groupe, sinon la mienne (réponse visible de moi seul).
     const past = await tx.togetherGroupOuting.findFirst({ where: { groupId: a.group.id, placeId: { not: null } }, orderBy: { startAt: 'desc' }, select: { place: { select: { city: true } } } });
     const city = past?.place?.city ?? profile?.city ?? null;
-    const base = { canPropose: a.isOwner || a.group.membersCanPropose, city, cityFrom: past?.place ? 'GROUP' : city ? 'PROFILE' : null };
+    const base = { canPropose: a.isOwner || (a.group.membersCanPropose && a.own.role !== 'READER'), city, cityFrom: past?.place ? 'GROUP' : city ? 'PROFILE' : null };
     if (!interests.length || !city) return { ...base, missing: !interests.length ? 'INTERESTS' : 'CITY', items: [] };
     const inCity = { equals: city, mode: 'insensitive' as const };
     const allowed = demoFilter().isDemo === false ? [false] : [false, true];

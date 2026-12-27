@@ -185,11 +185,14 @@ class TogetherGroup {
   final int openPolls;
   final int memberCount;
   final TogetherNextOuting? nextOuting;
+  /// ORGANIZER | PARTICIPANT | READER : un lecteur suit le groupe sans répondre ni écrire.
+  final String myRole;
   const TogetherGroup({
     required this.id, required this.name, required this.owner, required this.isOwner, required this.state, this.members = const [], this.outings = const [],
-    this.unread = 0, this.muted = false, this.showRsvp = false, this.membersCanPropose = false, this.openPolls = 0, this.memberCount = 0, this.nextOuting,
+    this.unread = 0, this.muted = false, this.showRsvp = false, this.membersCanPropose = false, this.openPolls = 0, this.memberCount = 0, this.nextOuting, this.myRole = 'PARTICIPANT',
   });
-  bool get canPropose => isOwner || membersCanPropose;
+  bool get reader => myRole == 'READER';
+  bool get canPropose => isOwner || (membersCanPropose && !reader);
   TogetherGroupMember? get me => members.where((m) => m.mine).firstOrNull;
   factory TogetherGroup.fromJson(Map<String, dynamic> j) => TogetherGroup(
     id: j['id'] as String, name: j['name'] as String, owner: TogetherProfile.fromJson(_m(j['owner'])),
@@ -199,6 +202,7 @@ class TogetherGroup {
     unread: (j['unread'] as num?)?.toInt() ?? 0, muted: j['muted'] == true, showRsvp: j['showRsvp'] == true, membersCanPropose: j['membersCanPropose'] == true,
     openPolls: (j['openPolls'] as num?)?.toInt() ?? 0, memberCount: (j['memberCount'] as num?)?.toInt() ?? 0,
     nextOuting: j['nextOuting'] == null ? null : TogetherNextOuting.fromJson(_m(j['nextOuting'])),
+    myRole: j['myRole'] as String? ?? 'PARTICIPANT',
   );
 }
 
@@ -217,11 +221,12 @@ class TogetherGroupMember {
   final bool isOwner;
   final String state;
   final List<TogetherShare> shared;
-  const TogetherGroupMember({required this.id, required this.profile, required this.mine, required this.isOwner, required this.state, this.shared = const []});
+  final bool reader;
+  const TogetherGroupMember({required this.id, required this.profile, required this.mine, required this.isOwner, required this.state, this.shared = const [], this.reader = false});
   factory TogetherGroupMember.fromJson(Map<String, dynamic> j) => TogetherGroupMember(
     id: j['id'] as String, profile: TogetherProfile.fromJson(_m(j['profile'])),
     mine: j['mine'] == true, isOwner: j['isOwner'] == true, state: j['state'] as String,
-    shared: _l(j['shared'], TogetherShare.fromJson),
+    shared: _l(j['shared'], TogetherShare.fromJson), reader: j['role'] == 'READER',
   );
 }
 
@@ -251,9 +256,13 @@ class TogetherGroupOuting {
   final TogetherPlace? place;
   /// Personne qui propose la sortie ; nul si c'est moi ou si elle a quitté le groupe.
   final TogetherProfile? author;
+  /// La sortie a changé depuis mon oui : la question est reposée.
+  final bool reconfirm;
+  final int toReconfirm;
+  final String? meetingPoint;
   const TogetherGroupOuting({
     required this.id, required this.title, required this.location, required this.startAt, required this.status, this.myDecision,
-    required this.going, required this.notGoing, this.canManage = false, this.place, this.author,
+    required this.going, required this.notGoing, this.canManage = false, this.place, this.author, this.reconfirm = false, this.toReconfirm = 0, this.meetingPoint,
   });
   bool get open => status == 'OPEN' && startAt.isAfter(DateTime.now());
   factory TogetherGroupOuting.fromJson(Map<String, dynamic> j) => TogetherGroupOuting(
@@ -262,6 +271,7 @@ class TogetherGroupOuting {
     myDecision: j['myDecision'] as String?, going: (j['going'] as num).toInt(), notGoing: (j['notGoing'] as num).toInt(),
     canManage: j['canManage'] == true, place: j['place'] == null ? null : TogetherPlace.fromJson(_m(j['place'])),
     author: j['author'] == null ? null : TogetherProfile.fromJson(_m(j['author'])),
+    reconfirm: j['reconfirm'] == true, toReconfirm: (j['toReconfirm'] as num?)?.toInt() ?? 0, meetingPoint: j['meetingPoint'] as String?,
   );
 }
 
@@ -285,9 +295,11 @@ class TogetherTask {
   final String? assignee;
   final bool mine;
   final bool canDelete;
-  const TogetherTask({required this.id, required this.label, this.done = false, this.assignee, this.mine = false, this.canDelete = false});
+  /// La personne qui s'en chargeait s'est retirée.
+  final bool toReassign;
+  const TogetherTask({required this.id, required this.label, this.done = false, this.assignee, this.mine = false, this.canDelete = false, this.toReassign = false});
   factory TogetherTask.fromJson(Map<String, dynamic> j) => TogetherTask(
-    id: j['id'] as String, label: j['label'] as String, done: j['done'] == true, assignee: j['assignee'] as String?, mine: j['mine'] == true, canDelete: j['canDelete'] == true,
+    id: j['id'] as String, label: j['label'] as String, done: j['done'] == true, assignee: j['assignee'] as String?, mine: j['mine'] == true, canDelete: j['canDelete'] == true, toReassign: j['toReassign'] == true,
   );
 }
 
@@ -389,17 +401,18 @@ class TogetherPoll {
 
 class TogetherActivityItem {
   final String key;
-  final String kind; // MESSAGE | CONTACT_INVITE | GROUP_INVITE | GROUP_MESSAGE | OUTING | RIDE_REQUEST | POLL
+  final String kind; // MESSAGE | CONTACT_INVITE | GROUP_INVITE | GROUP_MESSAGE | OUTING | RIDE_REQUEST | POLL | MEET
   final String title;
   final int count;
   final DateTime at;
   final String? connectionId;
   final String? groupId;
   final String? outingId;
-  const TogetherActivityItem({required this.key, required this.kind, required this.title, this.count = 1, required this.at, this.connectionId, this.groupId, this.outingId});
+  final String? meetId;
+  const TogetherActivityItem({required this.key, required this.kind, required this.title, this.count = 1, required this.at, this.connectionId, this.groupId, this.outingId, this.meetId});
   factory TogetherActivityItem.fromJson(Map<String, dynamic> j) => TogetherActivityItem(
     key: j['key'] as String, kind: j['kind'] as String, title: j['title'] as String, count: (j['count'] as num).toInt(), at: _t(j['at']),
-    connectionId: j['connectionId'] as String?, groupId: j['groupId'] as String?, outingId: j['outingId'] as String?,
+    connectionId: j['connectionId'] as String?, groupId: j['groupId'] as String?, outingId: j['outingId'] as String?, meetId: j['meetId'] as String?,
   );
   /// Écran qui permet d'agir sur cet élément.
   String get route => switch (kind) {
@@ -407,6 +420,7 @@ class TogetherActivityItem {
     'GROUP_MESSAGE' => '/together/groups/$groupId/chat',
     'OUTING' || 'RIDE_REQUEST' => '/together/groups/$groupId/outings/$outingId',
     'POLL' => '/together/groups/$groupId?section=polls',
+    'MEET' => '/together/groups/$groupId/meets/$meetId',
     'GROUP_INVITE' => '/together/groups/$groupId',
     _ => '/together',
   };

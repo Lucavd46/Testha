@@ -45,6 +45,7 @@ const measure = (userId: string, kind: 'RESTRICTION' | 'SUSPENSION' | 'EXCLUSION
 
 /** Un corps valide par route : un refus vient donc des droits, jamais d'une saisie incorrecte. */
 const soon = () => new Date(Date.now() + 3 * DAY).toISOString();
+const slots = (day = 4) => [0, 1].map((n) => ({ startAt: new Date(Date.now() + (day + n) * DAY).toISOString(), label: 'Centre' }));
 const say = () => ({ clientId: randomUUID(), content: 'Bonjour' });
 const bodies: Record<string, (w: World) => object> = {
   'PUT /together/me': () => ({ alias: 'Nouveau nom', interests: [], ...adultConsent }),
@@ -73,6 +74,19 @@ const bodies: Record<string, (w: World) => object> = {
   'PUT /together/groups/{id}/outings/{outingId}/tasks/{taskId}': () => ({ action: 'claim' }),
   'PUT /together/groups/{id}/outings/{outingId}/ride': () => ({ kind: 'OFFER', seats: 1, location: 'Gare' }),
   'PUT /together/groups/{id}/outings/{outingId}/rides/{rideId}/requests/{requestId}': () => ({ accept: true }),
+  'POST /together/groups/{id}/meets/preview': () => ({ title: 'Cinéma', options: slots() }),
+  'POST /together/groups/{id}/meets': () => ({ clientId: randomUUID(), title: 'Cinéma', options: slots() }),
+  'POST /together/groups/{id}/meets/{meetId}/options': () => slots(9)[0],
+  'PUT /together/groups/{id}/meets/{meetId}/answer': (w) => ({ choices: [{ optionId: w.ids.meetOptionId, ok: true }] }),
+  'PUT /together/groups/{id}/meets/{meetId}/meeting-point': () => ({ text: 'Devant la gare' }),
+  'POST /together/groups/{id}/meets/{meetId}/choose': (w) => ({ optionId: w.ids.meetOptionId, withoutAnswers: true }),
+  'POST /together/groups/{id}/meets/{meetId}/feasibility': () => ({}),
+  'POST /together/groups/{id}/meets/{meetId}/alternatives': (w) => ({ optionId: w.ids.meetOptionId }),
+  'PUT /together/groups/{id}/members/{memberId}/role': () => ({ role: 'READER' }),
+  'PUT /together/groups/{id}/outings/{outingId}': () => ({ title: 'Titre changé' }),
+  'POST /together/groups/{id}/links': () => ({ hours: 1 }),
+  'POST /together/links/preview': () => ({ code: 'AAAA-AAAA-AAAA' }),
+  'POST /together/links/join': () => ({ code: 'AAAA-AAAA-AAAA', accept: true }),
   'PUT /together/groups/{id}/sharing': () => ({ items: [], acceptSharing: true }),
   'POST /together/sanctions/{id}/appeal': () => ({ message: 'Je demande un réexamen.' }),
   'POST /moderation/sanctions/{id}/lift': () => ({ reason: 'La situation est réglée.' }),
@@ -116,6 +130,7 @@ const footprint = async () => JSON.stringify(await Promise.all([
   prisma.togetherGroup.findUnique({ where: { id: w.ids.groupId }, include: {
     members: { orderBy: { id: 'asc' }, include: { shares: true } }, polls: { include: { options: { orderBy: { position: 'asc' }, include: { votes: true } } } },
     outings: { include: { rsvps: true, tasks: true, rides: { include: { requests: true } } } },
+    meets: { include: { options: { orderBy: { position: 'asc' }, include: { choices: true } }, answers: true } }, links: true,
   } }),
   prisma.togetherGroupMessage.findMany({ where: { groupId: w.ids.groupId } }),
 ]));
@@ -139,6 +154,9 @@ beforeAll(async () => {
   await ok(owner.put(`${g}/outings/${groupOutingId}/ride`, { kind: 'OFFER', seats: 2, location: 'Gare', note: 'Rampe disponible' }));
   const { id: rideId } = await prisma.togetherRide.findFirstOrThrow({ where: { outingId: groupOutingId } });
   await ok(member.post(`${g}/outings/${groupOutingId}/rides/${rideId}/request`));
+  const meetId = (await ok(owner.post(g + '/meets', { clientId: randomUUID(), title: 'Cinéma', options: slots() }))).id;
+  const { id: meetOptionId } = await prisma.togetherMeetOption.findFirstOrThrow({ where: { meetId, position: 0 } });
+  const linkId = (await ok(owner.post(g + '/links', { hours: 1 }))).id;
   const { id: requestId } = await prisma.togetherRideRequest.findFirstOrThrow({ where: { rideId } });
   const { id: optionId } = await prisma.togetherPollOption.findFirstOrThrow({ where: { pollId } });
   const { id: memberId } = await prisma.togetherGroupMember.findFirstOrThrow({ where: { groupId, profileId: member.pid } });
@@ -147,7 +165,7 @@ beforeAll(async () => {
   const { id: sanctionId } = await measure(suspended.userId, 'SUSPENSION');
   await measure(excluded.userId, 'EXCLUSION');
   w = { owner, member, invited, outsider, blocked, suspended, excluded,
-    ids: { connectionId, groupId, messageId, outingId, groupMessageId, pollId, groupOutingId, taskId, rideId, requestId, optionId, memberId, blockId, sanctionId } };
+    ids: { connectionId, groupId, messageId, outingId, groupMessageId, pollId, groupOutingId, taskId, rideId, requestId, optionId, memberId, blockId, sanctionId, meetId, meetOptionId, linkId } };
 });
 afterEach(() => { launch.enabled = true; launch.needsTeam = false; });
 
@@ -203,7 +221,9 @@ describe('Vague 8 — toutes les routes sociales et de modération', () => {
     for (const key of ['DELETE /together/groups/{id}', 'DELETE /together/groups/{id}/members/{memberId}', 'POST /together/groups/{id}/invitations', 'PUT /together/groups/{id}/settings',
       'POST /together/groups/{id}/outings', 'POST /together/groups/{id}/outings/{outingId}/cancel', 'PUT /together/groups/{id}/outings/{outingId}/place', 'POST /together/groups/{id}/polls/{pollId}/close',
       'DELETE /together/groups/{id}/polls/{pollId}', 'DELETE /together/groups/{id}/messages/{messageId}', 'DELETE /together/groups/{id}/outings/{outingId}/tasks/{taskId}',
-      'PUT /together/groups/{id}/outings/{outingId}/rides/{rideId}/requests/{requestId}']) {
+      'PUT /together/groups/{id}/outings/{outingId}/rides/{rideId}/requests/{requestId}',
+      'POST /together/groups/{id}/meets', 'POST /together/groups/{id}/meets/preview', 'POST /together/groups/{id}/meets/{meetId}/choose', 'POST /together/groups/{id}/meets/{meetId}/cancel', 'DELETE /together/groups/{id}/meets/{meetId}',
+      'PUT /together/groups/{id}/members/{memberId}/role', 'PUT /together/groups/{id}/outings/{outingId}', 'GET /together/groups/{id}/links', 'POST /together/groups/{id}/links', 'DELETE /together/groups/{id}/links/{linkId}']) {
       expect([key, (await call(w.member, key)).status]).toEqual([key, 404]);
     }
     expect(await footprint()).toBe(before);

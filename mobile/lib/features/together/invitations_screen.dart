@@ -90,6 +90,7 @@ class _TogetherInvitationsState extends ConsumerState<TogetherInvitationsScreen>
       body: LiveView<TogetherInvitations>(live: _live, loadingLabel: 'Chargement des invitations', builder: (context, d) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (busy) const LinearProgressIndicator(semanticsLabel: 'Action en cours'),
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
+          ActionTile(key: const Key('join-code'), icon: Icons.vpn_key_rounded, title: 'J’ai un code de groupe', subtitle: 'Voir le groupe avant de le rejoindre', onTap: busy ? null : () => context.push('/together/join')),
           SectionHeader('Reçues (${d.received})'),
           if (d.received == 0) const Text('Aucune invitation reçue en attente.'),
           for (final i in d.receivedContacts) _card(i, group: false, received: true),

@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F11 « Organiser une sortie à plusieurs » : relire le prompt 11, étendre `modules/together` (groupes, sondages, tâches). Lire d'abord dans la CI le résultat des parcours F9 et F10.
+F12 « Trouver une sortie qui rentre dans ma journée » : relire le prompt 12, écrire `backend/src/modules/ideas/` à partir de `planner/outingCheck.ts`. Lire d'abord dans la CI le résultat des parcours F9, F10 et F11.
 
 ## Avancement
 
@@ -16,6 +16,7 @@ F11 « Organiser une sortie à plusieurs » : relire le prompt 11, étendre `mod
 | F8 | Vérifier ma sortie, porte à porte | oui | `f8.outing-check.test.ts` (18), `f8_outing_check_test.dart` (9), audit d'écran | **réussi** sur Android 14 (commit 74e096d, suite `vagues`, captures f801 à f807) | téléphone réel ; données TCL absentes |
 | F9 | Que demander au lieu, notes privées | oui | `f9.venue-answers.test.ts` (11), `f9_venue_questions_test.dart` (5), audit d'écran | échec sur 71e2b4a : le test cherchait le nom du lieu avant la fin du chargement. Test corrigé, à rejouer dans la CI | téléphone réel |
 | F10 | En sortie : étapes, imprévu, retour à l'ancien déroulé | oui | `f10.outing-session.test.ts` (11), `f10_outing_session_test.dart`, audit d'écran | parcours `outing_session_test.dart` ajouté à la suite `vagues`, résultat à lire dans la CI | téléphone réel ; vrais horaires en direct absents |
+| F11 | Sortie à plusieurs : créneaux, codes, rendez-vous | oui | `f11.group-meets.test.ts` (10), matrice de sécurité Together, `f11_group_meets_test.dart` (26), audit d'écran | parcours `group_meets_test.dart` ajouté à la suite `vagues` ; répété sans émulateur seulement, résultat à lire dans la CI | téléphone réel ; vrai groupe |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -40,6 +41,15 @@ F11 « Organiser une sortie à plusieurs » : relire le prompt 11, étendre `mod
 - **Ajouté** : `modules/outing/` (sortie en cours, étapes, recalcul depuis l'étape en cours, versions), tables `OutingSession` et `OutingRevision` (chiffrées, effacées au retrait de l'accord, présentes dans l'export), écran « En sortie » lisible hors ligne.
 - **Règles** : une seule sortie en cours par personne. Un imprévu produit une proposition, jamais un changement : la personne compare puis choisit. L'ancien déroulé se reprend seulement s'il est encore possible. Aucun message n'est envoyé à un proche, aucune position n'est lue.
 - **Retour arrière** : supprimer les deux tables suffit, les plans n'en dépendent pas.
+
+## F11 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : groupes, sondages, sorties, participation, tâches, covoiturage.
+- **Ajouté** : `together/meets.ts` et `meetView.ts` (créneaux, réponses, choix), `together/links.ts` (codes d'invitation), rôle « lecture seule », rendez-vous public, « venez-vous toujours ? » après un changement, tâche à réattribuer après un retrait.
+- **Règles** : une majorité ne lève jamais une incompatibilité. Le silence n'est pas un accord. Aucune raison n'est demandée ni acceptée par le serveur. « Est-ce possible pour moi ? » n'est vu que par la personne et n'est jamais enregistré. Un code refusé ne dit pas pourquoi. Les tâches se prennent une fois la date choisie.
+- **Limite dite à l'écran** : ce qui a déjà été lu ou copié hors ligne ne peut pas être effacé à distance.
+- **Mode essai** : aucun créneau ni code inventé, les listes sont vides.
+- **Retour arrière** : supprimer les tables `TogetherMeet*` et `TogetherGroupLink` ; les colonnes ajoutées ont une valeur par défaut.
 
 ## Outils pour reprendre
 

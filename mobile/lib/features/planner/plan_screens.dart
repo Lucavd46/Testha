@@ -10,6 +10,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../outing/outing_screen.dart' show StartOutingButton;
+import '../together/meet_form.dart' show MeetDraft;
 import 'findings_view.dart';
 import 'outing_check_screen.dart';
 import 'travel_card.dart';
@@ -415,6 +416,13 @@ class _PlanBodyState extends State<_PlanBody> {
             onPressed: busy ? null : () => context.push('/plans/${plan.id}/questions'),
             icon: const Icon(Icons.contact_support_rounded),
             label: const Text('Que demander au lieu ?'),
+          ),
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(
+            key: const Key('plan-group'),
+            onPressed: busy ? null : () => context.push('/together/meet', extra: MeetDraft.fromPlan(plan)),
+            icon: const Icon(Icons.group_add_rounded),
+            label: const Text('Y aller à plusieurs'),
           ),
           const SizedBox(height: Space.s),
           OutlinedButton.icon(

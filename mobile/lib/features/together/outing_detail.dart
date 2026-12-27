@@ -7,6 +7,7 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'chat_pane.dart' show newTogetherClientId;
 import 'group_screens.dart' show RsvpPanel;
+import 'outing_change.dart';
 import 'outing_form.dart';
 import 'safety_actions.dart';
 import 'widgets.dart';
@@ -123,7 +124,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
           const SizedBox(width: Space.s),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(t.done ? 'Fait${free ? '' : t.mine ? ' par vous' : ' par ${t.assignee}'}' : free ? 'Personne pour l’instant' : t.mine ? 'Vous vous en occupez' : '${t.assignee} s’en occupe', style: TextStyle(color: p.muted)),
+            Text(t.done ? 'Fait${free ? '' : t.mine ? ' par vous' : ' par ${t.assignee}'}' : free ? (t.toReassign ? 'À réattribuer : la personne s’est retirée' : 'Personne pour l’instant') : t.mine ? 'Vous vous en occupez' : '${t.assignee} s’en occupe', style: TextStyle(color: p.muted)),
           ])),
           if (t.canDelete) IconButton(tooltip: 'Supprimer la tâche ${t.label}', icon: const Icon(Icons.delete_outline_rounded), onPressed: busy ? null : () async {
             if (await confirmTogether(context, 'Supprimer cette tâche ?', 'Elle disparaîtra pour tout le groupe.') && mounted) await _act((r) => r.deleteTogetherTask(_g, _o, t.id), 'Tâche supprimée');
@@ -231,6 +232,17 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
 
   List<Widget> _manage(TogetherGroupOuting o) => [
     const SizedBox(height: Space.l),
+    if (o.open) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: OutlinedButton.icon(
+      key: const Key('change-outing'), icon: const Icon(Icons.edit_calendar_rounded), label: const Text('Changer la date ou le rendez-vous'),
+      onPressed: busy ? null : () async {
+        final change = await askOutingChange(context, o);
+        if (change == null || !mounted) return;
+        var asked = 0;
+        if (await _act((r) async => asked = await r.changeGroupOuting(_g, _o, change), null) && mounted) {
+          showMessage(context, asked == 0 ? 'Sortie modifiée' : 'Sortie modifiée. ${plural(asked, 'personne')} à qui la question est reposée.');
+        }
+      },
+    )),
     if (o.open) OutlinedButton(onPressed: busy ? null : () async {
       if (await confirmTogether(context, 'Annuler cette sortie ?', 'Le groupe verra que la sortie est annulée. Aucune réservation ne sera modifiée.') && mounted) {
         await _act((r) => r.cancelTogetherGroupOuting(_g, _o), 'Sortie annulée');

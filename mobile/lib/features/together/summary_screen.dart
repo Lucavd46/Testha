@@ -41,10 +41,10 @@ class _TogetherSummaryState extends ConsumerState<TogetherSummaryScreen> {
   String _outingPath(String id) => '/together/groups/${widget.groupId}/outings/$id';
 
   Widget _waiting(TogetherWaiting w) => ActionTile(
-    icon: switch (w.kind) { 'POLL' => Icons.how_to_vote_rounded, 'RIDE_REQUEST' => Icons.directions_car_rounded, _ => Icons.celebration_rounded },
-    title: switch (w.kind) { 'POLL' => 'Voter : ${w.title}', 'RIDE_REQUEST' => 'Répondre à une demande de trajet : ${w.title}', _ => 'Dire si vous venez : ${w.title}' },
+    icon: switch (w.kind) { 'POLL' => Icons.how_to_vote_rounded, 'MEET' => Icons.event_available_rounded, 'RIDE_REQUEST' => Icons.directions_car_rounded, _ => Icons.celebration_rounded },
+    title: switch (w.kind) { 'POLL' => 'Voter : ${w.title}', 'MEET' => 'Dire quand vous pouvez : ${w.title}', 'RIDE_REQUEST' => 'Répondre à une demande de trajet : ${w.title}', _ => 'Dire si vous venez : ${w.title}' },
     subtitle: w.startAt == null ? null : togetherDate(w.startAt!),
-    onTap: () => _open(w.kind == 'POLL' ? '/together/groups/${widget.groupId}?section=polls' : _outingPath(w.id)),
+    onTap: () => _open(switch (w.kind) { 'POLL' => '/together/groups/${widget.groupId}?section=polls', 'MEET' => '/together/groups/${widget.groupId}/meets/${w.id}', _ => _outingPath(w.id) }),
   );
 
   /// Qui vient : les pseudos de celles et ceux qui l'ont accepté, puis le reste en nombre.
@@ -60,7 +60,7 @@ class _TogetherSummaryState extends ConsumerState<TogetherSummaryScreen> {
     'NEED' => '${r.mine ? 'Vous cherchez' : '${r.alias} cherche'} un trajet',
     _ => '${r.mine ? 'Vous proposez' : '${r.alias} propose'} de voyager ensemble',
   };
-  static String _task(TogetherTask t) => '${t.label} : ${t.done ? 'fait' : t.assignee == null ? 'personne pour l’instant' : t.mine ? 'vous' : t.assignee}';
+  static String _task(TogetherTask t) => '${t.label} : ${t.done ? 'fait' : t.assignee == null ? (t.toReassign ? 'à réattribuer' : 'personne pour l’instant') : t.mine ? 'vous' : t.assignee}';
 
   Widget _outing(TogetherSummaryOuting s) {
     final o = s.outing;

@@ -12,7 +12,7 @@ export async function notificationPrefs(tx: Tx, profileId: string) {
   return prefs;
 }
 
-export type Activity = { key: string; kind: string; title: string; count: number; at: Date; connectionId?: string; groupId?: string; outingId?: string };
+export type Activity = { key: string; kind: string; title: string; count: number; at: Date; connectionId?: string; groupId?: string; outingId?: string; meetId?: string };
 
 /** Selon ses préférences, sans les groupes coupés ni les personnes bloquées. Aucun extrait de message. */
 export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
@@ -32,7 +32,7 @@ export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
   }
   const memberships = await tx.togetherGroupMember.findMany({
     where: { profileId: me.id, group: { members: { none: { joinedAt: { not: null }, profile: { userId: { in: excluded } } } } } },
-    select: { id: true, joinedAt: true, muted: true, createdAt: true, group: { select: { id: true, name: true } } },
+    select: { id: true, joinedAt: true, muted: true, role: true, createdAt: true, group: { select: { id: true, name: true } } },
   });
   const groupUnread = await unreadByGroup(tx, me.id);
   for (const m of memberships) {
@@ -45,7 +45,8 @@ export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
     const u = groupUnread.get(m.group.id);
     if (prefs.groupMessages && u) items.push({ ...base, key: `group-message:${m.group.id}`, kind: 'GROUP_MESSAGE', count: u.count, at: u.at });
   }
-  const active = memberships.filter((m) => m.joinedAt && !m.muted);
+  // Un lecteur n'a rien à répondre.
+  const active = memberships.filter((m) => m.joinedAt && !m.muted && m.role !== 'READER');
   const memberIds = active.map((m) => m.id);
   const groupIds = active.map((m) => m.group.id);
   const groupName = (g: string) => active.find((m) => m.group.id === g)!.group.name;
@@ -53,7 +54,7 @@ export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
   if (prefs.outings && groupIds.length) {
     const [outings, requests] = await Promise.all([
       tx.togetherGroupOuting.findMany({
-        where: { groupId: { in: groupIds }, ...upcoming, rsvps: { none: { memberId: { in: memberIds } } } }, select: { id: true, groupId: true, title: true, createdAt: true },
+        where: { groupId: { in: groupIds }, ...upcoming, rsvps: { none: { memberId: { in: memberIds }, decision: { not: 'TO_RECONFIRM' } } } }, select: { id: true, groupId: true, title: true, createdAt: true },
       }),
       tx.togetherRideRequest.findMany({
         where: { state: 'PENDING', ride: { memberId: { in: memberIds }, outing: upcoming } }, select: { id: true, createdAt: true, ride: { select: { groupId: true, outingId: true } } },
@@ -68,6 +69,14 @@ export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
       select: { id: true, groupId: true, title: true, createdAt: true },
     });
     for (const p of polls) items.push({ key: `poll:${p.id}`, kind: 'POLL', title: p.title, count: 1, at: p.createdAt, groupId: p.groupId });
+  }
+  if (prefs.polls && groupIds.length) {
+    const meets = await tx.togetherMeet.findMany({
+      where: { groupId: { in: groupIds }, status: 'OPEN', answers: { none: { memberId: { in: memberIds }, declined: true } },
+        options: { some: { startAt: { gt: new Date() }, choices: { none: { memberId: { in: memberIds } } } } } },
+      select: { id: true, groupId: true, title: true, createdAt: true },
+    });
+    for (const m of meets) items.push({ key: `meet:${m.id}`, kind: 'MEET', title: m.title, count: 1, at: m.createdAt, groupId: m.groupId, meetId: m.id });
   }
   items.sort((a, b) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key));
   const unreadMessages = items.filter((i) => i.kind === 'MESSAGE' || i.kind === 'GROUP_MESSAGE').reduce((n, i) => n + i.count, 0);

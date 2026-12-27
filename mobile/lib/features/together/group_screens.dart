@@ -7,6 +7,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'chat_pane.dart' show newTogetherClientId;
+import 'meet_screen.dart' show MeetTile;
 import 'outing_form.dart';
 import 'poll_screens.dart';
 import 'activity.dart';
@@ -158,10 +159,12 @@ class TogetherGroupScreen extends ConsumerStatefulWidget {
 
 class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAction, SafetyActions {
   late String _section = widget.section;
-  late final Live<({TogetherGroup group, List<TogetherPoll> polls})> _live = Live(() async {
+  late final Live<({TogetherGroup group, List<TogetherPoll> polls, List<GroupMeet> meets})> _live = Live(() async {
     final repo = ref.read(repositoryProvider);
     final group = await repo.togetherGroup(widget.id);
-    return (group: group, polls: group.state == 'ACTIVE' ? await repo.togetherPolls(widget.id) : const <TogetherPoll>[]);
+    if (group.state != 'ACTIVE') return (group: group, polls: const <TogetherPoll>[], meets: const <GroupMeet>[]);
+    final (polls, meets) = await (repo.togetherPolls(widget.id), repo.meets(widget.id)).wait;
+    return (group: group, polls: polls, meets: meets);
   });
 
   @override
@@ -224,11 +227,17 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
 
   Future<void> _personOptions(TogetherProfile person, {TogetherGroupMember? removable}) async {
     final choice = await showOptions<String>(context, title: person.alias, options: [
+      if (removable != null && removable.state == 'ACTIVE') (icon: removable.reader ? Icons.edit_rounded : Icons.visibility_rounded, label: removable.reader ? 'Laisser participer' : 'Passer en lecture seule', value: 'role', danger: false),
       if (removable != null) (icon: Icons.person_remove_rounded, label: 'Retirer du groupe', value: 'remove', danger: false),
       ...SafetyActions.optionsFor(person),
     ]);
     if (!mounted || choice == null) return;
     switch (choice) {
+      case 'role':
+        final reader = removable!.reader;
+        if (reader || await confirmTogether(context, 'Passer ${person.alias} en lecture seule ?', 'Cette personne lira le groupe sans répondre ni écrire. Ses réponses, trajets et tâches à venir seront retirés.') && mounted) {
+          await _act((r) => r.setGroupRole(widget.id, removable.id, reader ? 'PARTICIPANT' : 'READER'), reader ? '${person.alias} peut participer' : '${person.alias} est en lecture seule');
+        }
       case 'remove':
         if (await confirmTogether(context, 'Retirer ${person.alias} ?', 'Cette personne ne pourra plus consulter le groupe, la discussion ni les sorties. Ses messages, votes, trajets et réponses seront retirés.') && mounted) {
           await _act((r) => r.removeTogetherGroupMember(widget.id, removable!.id), 'Membre ou invitation retiré');
@@ -268,7 +277,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
   }
 
   // ── Sorties ──
-  Widget _outing(TogetherGroupOuting o) {
+  Widget _outing(TogetherGroup g, TogetherGroupOuting o) {
     final p = context.palette;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s),
@@ -286,7 +295,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
           ])),
         ]),
         const SizedBox(height: Space.s),
-        RsvpPanel(outing: o, busy: busy, onDecision: (d, message) => _act((r) => r.rsvpTogetherGroup(widget.id, o.id, d), message)),
+        RsvpPanel(outing: o, busy: busy, reader: g.reader, onDecision: (d, message) => _act((r) => r.rsvpTogetherGroup(widget.id, o.id, d), message)),
         const SizedBox(height: Space.s),
         OutlinedButton.icon(
           key: ValueKey('open-outing-${o.id}'),
@@ -297,21 +306,25 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
     );
   }
 
-  List<Widget> _outings(TogetherGroup g) {
+  List<Widget> _outings(TogetherGroup g, List<GroupMeet> meets) {
     final open = g.outings.where((o) => o.open).toList();
     final past = g.outings.where((o) => !o.open).toList().reversed;
+    final asking = meets.where((m) => m.open).toList();
     return [
+      if (asking.isNotEmpty) const SectionHeader('Trouver un créneau'),
+      for (final m in asking) MeetTile(m, onTap: busy ? null : () => _open('/together/groups/${widget.id}/meets/${m.id}')),
       const SectionHeader('Sorties collectives'),
       if (open.isEmpty) EmptyState(icon: Icons.celebration_outlined, title: 'Aucune sortie prévue',
         body: g.canPropose ? 'Proposez la première idée, ou lancez un sondage pour choisir ensemble.' : 'Lancez un sondage pour choisir ensemble une activité, un lieu ou une date.'),
-      for (final o in open) _outing(o),
+      for (final o in open) _outing(g, o),
       Text('Vos réponses sont volontaires. Aucun ajout au planning ni aucune réservation automatique. Les membres voient les totaux de réponses. Votre pseudo n’apparaît que si vous l’acceptez dans les réglages du groupe.', style: TextStyle(color: context.palette.muted)),
       const SizedBox(height: Space.m),
+      if (g.canPropose) ActionTile(key: const Key('new-meet'), icon: Icons.event_available_rounded, title: 'Trouver un créneau ensemble', subtitle: 'Proposez deux dates ou deux lieux', onTap: busy ? null : () => _open('/together/groups/${widget.id}/meet')),
       ActionTile(icon: Icons.fact_check_rounded, title: 'Récapitulatif du groupe', subtitle: 'Ce qui vous attend, ce qui est décidé', onTap: busy ? null : () => _open('/together/groups/${widget.id}/summary')),
       _ideas(),
       if (past.isNotEmpty) ...[
         const SectionHeader('Passées ou annulées'),
-        for (final o in past) _outing(o),
+        for (final o in past) _outing(g, o),
       ],
     ];
   }
@@ -329,7 +342,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
           const SizedBox(width: Space.m),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(m.mine ? '${m.profile.alias} (vous)' : m.profile.alias, style: Theme.of(context).textTheme.titleMedium),
-            Text(m.isOwner ? 'Organise le groupe' : m.state == 'INVITED' ? 'Invitation en attente' : 'Membre accepté', style: TextStyle(color: p.muted)),
+            Text(m.isOwner ? 'Organise le groupe' : m.state == 'INVITED' ? 'Invitation en attente' : m.reader ? 'Lecture seule' : 'Participe', style: TextStyle(color: p.muted)),
           ])),
           if (!m.mine) IconButton(
             tooltip: 'Options pour ${m.profile.alias}', icon: const Icon(Icons.more_vert_rounded),
@@ -352,6 +365,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
     return [
       const SectionHeader('Membres du groupe'),
       for (final m in g.members) _memberCard(g, m),
+      if (g.isOwner) ActionTile(key: const Key('group-links'), icon: Icons.link_rounded, title: 'Inviter avec un code', subtitle: 'Limité dans le temps, vous pouvez le fermer', onTap: busy ? null : () => _open('/together/groups/${widget.id}/links')),
       const SectionHeader('Ce que je partage'),
       ActionTile(
         icon: Icons.visibility_rounded, title: 'Choisir ce que ce groupe voit',
@@ -410,7 +424,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
   }
 
   Widget? _action(TogetherGroup g) => switch (_section) {
-    _ when g.state != 'ACTIVE' => null,
+    _ when g.state != 'ACTIVE' || g.reader => null,
     'outings' when g.canPropose => BottomAction(icon: Icons.add_rounded, label: 'Proposer une sortie', onPressed: busy ? null : () => _open('/together/groups/${widget.id}/outing')),
     'outings' || 'polls' => BottomAction(icon: Icons.how_to_vote_rounded, label: 'Créer un sondage', onPressed: busy ? null : () => _open('/together/groups/${widget.id}/poll')),
     'members' when g.isOwner => BottomAction(icon: Icons.person_add_alt_1_rounded, label: 'Inviter un contact', onPressed: busy ? null : () => _invite(g)),
@@ -443,12 +457,13 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
           _header(g),
           const SizedBox(height: Space.m),
           if (g.state != 'ACTIVE') ..._invitation(g) else ...[
+            if (g.reader) const Padding(padding: EdgeInsets.only(bottom: Space.s), child: Text('Vous suivez ce groupe en lecture. L’organisateur peut changer votre rôle.')),
             _sections(data.polls.where((x) => !x.closed).length),
             ...switch (_section) {
               'polls' => [
                 const SectionHeader('Décider ensemble'),
                 PollList(
-                  polls: data.polls, busy: busy, canPropose: g.canPropose,
+                  polls: data.polls, busy: busy || g.reader, canPropose: g.canPropose,
                   onVote: (poll, ids) => _act((r) => r.voteTogetherPoll(widget.id, poll.id, ids), null),
                   onClose: (poll) => _act((r) => r.closeTogetherPoll(widget.id, poll.id), 'Sondage terminé'),
                   onDelete: (poll) async {
@@ -461,7 +476,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
                 _ideas(),
               ],
               'members' => _members(g),
-              _ => _outings(g),
+              _ => _outings(g, data.meets),
             },
           ],
         ])),
@@ -476,7 +491,9 @@ class RsvpPanel extends StatelessWidget {
   final TogetherGroupOuting outing;
   final bool busy;
   final void Function(String decision, String message) onDecision;
-  const RsvpPanel({super.key, required this.outing, required this.busy, required this.onDecision});
+  /// Lecture seule : les totaux, sans réponse possible.
+  final bool reader;
+  const RsvpPanel({super.key, required this.outing, required this.busy, required this.onDecision, this.reader = false});
 
   @override
   Widget build(BuildContext context) {
@@ -484,12 +501,13 @@ class RsvpPanel extends StatelessWidget {
     final going = o.myDecision == 'GOING';
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('${o.going} participation${o.going > 1 ? 's' : ''} · ${o.notGoing} refus', style: TextStyle(color: p.muted)),
-      Semantics(liveRegion: true, child: Text(
-        switch (o.myDecision) { 'GOING' => 'Votre réponse : je participe', 'NOT_GOING' => 'Votre réponse : je ne participe pas', _ => 'Vous n’avez pas encore répondu' },
+      Text('${o.going} participation${o.going > 1 ? 's' : ''} · ${o.notGoing} refus${o.toReconfirm > 0 ? ' · ${o.toReconfirm} à reconfirmer' : ''}', style: TextStyle(color: p.muted)),
+      if (o.meetingPoint != null) Text('Rendez-vous : ${o.meetingPoint}'),
+      if (!reader) Semantics(liveRegion: true, child: Text(
+        switch (o.myDecision) { 'GOING' => 'Votre réponse : je participe', 'NOT_GOING' => 'Votre réponse : je ne participe pas', _ => o.reconfirm ? 'La sortie a changé. Venez-vous toujours ?' : 'Vous n’avez pas encore répondu' },
         style: TextStyle(fontWeight: FontWeight.w700, color: going ? p.verified : p.onSurface),
       )),
-      if (o.open) ...[
+      if (o.open && !reader) ...[
         const SizedBox(height: Space.s),
         if (!going) FilledButton.icon(onPressed: busy ? null : () => onDecision('GOING', 'Participation enregistrée'), icon: const Icon(Icons.check_rounded), label: actionLabel('Je participe', o.title)),
         if (o.myDecision == null) ...[

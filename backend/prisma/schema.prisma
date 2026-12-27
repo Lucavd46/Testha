@@ -196,6 +196,7 @@ model Place {
   attributeChanges AttributeChange[]
   togetherOutings     TogetherGroupOuting[]
   togetherPollOptions TogetherPollOption[]
+  togetherMeetOptions TogetherMeetOption[]
 
   @@unique([sourceName, externalId])
   @@index([city, category])
@@ -410,6 +411,7 @@ model Plan {
   replaces   Plan?   @relation("PlanFallback", fields: [replacesId], references: [id], onDelete: SetNull)
   fallbacks  Plan[]  @relation("PlanFallback")
   outingSession OutingSession?
+  togetherMeets TogetherMeet[]
 
   @@index([userId, date])
   @@index([replacesId])
@@ -1024,6 +1026,8 @@ model TogetherGroup {
   members   TogetherGroupMember[]
   outings   TogetherGroupOuting[]
   polls             TogetherPoll[]
+  meets             TogetherMeet[]
+  links             TogetherGroupLink[]
 
   @@unique([ownerId, clientId])
 }
@@ -1051,6 +1055,11 @@ model TogetherGroupMember {
   outingsCreated TogetherGroupOuting[]
   /// Accord explicite, pour ce groupe : montrer mon pseudo parmi les personnes qui viennent.
   showRsvp Boolean @default(false)
+  /// Rôle dans le groupe ; l'organisateur est `group.ownerId`. Un lecteur lit, sans voter, écrire ni s'engager.
+  role         TogetherRole         @default(PARTICIPANT)
+  meets        TogetherMeet[]
+  meetAnswers  TogetherMeetAnswer[]
+  meetChoices  TogetherMeetChoice[]
 
   @@unique([groupId, profileId])
   @@unique([id, groupId])
@@ -1076,6 +1085,9 @@ model TogetherGroupOuting {
   rsvps       TogetherGroupRsvp[]
   tasks       TogetherOutingTask[]
   rides       TogetherRide[]
+  /// Point de rendez-vous choisi par l'organisateur (chiffré).
+  meetingPoint String?
+  meet         TogetherMeet?
 
   @@unique([groupId, clientId])
   @@unique([id, groupId])
@@ -1087,6 +1099,13 @@ model TogetherGroupOuting {
 enum TogetherGroupDecision {
   GOING
   NOT_GOING
+  /// Était d'accord avant un changement important : ne compte plus comme présent tant que la personne n'a pas répondu.
+  TO_RECONFIRM
+}
+
+enum TogetherRole {
+  PARTICIPANT
+  READER
 }
 
 /// Les deux clés étrangères composites empêchent une réponse d'un autre groupe.
@@ -1183,6 +1202,8 @@ model TogetherOutingTask {
   clientId   String
   label      String
   doneAt     DateTime?
+  /// Quelqu'un s'en était chargé : libre à nouveau, elle est « à réattribuer ».
+  wasTaken   Boolean              @default(false)
   createdAt  DateTime             @default(now())
   outing     TogetherGroupOuting  @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
   creator    TogetherGroupMember? @relation("togetherTaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
@@ -1192,6 +1213,99 @@ model TogetherOutingTask {
   @@index([outingId, createdAt])
   @@index([creatorId])
   @@index([assigneeId])
+}
+
+enum TogetherMeetStatus {
+  OPEN
+  CHOSEN
+  CANCELLED
+}
+
+/// Trouver un créneau à plusieurs, à partir du plan de l'organisateur. Le plan reste privé : son identifiant n'est rendu qu'à son auteur.
+model TogetherMeet {
+  id             String               @id @default(uuid())
+  groupId        String
+  creatorId      String?
+  planId         String?
+  clientId       String
+  title          String
+  status         TogetherMeetStatus   @default(OPEN)
+  chosenOptionId String?
+  outingId       String?              @unique
+  createdAt      DateTime             @default(now())
+  group          TogetherGroup        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator        TogetherGroupMember? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  plan           Plan?                @relation(fields: [planId], references: [id], onDelete: SetNull)
+  outing         TogetherGroupOuting? @relation(fields: [outingId], references: [id], onDelete: SetNull)
+  options        TogetherMeetOption[]
+  answers        TogetherMeetAnswer[]
+
+  @@unique([groupId, clientId])
+  @@unique([id, groupId])
+  @@index([groupId, createdAt])
+  @@index([creatorId])
+  @@index([planId])
+}
+
+model TogetherMeetOption {
+  id        String               @id @default(uuid())
+  meetId    String
+  position  Int
+  label     String
+  startAt   DateTime
+  endAt     DateTime?
+  placeId   String?
+  suggested Boolean              @default(false)
+  meet      TogetherMeet         @relation(fields: [meetId], references: [id], onDelete: Cascade)
+  place     Place?               @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  choices   TogetherMeetChoice[]
+
+  @@unique([meetId, position])
+  @@index([placeId])
+}
+
+/// Réponse d'une personne. Aucun motif n'est demandé ni enregistré ; la faisabilité calculée ne l'est pas non plus.
+model TogetherMeetAnswer {
+  meetId       String
+  memberId     String
+  groupId      String
+  /// Ne vient pas : ne bloque plus le choix des autres.
+  declined     Boolean             @default(false)
+  /// Accord explicite : montrer mon pseudo sur les créneaux où je suis disponible.
+  share        Boolean             @default(false)
+  meetingPoint String?
+  updatedAt    DateTime            @updatedAt
+  meet         TogetherMeet        @relation(fields: [meetId, groupId], references: [id, groupId], onDelete: Cascade)
+  member       TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@id([meetId, memberId])
+  @@index([memberId, groupId])
+}
+
+model TogetherMeetChoice {
+  optionId String
+  memberId String
+  ok       Boolean
+  option   TogetherMeetOption  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  member   TogetherGroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, memberId])
+  @@index([memberId])
+}
+
+/// Lien d'invitation limité dans le temps et révocable. Le code n'est montré qu'une fois ; seule son empreinte est gardée.
+model TogetherGroupLink {
+  id        String        @id @default(uuid())
+  groupId   String
+  codeHash  String        @unique
+  role      TogetherRole  @default(PARTICIPANT)
+  expiresAt DateTime
+  revokedAt DateTime?
+  uses      Int           @default(0)
+  createdAt DateTime      @default(now())
+  group     TogetherGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
 }
 
 enum TogetherRideKind {

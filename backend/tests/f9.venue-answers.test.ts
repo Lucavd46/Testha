@@ -150,7 +150,7 @@ describe('Que demander au lieu ?', () => {
     const theirs = await plan(other, hall);
     const q = await ask(theirs, other);
     expect(q.answers).toEqual([]);
-    expect(JSON.stringify(q)).not.toContain('72');
+    expect(JSON.stringify(q)).not.toContain('72 cm'); // « 72 » seul se trouve parfois dans un identifiant.
     expect((await other.get(`/api/v1/planner/plans/${id}/questions`)).status).toBe(404);
     expect((await other.del(`/api/v1/planner/plans/${theirs}/answers/${a.id}`)).status).toBe(404);
     expect((await other.get(`/api/v1/places/${hall}`)).text).not.toContain('Camille');

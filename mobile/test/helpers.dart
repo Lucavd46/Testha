@@ -143,6 +143,72 @@ class FakeRepository extends Repository {
   Future<void> readTogetherGroup(String id, String messageId) async => calls.add('readGroup:$id:$messageId');
   @override
   Future<void> reportTogetherGroupMessage(String id, String messageId, String reason) async => calls.add('reportGroupMessage:$id:$messageId:$reason');
+  // ── F11 : réponses réelles du serveur (backend/tests/f11.group-meets.test.ts) ──
+  late final Map<String, dynamic> meetFixture = fixture('group_meets');
+  /// Point de vue affiché : `organizer` ou `member`. Nul : aucun créneau en cours.
+  String? meetView;
+  List<GroupLink> links = [];
+  Map<String, dynamic> get _meet => (meetFixture[meetView ?? 'member'] as Map).cast<String, dynamic>();
+  @override
+  Future<Map<String, dynamic>> meetsJson(String g) async { _togetherNet(); return {'items': [if (meetView != null) _meet]}; }
+  @override
+  Future<Map<String, dynamic>> meetJson(String g, String id) async { _togetherNet(); return _meet; }
+  @override
+  Future<Map<String, dynamic>> previewMeetJson(String g, Map<String, dynamic> body) async {
+    calls.add('previewMeet:$g:${body['title']}:${(body['options'] as List).length}');
+    return (meetFixture['preview'] as Map).cast<String, dynamic>();
+  }
+  @override
+  Future<Map<String, dynamic>> feasibilityJson(String g, String id) async {
+    calls.add('feasibility');
+    final byOption = ((meetFixture['feasibility'] as Map)['items'] as List).cast<Map<String, dynamic>>();
+    final options = (_meet['options'] as List).cast<Map<String, dynamic>>();
+    return {...meetFixture['feasibility'] as Map<String, dynamic>, 'items': [for (final (i, o) in options.indexed) {...byOption[i], 'optionId': o['id']}]};
+  }
+  @override
+  Future<Map<String, dynamic>> alternativesJson(String g, String id, String optionId) async => (meetFixture['alternatives'] as Map).cast<String, dynamic>();
+  @override
+  Future<String> createMeet(String g, String clientId, String title, List<MeetSlot> slots, {String? planId}) async { calls.add('createMeet:$g:$title:${slots.length}:$planId'); meetView = 'organizer'; return 'm1'; }
+  @override
+  Future<void> suggestSlot(String g, String id, MeetSlot slot) async => calls.add('suggest:${slot.startAt.toUtc().toIso8601String()}');
+  @override
+  Future<void> answerMeet(String g, String id, {bool declined = false, Map<String, bool> choices = const {}, bool share = false}) async {
+    calls.add('answerMeet:$declined:${choices.values.join(',')}:$share');
+    meetFixture[meetView!] = {
+      ..._meet, 'myAnswer': declined ? 'DECLINED' : choices.isEmpty ? 'NONE' : 'ANSWERED', 'share': share,
+      'options': [for (final o in _meet['options'] as List) {...o as Map<String, dynamic>, 'mine': choices[o['id']]}],
+    };
+  }
+  @override
+  Future<void> setMeetPoint(String g, String id, String? text) async => calls.add('meetPoint:$text');
+  @override
+  Future<String> chooseMeet(String g, String id, String optionId, {bool withoutAnswers = false, String? meetingPoint}) async { calls.add('chooseMeet:$withoutAnswers:$meetingPoint'); return 'o1'; }
+  @override
+  Future<void> cancelMeet(String g, String id) async => calls.add('cancelMeet');
+  @override
+  Future<void> setGroupRole(String g, String memberId, String role) async => calls.add('role:$memberId:$role');
+  @override
+  Future<int> changeGroupOuting(String g, String outingId, Map<String, dynamic> change) async { calls.add('changeOuting:${change.keys.join(',')}'); return 2; }
+  @override
+  Future<List<GroupLink>> groupLinks(String g) async { _togetherNet(); return links; }
+  @override
+  Future<GroupLink> createGroupLink(String g, String role, int hours) async {
+    calls.add('createLink:$role:$hours');
+    final made = GroupLink.fromJson((meetFixture['link'] as Map).cast<String, dynamic>());
+    links = [made];
+    return made;
+  }
+  @override
+  Future<void> closeGroupLink(String g, String id) async { calls.add('closeLink'); links = []; }
+  @override
+  Future<GroupLinkPreview> previewGroupLink(String code) async {
+    calls.add('previewLink:$code');
+    if (!code.startsWith('AB')) throw ApiException(404, 'link_unusable', 'Ce code ne permet pas de rejoindre un groupe. Il est peut-être expiré ou fermé : demandez-en un nouveau.');
+    return GroupLinkPreview.fromJson({'groupName': 'Sorties du samedi', 'owner': {'id': 'p1', 'alias': 'Alice', 'interests': <String>[]}, 'role': 'READER', 'expiresAt': '2027-01-06T18:00:00.000Z', 'alreadyMember': false, 'groupId': null});
+  }
+  @override
+  Future<String> joinGroupLink(String code) async { calls.add('joinLink:$code'); return 'g1'; }
+
   @override
   Future<List<TogetherPoll>> togetherPolls(String id) async { _togetherNet(); return polls; }
   @override

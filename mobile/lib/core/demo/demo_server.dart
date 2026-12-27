@@ -583,6 +583,9 @@ class DemoData {
     switch (s) {
       case ['reports']:
         return (200, _noReports);
+      // Créneaux et codes demandent d'autres personnes : rien d'inventé en mode essai.
+      case ['groups', final id, 'meets' || 'links'] when _get.containsKey('/together/groups/$id'):
+        return (200, const {'items': <dynamic>[]});
       case ['activity']:
         // Lire une conversation ou accepter une invitation retire l'élément, comme sur le serveur.
         final unread = {for (final x in [...contacts, ...groups]) x['id']: (x['unread'] as num?)?.toInt() ?? 0};

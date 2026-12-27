@@ -29,7 +29,11 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   togetherMessage: ['content'],
   togetherOuting: ['title', 'location'],
   togetherGroup: ['name'],
-  togetherGroupOuting: ['title', 'location'],
+  togetherGroupOuting: ['title', 'location', 'meetingPoint'],
+  // F11 : trouver un créneau à plusieurs
+  togetherMeet: ['title'],
+  togetherMeetOption: ['label'],
+  togetherMeetAnswer: ['meetingPoint'],
   // Together V4
   togetherGroupMessage: ['content'],
   togetherPoll: ['title'],
@@ -51,7 +55,7 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
 const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'], outingSession: ['content', 'pending'], outingRevision: ['content'] };
 const READ_JSON = new Set(['content', 'payload', 'pending']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
-const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason']);
+const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason', 'meetingPoint']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
 
 type Data = Record<string, unknown>;

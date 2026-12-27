@@ -12,18 +12,19 @@ import { demoFilter, OPEN_REPORTS_INCLUDE, placeSummary } from '../places/servic
 import { accessLevel } from '../places/accessibility';
 import { getFullProfile } from '../profile/service';
 import {
-  duplicateConflict, groupAccess, groupUnavailable, historyLimit, inConversation, later, member, messageReportSchema, messageSchema,
+  assertParticipant, duplicateConflict, groupAccess, groupUnavailable, groupWrite, historyLimit, inConversation, later, member, messageReportSchema, messageSchema,
   readSchema, reportWithEvidence, serial, snapshot, threadOrder, threadQuery, type GroupAccess,
 } from './core';
+import { meetsOf } from './meetView';
 import { activityFor, notificationPrefs } from './activity';
 import { notifyGroup } from '../push/service';
 
 export const groupLifeRouter = Router();
 
 const id = (req: Request, name = 'id') => z.string().uuid().parse(req.params[name]);
-const lifeLimit = (what: string) => new HttpError(409, 'together_group_limit', `Limite atteinte : ${what}.`);
+export const lifeLimit = (what: string) => new HttpError(409, 'together_group_limit', `Limite atteinte : ${what}.`);
 /** Personne du groupe, telle que les autres membres la voient déjà : de quoi l'afficher, la signaler ou la bloquer. */
-const personOf = (a: GroupAccess, memberId: string | null) => {
+export const personOf = (a: GroupAccess, memberId: string | null) => {
   const p = a.group.members.find((m) => m.id === memberId)?.profile;
   return p ? { id: p.id, alias: p.alias } : null;
 };
@@ -58,6 +59,13 @@ export const pollSchema = z.object({
 });
 export const voteSchema = z.object({ optionIds: z.array(z.string().uuid()).max(8) }).strict();
 export const outingPlaceSchema = z.object({ placeId: z.string().uuid().nullable() }).strict();
+export const outingChangeSchema = z.object({
+  title: z.string().trim().min(3).max(80).optional(),
+  startAt: z.string().datetime({ offset: true }).optional(),
+  location: z.string().trim().min(2).max(120).optional(),
+  placeId: z.string().uuid().nullable().optional(),
+  meetingPoint: z.string().trim().max(120).nullable().optional(),
+}).strict().refine((b) => Object.keys(b).length > 0, 'Indiquez ce qui change');
 export const taskSchema = z.object({ clientId: z.string().uuid(), label: z.string().trim().min(2).max(100) }).strict();
 export const taskActionSchema = z.object({ action: z.enum(['claim', 'release', 'done', 'undone']) }).strict();
 export const rideSchema = z.object({
@@ -98,7 +106,7 @@ export const placeBrief = (p: LinkedPlace | null) => p && {
 
 // ── Sorties (partagé avec les routes V3) ──
 export const outingRowSelect = {
-  id: true, title: true, location: true, startAt: true, cancelledAt: true, creatorId: true,
+  id: true, title: true, location: true, startAt: true, cancelledAt: true, creatorId: true, meetingPoint: true,
   place: { include: placeInclude },
   rsvps: { where: { member: { joinedAt: { not: null } } }, select: { memberId: true, decision: true } },
 } satisfies Prisma.TogetherGroupOutingSelect;
@@ -107,10 +115,15 @@ type OutingDetailRow = Prisma.TogetherGroupOutingGetPayload<{ select: typeof out
 export const canManage = (a: GroupAccess, o: { creatorId: string | null }) => a.isOwner || o.creatorId === a.own.id;
 
 export function groupOutingDto(o: OutingDetailRow, a: GroupAccess) {
+  const mine = o.rsvps.find((r) => r.memberId === a.own.id)?.decision ?? null;
   return {
     id: o.id, title: o.title, location: o.location, startAt: o.startAt,
     status: o.cancelledAt ? 'CANCELLED' : o.startAt <= new Date() ? 'PAST' : 'OPEN',
-    myDecision: o.rsvps.find((r) => r.memberId === a.own.id)?.decision ?? null,
+    // « À reconfirmer » n'est plus un accord : l'app repose la question.
+    myDecision: mine === 'TO_RECONFIRM' ? null : mine,
+    reconfirm: mine === 'TO_RECONFIRM',
+    toReconfirm: o.rsvps.filter((r) => r.decision === 'TO_RECONFIRM').length,
+    meetingPoint: o.meetingPoint,
     going: o.rsvps.filter((r) => r.decision === 'GOING').length,
     notGoing: o.rsvps.filter((r) => r.decision === 'NOT_GOING').length,
     canManage: canManage(a, o),
@@ -119,6 +132,10 @@ export function groupOutingDto(o: OutingDetailRow, a: GroupAccess) {
     author: o.creatorId === a.own.id ? null : personOf(a, o.creatorId),
   };
 }
+
+/** Jour, heure, lieu ou rendez-vous changés : chaque personne qui venait doit redire oui. Renvoie leur nombre. */
+export const askAgain = async (tx: Tx, a: GroupAccess, outingId: string) =>
+  (await tx.togetherGroupRsvp.updateMany({ where: { outingId, decision: 'GOING', memberId: { not: a.own.id } }, data: { decision: 'TO_RECONFIRM' } })).count;
 
 /** Retire les engagements d'une personne sur une sortie (trajets, demandes, tâches prises et non terminées). */
 export async function withdrawFromOuting(tx: Tx, memberId: string, outingId: string) {
@@ -131,6 +148,7 @@ async function outingAccess(tx: Tx, req: Request, open = true) {
   const a = await groupAccess(tx, uid(req), id(req));
   const outing = await tx.togetherGroupOuting.findFirst({ where: { id: id(req, 'outingId'), groupId: a.group.id }, select: outingRowSelect });
   if (!outing) throw groupUnavailable();
+  if (open) assertParticipant(a);
   if (open && (outing.cancelledAt || outing.startAt <= new Date())) throw new HttpError(409, 'outing_state', 'Cette sortie ne peut plus être modifiée.');
   return { a, outing };
 }
@@ -184,7 +202,7 @@ groupLifeRouter.post('/groups/:id/messages', ah(async (req, res) => {
   const lock = Prisma.sql`SELECT 1 FROM "TogetherGroup" g JOIN "TogetherGroupMember" m ON m."groupId" = g."id" JOIN "TogetherProfile" p ON p."id" = m."profileId"
     WHERE g."id" = ${id(req)} AND p."userId" = ${uid(req)} FOR NO KEY UPDATE OF g, m`;
   const sent = await inConversation(lock, async (tx) => {
-    const a = await groupAccess(tx, uid(req), id(req));
+    const a = await groupWrite(tx, uid(req), id(req));
     const key = { memberId: a.own.id, clientId };
     const previous = await tx.togetherGroupMessage.findUnique({ where: { memberId_clientId: key }, select: groupMessageSelect });
     if (previous) {
@@ -269,7 +287,7 @@ groupLifeRouter.get('/groups/:id/polls', ah(async (req, res) => {
 groupLifeRouter.post('/groups/:id/polls', ah(async (req, res) => {
   const body = pollSchema.parse(req.body);
   const created = await serial(async (tx) => {
-    const a = await groupAccess(tx, uid(req), id(req));
+    const a = await groupWrite(tx, uid(req), id(req));
     const key = { groupId: a.group.id, clientId: body.clientId };
     const previous = await tx.togetherPoll.findUnique({ where: { groupId_clientId: key }, select: { ...pollSelect, creatorId: true } });
     if (previous) {
@@ -300,6 +318,7 @@ groupLifeRouter.put('/groups/:id/polls/:pollId/vote', ah(async (req, res) => {
   const optionIds = [...new Set(voteSchema.parse(req.body).optionIds)];
   await serial(async (tx) => {
     const { a, poll } = await pollAccess(tx, req);
+    assertParticipant(a);
     if (poll.closedAt) throw new HttpError(409, 'poll_closed', 'Ce sondage est terminé.');
     if (optionIds.some((o) => !poll.options.some((x) => x.id === o))) throw notFound('Proposition');
     if (!poll.multiple && optionIds.length > 1) throw new HttpError(400, 'poll_single', 'Un seul choix est possible.');
@@ -336,6 +355,7 @@ export async function organisation(tx: Tx, a: GroupAccess, outingId: string) {
   return {
     tasks: tasks.map((t) => ({
       id: t.id, label: t.label, done: t.doneAt !== null, assignee: aliasOf(a, t.assigneeId), mine: t.assigneeId === a.own.id, canDelete: canManage(a, t),
+      toReassign: t.wasTaken && !t.assigneeId && !t.doneAt,
     })),
     rides: rides.map((r) => {
       const mine = r.memberId === a.own.id;
@@ -367,6 +387,28 @@ groupLifeRouter.get('/groups/:id/outings/:outingId', ah(async (req, res) => {
   }));
 }));
 
+/** Changement important : le groupe est prévenu et les personnes qui venaient doivent redire oui. */
+groupLifeRouter.put('/groups/:id/outings/:outingId', ah(async (req, res) => {
+  const body = outingChangeSchema.parse(req.body);
+  const result = await serial(async (tx) => {
+    const { a, outing } = await outingAccess(tx, req);
+    if (!canManage(a, outing)) throw groupUnavailable();
+    const startAt = body.startAt ? new Date(body.startAt) : outing.startAt;
+    if (startAt <= new Date() || startAt.getTime() > Date.now() + 366 * 86400_000) throw new HttpError(400, 'invalid_outing_date', 'Choisissez une date future dans les douze prochains mois.');
+    if (body.placeId) await visiblePlace(tx, body.placeId);
+    const next = {
+      title: body.title ?? outing.title, startAt, location: body.location ?? outing.location,
+      placeId: body.placeId === undefined ? (outing.place?.id ?? null) : body.placeId,
+      meetingPoint: body.meetingPoint === undefined ? outing.meetingPoint : body.meetingPoint || null,
+    };
+    const important = next.startAt.getTime() !== outing.startAt.getTime() || next.location !== outing.location || next.placeId !== (outing.place?.id ?? null) || next.meetingPoint !== outing.meetingPoint;
+    await tx.togetherGroupOuting.update({ where: { id: outing.id }, data: next });
+    return { important, askedAgain: important ? await askAgain(tx, a, outing.id) : 0 };
+  });
+  res.json(result);
+  if (result.important) notifyGroup(uid(req), id(req));
+}));
+
 groupLifeRouter.put('/groups/:id/outings/:outingId/place', ah(async (req, res) => {
   const { placeId } = outingPlaceSchema.parse(req.body);
   await serial(async (tx) => {
@@ -376,6 +418,7 @@ groupLifeRouter.put('/groups/:id/outings/:outingId/place', ah(async (req, res) =
     const name = placeId && (await tx.place.findUniqueOrThrow({ where: { id: placeId }, select: { name: true } })).name;
     // Le lieu affiché reste celui dont on montre l'accessibilité.
     await tx.togetherGroupOuting.update({ where: { id: outing.id }, data: { placeId, ...(name ? { location: name } : {}) } });
+    if (name && name !== outing.location) await askAgain(tx, a, outing.id);
   });
   res.status(204).end();
 }));
@@ -405,9 +448,9 @@ groupLifeRouter.put('/groups/:id/outings/:outingId/tasks/:taskId', ah(async (req
     if (task.assigneeId && !mine) throw new HttpError(409, 'task_taken', 'Quelqu’un s’en occupe déjà.');
     if (action === 'release' && !mine) throw new HttpError(409, 'task_state', 'Vous ne vous occupez pas de cette tâche.');
     // Chacun ne s'engage que pour soi : aucune route ne permet de désigner quelqu'un d'autre.
-    const data = action === 'claim' ? { assigneeId: a.own.id }
+    const data = action === 'claim' ? { assigneeId: a.own.id, wasTaken: true }
       : action === 'release' ? { assigneeId: null, doneAt: null }
-        : action === 'done' ? { assigneeId: a.own.id, doneAt: task.doneAt ?? new Date() } : { doneAt: null };
+        : action === 'done' ? { assigneeId: a.own.id, wasTaken: true, doneAt: task.doneAt ?? new Date() } : { doneAt: null };
     await tx.togetherOutingTask.update({ where: { id: task.id }, data });
   });
   res.status(204).end();
@@ -497,7 +540,7 @@ groupLifeRouter.put('/groups/:id/outings/:outingId/rides/:rideId/requests/:reque
 groupLifeRouter.put('/groups/:id/sharing', ah(async (req, res) => {
   const { items } = sharingSchema.parse(req.body);
   await serial(async (tx) => {
-    const a = await groupAccess(tx, uid(req), id(req));
+    const a = await groupWrite(tx, uid(req), id(req));
     await tx.togetherShareItem.deleteMany({ where: { memberId: a.own.id } });
     await tx.togetherShareItem.createMany({ data: items.map((i) => ({ ...i, memberId: a.own.id })) });
   });
@@ -545,5 +588,5 @@ export async function groupLifeExport(tx: Tx, a: GroupAccess) {
   const outings = await tx.togetherGroupOuting.findMany({ where: { groupId: a.group.id }, select: { id: true } });
   const organisations = [];
   for (const o of outings) organisations.push({ outingId: o.id, ...(await organisation(tx, a, o.id)) });
-  return { messages: messages.map((m) => groupMessageDto(m, a)), polls: polls.map((p) => pollDto(p, a)), organisation: organisations };
+  return { messages: messages.map((m) => groupMessageDto(m, a)), polls: polls.map((p) => pollDto(p, a)), meets: await meetsOf(tx, a), organisation: organisations };
 }

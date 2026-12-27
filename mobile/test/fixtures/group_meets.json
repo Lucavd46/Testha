@@ -1,0 +1,287 @@
+{
+ "preview": {
+  "meet": {
+   "id": "",
+   "title": "Concert ensemble",
+   "status": "OPEN",
+   "createdAt": "2026-12-27T01:22:55.394Z",
+   "author": {
+    "id": "74fa47e1-e651-4f5d-a24c-8a7c4a8a4ae6",
+    "alias": "Alice"
+   },
+   "canManage": false,
+   "canAnswer": true,
+   "planId": null,
+   "people": 3,
+   "declined": 0,
+   "myAnswer": "NONE",
+   "share": false,
+   "options": [
+    {
+     "id": "0",
+     "label": "Salle fictive",
+     "startAt": "2027-01-06T18:00:00.000Z",
+     "endAt": "2027-01-06T20:00:00.000Z",
+     "suggested": false,
+     "past": false,
+     "place": {
+      "id": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+      "name": "Salle fictive",
+      "city": "Testville",
+      "isDemo": true,
+      "accessLevel": "unknown"
+     },
+     "mine": null,
+     "yes": 0,
+     "waiting": 3,
+     "state": "WAITING",
+     "names": []
+    },
+    {
+     "id": "1",
+     "label": "Salle fictive",
+     "startAt": "2027-01-07T18:00:00.000Z",
+     "endAt": "2027-01-07T20:00:00.000Z",
+     "suggested": false,
+     "past": false,
+     "place": {
+      "id": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+      "name": "Salle fictive",
+      "city": "Testville",
+      "isDemo": true,
+      "accessLevel": "unknown"
+     },
+     "mine": null,
+     "yes": 0,
+     "waiting": 3,
+     "state": "WAITING",
+     "names": []
+    }
+   ],
+   "meetingPoints": [],
+   "chosenOptionId": null,
+   "outingId": null
+  },
+  "readers": [
+   "Bob",
+   "Chloe"
+  ]
+ },
+ "organizer": {
+  "id": "f670be60-616a-4822-b4f1-3f5013efe578",
+  "title": "Concert ensemble",
+  "status": "OPEN",
+  "createdAt": "2026-12-27T01:22:55.406Z",
+  "author": null,
+  "canManage": true,
+  "canAnswer": true,
+  "planId": null,
+  "people": 3,
+  "declined": 0,
+  "myAnswer": "NONE",
+  "share": false,
+  "options": [
+   {
+    "id": "d3ca0f74-0aca-4a65-9bd5-316013ddbb13",
+    "label": "Salle fictive",
+    "startAt": "2027-01-06T18:00:00.000Z",
+    "endAt": "2027-01-06T20:00:00.000Z",
+    "suggested": false,
+    "past": false,
+    "place": {
+     "id": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+     "name": "Salle fictive",
+     "city": "Testville",
+     "isDemo": true,
+     "accessLevel": "unknown"
+    },
+    "mine": null,
+    "yes": 1,
+    "waiting": 1,
+    "state": "CONFLICT",
+    "names": [
+     "Bob"
+    ]
+   },
+   {
+    "id": "d6aaa89b-afa1-4956-8792-4f033f9651fa",
+    "label": "Salle fictive",
+    "startAt": "2027-01-07T18:00:00.000Z",
+    "endAt": "2027-01-07T20:00:00.000Z",
+    "suggested": false,
+    "past": false,
+    "place": {
+     "id": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+     "name": "Salle fictive",
+     "city": "Testville",
+     "isDemo": true,
+     "accessLevel": "unknown"
+    },
+    "mine": null,
+    "yes": 2,
+    "waiting": 1,
+    "state": "WAITING",
+    "names": [
+     "Bob"
+    ]
+   }
+  ],
+  "meetingPoints": [
+   {
+    "text": "Devant la gare",
+    "alias": "Chloe",
+    "mine": false
+   }
+  ],
+  "chosenOptionId": null,
+  "outingId": null,
+  "groupName": "Sorties du samedi"
+ },
+ "member": {
+  "id": "f670be60-616a-4822-b4f1-3f5013efe578",
+  "title": "Concert ensemble",
+  "status": "OPEN",
+  "createdAt": "2026-12-27T01:22:55.406Z",
+  "author": {
+   "id": "74fa47e1-e651-4f5d-a24c-8a7c4a8a4ae6",
+   "alias": "Alice"
+  },
+  "canManage": false,
+  "canAnswer": true,
+  "planId": null,
+  "people": 3,
+  "declined": 0,
+  "myAnswer": "ANSWERED",
+  "share": true,
+  "options": [
+   {
+    "id": "d3ca0f74-0aca-4a65-9bd5-316013ddbb13",
+    "label": "Salle fictive",
+    "startAt": "2027-01-06T18:00:00.000Z",
+    "endAt": "2027-01-06T20:00:00.000Z",
+    "suggested": false,
+    "past": false,
+    "place": {
+     "id": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+     "name": "Salle fictive",
+     "city": "Testville",
+     "isDemo": true,
+     "accessLevel": "unknown"
+    },
+    "mine": true,
+    "yes": 1,
+    "waiting": 1,
+    "state": "CONFLICT",
+    "names": []
+   },
+   {
+    "id": "d6aaa89b-afa1-4956-8792-4f033f9651fa",
+    "label": "Salle fictive",
+    "startAt": "2027-01-07T18:00:00.000Z",
+    "endAt": "2027-01-07T20:00:00.000Z",
+    "suggested": false,
+    "past": false,
+    "place": {
+     "id": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+     "name": "Salle fictive",
+     "city": "Testville",
+     "isDemo": true,
+     "accessLevel": "unknown"
+    },
+    "mine": true,
+    "yes": 2,
+    "waiting": 1,
+    "state": "WAITING",
+    "names": []
+   }
+  ],
+  "meetingPoints": [
+   {
+    "text": "Devant la gare",
+    "alias": "Chloe",
+    "mine": false
+   }
+  ],
+  "chosenOptionId": null,
+  "outingId": null,
+  "groupName": "Sorties du samedi"
+ },
+ "feasibility": {
+  "items": [
+   {
+    "optionId": "d3ca0f74-0aca-4a65-9bd5-316013ddbb13",
+    "verdict": "refused",
+    "reasons": [
+     "Besoin indispensable non satisfait : porte assez large (≥ 83 cm).",
+     "Taxi accessible : disponibilité non vérifiée.",
+     "Accessibilité inconnue : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.",
+     "Porte assez large (≥ 83 cm) : Non, selon les informations du lieu."
+    ],
+    "returnText": "Arrivée chez vous à 21 h 20.",
+    "questions": []
+   },
+   {
+    "optionId": "d6aaa89b-afa1-4956-8792-4f033f9651fa",
+    "verdict": "refused",
+    "reasons": [
+     "Besoin indispensable non satisfait : porte assez large (≥ 83 cm).",
+     "Taxi accessible : disponibilité non vérifiée.",
+     "Accessibilité inconnue : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.",
+     "Porte assez large (≥ 83 cm) : Non, selon les informations du lieu."
+    ],
+    "returnText": "Arrivée chez vous à 21 h 20.",
+    "questions": []
+   }
+  ],
+  "note": "Calculé pour vous seul. Ni ce résultat ni ses raisons ne sont enregistrés ou envoyés au groupe."
+ },
+ "alternatives": {
+  "items": [
+   {
+    "startAt": "2027-01-06T17:00:00.000Z",
+    "endAt": "2027-01-06T19:00:00.000Z",
+    "placeId": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+    "label": "Salle fictive",
+    "verdict": "to_confirm",
+    "reasons": [
+     "Accessibilité inconnue : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier."
+    ]
+   },
+   {
+    "startAt": "2027-01-06T19:00:00.000Z",
+    "endAt": "2027-01-06T21:00:00.000Z",
+    "placeId": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+    "label": "Salle fictive",
+    "verdict": "to_confirm",
+    "reasons": [
+     "Accessibilité inconnue : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier."
+    ]
+   },
+   {
+    "startAt": "2027-01-06T16:00:00.000Z",
+    "endAt": "2027-01-06T18:00:00.000Z",
+    "placeId": "265bcfff-1518-4aef-a37d-4cd1559321b9",
+    "label": "Salle fictive",
+    "verdict": "to_confirm",
+    "reasons": [
+     "Accessibilité inconnue : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier."
+    ]
+   }
+  ],
+  "checked": true,
+  "note": "Calculé pour vous seul. Ni ce résultat ni ses raisons ne sont enregistrés ou envoyés au groupe."
+ },
+ "link": {
+  "id": "1069f0da-49bf-4d75-b25a-78fea05a20e5",
+  "role": "PARTICIPANT",
+  "expiresAt": "2026-12-28T01:22:55.548Z",
+  "createdAt": "2026-12-27T01:22:55.549Z",
+  "uses": 0,
+  "code": "A3Q8-SJ3Y-WFPQ"
+ }
+}

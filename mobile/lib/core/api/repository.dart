@@ -5,12 +5,14 @@ import 'outing_check.dart';
 import 'outing_session.dart' show Replan;
 import 'plan_questions.dart';
 import 'life_models.dart';
+import 'group_meets.dart';
 import 'together_models.dart';
 import 'wave3_models.dart';
 import 'account_models.dart';
 export 'account_models.dart';
 export 'life_models.dart';
 export 'wave3_models.dart' hide Json;
+export 'group_meets.dart';
 export 'together_models.dart';
 
 /// Accès typé à l'API. Chaque écran passe par ces fournisseurs (Riverpod).
@@ -285,6 +287,37 @@ class Repository {
   Future<void> deleteTogetherGroupMessage(String id, String messageId) => api.delete('/together/groups/$id/messages/$messageId');
   Future<void> reportTogetherGroupMessage(String id, String messageId, String reason) =>
       api.post('/together/groups/$id/messages/$messageId/report', {'reason': reason, 'shareMessage': true});
+
+  // ── F11 : créneaux à plusieurs, rôles et liens. Réponses brutes, lues par les modèles ci-dessous. ──
+  Future<Map<String, dynamic>> _json(Future<dynamic> reply) async => (await reply as Map).cast<String, dynamic>();
+  Future<Map<String, dynamic>> meetsJson(String g) => _json(api.get('/together/groups/$g/meets'));
+  Future<Map<String, dynamic>> meetJson(String g, String id) => _json(api.get('/together/groups/$g/meets/$id'));
+  Future<Map<String, dynamic>> previewMeetJson(String g, Map<String, dynamic> body) => _json(api.post('/together/groups/$g/meets/preview', body));
+  Future<Map<String, dynamic>> feasibilityJson(String g, String id) => _json(api.post('/together/groups/$g/meets/$id/feasibility', const <String, dynamic>{}));
+  Future<Map<String, dynamic>> alternativesJson(String g, String id, String optionId) => _json(api.post('/together/groups/$g/meets/$id/alternatives', {'optionId': optionId}));
+  Future<List<GroupMeet>> meets(String g) async => [for (final m in (await meetsJson(g))['items'] as List) GroupMeet.fromJson((m as Map).cast<String, dynamic>())];
+  Future<GroupMeet> meet(String g, String id) async => GroupMeet.fromJson(await meetJson(g, id));
+  Future<MeetPreview> previewMeet(String g, String title, List<MeetSlot> slots) async => meetPreview(await previewMeetJson(g, {'title': title, 'options': [for (final s in slots) s.toJson()]}));
+  Future<String> createMeet(String g, String clientId, String title, List<MeetSlot> slots, {String? planId}) async =>
+      (await _json(api.post('/together/groups/$g/meets', {'clientId': clientId, 'title': title, 'options': [for (final s in slots) s.toJson()], 'planId': ?planId})))['id'] as String;
+  Future<void> suggestSlot(String g, String id, MeetSlot slot) => api.post('/together/groups/$g/meets/$id/options', slot.toJson());
+  Future<void> answerMeet(String g, String id, {bool declined = false, Map<String, bool> choices = const {}, bool share = false}) =>
+      api.put('/together/groups/$g/meets/$id/answer', {'declined': declined, 'choices': [for (final e in choices.entries) {'optionId': e.key, 'ok': e.value}], 'share': share});
+  Future<void> setMeetPoint(String g, String id, String? text) => api.put('/together/groups/$g/meets/$id/meeting-point', {'text': text});
+  Future<String> chooseMeet(String g, String id, String optionId, {bool withoutAnswers = false, String? meetingPoint}) async =>
+      (await _json(api.post('/together/groups/$g/meets/$id/choose', {'optionId': optionId, 'withoutAnswers': withoutAnswers, 'meetingPoint': ?meetingPoint})))['outingId'] as String;
+  Future<void> cancelMeet(String g, String id) => api.post('/together/groups/$g/meets/$id/cancel');
+  Future<void> deleteMeet(String g, String id) => api.delete('/together/groups/$g/meets/$id');
+  Future<MeetFeasibilities> meetFeasibility(String g, String id) async => meetFeasibilities(await feasibilityJson(g, id));
+  Future<MeetAlternatives> meetOtherSlots(String g, String id, MeetOption base) async => meetAlternatives(await alternativesJson(g, id, base.id), base);
+  Future<void> setGroupRole(String g, String memberId, String role) => api.put('/together/groups/$g/members/$memberId/role', {'role': role});
+  /// Renvoie le nombre de personnes à qui la question est reposée.
+  Future<int> changeGroupOuting(String g, String outingId, Map<String, dynamic> change) async => (await _json(api.put('/together/groups/$g/outings/$outingId', change)))['askedAgain'] as int;
+  Future<List<GroupLink>> groupLinks(String g) async => [for (final l in (await _json(api.get('/together/groups/$g/links')))['items'] as List) GroupLink.fromJson((l as Map).cast<String, dynamic>())];
+  Future<GroupLink> createGroupLink(String g, String role, int hours) async => GroupLink.fromJson(await _json(api.post('/together/groups/$g/links', {'role': role, 'hours': hours})));
+  Future<void> closeGroupLink(String g, String id) => api.delete('/together/groups/$g/links/$id');
+  Future<GroupLinkPreview> previewGroupLink(String code) async => GroupLinkPreview.fromJson(await _json(api.post('/together/links/preview', {'code': code})));
+  Future<String> joinGroupLink(String code) async => (await _json(api.post('/together/links/join', {'code': code, 'accept': true})))['groupId'] as String;
 
   Future<List<TogetherPoll>> togetherPolls(String id) async =>
       ((await api.get('/together/groups/$id/polls') as Map)['items'] as List).map((v) => TogetherPoll.fromJson((v as Map).cast<String, dynamic>())).toList();

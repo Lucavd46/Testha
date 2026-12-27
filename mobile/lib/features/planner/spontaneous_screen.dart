@@ -303,7 +303,7 @@ class _SpontaneousScreenState extends ConsumerState<SpontaneousScreen> {
             padding: const EdgeInsets.only(bottom: Space.s),
             child: OutlinedButton(
               key: Key('unlock-${u.field}'),
-              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(context.u.primaryTap), alignment: Alignment.centerLeft),
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s), minimumSize: Size.fromHeight(context.u.primaryTap), alignment: Alignment.centerLeft),
               onPressed: _busy ? null : () => _change(u.label, u.change),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(u.label, style: const TextStyle(fontWeight: FontWeight.w700)),

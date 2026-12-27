@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_client.dart';
 import 'models.dart';
 import 'field_reports.dart';
 import 'ideas.dart';
 import 'spontaneous.dart';
+import 'trips.dart';
 import 'outing_check.dart';
 import 'outing_session.dart' show Replan;
 import 'plan_edit.dart';
@@ -125,6 +127,20 @@ class Repository {
   /// Idées de sortie : lecture seule. Prix et raisons d'écart sont des notes privées.
   Future<IdeasResult> searchIdeas(Map<String, dynamic> body) async => IdeasResult.fromJson(await api.post('/ideas/search', body) as Map<String, dynamic>);
   Future<Spontaneous> spontaneous(Map<String, dynamic> body) async => Spontaneous.fromJson(await api.post('/ideas/spontaneous', body) as Map<String, dynamic>);
+  Future<List<TripBrief>> trips() async => [for (final i in (await api.get('/trips') as Map)['items'] as List) TripBrief.fromJson((i as Map).cast())];
+  Future<Trip> createTrip(Map<String, dynamic> body) async => Trip.fromJson(await _json(api.post('/trips', body)));
+  Future<Trip> trip(String id) async => Trip.fromJson(await _json(api.get('/trips/$id')));
+  Future<void> deleteTrip(String id) => api.delete('/trips/$id');
+  /// Aperçu sans rien enregistrer, ou enregistrement avec [apply]. [acknowledge] : les problèmes ont été lus.
+  Future<TripChange> changeTrip(String id, int version, Map<String, dynamic> change, {bool apply = false, bool acknowledge = false}) async =>
+      TripChange.fromJson(await _json(api.post('/trips/$id/changes', {'version': version, 'change': change, 'apply': apply, 'acknowledge': acknowledge})));
+  Future<Map<String, dynamic>> tripDossierJson(String id) => _json(api.get('/trips/$id/dossier'));
+  Future<TripSummary> tripSummary(String id, {bool address = false, bool contact = false, bool assist = false}) async =>
+      TripSummary.fromJson(await _json(api.get('/trips/$id/summary', query: {'address': address ? '1' : '0', 'contact': contact ? '1' : '0', 'assist': assist ? '1' : '0'})));
+  Future<LateArrival> lateArrival(String id, String itemId) async => LateArrival.fromJson(await _json(api.get('/trips/$id/late-arrival/$itemId')));
+  Future<void> addTripDocument(String id, {required String name, required List<int> bytes, String? itemId}) => api.post('/trips/$id/documents', {'name': name, 'data': base64Encode(bytes), 'itemId': itemId});
+  Future<List<int>> tripDocument(String id, String docId) async => base64Decode((await _json(api.get('/trips/$id/documents/$docId')))['data'] as String);
+  Future<void> deleteTripDocument(String id, String docId) => api.delete('/trips/$id/documents/$docId');
   Future<IdeaSettings> ideaSettings() async => IdeaSettings.fromJson(await api.get('/ideas/settings') as Map<String, dynamic>);
   Future<void> saveIdeaSettings(IdeaSettings s) => api.put('/ideas/settings', s.toJson());
   Future<void> setIdeaCosts(String key, String title, Map<String, int?> costs) => api.put('/ideas/costs', {'key': key, 'title': title, 'costs': costs});

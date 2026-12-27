@@ -1,0 +1,1124 @@
+{
+ "list": {
+  "items": [
+   {
+    "id": "t",
+    "title": "Week-end fictif",
+    "startsOn": "2027-01-15",
+    "endsOn": "2027-01-17"
+   }
+  ]
+ },
+ "ok": {
+  "id": "t",
+  "title": "Week-end fictif",
+  "version": 6,
+  "updatedAt": "2026-12-27T06:37:46.562Z",
+  "timeZone": "Europe/Paris",
+  "startsOn": "2027-01-15",
+  "endsOn": "2027-01-17",
+  "homeMinutes": 25,
+  "marginMinutes": 15,
+  "inCalendar": false,
+  "items": [
+   {
+    "kind": "leg",
+    "date": "2027-01-15",
+    "title": "Train Nancy–Lyon",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 30,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": null,
+     "hasRef": true,
+     "refMasked": "•••• 42"
+    },
+    "direction": "out",
+    "from": "Gare fictive de Nancy",
+    "to": "Gare fictive de Lyon",
+    "mode": "TRAIN",
+    "start": "14:00",
+    "endDate": "2027-01-15",
+    "end": "19:05",
+    "id": "aller"
+   },
+   {
+    "kind": "stay",
+    "date": "2027-01-15",
+    "title": "Hôtel Fictif",
+    "address": "1 rue Fictive",
+    "lat": null,
+    "lon": null,
+    "contact": {
+     "name": "Accueil fictif",
+     "phone": "+33 4 00 00 00 00"
+    },
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": null,
+     "hasRef": true,
+     "refMasked": "•••• 17"
+    },
+    "start": "15:00",
+    "until": "22:00",
+    "endDate": "2027-01-17",
+    "end": "11:00",
+    "id": "h"
+   },
+   {
+    "kind": "activity",
+    "date": "2027-01-16",
+    "title": "Musée Fictif",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": null,
+    "start": "14:00",
+    "end": "16:00",
+    "placeId": null,
+    "planId": null,
+    "id": "musee"
+   },
+   {
+    "kind": "leg",
+    "date": "2027-01-17",
+    "title": "Train Lyon–Nancy",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": null,
+     "hasRef": true,
+     "refMasked": "•••• R7"
+    },
+    "direction": "back",
+    "from": "Gare fictive de Lyon",
+    "to": "Gare fictive de Nancy",
+    "mode": "TRAIN",
+    "start": "15:00",
+    "endDate": "2027-01-17",
+    "end": "20:10",
+    "id": "retour"
+   }
+  ],
+  "days": [
+   {
+    "date": "2027-01-15",
+    "steps": [
+     {
+      "kind": "leave_home",
+      "itemId": null,
+      "title": "Partir de chez vous",
+      "startAt": "2027-01-15T13:15:00+01:00",
+      "endAt": null,
+      "travel": null
+     },
+     {
+      "kind": "item",
+      "itemId": "aller",
+      "title": "Train Nancy–Lyon",
+      "startAt": "2027-01-15T14:00:00+01:00",
+      "endAt": "2027-01-15T19:05:00+01:00",
+      "travel": {
+       "minutes": 30,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "check_in",
+      "itemId": "h",
+      "title": "Clés : Hôtel Fictif",
+      "startAt": "2027-01-15T19:25:00+01:00",
+      "endAt": "2027-01-15T19:25:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": "h"
+   },
+   {
+    "date": "2027-01-16",
+    "steps": [
+     {
+      "kind": "item",
+      "itemId": "musee",
+      "title": "Musée Fictif",
+      "startAt": "2027-01-16T14:00:00+01:00",
+      "endAt": "2027-01-16T16:00:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "to_stay",
+      "itemId": "h",
+      "title": "Rentrer : Hôtel Fictif",
+      "startAt": "2027-01-16T16:00:00+01:00",
+      "endAt": "2027-01-16T16:20:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": "h"
+   },
+   {
+    "date": "2027-01-17",
+    "steps": [
+     {
+      "kind": "check_out",
+      "itemId": "h",
+      "title": "Quitter : Hôtel Fictif",
+      "startAt": null,
+      "endAt": "2027-01-17T11:00:00+01:00",
+      "travel": null
+     },
+     {
+      "kind": "item",
+      "itemId": "retour",
+      "title": "Train Lyon–Nancy",
+      "startAt": "2027-01-17T15:00:00+01:00",
+      "endAt": "2027-01-17T20:10:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "home",
+      "itemId": null,
+      "title": "Arriver chez vous",
+      "startAt": "2027-01-17T20:35:00+01:00",
+      "endAt": null,
+      "travel": {
+       "minutes": 25,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": null
+   }
+  ],
+  "issues": [],
+  "leaveHome": "2027-01-15T13:15:00+01:00",
+  "home": "2027-01-17T20:35:00+01:00",
+  "documents": []
+ },
+ "preview": {
+  "applied": false,
+  "trip": {
+   "id": "t",
+   "title": "Week-end fictif",
+   "version": 6,
+   "updatedAt": "2026-12-27T06:37:46.562Z",
+   "timeZone": "Europe/Paris",
+   "startsOn": "2027-01-15",
+   "endsOn": "2027-01-17",
+   "homeMinutes": 25,
+   "marginMinutes": 15,
+   "inCalendar": false,
+   "items": [
+    {
+     "kind": "leg",
+     "date": "2027-01-15",
+     "title": "Train Nancy–Lyon",
+     "address": null,
+     "lat": null,
+     "lon": null,
+     "contact": null,
+     "note": null,
+     "travelMinutes": 30,
+     "fixed": false,
+     "booking": {
+      "state": "booked",
+      "original": {
+       "date": "2027-01-15",
+       "start": "14:00",
+       "endDate": "2027-01-15",
+       "end": "19:05"
+      },
+      "hasRef": true,
+      "refMasked": "•••• 42"
+     },
+     "direction": "out",
+     "from": "Gare fictive de Nancy",
+     "to": "Gare fictive de Lyon",
+     "mode": "TRAIN",
+     "start": "17:00",
+     "endDate": "2027-01-15",
+     "end": "22:10",
+     "id": "aller"
+    },
+    {
+     "kind": "stay",
+     "date": "2027-01-15",
+     "title": "Hôtel Fictif",
+     "address": "1 rue Fictive",
+     "lat": null,
+     "lon": null,
+     "contact": {
+      "name": "Accueil fictif",
+      "phone": "+33 4 00 00 00 00"
+     },
+     "note": null,
+     "travelMinutes": 20,
+     "fixed": false,
+     "booking": {
+      "state": "booked",
+      "original": null,
+      "hasRef": true,
+      "refMasked": "•••• 17"
+     },
+     "start": "15:00",
+     "until": "22:00",
+     "endDate": "2027-01-17",
+     "end": "11:00",
+     "id": "h"
+    },
+    {
+     "kind": "activity",
+     "date": "2027-01-16",
+     "title": "Musée Fictif",
+     "address": null,
+     "lat": null,
+     "lon": null,
+     "contact": null,
+     "note": null,
+     "travelMinutes": 20,
+     "fixed": false,
+     "booking": null,
+     "start": "14:00",
+     "end": "16:00",
+     "placeId": null,
+     "planId": null,
+     "id": "musee"
+    },
+    {
+     "kind": "leg",
+     "date": "2027-01-17",
+     "title": "Train Lyon–Nancy",
+     "address": null,
+     "lat": null,
+     "lon": null,
+     "contact": null,
+     "note": null,
+     "travelMinutes": 20,
+     "fixed": false,
+     "booking": {
+      "state": "booked",
+      "original": null,
+      "hasRef": true,
+      "refMasked": "•••• R7"
+     },
+     "direction": "back",
+     "from": "Gare fictive de Lyon",
+     "to": "Gare fictive de Nancy",
+     "mode": "TRAIN",
+     "start": "15:00",
+     "endDate": "2027-01-17",
+     "end": "20:10",
+     "id": "retour"
+    }
+   ],
+   "days": [
+    {
+     "date": "2027-01-15",
+     "steps": [
+      {
+       "kind": "leave_home",
+       "itemId": null,
+       "title": "Partir de chez vous",
+       "startAt": "2027-01-15T16:15:00+01:00",
+       "endAt": null,
+       "travel": null
+      },
+      {
+       "kind": "item",
+       "itemId": "aller",
+       "title": "Train Nancy–Lyon",
+       "startAt": "2027-01-15T17:00:00+01:00",
+       "endAt": "2027-01-15T22:10:00+01:00",
+       "travel": {
+        "minutes": 30,
+        "basis": "declared",
+        "text": null
+       }
+      },
+      {
+       "kind": "check_in",
+       "itemId": "h",
+       "title": "Clés : Hôtel Fictif",
+       "startAt": "2027-01-15T22:30:00+01:00",
+       "endAt": "2027-01-15T22:30:00+01:00",
+       "travel": {
+        "minutes": 20,
+        "basis": "declared",
+        "text": null
+       }
+      }
+     ],
+     "stayId": "h"
+    },
+    {
+     "date": "2027-01-16",
+     "steps": [
+      {
+       "kind": "item",
+       "itemId": "musee",
+       "title": "Musée Fictif",
+       "startAt": "2027-01-16T14:00:00+01:00",
+       "endAt": "2027-01-16T16:00:00+01:00",
+       "travel": {
+        "minutes": 20,
+        "basis": "declared",
+        "text": null
+       }
+      },
+      {
+       "kind": "to_stay",
+       "itemId": "h",
+       "title": "Rentrer : Hôtel Fictif",
+       "startAt": "2027-01-16T16:00:00+01:00",
+       "endAt": "2027-01-16T16:20:00+01:00",
+       "travel": {
+        "minutes": 20,
+        "basis": "declared",
+        "text": null
+       }
+      }
+     ],
+     "stayId": "h"
+    },
+    {
+     "date": "2027-01-17",
+     "steps": [
+      {
+       "kind": "check_out",
+       "itemId": "h",
+       "title": "Quitter : Hôtel Fictif",
+       "startAt": null,
+       "endAt": "2027-01-17T11:00:00+01:00",
+       "travel": null
+      },
+      {
+       "kind": "item",
+       "itemId": "retour",
+       "title": "Train Lyon–Nancy",
+       "startAt": "2027-01-17T15:00:00+01:00",
+       "endAt": "2027-01-17T20:10:00+01:00",
+       "travel": {
+        "minutes": 20,
+        "basis": "declared",
+        "text": null
+       }
+      },
+      {
+       "kind": "home",
+       "itemId": null,
+       "title": "Arriver chez vous",
+       "startAt": "2027-01-17T20:35:00+01:00",
+       "endAt": null,
+       "travel": {
+        "minutes": 25,
+        "basis": "declared",
+        "text": null
+       }
+      }
+     ],
+     "stayId": null
+    }
+   ],
+   "issues": [
+    {
+     "id": "keys_late:2027-01-15:aller+h",
+     "code": "keys_late",
+     "level": "blocking",
+     "date": "2027-01-15",
+     "itemIds": [
+      "aller",
+      "h"
+     ],
+     "text": "Arrivée à « Hôtel Fictif » vers 22 h 30, après la dernière heure pour les clés (22 h 00)."
+    },
+    {
+     "id": "ticket_differs:2027-01-15:aller",
+     "code": "ticket_differs",
+     "level": "warning",
+     "date": "2027-01-15",
+     "itemIds": [
+      "aller"
+     ],
+     "text": "« Train Nancy–Lyon » : le billet reste à ses heures d’origine (14 h 00 à 19 h 05). Rien n’a été échangé."
+    }
+   ],
+   "leaveHome": "2027-01-15T16:15:00+01:00",
+   "home": "2027-01-17T20:35:00+01:00",
+   "documents": []
+  },
+  "change": {
+   "added": [
+    {
+     "id": "keys_late:2027-01-15:aller+h",
+     "code": "keys_late",
+     "level": "blocking",
+     "date": "2027-01-15",
+     "itemIds": [
+      "aller",
+      "h"
+     ],
+     "text": "Arrivée à « Hôtel Fictif » vers 22 h 30, après la dernière heure pour les clés (22 h 00)."
+    },
+    {
+     "id": "ticket_differs:2027-01-15:aller",
+     "code": "ticket_differs",
+     "level": "warning",
+     "date": "2027-01-15",
+     "itemIds": [
+      "aller"
+     ],
+     "text": "« Train Nancy–Lyon » : le billet reste à ses heures d’origine (14 h 00 à 19 h 05). Rien n’a été échangé."
+    }
+   ],
+   "solved": [],
+   "recalculated": 2,
+   "kept": 3,
+   "notes": [
+    "Votre billet n’est ni échangé ni annulé : ses heures d’origine restent notées."
+   ]
+  }
+ },
+ "late": {
+  "id": "t",
+  "title": "Week-end fictif",
+  "version": 7,
+  "updatedAt": "2026-12-27T06:37:46.586Z",
+  "timeZone": "Europe/Paris",
+  "startsOn": "2027-01-15",
+  "endsOn": "2027-01-17",
+  "homeMinutes": 25,
+  "marginMinutes": 15,
+  "inCalendar": false,
+  "items": [
+   {
+    "kind": "leg",
+    "date": "2027-01-15",
+    "title": "Train Nancy–Lyon",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 30,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": {
+      "date": "2027-01-15",
+      "start": "14:00",
+      "endDate": "2027-01-15",
+      "end": "19:05"
+     },
+     "hasRef": true,
+     "refMasked": "•••• 42"
+    },
+    "direction": "out",
+    "from": "Gare fictive de Nancy",
+    "to": "Gare fictive de Lyon",
+    "mode": "TRAIN",
+    "start": "17:00",
+    "endDate": "2027-01-15",
+    "end": "22:10",
+    "id": "aller"
+   },
+   {
+    "kind": "stay",
+    "date": "2027-01-15",
+    "title": "Hôtel Fictif",
+    "address": "1 rue Fictive",
+    "lat": null,
+    "lon": null,
+    "contact": {
+     "name": "Accueil fictif",
+     "phone": "+33 4 00 00 00 00"
+    },
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": null,
+     "hasRef": true,
+     "refMasked": "•••• 17"
+    },
+    "start": "15:00",
+    "until": "22:00",
+    "endDate": "2027-01-17",
+    "end": "11:00",
+    "id": "h"
+   },
+   {
+    "kind": "activity",
+    "date": "2027-01-16",
+    "title": "Musée Fictif",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": null,
+    "start": "14:00",
+    "end": "16:00",
+    "placeId": null,
+    "planId": null,
+    "id": "musee"
+   },
+   {
+    "kind": "leg",
+    "date": "2027-01-17",
+    "title": "Train Lyon–Nancy",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": null,
+     "hasRef": true,
+     "refMasked": "•••• R7"
+    },
+    "direction": "back",
+    "from": "Gare fictive de Lyon",
+    "to": "Gare fictive de Nancy",
+    "mode": "TRAIN",
+    "start": "15:00",
+    "endDate": "2027-01-17",
+    "end": "20:10",
+    "id": "retour"
+   }
+  ],
+  "days": [
+   {
+    "date": "2027-01-15",
+    "steps": [
+     {
+      "kind": "leave_home",
+      "itemId": null,
+      "title": "Partir de chez vous",
+      "startAt": "2027-01-15T16:15:00+01:00",
+      "endAt": null,
+      "travel": null
+     },
+     {
+      "kind": "item",
+      "itemId": "aller",
+      "title": "Train Nancy–Lyon",
+      "startAt": "2027-01-15T17:00:00+01:00",
+      "endAt": "2027-01-15T22:10:00+01:00",
+      "travel": {
+       "minutes": 30,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "check_in",
+      "itemId": "h",
+      "title": "Clés : Hôtel Fictif",
+      "startAt": "2027-01-15T22:30:00+01:00",
+      "endAt": "2027-01-15T22:30:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": "h"
+   },
+   {
+    "date": "2027-01-16",
+    "steps": [
+     {
+      "kind": "item",
+      "itemId": "musee",
+      "title": "Musée Fictif",
+      "startAt": "2027-01-16T14:00:00+01:00",
+      "endAt": "2027-01-16T16:00:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "to_stay",
+      "itemId": "h",
+      "title": "Rentrer : Hôtel Fictif",
+      "startAt": "2027-01-16T16:00:00+01:00",
+      "endAt": "2027-01-16T16:20:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": "h"
+   },
+   {
+    "date": "2027-01-17",
+    "steps": [
+     {
+      "kind": "check_out",
+      "itemId": "h",
+      "title": "Quitter : Hôtel Fictif",
+      "startAt": null,
+      "endAt": "2027-01-17T11:00:00+01:00",
+      "travel": null
+     },
+     {
+      "kind": "item",
+      "itemId": "retour",
+      "title": "Train Lyon–Nancy",
+      "startAt": "2027-01-17T15:00:00+01:00",
+      "endAt": "2027-01-17T20:10:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "home",
+      "itemId": null,
+      "title": "Arriver chez vous",
+      "startAt": "2027-01-17T20:35:00+01:00",
+      "endAt": null,
+      "travel": {
+       "minutes": 25,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": null
+   }
+  ],
+  "issues": [
+   {
+    "id": "keys_late:2027-01-15:aller+h",
+    "code": "keys_late",
+    "level": "blocking",
+    "date": "2027-01-15",
+    "itemIds": [
+     "aller",
+     "h"
+    ],
+    "text": "Arrivée à « Hôtel Fictif » vers 22 h 30, après la dernière heure pour les clés (22 h 00)."
+   },
+   {
+    "id": "ticket_differs:2027-01-15:aller",
+    "code": "ticket_differs",
+    "level": "warning",
+    "date": "2027-01-15",
+    "itemIds": [
+     "aller"
+    ],
+    "text": "« Train Nancy–Lyon » : le billet reste à ses heures d’origine (14 h 00 à 19 h 05). Rien n’a été échangé."
+   }
+  ],
+  "leaveHome": "2027-01-15T16:15:00+01:00",
+  "home": "2027-01-17T20:35:00+01:00",
+  "documents": [
+   {
+    "id": "billet",
+    "itemId": "aller",
+    "name": "Billet fictif.pdf",
+    "mime": "application/pdf",
+    "size": 22,
+    "createdAt": "2026-12-27T06:37:46.579Z"
+   }
+  ]
+ },
+ "dossier": {
+  "id": "t",
+  "title": "Week-end fictif",
+  "version": 7,
+  "updatedAt": "2026-12-27T06:37:46.586Z",
+  "timeZone": "Europe/Paris",
+  "startsOn": "2027-01-15",
+  "endsOn": "2027-01-17",
+  "homeMinutes": 25,
+  "marginMinutes": 15,
+  "inCalendar": false,
+  "items": [
+   {
+    "kind": "leg",
+    "date": "2027-01-15",
+    "title": "Train Nancy–Lyon",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 30,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": {
+      "date": "2027-01-15",
+      "start": "14:00",
+      "endDate": "2027-01-15",
+      "end": "19:05"
+     },
+     "hasRef": true,
+     "refMasked": "•••• 42",
+     "ref": "ABCD42"
+    },
+    "direction": "out",
+    "from": "Gare fictive de Nancy",
+    "to": "Gare fictive de Lyon",
+    "mode": "TRAIN",
+    "start": "17:00",
+    "endDate": "2027-01-15",
+    "end": "22:10",
+    "id": "aller"
+   },
+   {
+    "kind": "stay",
+    "date": "2027-01-15",
+    "title": "Hôtel Fictif",
+    "address": "1 rue Fictive",
+    "lat": null,
+    "lon": null,
+    "contact": {
+     "name": "Accueil fictif",
+     "phone": "+33 4 00 00 00 00"
+    },
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": null,
+     "hasRef": true,
+     "refMasked": "•••• 17",
+     "ref": "HOTEL-9917"
+    },
+    "start": "15:00",
+    "until": "22:00",
+    "endDate": "2027-01-17",
+    "end": "11:00",
+    "id": "h"
+   },
+   {
+    "kind": "activity",
+    "date": "2027-01-16",
+    "title": "Musée Fictif",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": null,
+    "start": "14:00",
+    "end": "16:00",
+    "placeId": null,
+    "planId": null,
+    "id": "musee"
+   },
+   {
+    "kind": "leg",
+    "date": "2027-01-17",
+    "title": "Train Lyon–Nancy",
+    "address": null,
+    "lat": null,
+    "lon": null,
+    "contact": null,
+    "note": null,
+    "travelMinutes": 20,
+    "fixed": false,
+    "booking": {
+     "state": "booked",
+     "original": null,
+     "hasRef": true,
+     "refMasked": "•••• R7",
+     "ref": "RETOUR7"
+    },
+    "direction": "back",
+    "from": "Gare fictive de Lyon",
+    "to": "Gare fictive de Nancy",
+    "mode": "TRAIN",
+    "start": "15:00",
+    "endDate": "2027-01-17",
+    "end": "20:10",
+    "id": "retour"
+   }
+  ],
+  "days": [
+   {
+    "date": "2027-01-15",
+    "steps": [
+     {
+      "kind": "leave_home",
+      "itemId": null,
+      "title": "Partir de chez vous",
+      "startAt": "2027-01-15T16:15:00+01:00",
+      "endAt": null,
+      "travel": null
+     },
+     {
+      "kind": "item",
+      "itemId": "aller",
+      "title": "Train Nancy–Lyon",
+      "startAt": "2027-01-15T17:00:00+01:00",
+      "endAt": "2027-01-15T22:10:00+01:00",
+      "travel": {
+       "minutes": 30,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "check_in",
+      "itemId": "h",
+      "title": "Clés : Hôtel Fictif",
+      "startAt": "2027-01-15T22:30:00+01:00",
+      "endAt": "2027-01-15T22:30:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": "h"
+   },
+   {
+    "date": "2027-01-16",
+    "steps": [
+     {
+      "kind": "item",
+      "itemId": "musee",
+      "title": "Musée Fictif",
+      "startAt": "2027-01-16T14:00:00+01:00",
+      "endAt": "2027-01-16T16:00:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "to_stay",
+      "itemId": "h",
+      "title": "Rentrer : Hôtel Fictif",
+      "startAt": "2027-01-16T16:00:00+01:00",
+      "endAt": "2027-01-16T16:20:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": "h"
+   },
+   {
+    "date": "2027-01-17",
+    "steps": [
+     {
+      "kind": "check_out",
+      "itemId": "h",
+      "title": "Quitter : Hôtel Fictif",
+      "startAt": null,
+      "endAt": "2027-01-17T11:00:00+01:00",
+      "travel": null
+     },
+     {
+      "kind": "item",
+      "itemId": "retour",
+      "title": "Train Lyon–Nancy",
+      "startAt": "2027-01-17T15:00:00+01:00",
+      "endAt": "2027-01-17T20:10:00+01:00",
+      "travel": {
+       "minutes": 20,
+       "basis": "declared",
+       "text": null
+      }
+     },
+     {
+      "kind": "home",
+      "itemId": null,
+      "title": "Arriver chez vous",
+      "startAt": "2027-01-17T20:35:00+01:00",
+      "endAt": null,
+      "travel": {
+       "minutes": 25,
+       "basis": "declared",
+       "text": null
+      }
+     }
+    ],
+    "stayId": null
+   }
+  ],
+  "issues": [
+   {
+    "id": "keys_late:2027-01-15:aller+h",
+    "code": "keys_late",
+    "level": "blocking",
+    "date": "2027-01-15",
+    "itemIds": [
+     "aller",
+     "h"
+    ],
+    "text": "Arrivée à « Hôtel Fictif » vers 22 h 30, après la dernière heure pour les clés (22 h 00)."
+   },
+   {
+    "id": "ticket_differs:2027-01-15:aller",
+    "code": "ticket_differs",
+    "level": "warning",
+    "date": "2027-01-15",
+    "itemIds": [
+     "aller"
+    ],
+    "text": "« Train Nancy–Lyon » : le billet reste à ses heures d’origine (14 h 00 à 19 h 05). Rien n’a été échangé."
+   }
+  ],
+  "leaveHome": "2027-01-15T16:15:00+01:00",
+  "home": "2027-01-17T20:35:00+01:00",
+  "documents": [
+   {
+    "id": "billet",
+    "itemId": "aller",
+    "name": "Billet fictif.pdf",
+    "mime": "application/pdf",
+    "size": 22,
+    "createdAt": "2026-12-27T06:37:46.579Z"
+   }
+  ],
+  "syncedAt": "2026-12-27T06:37:46.605Z"
+ },
+ "summary": {
+  "text": "Week-end fictif\n\nVendredi 15 janvier\n- Nuit : Hôtel Fictif, jusqu’au dimanche 17 janvier\n- 17 h 00 à 22 h 10 : Train Nancy–Lyon (Gare fictive de Nancy à Gare fictive de Lyon)\n\nSamedi 16 janvier\n- 14 h 00 à 16 h 00 : Musée Fictif\n\nDimanche 17 janvier\n- 15 h 00 à 20 h 10 : Train Lyon–Nancy (Gare fictive de Lyon à Gare fictive de Nancy)",
+  "left": [
+   "Références de réservation",
+   "Notes",
+   "Billets et pièces",
+   "Adresses",
+   "Contacts"
+  ]
+ },
+ "draft": {
+  "text": "Bonjour,\nJ’ai réservé une chambre chez vous pour la nuit du vendredi 15 janvier.\nJe prévois maintenant d’arriver vers 22 h 30, après l’heure limite de 22 h 00.\nEst-il possible de récupérer la clé à cette heure ? Si oui, comment faire, et y a-t-il un supplément ?\nMerci de me répondre par écrit.",
+  "contact": {
+   "name": "Accueil fictif",
+   "phone": "+33 4 00 00 00 00"
+  },
+  "arriveAt": "2027-01-15T22:30:00+01:00",
+  "until": "2027-01-15T22:00:00+01:00",
+  "note": "Brouillon à relire. Rien n’est envoyé par UNLIMITED. Votre nom et votre référence sont à ajouter vous-même."
+ },
+ "empty": {
+  "id": "213a8659-7d19-4657-abcc-0f5bbb0176d9",
+  "title": "Week-end fictif",
+  "version": 1,
+  "updatedAt": "2026-12-27T06:37:46.617Z",
+  "timeZone": "Europe/Paris",
+  "startsOn": "2027-01-15",
+  "endsOn": "2027-01-17",
+  "homeMinutes": null,
+  "marginMinutes": 15,
+  "inCalendar": false,
+  "items": [],
+  "days": [
+   {
+    "date": "2027-01-15",
+    "steps": [],
+    "stayId": null
+   },
+   {
+    "date": "2027-01-16",
+    "steps": [],
+    "stayId": null
+   },
+   {
+    "date": "2027-01-17",
+    "steps": [],
+    "stayId": null
+   }
+  ],
+  "issues": [
+   {
+    "id": "no_stay:2027-01-15:",
+    "code": "no_stay",
+    "level": "missing",
+    "date": "2027-01-15",
+    "itemIds": [],
+    "text": "Aucun hébergement pour la nuit du vendredi 15 janvier."
+   },
+   {
+    "id": "no_outbound:2027-01-15:",
+    "code": "no_outbound",
+    "level": "missing",
+    "date": "2027-01-15",
+    "itemIds": [],
+    "text": "Trajet aller : à ajouter."
+   },
+   {
+    "id": "no_stay:2027-01-16:",
+    "code": "no_stay",
+    "level": "missing",
+    "date": "2027-01-16",
+    "itemIds": [],
+    "text": "Aucun hébergement pour la nuit du samedi 16 janvier."
+   },
+   {
+    "id": "no_return:2027-01-17:",
+    "code": "no_return",
+    "level": "missing",
+    "date": "2027-01-17",
+    "itemIds": [],
+    "text": "Trajet retour jusqu’à chez vous : à ajouter."
+   }
+  ],
+  "leaveHome": null,
+  "home": null,
+  "documents": []
+ }
+}

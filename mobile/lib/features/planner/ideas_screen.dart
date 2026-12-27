@@ -120,7 +120,7 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
       final err = ApiException.from(e);
       if (!mounted) return;
       showMessage(context, err.message);
-      if (err.code == 'consent_required') context.push('/profile/needs');
+      if (err.code == 'needs_consent_required') context.push('/profile/needs');
     }
   }
 

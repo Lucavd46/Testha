@@ -29,6 +29,11 @@ run_target() {
     while true; do
       s=$(adb shell run-as app.unlimited.unlimited cat cache/e2e_step 2>/dev/null | tr -cd 'a-z0-9-' || true)
       [ "$s" = "fin" ] && break
+      # Réseau commandé par le parcours. adb n'en dépend pas ; répéter la commande est sans effet.
+      case "$s" in
+        cmd-avion) adb shell cmd connectivity airplane-mode enable || true; sleep 1; continue ;;
+        cmd-reseau) adb shell cmd connectivity airplane-mode disable || true; sleep 1; continue ;;
+      esac
       if [ -n "$s" ]; then
         f="$OUT/frames/${s}-$(date +%s).png"
         adb exec-out screencap -p > "$f" 2>/dev/null || rm -f "$f"
@@ -55,6 +60,7 @@ run_target() {
   }
   sleep 3
   kill "$shots" $grants 2>/dev/null || true
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
 }
 
 if [ "$SUITE" = together ]; then
@@ -87,6 +93,8 @@ elif [ "$SUITE" = vagues2 ]; then
   run_target help_test.dart
   run_target common_slot_test.dart
   run_target spontaneous_test.dart
+  # F19 : captures f1901 à f1910, avec une vraie coupure par le mode avion.
+  run_target trips_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

@@ -4,6 +4,7 @@ import '../../core/api/models.dart';
 import '../../core/api/repository.dart';
 import '../../core/notifications/reminders.dart';
 import '../../core/offline/offline_cache.dart';
+import '../../core/offline/private_files.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
@@ -107,6 +108,8 @@ Future<void> needsErased(WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final scheduler = ref.read(reminderSchedulerProvider);
   await ref.read(offlineCacheProvider).clear();
+  // Un dossier de voyage peut contenir des aides : la copie est à reprendre depuis le serveur.
+  await ref.read(privateFilesProvider).clear();
   ref.invalidate(profileProvider);
   ref.invalidate(consentHistoryProvider);
   ref.invalidate(homeProvider);

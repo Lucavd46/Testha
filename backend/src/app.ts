@@ -27,6 +27,7 @@ import { moveRouter } from './modules/move/routes';
 import { eventsRouter } from './modules/events/routes';
 import { openApiSpec } from './openapi';
 import { helpNeedsRouter } from './modules/help/routes';
+import { tripsRouter } from './modules/trips/routes';
 import { lifeRouter } from './modules/life/routes';
 import { passRouter } from './modules/pass/routes';
 import { togetherRouter } from './modules/together/routes';
@@ -45,6 +46,8 @@ export function createApp() {
   app.use(gzipJson);
   // Un calendrier importé (500 000 caractères acceptés par la route) dépasse la limite des autres requêtes.
   app.use('/api/v1/life/import/ics', express.json({ limit: '2mb' }));
+  // Un billet de 2 Mo devient 2,7 Mo en base64 ; seulement pour cette route.
+  app.use(/^\/api\/v1\/trips\/[^/]+\/documents$/, express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(
     pinoHttp({
@@ -88,6 +91,7 @@ export function createApp() {
   api.use('/move', moveRouter);
   api.use('/events', eventsRouter);
   api.use('/moderation', moderationRouter);
+  api.use('/trips', tripsRouter);
   api.use('/life/help', helpNeedsRouter);
   api.use('/life', lifeRouter);
   api.use('/pass', passRouter);

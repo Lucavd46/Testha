@@ -17,12 +17,15 @@ s = s.replace("  IntegrationTestWidgetsFlutterBinding.ensureInitialized();\n", "
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
+    final dossiers = Directory.systemTemp.createTempSync('e2e-').path;
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => dossiers);
     final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
     view.physicalSize = const Size(1080, 2400);
     view.devicePixelRatio = 2.625;
   });
 """)
 if "import 'dart:io';" not in s: s = s.replace("import 'package:", "import 'dart:io';\nimport 'package:", 1)
+if 'services.dart' not in s: s = s.replace("import 'package:", "import 'package:flutter/services.dart';\nimport 'package:", 1)
 if 'flutter_secure_storage.dart' not in s: s = s.replace("import 'package:", "import 'package:flutter_secure_storage/flutter_secure_storage.dart';\nimport 'package:", 1)
 if 'shared_preferences.dart' not in s: s = s.replace("import 'package:", "import 'package:shared_preferences/shared_preferences.dart';\nimport 'package:", 1)
 open(p, 'w').write(s)

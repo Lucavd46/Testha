@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F19 : relire le prompt 19 du fichier (week-end dans une autre ville). Lire d'abord dans la CI du commit qui ajoute F18 les suites `vagues2` (F16 à F18) et `recette` (seconde partie de F15).
+F20 : relire le prompt 20 du fichier. Lire d'abord dans la CI du commit qui ajoute F19 la suite `vagues2` (parcours `trips_test.dart`, captures f1901 à f1910) et la vidéo de `duo`.
 
 ## Avancement
 
@@ -20,10 +20,11 @@ F19 : relire le prompt 19 du fichier (week-end dans une autre ville). Lire d'abo
 | F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1201 à f1207) | horaires d'ouverture à réimporter ; téléphone réel |
 | F13 | Copilot qui modifie le plan avec précision | oui | `f13.plan-edit.test.ts` (53), `f13_plan_edit_test.dart` (36), audit d'écran | **réussi** sur Android 14 (commit bf17c9a, suite `vagues`, captures f1301 à f1307) | téléphone réel |
 | F14 | Retours de terrain et sorties réutilisables | oui | `f14.field-reports.test.ts` (32), `f14_field_reports_test.dart` (42), audit d'écran | **réussi** sur Android 14 (commit 65ac453, suite `vagues`, captures f1401 à f1407) | téléphone réel |
-| F15 | Point de contrôle, bêta privée | oui | suites complètes serveur et app, `tools/upgrade` (mise à niveau et retour arrière) | suites `app`, `together`, `duo` **réussies** (commit bf17c9a) ; soirée complète `recette` : première partie réussie (commit 65ac453, captures r101 à r108), seconde partie (après l'arrêt forcé) à relire dans la CI | téléphone réel, décisions de luca |
+| F15 | Point de contrôle, bêta privée | oui | suites complètes serveur et app, `tools/upgrade` (mise à niveau et retour arrière) | suites `app`, `together`, `duo` **réussies** (commit bf17c9a) ; soirée complète `recette` **réussie** en deux parties, arrêt forcé compris (commit d957b8e, captures r101 à r108 et r201 à r207) | téléphone réel, décisions de luca |
 | F16 | Aide humaine : besoin, série, exceptions, réponses | oui | `f16.help.test.ts` (17), matrice de sécurité, `f16_help_test.dart` (30), audit d'écran | **réussi** sur Android 14 (commit 65ac453, suite `vagues2`, captures f1601 à f1609). Un seul émulateur, deux comptes l'un après l'autre | téléphone réel ; vraies personnes aidantes |
-| F17 | Créneau commun à partir des heures libres | oui | `f17.common-slot.test.ts` (14), matrice de sécurité, `f17_common_slot_test.dart` (39), audit d'écran | parcours `common_slot_test.dart` (suite `vagues2`), répété sans émulateur seulement, à lire dans la CI. Un écran, deux autres comptes par l'API | téléphone réel ; vrai groupe |
-| F18 | « J'ai 2 heures » : temps limité, hypothèses, déblocages | oui | `f18.spontaneous.test.ts` (14), `f18_spontaneous_test.dart` (28), audit d'écran | parcours `spontaneous_test.dart` (suite `vagues2`), répété sans émulateur seulement, à lire dans la CI | téléphone réel ; vrais horaires d'ouverture et vrais trajets à Lyon |
+| F17 | Créneau commun à partir des heures libres | oui | `f17.common-slot.test.ts` (14), matrice de sécurité, `f17_common_slot_test.dart` (39), audit d'écran | **réussi** sur Android 14 (commit d957b8e, suite `vagues2`, captures f1701 à f1707). Un écran, deux autres comptes par l'API | téléphone réel ; vrai groupe |
+| F18 | « J'ai 2 heures » : temps limité, hypothèses, déblocages | oui | `f18.spontaneous.test.ts` (14), `f18_spontaneous_test.dart` (28), audit d'écran | **réussi** sur Android 14 (commit d957b8e, suite `vagues2`, captures f1801 à f1807) | téléphone réel ; vrais horaires d'ouverture et vrais trajets à Lyon |
+| F19 | Voyage de plusieurs jours, dossier hors ligne | oui | `f19.trips.test.ts` (14), `f19_trips_test.dart` (66), audit d'écran | parcours `trips_test.dart` (suite `vagues2`), répété sans émulateur et sans la partie mode avion, à lire dans la CI | téléphone réel ; vrais billets ; horaires de train non connectés |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -120,6 +121,20 @@ F19 : relire le prompt 19 du fichier (week-end dans une autre ville). Lire d'abo
 - **Mode essai** : refusé avec une explication, car tout dépend de l'heure.
 - **Test corrigé** : F11 cherchait « 83 » jusque dans les identifiants et les millisecondes, et échouait au hasard. Il lit maintenant tout le reste de la réponse.
 - **Retour arrière** : retirer la route et l'écran ; les réglages en plus dans un plan sont ignorés par l'ancienne version.
+
+## F19 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : un plan d'hôtel avec un nombre de nuits, sans lien entre les jours ; un cache chiffré pour le planning et le Pass.
+- **Ajouté** : `backend/src/modules/trips/` (calcul pur dans `calc.ts`), tables `Trip` et `TripDocument` (migration additive, titre, contenu, noms et fichiers chiffrés), écrans `/trips…` ouverts depuis « Préparer une sortie » ou depuis un plan. Pas de nouvel onglet.
+- **Règles** : tout changement passe par un aperçu ; un nouveau blocage n'est enregistré qu'après lecture (`acknowledge`). Un billet garde ses heures d'origine quand le plan s'en écarte. Seuls les trajets dont une extrémité a changé sont recalculés, et l'écran dit combien. Une durée inconnue reste inconnue. Une étape fixe ne change pas de jour. Le planning n'est rempli que si la personne le choisit, et rien d'autre n'y est déplacé.
+- **Dossier** : la copie sur le téléphone est volontaire, chiffrée fichier par fichier (AES-256-GCM, clé dans le stockage sécurisé, `core/offline/private_files.dart`), effacée à la déconnexion, au retrait de l'accord et quand le voyage a été supprimé ailleurs. Références masquées jusqu'à l'appui.
+- **Billets** : PDF, PNG ou JPEG vérifiés sur leurs premiers octets, 2 Mo, 8 par voyage, choisis un par un. Un PDF s'ouvre dans une autre application, et c'est dit avant.
+- **Résumé** : texte à part, sans référence, note ni pièce ; adresses, contacts et aides seulement si demandés.
+- **Aides** : même accord que les besoins ; le retrait les efface du voyage, de ses pièces et du planning.
+- **Corrigé au passage** : sur un téléphone réglé en 12 h, la saisie d'une heure de l'après-midi était refusée partout dans l'app ; l'accord manquant pour les idées ne menait pas à l'écran prévu.
+- **Limites** : aucun horaire de train n'est vérifié ; les heures viennent de la personne. Seul le trajet entre deux lieux d'un réseau connu, venus de plans, est calculé.
+- **Mode essai** : création refusée avec une explication.
+- **Retour arrière** : retirer les routes et écrans ; les deux tables peuvent rester.
 
 ## Défauts trouvés sur l'émulateur (commit 65ac453)
 

@@ -323,6 +323,10 @@ class DemoData {
           'ideas': [for (final i in _ideas['ideas'] as List) if (body['includeDismissed'] == true || !_dismissed.containsKey((i as Map)['key'])) i],
           'note': 'Mode essai : exemple enregistré, avec des lieux fictifs. Vos changements ne sont pas recalculés ici.',
         });
+      case ['trips'] when method == 'GET':
+        return (200, {'items': const []});
+      case ['trips', ...]:
+        return _error(422, 'demo_unavailable', 'En mode essai, un voyage ne peut pas être créé : ses horaires et ses billets sont vérifiés et gardés sur le serveur.');
       case ['ideas', 'spontaneous']:
         return _error(422, 'demo_unavailable', 'En mode essai, ce calcul n’est pas disponible : il dépend de l’heure, de votre planning et des trajets, et se fait sur le serveur.');
       case ['ideas', 'settings'] when method == 'PUT':

@@ -4,6 +4,7 @@ import type { PlanContent } from '../planner/engine';
 import { encryptJson } from '../../lib/crypto';
 import { consentRequired, COVERED, NEEDS_CONSENT_VERSION } from './consentText';
 import { EMPTY_SENSITIVE, getFullProfile } from './service';
+import { withoutAssistance } from '../trips/service';
 
 /** Même règle que revealsCare, pour la base. */
 const CARE_ITEMS = { OR: [{ category: { in: ['CARE' as const, 'HUMAN_AID' as const] } }, { prescribed: true }, { helperId: { not: null } }] };
@@ -61,6 +62,7 @@ export async function withdrawNeedsConsent(userId: string, { everything = false 
     await tx.outingSettings.updateMany({ where: { userId }, data: { marginConsentAt: null, marginMinutes: null, marginResetAt: now } });
     // Une idée écartée peut dire pourquoi ; les réglages (budget, durée) ne disent rien des besoins.
     await tx.ideaNote.deleteMany({ where: { userId, NOT: { ref: 'settings' } } });
+    await withoutAssistance(tx, userId);
     for (const p of plans) await tx.plan.updateMany({ where: { id: p.id, userId }, data: { content: withoutNeeds(p.content as unknown as PlanContent) as unknown as Prisma.InputJsonValue } });
   }, { timeout: 20_000 });
 }

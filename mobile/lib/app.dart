@@ -50,6 +50,8 @@ class UnlimitedApp extends ConsumerWidget {
             data: mq.copyWith(
               disableAnimations: reduce,
               textScaler: scaler,
+              // App en français : sur un téléphone réglé en 12 h, le choix de l'heure refusait « 22 ».
+              alwaysUse24HourFormat: true,
             ),
             child: FocusRing(child: TouchFilter(repeatDelay: s.repeatDelay, holdDelay: s.holdDelay, child: LaunchBridge(child: TogetherWatcher(child: FocusTraversalGroup(policy: _order, child: child!))))),
           ),

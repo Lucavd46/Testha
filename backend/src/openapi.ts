@@ -27,6 +27,8 @@ import { applySchema, remindersSchema, replanSchema, restoreSchema, startSchema,
 import { answerSchema, answerUpdateSchema } from './modules/planner/questions';
 import { editApplySchema, editRevisionSchema, editSchema } from './modules/planner/edit/service';
 import { dismissSchema, ideaCostsSchema, settingsSchema as ideaSettingsSchema } from './modules/ideas/notes';
+import { changeSchema, tripSchema } from './modules/trips/service';
+import { documentSchema } from './modules/trips/routes';
 import { ideasSchema } from './modules/ideas/search';
 import { spontaneousSchema } from './modules/ideas/spontaneous';
 import { marginSchema, reviewSchema as outingReviewSchema, reviewSettingsSchema } from './modules/outing/reviews';
@@ -129,6 +131,17 @@ export const OPERATIONS: Record<string, Op> = {
   'POST /api/v1/planner/outing-checks': { tag: 'Freedom Planner', summary: 'Vérifier une sortie porte à porte, aller et retour : jusqu’à trois propositions. Lecture seule.', body: outingCheckSchema },
   'POST /api/v1/planner/outing-checks/save': { tag: 'Freedom Planner', summary: 'Garder une proposition dans un brouillon à relire. Aucune réservation.', body: outingSaveSchema, status: 201 },
   'POST /api/v1/ideas/search': { tag: 'Idées de sortie', summary: 'Au plus trois sorties qui tiennent maintenant ou ce week-end, et ce que chaque filtre écarte. Lecture seule.', body: ideasSchema },
+  'GET /api/v1/trips': { tag: 'Voyages', summary: 'Mes voyages de plusieurs jours' },
+  'POST /api/v1/trips': { tag: 'Voyages', summary: 'Créer un voyage, vide ou à partir d’un plan. Rejouable avec le même clientId.', body: tripSchema, status: 201 },
+  'GET /api/v1/trips/{id}': { tag: 'Voyages', summary: 'Journées, trajets, nuits et problèmes ; références masquées' },
+  'DELETE /api/v1/trips/{id}': { tag: 'Voyages', summary: 'Supprimer le voyage, ses pièces et ses étapes du planning', status: 204 },
+  'POST /api/v1/trips/{id}/changes': { tag: 'Voyages', summary: 'Aperçu d’un changement (conflits nouveaux et réglés), puis enregistrement si `apply`. Un billet n’est jamais modifié.', body: changeSchema },
+  'GET /api/v1/trips/{id}/dossier': { tag: 'Voyages', summary: 'Dossier complet pour l’appareil, références comprises' },
+  'GET /api/v1/trips/{id}/summary': { tag: 'Voyages', summary: 'Texte à partager : sans référence, note ni pièce ; adresses, contacts et aides sur demande' },
+  'GET /api/v1/trips/{id}/late-arrival/{itemId}': { tag: 'Voyages', summary: 'Brouillon de demande d’arrivée tardive. Rien n’est envoyé.' },
+  'POST /api/v1/trips/{id}/documents': { tag: 'Voyages', summary: 'Ajouter un billet (PDF, JPEG ou PNG, 2 Mo), chiffré', body: documentSchema, status: 201 },
+  'GET /api/v1/trips/{id}/documents/{docId}': { tag: 'Voyages', summary: 'Lire une pièce' },
+  'DELETE /api/v1/trips/{id}/documents/{docId}': { tag: 'Voyages', summary: 'Retirer une pièce', status: 204 },
   'POST /api/v1/ideas/spontaneous': { tag: 'Idées de sortie', summary: 'J’ai un temps limité : temps restant sur place, options, retours à vérifier, exclusions et changement unique qui débloque. Lecture seule, aucune position.', body: spontaneousSchema },
   'GET /api/v1/ideas/settings': { tag: 'Idées de sortie', summary: 'Budget, durée de trajet acceptée et prix habituels (centimes)' },
   'PUT /api/v1/ideas/settings': { tag: 'Idées de sortie', summary: 'Enregistrer ces réglages. Un prix null est inconnu, jamais zéro.', body: ideaSettingsSchema },

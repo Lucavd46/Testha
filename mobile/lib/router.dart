@@ -63,6 +63,10 @@ import 'features/explore/report_screen.dart';
 import 'features/planner/idea_forms.dart';
 import 'features/planner/ideas_screen.dart';
 import 'features/planner/spontaneous_screen.dart';
+import 'features/trips/trip_dossier_screen.dart';
+import 'features/trips/trip_item_screen.dart';
+import 'features/trips/trip_screen.dart';
+import 'features/trips/trips_screen.dart';
 import 'features/planner/outing_check_screen.dart';
 import 'features/planner/venue_questions_screen.dart';
 import 'features/planner/plan_edit_screen.dart';
@@ -128,6 +132,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/plans/:id/refaire', builder: (_, s) => ReuseScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/places/:id/signaler', builder: (_, s) => ReportInfoScreen(placeId: s.pathParameters['id']!, name: s.uri.queryParameters['nom'] ?? 'Ce lieu', day: s.uri.queryParameters['jour'])),
       GoRoute(path: '/ideas', builder: (_, s) => IdeasScreen(window: s.uri.queryParameters['window'] ?? 'now')),
+      GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
+      GoRoute(path: '/trips/new', builder: (_, s) => NewTripScreen(planId: s.uri.queryParameters['planId'], title: s.uri.queryParameters['title'], startsOn: s.uri.queryParameters['from'], endsOn: s.uri.queryParameters['to'])),
+      GoRoute(path: '/trips/:id', builder: (_, s) => TripScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/trips/:id/settings', builder: (_, s) => TripSettingsScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/trips/:id/item', builder: (_, s) => TripItemScreen(tripId: s.pathParameters['id']!, itemId: s.uri.queryParameters['item'], kind: s.uri.queryParameters['kind'], date: s.uri.queryParameters['date'], direction: s.uri.queryParameters['direction'])),
+      GoRoute(path: '/trips/:id/dossier', builder: (_, s) => TripDossierScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/trips/:id/share', builder: (_, s) => TripShareScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/trips/:id/late/:itemId', builder: (_, s) => LateArrivalScreen(tripId: s.pathParameters['id']!, itemId: s.pathParameters['itemId']!)),
       GoRoute(path: '/ideas/time', builder: (_, s) => SpontaneousScreen(minutes: int.tryParse(s.uri.queryParameters['minutes'] ?? ''))),
       GoRoute(path: '/ideas/settings', builder: (_, _) => const IdeaSettingsScreen()),
       GoRoute(path: '/ideas/dismissed', builder: (_, _) => const DismissedIdeasScreen()),

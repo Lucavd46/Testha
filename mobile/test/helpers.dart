@@ -12,6 +12,9 @@ import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/field_reports.dart';
 import 'package:unlimited/core/api/ideas.dart';
 import 'package:unlimited/core/api/spontaneous.dart';
+import 'package:unlimited/core/api/trips.dart';
+import 'package:unlimited/features/trips/trip_dossier_screen.dart' show TicketPicker, ticketPickerProvider;
+import 'package:unlimited/core/offline/private_files.dart';
 import 'package:unlimited/core/api/outing_check.dart';
 import 'package:unlimited/core/api/outing_session.dart' show Replan;
 import 'package:unlimited/core/api/plan_edit.dart';
@@ -740,6 +743,54 @@ class FakeRepository extends Repository {
     return Spontaneous.fromJson(fixture('spontaneous')[timeCase(body)] as Map<String, dynamic>);
   }
 
+  /// F19 : réponses réelles du serveur (voyage fictif Nancy–Lyon). `late` : train arrivé après l'heure des clés.
+  String tripCase = 'late';
+  ApiException? tripsError;
+  final tripChanges = <Map<String, dynamic>>[];
+  final tripDocs = <String, List<int>>{};
+  int dossierCalls = 0;
+  Map<String, dynamic> get tripsFixture => fixture('trips');
+  T _trips<T>(T Function() f) => tripsError == null ? f() : throw tripsError!;
+  @override
+  Future<List<TripBrief>> trips() async => _trips(() => [for (final t in (tripsFixture['list'] as Map)['items'] as List) TripBrief.fromJson((t as Map).cast())]);
+  @override
+  Future<Trip> trip(String id) async => _trips(() => Trip.fromJson(tripsFixture[tripCase] as Map<String, dynamic>));
+  @override
+  Future<Trip> createTrip(Map<String, dynamic> body) async => _trips(() {
+        tripChanges.add(body);
+        tripCase = 'empty';
+        return Trip.fromJson(tripsFixture['empty'] as Map<String, dynamic>);
+      });
+  @override
+  Future<TripChange> changeTrip(String id, int version, Map<String, dynamic> change, {bool apply = false, bool acknowledge = false}) async => _trips(() {
+        tripChanges.add({'version': version, 'change': change, 'apply': apply, 'acknowledge': acknowledge});
+        final p = tripsFixture['preview'] as Map<String, dynamic>;
+        // Seul un changement d'heure du train d'aller crée le problème de la recette.
+        final bad = change['op'] == 'edit' && (change['item'] as Map)['end'] == '22:10';
+        if (apply && bad) tripCase = 'late';
+        return TripChange.fromJson({...p, 'applied': apply, 'trip': bad ? p['trip'] : tripsFixture[tripCase], 'change': bad ? p['change'] : {'added': [], 'solved': [], 'recalculated': 1, 'kept': 4, 'notes': []}});
+      });
+  @override
+  Future<void> deleteTrip(String id) async => _trips(() => tripChanges.add({'deleted': id}));
+  @override
+  Future<Map<String, dynamic>> tripDossierJson(String id) async => _trips(() {
+        dossierCalls++;
+        return tripsFixture['dossier'] as Map<String, dynamic>;
+      });
+  @override
+  Future<TripSummary> tripSummary(String id, {bool address = false, bool contact = false, bool assist = false}) async => _trips(() {
+        final s = tripsFixture['summary'] as Map<String, dynamic>;
+        return TripSummary.fromJson({...s, 'text': '${s['text']}${address ? '\n  1 rue Fictive' : ''}'});
+      });
+  @override
+  Future<LateArrival> lateArrival(String id, String itemId) async => _trips(() => LateArrival.fromJson(tripsFixture['draft'] as Map<String, dynamic>));
+  @override
+  Future<void> addTripDocument(String id, {required String name, required List<int> bytes, String? itemId}) async => _trips(() => tripChanges.add({'name': name, 'size': bytes.length, 'itemId': itemId}));
+  @override
+  Future<List<int>> tripDocument(String id, String docId) async => _trips(() => utf8.encode('%PDF-1.4 billet fictif'));
+  @override
+  Future<void> deleteTripDocument(String id, String docId) async => _trips(() => tripChanges.add({'removed': docId}));
+
   @override
   Future<IdeaSettings> ideaSettings() async => savedIdeaSettings ?? IdeaSettings.fromJson(ideasFixture['settings'] as Map<String, dynamic>);
   @override
@@ -962,7 +1013,8 @@ class Harness {
   final RecordingReminderScheduler reminders;
   final RecordingTogetherAlerts alerts;
   final RecordingPushGateway push;
-  Harness(this.repo, this.container, this.cache, this.reminders, this.alerts, this.push);
+  final MemoryPrivateFiles files;
+  Harness(this.repo, this.container, this.cache, this.reminders, this.alerts, this.push, this.files);
   GoRouter get router => container.read(routerProvider);
 }
 
@@ -982,6 +1034,7 @@ Future<Harness> pumpApp(
   ({String app, String android})? appInfo,
   FakeRepository? repoOverride,
   bool pushSupported = false,
+  TicketPicker? ticketPicker,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -989,6 +1042,7 @@ Future<Harness> pumpApp(
   if (signedIn) await storage.write(access: 'a', refresh: 'r');
   final repo = repoOverride ?? FakeRepository();
   final cache = MemoryOfflineCache();
+  final files = MemoryPrivateFiles();
   final scheduler = RecordingReminderScheduler();
   final alerts = RecordingTogetherAlerts();
   final push = RecordingPushGateway(isSupported: pushSupported);
@@ -999,12 +1053,14 @@ Future<Harness> pumpApp(
       tokenStorageProvider.overrideWithValue(storage),
       repositoryProvider.overrideWithValue(repo),
       offlineCacheProvider.overrideWithValue(cache),
+      privateFilesProvider.overrideWithValue(files),
       reminderSchedulerProvider.overrideWithValue(scheduler),
       togetherAlertsProvider.overrideWithValue(alerts),
       pushGatewayProvider.overrideWithValue(push),
       serverWarmupProvider.overrideWith((ref) async => serverUp),
       authConfigProvider.overrideWith((ref) async => AuthConfig(inviteRequired: inviteRequired, minAge: minAge)),
       appInfoProvider.overrideWith((ref) async => appInfo),
+      if (ticketPicker != null) ticketPickerProvider.overrideWithValue(ticketPicker),
       if (authOverride != null) authProvider.overrideWith(authOverride),
     ],
   );
@@ -1021,7 +1077,7 @@ Future<Harness> pumpApp(
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
   }
-  return Harness(repo, container, cache, scheduler, alerts, push);
+  return Harness(repo, container, cache, scheduler, alerts, push, files);
 }
 
 /// Vérifie les recommandations d'accessibilité natives Android/iOS et WCAG fournies par Flutter.

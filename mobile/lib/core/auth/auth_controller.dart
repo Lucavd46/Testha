@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../launch/app_info.dart';
 import '../notifications/reminders.dart';
 import '../offline/offline_cache.dart';
+import '../offline/private_files.dart';
 import '../settings/app_settings.dart';
 import 'onboarding_progress.dart';
 
@@ -103,7 +104,7 @@ class AuthController extends Notifier<AuthState> {
   /// Données personnelles locales (cache hors ligne, rappels programmés) : effacées à la déconnexion.
   Future<void> _wipeLocal() async {
     // Séparément : un échec sur l'un ne doit pas laisser l'autre en place.
-    final steps = [ref.read(offlineCacheProvider).clear, ref.read(reminderSchedulerProvider).cancelAll, ref.read(onboardingProgressProvider).clear];
+    final steps = [ref.read(offlineCacheProvider).clear, ref.read(privateFilesProvider).clear, ref.read(reminderSchedulerProvider).cancelAll, ref.read(onboardingProgressProvider).clear];
     // Sans attendre : la réponse du téléphone ne doit jamais retenir la déconnexion.
     unawaited(clearSharedCopies());
     for (final step in steps) {

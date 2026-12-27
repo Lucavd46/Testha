@@ -34,6 +34,7 @@ model User {
   favorites          Favorite[]
   events             CalendarEvent[]
   plans              Plan[]
+  trips              Trip[]
   venueAnswers       VenueAnswer[]
   outingSessions OutingSession[]
   ideaNotes IdeaNote[]
@@ -1950,4 +1951,36 @@ model HelpAsk {
   @@index([needId])
   @@index([profileId, state])
   @@index([connectionId])
+}
+
+/// F19 : voyage de plusieurs jours. Étapes, nuits et trajets chiffrés dans `content` ; une version par changement appliqué.
+model Trip {
+  id        String         @id @default(uuid())
+  userId    String
+  clientId  String
+  title     String
+  content   Json
+  version   Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents TripDocument[]
+
+  @@unique([userId, clientId])
+}
+
+/// Billet ou justificatif ajouté volontairement. Nom et contenu chiffrés, jamais lus ni analysés.
+model TripDocument {
+  id        String   @id @default(uuid())
+  tripId    String
+  /// Étape concernée, si la personne l'a choisie.
+  itemId    String?
+  name      String
+  mime      String
+  size      Int
+  data      String
+  createdAt DateTime @default(now())
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
 }

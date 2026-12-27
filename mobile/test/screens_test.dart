@@ -199,4 +199,16 @@ void main() {
       handle.dispose();
     });
   });
+
+  testWidgets('double appui rapide : un seul plan construit', (tester) async {
+    final h = await pumpApp(tester, location: '/planner');
+    await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Un restaurant dans 6 jours');
+    await tester.pump();
+    final at = tester.getCenter(find.text('Construire mon plan'));
+    // Deux appuis avant que l'écran ait eu le temps de se redessiner.
+    await tester.tapAt(at);
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(h.repo.calls.where((c) => c.startsWith('createPlan')), hasLength(1));
+  });
 }

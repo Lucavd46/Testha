@@ -559,6 +559,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
   bool _busy = false;
 
   Future<void> _run(Future<bool> Function() action, String done) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       if (await action() && mounted) showMessage(context, done);

@@ -40,6 +40,7 @@ class _VenueQuestionsScreenState extends ConsumerState<VenueQuestionsScreen> {
   }
 
   Future<void> _run(Future<void> Function() f, String done) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await f();

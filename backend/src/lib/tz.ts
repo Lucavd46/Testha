@@ -143,3 +143,14 @@ export function daysBetween(a: string, b: string) {
 }
 
 export const LOCAL_DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+/**
+ * « Aujourd'hui » dit par le téléphone. En voyage, il peut être déjà demain par rapport au fuseau du profil :
+ * ce jour-là est ramené à aujourd'hui. Rend null pour une vraie date future.
+ */
+export function pastDay(day: string, now: Date, tz: string): string | null {
+  const today = localDateStr(now, tz);
+  if (day <= today) return day;
+  // Le fuseau le plus en avance du monde : après lui, personne n'est encore à cette date.
+  return day <= localDateStr(now, 'Etc/GMT-14') ? today : null;
+}

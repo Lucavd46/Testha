@@ -30,6 +30,7 @@ class StartOutingButton extends ConsumerStatefulWidget {
 class _StartOutingButtonState extends ConsumerState<StartOutingButton> {
   bool _busy = false;
   Future<void> _start() async {
+    if (_busy) return;
     setState(() => _busy = true);
     // Gardé en vie pendant la demande : le fournisseur se libère sinon entre les deux écrans.
     final keep = ref.listenManual(outingProvider, (_, _) {});

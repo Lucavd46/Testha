@@ -348,6 +348,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   }
 
   Future<void> _export() async {
+    if (_busy) return;
     if (!await _confirm('Exporter vos données ?', 'Le fichier contient tout votre compte, y compris vos besoins et vos messages. Choisissez un endroit sûr, comme vos fichiers.', 'Continuer') || !mounted) return;
     setState(() => _busy = true);
     try {

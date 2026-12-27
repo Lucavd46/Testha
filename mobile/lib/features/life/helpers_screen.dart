@@ -72,6 +72,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
   String? _error;
 
   Future<void> _save() async {
+    if (_busy) return;
     if (_name.text.trim().isEmpty) return setState(() => _error = 'Indiquez un nom ou un prénom.');
     if (_slots.any((s) => s.startTime.compareTo(s.endTime) >= 0)) return setState(() => _error = 'Chaque disponibilité doit finir après son début.');
     setState(() => _busy = true);
@@ -104,6 +105,7 @@ class _HelperFormState extends ConsumerState<HelperForm> {
 
   /// Suppression : l'échec reste affiché, la fiche ne se ferme que si c'est vraiment fait.
   Future<void> _remove(Future<void> Function(Repository r) action, {bool close = true}) async {
+    if (_busy) return;
     setState(() { _busy = true; _error = null; });
     try {
       await action(ref.read(repositoryProvider));

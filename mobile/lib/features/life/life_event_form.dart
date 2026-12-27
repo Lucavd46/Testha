@@ -53,6 +53,7 @@ class _LifeEventFormState extends ConsumerState<LifeEventForm> {
   bool get _autoFixed => _category == 'CARE' || _category == 'HUMAN_AID' || _prescribed;
 
   Future<void> _save({bool confirm = false}) async {
+    if (_busy) return;
     if (_title.text.trim().isEmpty) return setState(() => _error = 'Donnez un titre.');
     var end = _at(_end);
     final start = _at(_start);

@@ -86,6 +86,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
   String? _error;
 
   Future<void> _save({bool confirm = false}) async {
+    if (_busy) return;
     if (_title.text.trim().isEmpty) return setState(() => _error = 'Donnez un titre.');
     if (_freq == 'WEEKLY' && _days.isEmpty) return setState(() => _error = 'Choisissez au moins un jour.');
     setState(() {

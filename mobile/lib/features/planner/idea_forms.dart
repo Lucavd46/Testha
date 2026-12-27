@@ -137,6 +137,7 @@ class _IdeaSettingsScreenState extends ConsumerState<IdeaSettingsScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     int? v(String k) => centsOf(_c![k]!.text);
     setState(() => _busy = true);
     try {

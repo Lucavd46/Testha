@@ -46,6 +46,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   }
 
   Future<void> _create(String intent, {String? placeId}) async {
+    if (_busy) return;
     if (intent.trim().length < 3) {
       setState(() => _error = 'Décrivez votre envie en quelques mots.');
       return;
@@ -177,6 +178,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   }
 
   Future<void> _act(Future<Plan> Function() f, String done) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await f();
@@ -193,6 +195,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
 
   /// Un plan « à confirmer » n'est validé qu'après lecture explicite des points ouverts.
   Future<void> _confirm(Plan pl) async {
+    if (_busy) return;
     var ack = false;
     if (pl.feasibility == 'needs_confirmation') {
       ack = await showDialog<bool>(

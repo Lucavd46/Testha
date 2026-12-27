@@ -78,6 +78,10 @@ describe('Texte expurgé avant publication', () => {
     const now = new Date('2027-01-18T10:00:00+01:00');
     expect(observedDay('2027-01-16', now).toISOString()).toBe('2027-01-16T00:00:00.000Z');
     expect(() => observedDay('2027-01-19', now)).toThrow('futur');
+    // Téléphone en voyage, déjà au lendemain : ramené au jour du profil, pas refusé.
+    const late = new Date('2027-01-18T22:00:00+01:00');
+    expect(observedDay('2027-01-19', late).toISOString()).toBe('2027-01-18T00:00:00.000Z');
+    expect(() => observedDay('2027-01-20', late)).toThrow('futur');
     expect(() => observedDay('2026-11-01', now)).toThrow('30 jours');
   });
 });

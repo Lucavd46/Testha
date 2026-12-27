@@ -43,6 +43,7 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await ref.read(repositoryProvider).updateProfile({'sensitive': {'life': _s!.toJson()}});

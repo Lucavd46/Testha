@@ -298,6 +298,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   bool _busy = false;
 
   Future<void> _organise() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       final plan = await ref.read(repositoryProvider).planForEvent(widget.id);

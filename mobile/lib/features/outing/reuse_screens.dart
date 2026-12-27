@@ -38,6 +38,7 @@ class ReuseScreen extends ConsumerStatefulWidget {
 class _ReuseScreenState extends ConsumerState<ReuseScreen> {
   bool _busy = false;
   Future<void> _template(OutingTemplate t) async {
+    if (_busy) return;
     final name = await askTemplateName(context, t.name);
     if (name == null || !mounted) return;
     setState(() => _busy = true);

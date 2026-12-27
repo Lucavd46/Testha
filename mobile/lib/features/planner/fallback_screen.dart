@@ -32,6 +32,7 @@ class _FallbackScreenState extends ConsumerState<FallbackScreen> {
   List<String> get _asked => [for (final (id, _, _, _) in _issues) if (_chosen.contains(id)) id];
 
   Future<void> _run(Future<void> Function() f) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;

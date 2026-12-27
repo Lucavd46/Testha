@@ -428,6 +428,13 @@ class FakeRepository extends Repository {
   @override
   Future<PlaceDetail> place(String id) async => PlaceDetail.fromJson({...fixture(id == 'real' ? 'place_detail_real' : 'place_detail'), 'openReports': ?openReportRows});
   @override
+  Future<Plan> createPlan(String intent) async {
+    calls.add('createPlan $intent');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return Plan.fromJson(fixture('plan'));
+  }
+
+  @override
   Future<PlanFallbacks> planFallbacks(String id, List<String> issues) async {
     calls.add('fallbacks:$id:${issues.join(',')}');
     return PlanFallbacks.fromJson(fallbacksJson ?? fixture('plan_fallbacks'));

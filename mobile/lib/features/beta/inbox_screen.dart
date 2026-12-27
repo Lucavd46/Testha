@@ -20,6 +20,7 @@ class _BetaInboxScreenState extends ConsumerState<BetaInboxScreen> {
   bool _busy = false;
 
   Future<void> _set(BetaFeedback f, String status) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await ref.read(repositoryProvider).setFeedbackStatus(f.id, status);

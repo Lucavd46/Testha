@@ -32,6 +32,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   }
 
   Future<void> _send() async {
+    if (_busy) return;
     if (_message.text.trim().length < 5) {
       setState(() => _error = 'Écrivez au moins quelques mots.');
       return;

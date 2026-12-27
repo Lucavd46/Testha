@@ -24,6 +24,7 @@ s = s.replace("  IntegrationTestWidgetsFlutterBinding.ensureInitialized();\n", "
 """)
 if "import 'dart:io';" not in s: s = s.replace("import 'package:", "import 'dart:io';\nimport 'package:", 1)
 if 'flutter_secure_storage.dart' not in s: s = s.replace("import 'package:", "import 'package:flutter_secure_storage/flutter_secure_storage.dart';\nimport 'package:", 1)
+if 'shared_preferences.dart' not in s: s = s.replace("import 'package:", "import 'package:shared_preferences/shared_preferences.dart';\nimport 'package:", 1)
 open(p, 'w').write(s)
 P
 [ -n "$duo" ] && export DUO=$duo

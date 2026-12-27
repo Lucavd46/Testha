@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:unlimited/core/api/repository.dart';
 import 'package:unlimited/core/offline/offline_cache.dart';
 import 'package:unlimited/features/outing/outing_controller.dart';
+import 'package:unlimited/router.dart';
 import 'helpers.dart';
 
 /// F10 « En sortie ». Fixture : réponses réelles du serveur, réseau et lieu fictifs.
@@ -126,5 +127,29 @@ void main() {
   testWidgets('mode essai ou aucune sortie : dit comment commencer', (tester) async {
     await pumpApp(tester, location: '/outing');
     expect(find.text('Aucune sortie en cours.'), findsOneWidget);
+  });
+
+  testWidgets('appli relancée sans réseau : l’accueil mène à la sortie gardée sur le téléphone', (tester) async {
+    final h = await pumpApp(tester, location: '/outing', repoOverride: _active());
+    h.repo
+      ..outingOffline = true
+      ..failHome = true;
+    h.container.invalidate(outingProvider);
+    h.container.read(routerProvider).go('/home');
+    await tester.pumpAndSettle();
+    expect(find.text('Pas de connexion'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('resume-outing')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('outing-offline')), findsOneWidget);
+    expect(find.byKey(const Key('current-step')), findsOneWidget);
+  });
+
+  testWidgets('accueil sans réseau et sans sortie : seulement l’erreur', (tester) async {
+    final repo = FakeRepository()
+      ..outingOffline = true
+      ..failHome = true;
+    await pumpApp(tester, location: '/home', repoOverride: repo);
+    expect(find.text('Pas de connexion'), findsOneWidget);
+    expect(find.byKey(const Key('resume-outing')), findsNothing);
   });
 }

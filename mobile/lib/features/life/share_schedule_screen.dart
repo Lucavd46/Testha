@@ -30,6 +30,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
   bool _busy = false;
 
   Future<void> _create(String kind) async {
+    if (_busy) return;
     if (_cats.isEmpty) return showMessage(context, 'Choisissez au moins une catégorie à partager.');
     setState(() => _busy = true);
     try {

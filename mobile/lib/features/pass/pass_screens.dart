@@ -196,6 +196,7 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     final c = _c!
       ..firstName = _first.text
       ..mobilityDetails = _mob.text
@@ -379,6 +380,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
   }
 
   Future<void> _doPreview() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -395,6 +397,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
   }
 
   Future<void> _share() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       final s = await ref.read(repositoryProvider).createPassShare(passSections.where(_sections.contains).toList(), minutes: _minutes, acknowledgeSensitive: _ack);

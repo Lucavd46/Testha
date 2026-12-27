@@ -54,6 +54,7 @@ class _ReportInfoScreenState extends ConsumerState<ReportInfoScreen> {
   Map<String, dynamic> get _body => {'type': _type, 'zone': _zone, 'observedOn': _day, 'temporary': _temporary, 'description': _text.text.trim().isEmpty ? null : _text.text.trim()};
 
   Future<void> _go(Future<void> Function(Repository r) f) async {
+    if (_busy) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;

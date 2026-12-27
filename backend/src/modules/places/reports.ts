@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { HttpError, notFound } from '../../lib/errors';
 import { prisma, type Tx } from '../../lib/prisma';
 import { redact, REMOVED_LABEL } from '../../lib/redact';
-import { LOCAL_DATE_RE, localDateStr } from '../../lib/tz';
+import { LOCAL_DATE_RE, localDateStr, pastDay } from '../../lib/tz';
 import { serial } from '../together/core';
 
 /**
@@ -37,9 +37,9 @@ export const denialSchema = z.object({ observedOn: observedOnSchema }).strict();
 /** Jour d'observation : ni futur, ni trop ancien. Gardé sans heure pour ne pas dessiner un trajet. */
 export function observedDay(day: string | undefined, now = new Date(), tz = 'Europe/Paris') {
   const today = localDateStr(now, tz);
-  const d = day ?? today;
-  const age = (Date.parse(today) - Date.parse(d)) / DAY;
-  if (Number.isNaN(age) || age < 0) throw new HttpError(422, 'observed_later', 'La date d’observation ne peut pas être dans le futur');
+  const d = day ? pastDay(day, now, tz) : today;
+  const age = d ? (Date.parse(today) - Date.parse(d)) / DAY : NaN;
+  if (Number.isNaN(age)) throw new HttpError(422, 'observed_later', 'La date d’observation ne peut pas être dans le futur');
   if (age > MAX_AGE_DAYS) throw new HttpError(422, 'observed_too_old', `Signalez seulement ce que vous avez vu depuis moins de ${MAX_AGE_DAYS} jours`);
   return new Date(`${d}T00:00:00Z`);
 }

@@ -2,7 +2,7 @@ import type { Plan } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { HttpError, notFound } from '../../lib/errors';
-import { addLocalDays, fmtDayFr, fmtHm, fromLocalDateStr, LOCAL_DATE_RE, localDateStr } from '../../lib/tz';
+import { addLocalDays, fmtDayFr, fmtHm, fromLocalDateStr, LOCAL_DATE_RE, localDateStr, pastDay } from '../../lib/tz';
 import { NEED_KEY, type NeedCheck } from '../places/accessibility';
 import { assertNeedsConsent } from '../profile/consent';
 import { getFullProfile, type FullProfile } from '../profile/service';
@@ -119,9 +119,10 @@ function check(topic: Topic, b: z.infer<typeof answerUpdateSchema>, outingDay: s
     if (!ok) throw new HttpError(422, 'value_needed', input === 'cm' ? 'Indiquez une mesure en centimètres' : 'Indiquez la réponse obtenue');
   }
   const today = localDateStr(now, tz);
-  if (b.answeredOn && b.answeredOn > today) throw new HttpError(422, 'future_answer', 'La date de la réponse est dans le futur');
+  const said = b.answeredOn ? pastDay(b.answeredOn, now, tz) : today;
+  if (!said) throw new HttpError(422, 'future_answer', 'La date de la réponse est dans le futur');
   const scope = ONE_DAY.has(topic) ? 'OUTING' : b.scope;
-  const answeredOn = b.state === 'ANSWERED' ? (b.answeredOn ?? today) : null;
+  const answeredOn = b.state === 'ANSWERED' ? said : null;
   const end = (d: string) => addLocalDays(fromLocalDateStr(d, tz), 1, tz);
   let validUntil: Date | null = null;
   if (scope === 'PLACE' && answeredOn) {

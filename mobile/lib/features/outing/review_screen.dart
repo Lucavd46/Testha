@@ -201,6 +201,7 @@ class ReviewHomeCard extends ConsumerStatefulWidget {
 class _ReviewHomeCardState extends ConsumerState<ReviewHomeCard> {
   bool _busy = false;
   Future<void> _no(bool never) async {
+    if (_busy) return;
     setState(() => _busy = true);
     final repo = ref.read(repositoryProvider);
     try {
@@ -240,6 +241,7 @@ class MyReviewsScreen extends ConsumerStatefulWidget {
 class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
   bool _busy = false;
   Future<void> _do(Future<Object?> Function(Repository r) f, [String? done]) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await f(ref.read(repositoryProvider));

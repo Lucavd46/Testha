@@ -6,6 +6,7 @@ import '../../core/api/repository.dart';
 import '../../core/settings/app_settings.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
+import '../outing/outing_controller.dart';
 import '../outing/outing_screen.dart';
 import '../outing/review_screen.dart' show ReviewHomeCard;
 import '../../design/tokens.dart';
@@ -45,7 +46,10 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(homeProvider.future),
-          child: AsyncView<HomeData>(
+          // Sans réseau, après un redémarrage par exemple : la sortie en cours reste à portée, depuis le téléphone.
+          child: home.hasError && !home.hasValue
+              ? Column(children: [const _KeptOuting(), Expanded(child: ErrorPanel.from(home.error!, onRetry: () => ref.invalidate(homeProvider)))])
+              : AsyncView<HomeData>(
             value: home,
             onRetry: () => ref.invalidate(homeProvider),
             loadingLabel: 'Chargement du tableau de bord',
@@ -385,5 +389,15 @@ class _TodaySection extends ConsumerWidget {
           ]),
         ),
     ]);
+  }
+}
+
+class _KeptOuting extends ConsumerWidget {
+  const _KeptOuting();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(outingProvider).value?.session;
+    if (s == null || !s.active) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0), child: OutingHomeCard(outing: (planId: s.planId, place: s.place, active: true)));
   }
 }

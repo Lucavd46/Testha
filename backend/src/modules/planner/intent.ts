@@ -64,6 +64,8 @@ const ACTIVITIES: Activity[] = [
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 
+const COUNT: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, quinze: 15 };
+
 const pad = (n: number) => String(n).padStart(2, '0');
 function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: boolean; weekday?: boolean } {
   // Jours calculés dans le fuseau de l'utilisateur (minuit local), pas celui du serveur.
@@ -73,6 +75,14 @@ function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: bo
   if (/\bapres[- ]demain\b/.test(t)) return { date: add(2), explicit: true };
   if (/\bdemain\b/.test(t)) return { date: add(1), explicit: true };
   if (/\b(aujourd hui|ce soir|cet apres-midi|ce midi|ce matin|cette nuit)\b/.test(t)) return { date: today, explicit: true };
+  // « dans 6 jours », « dans une semaine », « d'ici quinze jours » n'est pas une date : seulement « dans ».
+  const within = t.match(/\bdans\s+(\d{1,3}|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze)\s+(jours?|semaines?)\b/);
+  if (within) {
+    const n = COUNT[within[1]] ?? Number(within[1]);
+    // « huit jours » et « quinze jours » se disent pour une et deux semaines.
+    const days = within[2].startsWith('semaine') ? n * 7 : within[1] === 'huit' ? 7 : within[1] === 'quinze' ? 14 : n;
+    if (days <= 365) return { date: add(days), explicit: true };
+  }
   // « le 24 décembre », « 24/12 »
   const dm = t.match(/\b(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/);
   const slash = t.match(/\b(\d{1,2})\/(\d{1,2})\b/);
@@ -90,6 +100,8 @@ function parseDate(t: string, now: Date, tz: string): { date: Date; explicit: bo
     if (new RegExp(`\\b${WEEKDAYS[i]}\\b`).test(t)) {
       let delta = (i - todayWd + 7) % 7;
       if (/\bprochain\b/.test(t) && delta === 0) delta = 7;
+      // « samedi en huit » : celui d'après.
+      if (new RegExp(`\\b${WEEKDAYS[i]} en (huit|8)\\b`).test(t)) delta += 7;
       return { date: add(delta), explicit: true, weekday: true };
     }
   }

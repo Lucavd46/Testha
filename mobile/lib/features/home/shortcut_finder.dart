@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 
 import 'return_clock.dart';
 
@@ -99,6 +100,12 @@ class _FinderState extends State<_Finder> {
               const SizedBox(height: 12),
               TextField(
                 controller: input,
+                inputFormatters: [LengthLimitingTextInputFormatter(96)],
+                textInputAction: TextInputAction.search,
+                onSubmitted: (value) {
+                  final matches = findActions(value);
+                  if (matches.length == 1) Navigator.pop(context, matches.single);
+                },
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(

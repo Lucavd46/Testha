@@ -309,6 +309,7 @@ meetsRouter.put('/groups/:id/members/:memberId/role', ah(async (req, res) => {
     await tx.togetherOutingTask.updateMany({ where: { assigneeId: other.id, doneAt: null, outing: coming }, data: { assigneeId: null } });
     await tx.togetherMeetAnswer.deleteMany({ where: { memberId: other.id, meet: { status: 'OPEN' } } });
     await tx.togetherMeetChoice.deleteMany({ where: { memberId: other.id, option: { meet: { status: 'OPEN' } } } });
+    await tx.togetherConsultAnswer.deleteMany({ where: { memberId: other.id } });
     await tx.togetherPollVote.deleteMany({ where: { memberId: other.id, option: { poll: { closedAt: null } } } });
   });
   res.status(204).end();

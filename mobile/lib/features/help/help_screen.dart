@@ -35,7 +35,6 @@ String slotStateText(HelpSlot s) => switch (s.state) {
 }
 String slotTime(HelpSlot s) => s.flexible && !s.covered ? 'entre ${hm(s.from)} et ${hm(s.to)}' : 'de ${hm(s.startAt)} à ${hm(s.endAt)}';
 String slotWhen(HelpSlot s) => '${dayLabel(s.startAt)}, ${slotTime(s)}';
-String cap(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 String localDay(String date) => dayLabel(DateTime.parse(date));
 
 String needRhythm(HelpNeed n) => n.recurrenceLabel == null

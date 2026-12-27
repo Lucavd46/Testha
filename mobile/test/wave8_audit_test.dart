@@ -31,7 +31,7 @@ final screens = <String, FakeRepository Function()>{
   for (final r in ['/assistant?planId=p', '/assistant', '/assistant/briefing', '/assistant/settings', '/admin', '/admin/cases/c', '/profile/autonomy']) r: Wave3Repository.new,
   for (final r in [
     '/together', '/together/edit', '/together/discover', '/together/rules', '/together/sanctions', '/together/sanctions/s1/appeal', '/together/groups',
-    '/together/groups/new', '/together/groups/g1', '/together/groups/g1?section=polls', '/together/groups/g1?section=members', '/together/groups/g1/outing', '/together/groups/g1/meet', '/together/groups/g1/meets/m1', '/together/groups/g1/links', '/together/join', '/together/meet',
+    '/together/groups/new', '/together/groups/g1', '/together/groups/g1?section=polls', '/together/groups/g1?section=members', '/together/groups/g1/outing', '/together/groups/g1/meet', '/together/groups/g1/meets/m1', '/together/groups/g1/consult', '/together/groups/g1/consults/c1', '/together/groups/g1/consults/c1/libre', '/together/groups/g1/links', '/together/join', '/together/meet',
     '/together/groups/g1/outings/o1', '/together/groups/g1/poll', '/together/groups/g1/sharing', '/together/thread/c1', '/together/notifications', '/moderation',
   ]) r: crowdedTogether,
 };

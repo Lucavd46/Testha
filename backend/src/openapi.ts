@@ -17,6 +17,7 @@ import {
 import { linkJoinSchema, linkPreviewSchema, linkSchema } from './modules/together/links';
 import { helpAnswerSchema, helpAskSchema, helpDaySchema, helpDecisionSchema, helpNeedSchema } from './modules/help/routes';
 import { meetAlternativesSchema, meetAnswerSchema, meetChooseSchema, meetFeasibilitySchema, meetOptionSchema, meetPointSchema, meetPreviewSchema, meetSchema, memberRoleSchema } from './modules/together/meets';
+import { consultAnswerSchema, consultConfirmSchema, consultGuestsSchema, consultSchema } from './modules/together/consults';
 import { pushDeviceSchema } from './modules/push/routes';
 import { messageSchema } from './modules/assistant/routes';
 import { journeySchema, obstacleSchema } from './modules/move/routes';
@@ -341,6 +342,15 @@ export const OPERATIONS: Record<string, Op> = {
   'DELETE /api/v1/together/groups/{id}/meets/{meetId}': { tag: 'Freedom Together', summary: 'Supprimer un choix de créneau', status: 204 },
   'POST /api/v1/together/groups/{id}/meets/{meetId}/feasibility': { tag: 'Freedom Together', summary: 'Faisabilité calculée pour moi seul, jamais enregistrée ni partagée', body: meetFeasibilitySchema },
   'POST /api/v1/together/groups/{id}/meets/{meetId}/alternatives': { tag: 'Freedom Together', summary: 'Autres créneaux possibles pour moi, calculés pour moi seul', body: meetAlternativesSchema },
+  'GET /api/v1/together/groups/{id}/consults': { tag: 'Freedom Together', summary: 'Consultations de disponibilités : créneaux communs et ma réponse' },
+  'GET /api/v1/together/groups/{id}/consults/{consultId}': { tag: 'Freedom Together', summary: 'Une consultation : trois propositions au plus, jamais les plages des autres' },
+  'POST /api/v1/together/groups/{id}/consults': { tag: 'Freedom Together', summary: 'Demander quand chacun est libre, avec des invités facultatifs', body: consultSchema, status: 201 },
+  'PUT /api/v1/together/groups/{id}/consults/{consultId}/answer': { tag: 'Freedom Together', summary: 'Donner mes plages, ma limite de trajet et les dates où ma réponse vaut, sans motif', body: consultAnswerSchema, status: 204 },
+  'DELETE /api/v1/together/groups/{id}/consults/{consultId}/answer': { tag: 'Freedom Together', summary: 'Retirer ma réponse', status: 204 },
+  'PUT /api/v1/together/groups/{id}/consults/{consultId}/guests': { tag: 'Freedom Together', summary: 'Choisir les personnes facultatives', body: consultGuestsSchema, status: 204 },
+  'POST /api/v1/together/groups/{id}/consults/{consultId}/confirm': { tag: 'Freedom Together', summary: 'Revérifier les réponses, puis créer la sortie ; chacun confirme ensuite', body: consultConfirmSchema, status: 201 },
+  'POST /api/v1/together/groups/{id}/consults/{consultId}/cancel': { tag: 'Freedom Together', summary: 'Arrêter la consultation et effacer les réponses', status: 204 },
+  'DELETE /api/v1/together/groups/{id}/consults/{consultId}': { tag: 'Freedom Together', summary: 'Supprimer une consultation', status: 204 },
   'PUT /api/v1/together/groups/{id}/members/{memberId}/role': { tag: 'Freedom Together', summary: 'Changer un rôle : participant ou lecteur (organisateur)', body: memberRoleSchema, status: 204 },
   'PUT /api/v1/together/groups/{id}/outings/{outingId}': { tag: 'Freedom Together', summary: 'Changer une sortie ; les personnes qui venaient doivent reconfirmer', body: outingChangeSchema },
   'GET /api/v1/together/groups/{id}/links': { tag: 'Freedom Together', summary: 'Liens d’invitation ouverts, sans leur code (organisateur)' },

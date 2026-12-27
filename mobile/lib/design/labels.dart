@@ -124,3 +124,6 @@ String dayLabel(DateTime d) {
   const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   return '${weekdayLong[d.weekday % 7]} ${d.day} ${months[d.month - 1]}';
 }
+
+/// Première lettre en majuscule, pour commencer une ligne.
+String cap(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';

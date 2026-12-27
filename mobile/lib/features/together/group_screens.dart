@@ -7,6 +7,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'chat_pane.dart' show newTogetherClientId;
+import 'consult_screens.dart' show ConsultTile;
 import 'meet_screen.dart' show MeetTile;
 import 'outing_form.dart';
 import 'poll_screens.dart';
@@ -159,12 +160,12 @@ class TogetherGroupScreen extends ConsumerStatefulWidget {
 
 class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAction, SafetyActions {
   late String _section = widget.section;
-  late final Live<({TogetherGroup group, List<TogetherPoll> polls, List<GroupMeet> meets})> _live = Live(() async {
+  late final Live<({TogetherGroup group, List<TogetherPoll> polls, List<GroupMeet> meets, List<Consult> consults})> _live = Live(() async {
     final repo = ref.read(repositoryProvider);
     final group = await repo.togetherGroup(widget.id);
-    if (group.state != 'ACTIVE') return (group: group, polls: const <TogetherPoll>[], meets: const <GroupMeet>[]);
-    final (polls, meets) = await (repo.togetherPolls(widget.id), repo.meets(widget.id)).wait;
-    return (group: group, polls: polls, meets: meets);
+    if (group.state != 'ACTIVE') return (group: group, polls: const <TogetherPoll>[], meets: const <GroupMeet>[], consults: const <Consult>[]);
+    final (polls, meets, consults) = await (repo.togetherPolls(widget.id), repo.meets(widget.id), repo.consults(widget.id)).wait;
+    return (group: group, polls: polls, meets: meets, consults: consults);
   });
 
   @override
@@ -306,12 +307,14 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
     );
   }
 
-  List<Widget> _outings(TogetherGroup g, List<GroupMeet> meets) {
+  List<Widget> _outings(TogetherGroup g, List<GroupMeet> meets, List<Consult> consults) {
     final open = g.outings.where((o) => o.open).toList();
     final past = g.outings.where((o) => !o.open).toList().reversed;
     final asking = meets.where((m) => m.open).toList();
+    final free = consults.where((c) => c.open).toList();
     return [
-      if (asking.isNotEmpty) const SectionHeader('Trouver un créneau'),
+      if (asking.isNotEmpty || free.isNotEmpty) const SectionHeader('Trouver un créneau'),
+      for (final c in free) ConsultTile(c, onTap: busy ? null : () => _open('/together/groups/${widget.id}/consults/${c.id}')),
       for (final m in asking) MeetTile(m, onTap: busy ? null : () => _open('/together/groups/${widget.id}/meets/${m.id}')),
       const SectionHeader('Sorties collectives'),
       if (open.isEmpty) EmptyState(icon: Icons.celebration_outlined, title: 'Aucune sortie prévue',
@@ -319,6 +322,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
       for (final o in open) _outing(g, o),
       Text('Vos réponses sont volontaires. Aucun ajout au planning ni aucune réservation automatique. Les membres voient les totaux de réponses. Votre pseudo n’apparaît que si vous l’acceptez dans les réglages du groupe.', style: TextStyle(color: context.palette.muted)),
       const SizedBox(height: Space.m),
+      if (g.canPropose) ActionTile(key: const Key('new-consult'), icon: Icons.groups_rounded, title: 'Quand est-ce qu’on peut tous sortir ?', subtitle: 'Chacun donne ses heures libres', onTap: busy ? null : () => _open('/together/groups/${widget.id}/consult')),
       if (g.canPropose) ActionTile(key: const Key('new-meet'), icon: Icons.event_available_rounded, title: 'Trouver un créneau ensemble', subtitle: 'Proposez deux dates ou deux lieux', onTap: busy ? null : () => _open('/together/groups/${widget.id}/meet')),
       ActionTile(icon: Icons.fact_check_rounded, title: 'Récapitulatif du groupe', subtitle: 'Ce qui vous attend, ce qui est décidé', onTap: busy ? null : () => _open('/together/groups/${widget.id}/summary')),
       _ideas(),
@@ -476,7 +480,7 @@ class _TogetherGroupState extends ConsumerState<TogetherGroupScreen> with BusyAc
                 _ideas(),
               ],
               'members' => _members(g),
-              _ => _outings(g, data.meets),
+              _ => _outings(g, data.meets, data.consults),
             },
           ],
         ])),

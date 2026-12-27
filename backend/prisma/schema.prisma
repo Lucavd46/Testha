@@ -1115,6 +1115,7 @@ model TogetherGroup {
   outings   TogetherGroupOuting[]
   polls             TogetherPoll[]
   meets             TogetherMeet[]
+  consults          TogetherConsult[]
   links             TogetherGroupLink[]
 
   @@unique([ownerId, clientId])
@@ -1148,6 +1149,8 @@ model TogetherGroupMember {
   meets        TogetherMeet[]
   meetAnswers  TogetherMeetAnswer[]
   meetChoices  TogetherMeetChoice[]
+  consults       TogetherConsult[]
+  consultAnswers TogetherConsultAnswer[]
 
   @@unique([groupId, profileId])
   @@unique([id, groupId])
@@ -1176,6 +1179,7 @@ model TogetherGroupOuting {
   /// Point de rendez-vous choisi par l'organisateur (chiffré).
   meetingPoint String?
   meet         TogetherMeet?
+  consult      TogetherConsult?
 
   @@unique([groupId, clientId])
   @@unique([id, groupId])
@@ -1379,6 +1383,49 @@ model TogetherMeetChoice {
 
   @@id([optionId, memberId])
   @@index([memberId])
+}
+
+/// F17 : « Quand est-ce qu'on peut tous sortir ? ». Chacun donne ses plages ; le groupe ne lit que les créneaux communs calculés.
+model TogetherConsult {
+  id          String              @id @default(uuid())
+  groupId     String
+  creatorId   String?
+  clientId    String
+  title       String
+  status      TogetherMeetStatus  @default(OPEN)
+  /// Jours proposés, AAAA-MM-JJ, dans ce fuseau.
+  fromDay     String
+  toDay       String
+  timeZone    String
+  durationMin Int
+  /// Identifiants des membres facultatifs. Toute autre personne du groupe est indispensable.
+  optionalIds String[]
+  outingId    String?             @unique
+  createdAt   DateTime            @default(now())
+  group       TogetherGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator     TogetherGroupMember? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  outing      TogetherGroupOuting? @relation(fields: [outingId], references: [id], onDelete: SetNull)
+  answers     TogetherConsultAnswer[]
+
+  @@unique([groupId, clientId])
+  @@unique([id, groupId])
+  @@index([groupId, createdAt])
+  @@index([creatorId])
+}
+
+/// Mes plages, ma limite de trajet et les dates où ma réponse vaut (chiffrées). Lues par moi seul ; effacées dès que la consultation se termine.
+model TogetherConsultAnswer {
+  consultId String
+  memberId  String
+  groupId   String
+  declined  Boolean             @default(false)
+  content   Json?
+  updatedAt DateTime            @updatedAt
+  consult   TogetherConsult     @relation(fields: [consultId, groupId], references: [id, groupId], onDelete: Cascade)
+  member    TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@id([consultId, memberId])
+  @@index([memberId, groupId])
 }
 
 /// Lien d'invitation limité dans le temps et révocable. Le code n'est montré qu'une fois ; seule son empreinte est gardée.

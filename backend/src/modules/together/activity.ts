@@ -1,5 +1,6 @@
 // Ce qui attend une personne dans Together : même calcul pour l'écran d'activité et pour les notifications push.
 import { type Tx } from '../../lib/prisma';
+import { localDateStr } from '../../lib/tz';
 import { blockedUsers, participant, unreadByConnection, unreadByGroup } from './core';
 
 const DEFAULT_PREFS = {
@@ -12,7 +13,7 @@ export async function notificationPrefs(tx: Tx, profileId: string) {
   return prefs;
 }
 
-export type Activity = { key: string; kind: string; title: string; count: number; at: Date; connectionId?: string; groupId?: string; outingId?: string; meetId?: string; askId?: string; needId?: string };
+export type Activity = { key: string; kind: string; title: string; count: number; at: Date; connectionId?: string; groupId?: string; outingId?: string; meetId?: string; consultId?: string; askId?: string; needId?: string };
 
 /** Selon ses préférences, sans les groupes coupés ni les personnes bloquées. Aucun extrait de message. */
 export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
@@ -97,6 +98,14 @@ export async function activityFor(tx: Tx, me: { id: string; userId: string }) {
       select: { id: true, groupId: true, title: true, createdAt: true },
     });
     for (const m of meets) items.push({ key: `meet:${m.id}`, kind: 'MEET', title: m.title, count: 1, at: m.createdAt, groupId: m.groupId, meetId: m.id });
+  }
+  if (prefs.polls && groupIds.length) {
+    // Le titre et le groupe seulement : ni plage, ni limite de trajet, ni qui a répondu.
+    const consults = await tx.togetherConsult.findMany({
+      where: { groupId: { in: groupIds }, status: 'OPEN', toDay: { gte: localDateStr(new Date()) }, answers: { none: { memberId: { in: memberIds } } } },
+      select: { id: true, groupId: true, title: true, createdAt: true },
+    });
+    for (const c of consults) items.push({ key: `consult:${c.id}`, kind: 'CONSULT', title: c.title, count: 1, at: c.createdAt, groupId: c.groupId, consultId: c.id });
   }
   items.sort((a, b) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key));
   const unreadMessages = items.filter((i) => i.kind === 'MESSAGE' || i.kind === 'GROUP_MESSAGE').reduce((n, i) => n + i.count, 0);

@@ -17,6 +17,7 @@ import {
   readSchema, reportWithEvidence, serial, snapshot, threadOrder, threadQuery, type GroupAccess,
 } from './core';
 import { meetsOf } from './meetView';
+import { consultsOf } from './consults';
 import { activityFor, notificationPrefs } from './activity';
 import { notifyGroup } from '../push/service';
 
@@ -589,5 +590,5 @@ export async function groupLifeExport(tx: Tx, a: GroupAccess) {
   const outings = await tx.togetherGroupOuting.findMany({ where: { groupId: a.group.id }, select: { id: true } });
   const organisations = [];
   for (const o of outings) organisations.push({ outingId: o.id, ...(await organisation(tx, a, o.id)) });
-  return { messages: messages.map((m) => groupMessageDto(m, a)), polls: polls.map((p) => pollDto(p, a)), meets: await meetsOf(tx, a), organisation: organisations };
+  return { messages: messages.map((m) => groupMessageDto(m, a)), polls: polls.map((p) => pollDto(p, a)), meets: await meetsOf(tx, a), consults: await consultsOf(tx, a), organisation: organisations };
 }

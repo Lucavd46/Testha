@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-F17 : relire le prompt 17 du fichier (trouver un créneau commun). Lire d'abord dans la CI les suites `vagues` (dernière étape de F14), `vagues2` (F16) et `recette` (F15) du commit qui ajoute F16.
+F18 : relire le prompt 18 du fichier. Lire d'abord dans la CI du commit qui ajoute F17 les suites `vagues2` (F16 et F17) et `recette` (seconde partie de F15).
 
 ## Avancement
 
@@ -20,8 +20,9 @@ F17 : relire le prompt 17 du fichier (trouver un créneau commun). Lire d'abord 
 | F12 | Idées de sortie, budget, filtres qui bloquent | oui | `f12.ideas.test.ts` (17), `f12_ideas_test.dart` (26), audit d'écran | **réussi** sur Android 14 (commit e672734, suite `vagues`, captures f1201 à f1207) | horaires d'ouverture à réimporter ; téléphone réel |
 | F13 | Copilot qui modifie le plan avec précision | oui | `f13.plan-edit.test.ts` (53), `f13_plan_edit_test.dart` (36), audit d'écran | **réussi** sur Android 14 (commit bf17c9a, suite `vagues`, captures f1301 à f1307) | téléphone réel |
 | F14 | Retours de terrain et sorties réutilisables | oui | `f14.field-reports.test.ts` (32), `f14_field_reports_test.dart` (42), audit d'écran | jusqu'à f1407 sur Android 14 (commit bf17c9a) ; la dernière étape (modèle) a échoué, corrigée, à relire dans la CI | téléphone réel |
-| F15 | Point de contrôle, bêta privée | oui | suites complètes serveur et app, `tools/upgrade` (mise à niveau et retour arrière) | suites `app`, `together`, `duo` **réussies** (commit bf17c9a) ; soirée complète `recette` corrigée, à relire dans la CI | téléphone réel, décisions de luca |
-| F16 | Aide humaine : besoin, série, exceptions, réponses | oui | `f16.help.test.ts` (17), matrice de sécurité, `f16_help_test.dart` (30), audit d'écran | parcours `help_test.dart` (suite `vagues2`), répété sans émulateur seulement, à lire dans la CI. Un seul émulateur, deux comptes l'un après l'autre | téléphone réel ; vraies personnes aidantes |
+| F15 | Point de contrôle, bêta privée | oui | suites complètes serveur et app, `tools/upgrade` (mise à niveau et retour arrière) | suites `app`, `together`, `duo` **réussies** (commit bf17c9a) ; soirée complète `recette` : première partie réussie (commit 65ac453, captures r101 à r108), seconde partie (après l'arrêt forcé) à relire dans la CI | téléphone réel, décisions de luca |
+| F16 | Aide humaine : besoin, série, exceptions, réponses | oui | `f16.help.test.ts` (17), matrice de sécurité, `f16_help_test.dart` (30), audit d'écran | **réussi** sur Android 14 (commit 65ac453, suite `vagues2`, captures f1601 à f1609). Un seul émulateur, deux comptes l'un après l'autre | téléphone réel ; vraies personnes aidantes |
+| F17 | Créneau commun à partir des heures libres | oui | `f17.common-slot.test.ts` (14), matrice de sécurité, `f17_common_slot_test.dart` (39), audit d'écran | parcours `common_slot_test.dart` (suite `vagues2`), répété sans émulateur seulement, à lire dans la CI. Un écran, deux autres comptes par l'API | téléphone réel ; vrai groupe |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 
@@ -95,6 +96,21 @@ F17 : relire le prompt 17 du fichier (trouver un créneau commun). Lire d'abord 
 - **Limite** : ce qui a déjà été lu par la personne ne peut pas être effacé de sa mémoire ni d'une copie d'écran.
 - **Mode essai** : liste vide, demandes refusées avec une explication.
 - **Retour arrière** : supprimer les trois tables ; rien d'autre n'en dépend.
+
+## F17 : ce qui existait, ce qui a été ajouté
+
+- **Existait** : F11, où l'organisateur propose des créneaux et chacun dit oui ou non.
+- **Ajouté** : le sens inverse. `together/consultCalc.ts` (calcul pur), `together/consults.ts` (routes), tables `TogetherConsult` et `TogetherConsultAnswer` (plages chiffrées, exportées pour leur auteur, effacées dès que la consultation se termine ou que sa période est passée). Écrans « Quand sortir ? », comparaison, « Mes heures libres ».
+- **Règles** : le groupe lit au plus trois créneaux communs et des totaux. Personne ne lit les plages, la limite de trajet, un événement ou une raison ; le serveur refuse tout champ en plus. L'organisateur voit qui a répondu, pas quand. Une personne indispensable qui ne peut pas bloque le créneau ; une personne facultative est comptée à part. Une réponse absente, ou hors de ses dates, reste attendue. Les réponses sont relues dans la transaction qui crée la sortie ; si elles ont changé, rien n'est créé et une nouvelle consultation est proposée. La limite de trajet est retirée avant et après chaque plage.
+- **Planning** : les heures libres sont calculées sur l'appareil à partir du planning UNLIMITED, puis relues avant l'envoi. Le calendrier du téléphone n'est pas lu, aucune permission n'est demandée.
+- **Heures** : chacun écrit et lit dans le fuseau de son profil. Les nuits de changement d'heure comptent leur durée réelle.
+- **Limite** : un créneau commun laisse deviner une partie des disponibilités dans un petit groupe ; c'est écrit à l'écran.
+- **Mode essai** : liste vide.
+- **Retour arrière** : supprimer les deux tables.
+
+## Défauts trouvés sur l'émulateur (commit 65ac453)
+
+- `recette`, seconde partie : le test lisait la largeur de l'écran avant qu'Android ne donne une taille à la fenêtre (0 au lieu de 360). Le test lit maintenant cette largeur une fois l'écran affiché. Rien à corriger dans l'app.
 
 ## Défauts trouvés sur l'émulateur (commit bf17c9a)
 

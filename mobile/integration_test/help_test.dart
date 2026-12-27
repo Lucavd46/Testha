@@ -1,7 +1,6 @@
 // F16 « Organiser l'aide humaine » sur émulateur, avec deux comptes réels dans la même application, l'un après l'autre.
 // Camille demande une aide chaque vendredi, déplace le deuxième seulement, retire l'accès ; Sam répond, puis retrouve son ancien lien fermé.
 // Comptes fictifs, captures f1601 à f1609.
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,48 +11,23 @@ import 'package:unlimited/main.dart' as app;
 import 'package:unlimited/router.dart';
 import 'support.dart';
 
-const _password = 'TestUnlimited2026';
-final _random = Random();
-
-typedef _User = ({String token, String pid, String email});
-Future<_User> _join(String alias) async {
-  final email = '${alias.toLowerCase()}-${DateTime.now().microsecondsSinceEpoch}${_random.nextInt(99)}@test.invalid';
-  final token = (await testApi('POST', '/auth/register', expected: 201, body: {'email': email, 'password': _password, 'displayName': alias, 'acceptPrivacy': true, 'confirmMinAge': 15}))['accessToken'] as String;
-  final version = (await testApi('GET', '/me/consents/needs', token: token))['version'];
-  await testApi('PATCH', '/me/profile', token: token, body: {'needsConsent': version, 'city': 'Paris', 'onboardingCompleted': true});
-  final me = await testApi('PUT', '/together/me', token: token, body: {'alias': alias, 'interests': <String>[], 'discoverable': false, 'acceptPublicProfile': true, ...togetherConsent});
-  return (token: token, pid: me['id'] as String, email: email);
-}
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('aide humaine : série, exception, réponse, accès retiré', (tester) async {
-    final camille = await _join('Camille'), sam = await _join('Sam');
-    await testApi('POST', '/together/invitations', token: camille.token, expected: 204, body: {'profileId': sam.pid});
-    final link = ((await testApi('GET', '/together', token: sam.token))['connections'] as List).first as Map;
-    await testApi('POST', '/together/connections/${link['id']}/accept', token: sam.token, expected: 204);
+    final camille = await joinTogether('Camille'), sam = await joinTogether('Sam');
+    await befriend(camille, sam);
 
     ProviderContainer scope() => ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
     Future<void> open(String path) async {
       scope().read(routerProvider).push(path);
       await hold(tester, 3);
     }
-    Future<void> login(_User u) async {
-      await waitFor(tester, find.text('Se connecter'));
-      await typeIn(tester, find.widgetWithText(TextField, 'Adresse e-mail'), u.email);
-      await typeIn(tester, find.widgetWithText(TextField, 'Mot de passe'), _password);
-      FocusManager.instance.primaryFocus?.unfocus();
-      await hold(tester, 1);
-      await tester.tap(find.text('Se connecter'));
-      await waitFor(tester, find.text('Accueil'));
-      await hold(tester, 2);
-    }
     Future<Map<String, dynamic>> need() async => ((await testApi('GET', '/life/help', token: camille.token))['items'] as List).single as Map<String, dynamic>;
 
     (await SharedPreferences.getInstance()).clear();
     await app.main();
-    await login(camille);
+    await loginOnScreen(tester, camille);
 
     // 1. Depuis le planning : une aide chaque semaine. Enregistrer n'envoie rien.
     await tester.tap(find.text('Planning'));
@@ -94,7 +68,7 @@ void main() {
 
     // 3. Sam se connecte à sa place et accepte à l'écran.
     await scope().read(authProvider.notifier).logout();
-    await login(sam);
+    await loginOnScreen(tester, sam);
     await open('/help/$ask');
     await waitFor(tester, find.byKey(const Key('help-yes')));
     await shot(tester, 'f1605-demande-recue');
@@ -107,7 +81,7 @@ void main() {
 
     // 4. Camille déplace la deuxième date seulement ; l'accord de Sam ne vaut pas pour la nouvelle heure.
     await scope().read(authProvider.notifier).logout();
-    await login(camille);
+    await loginOnScreen(tester, camille);
     final n = await need();
     final dates = [for (final s in n['slots'] as List) (s as Map)['date'] as String];
     await open('/life/help/${n['id']}');
@@ -142,7 +116,7 @@ void main() {
     await reveal(tester, find.text('Prochaines dates'), delta: -200);
     await shot(tester, 'f1608-acces-retire');
     await scope().read(authProvider.notifier).logout();
-    await login(sam);
+    await loginOnScreen(tester, sam);
     await open('/help/$ask');
     await waitFor(tester, find.textContaining('introuvable'));
     expect(find.textContaining('Aide au coucher'), findsNothing);

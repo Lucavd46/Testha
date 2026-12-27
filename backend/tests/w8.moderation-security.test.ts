@@ -76,6 +76,10 @@ const bodies: Record<string, (w: World) => object> = {
   'PUT /together/groups/{id}/outings/{outingId}/rides/{rideId}/requests/{requestId}': () => ({ accept: true }),
   'POST /together/groups/{id}/meets/preview': () => ({ title: 'Cinéma', options: slots() }),
   'POST /together/groups/{id}/meets': () => ({ clientId: randomUUID(), title: 'Cinéma', options: slots() }),
+  'POST /together/groups/{id}/consults': () => ({ clientId: randomUUID(), title: 'Cinéma', fromDay: soon().slice(0, 10), toDay: soon().slice(0, 10), durationMin: 60 }),
+  'PUT /together/groups/{id}/consults/{consultId}/answer': () => ({ ranges: [{ date: soon().slice(0, 10), from: '19:00', to: '22:00' }] }),
+  'PUT /together/groups/{id}/consults/{consultId}/guests': (w) => ({ optionalIds: [w.ids.memberId] }),
+  'POST /together/groups/{id}/consults/{consultId}/confirm': () => ({ startAt: soon(), yes: 0, label: 'Centre' }),
   'POST /together/groups/{id}/meets/{meetId}/options': () => slots(9)[0],
   'PUT /together/groups/{id}/meets/{meetId}/answer': (w) => ({ choices: [{ optionId: w.ids.meetOptionId, ok: true }] }),
   'PUT /together/groups/{id}/meets/{meetId}/meeting-point': () => ({ text: 'Devant la gare' }),
@@ -133,7 +137,7 @@ async function call(u: TestUser | null, key: string) {
 const footprint = async () => JSON.stringify(await Promise.all([
   prisma.togetherConnection.findUnique({ where: { id: w.ids.connectionId }, include: { messages: true, outings: true } }),
   prisma.togetherGroup.findUnique({ where: { id: w.ids.groupId }, include: {
-    members: { orderBy: { id: 'asc' }, include: { shares: true } }, polls: { include: { options: { orderBy: { position: 'asc' }, include: { votes: true } } } },
+    members: { orderBy: { id: 'asc' }, include: { shares: true } }, consults: { include: { answers: { orderBy: { memberId: 'asc' } } } }, polls: { include: { options: { orderBy: { position: 'asc' }, include: { votes: true } } } },
     outings: { include: { rsvps: true, tasks: true, rides: { include: { requests: true } } } },
     meets: { include: { options: { orderBy: { position: 'asc' }, include: { choices: true } }, answers: true } }, links: true,
   } }),
@@ -162,6 +166,8 @@ beforeAll(async () => {
   await ok(member.post(`${g}/outings/${groupOutingId}/rides/${rideId}/request`));
   const meetId = (await ok(owner.post(g + '/meets', { clientId: randomUUID(), title: 'Cinéma', options: slots() }))).id;
   const { id: meetOptionId } = await prisma.togetherMeetOption.findFirstOrThrow({ where: { meetId, position: 0 } });
+  const consultId = (await ok(owner.post(g + '/consults', bodies['POST /together/groups/{id}/consults'](null!)))).id;
+  await ok(owner.put(`${g}/consults/${consultId}/answer`, bodies['PUT /together/groups/{id}/consults/{consultId}/answer'](null!)));
   await grantNeeds(owner);
   const needId = (await ok(owner.post('/api/v1/life/help', { clientId: randomUUID(), mode: 'ASKED', title: 'Aide au coucher', startsOn: soon().slice(0, 10), windowStart: '18:00', windowEnd: '19:00', durationMinutes: 60 }))).id;
   const askId = (await ok(owner.post(root + '/help/asks', { needId, connectionId }))).id;
@@ -174,7 +180,7 @@ beforeAll(async () => {
   const { id: sanctionId } = await measure(suspended.userId, 'SUSPENSION');
   await measure(excluded.userId, 'EXCLUSION');
   w = { owner, member, invited, outsider, blocked, suspended, excluded,
-    ids: { connectionId, groupId, messageId, outingId, groupMessageId, pollId, groupOutingId, taskId, rideId, requestId, optionId, memberId, blockId, sanctionId, meetId, meetOptionId, linkId, needId, askId } };
+    ids: { connectionId, groupId, messageId, outingId, groupMessageId, pollId, groupOutingId, taskId, rideId, requestId, optionId, memberId, blockId, sanctionId, meetId, meetOptionId, linkId, needId, askId, consultId } };
 });
 afterEach(() => { launch.enabled = true; launch.needsTeam = false; });
 
@@ -231,6 +237,7 @@ describe('Vague 8 — toutes les routes sociales et de modération', () => {
       'POST /together/groups/{id}/outings', 'POST /together/groups/{id}/outings/{outingId}/cancel', 'PUT /together/groups/{id}/outings/{outingId}/place', 'POST /together/groups/{id}/polls/{pollId}/close',
       'DELETE /together/groups/{id}/polls/{pollId}', 'DELETE /together/groups/{id}/messages/{messageId}', 'DELETE /together/groups/{id}/outings/{outingId}/tasks/{taskId}',
       'PUT /together/groups/{id}/outings/{outingId}/rides/{rideId}/requests/{requestId}',
+      'POST /together/groups/{id}/consults', 'PUT /together/groups/{id}/consults/{consultId}/guests', 'POST /together/groups/{id}/consults/{consultId}/confirm', 'POST /together/groups/{id}/consults/{consultId}/cancel', 'DELETE /together/groups/{id}/consults/{consultId}',
       'POST /together/groups/{id}/meets', 'POST /together/groups/{id}/meets/preview', 'POST /together/groups/{id}/meets/{meetId}/choose', 'POST /together/groups/{id}/meets/{meetId}/cancel', 'DELETE /together/groups/{id}/meets/{meetId}',
       'PUT /together/groups/{id}/members/{memberId}/role', 'PUT /together/groups/{id}/outings/{outingId}', 'GET /together/groups/{id}/links', 'POST /together/groups/{id}/links', 'DELETE /together/groups/{id}/links/{linkId}']) {
       expect([key, (await call(w.member, key)).status]).toEqual([key, 404]);

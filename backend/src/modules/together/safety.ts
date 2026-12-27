@@ -170,6 +170,7 @@ const QUIET: [string, RegExp][] = [
   ['PUT', re('/notifications')], ['PUT', re('/groups/[^/]+/preferences')], ['PUT', re('/groups/[^/]+/outings/[^/]+/rsvp')],
   // Dire si je viens, sans texte libre ; calculs pour moi seul ; fermer un lien.
   ['PUT', re('/groups/[^/]+/meets/[^/]+/answer')], ['POST', re('/groups/[^/]+/meets/[^/]+/(feasibility|alternatives|cancel)')],
+  ['PUT', re('/groups/[^/]+/consults/[^/]+/answer')], ['DELETE', re('/groups/[^/]+/consults/[^/]+/answer')], ['POST', re('/groups/[^/]+/consults/[^/]+/cancel')],
   ['POST', re('/groups/[^/]+/outings/[^/]+/cancel')], ['POST', re('/connections/[^/]+/outings/[^/]+/decision')],
 ];
 const matches = (list: [string, RegExp][], req: Request) => list.some(([m, r]) => m === req.method && r.test(req.path === '/' ? '' : req.path));

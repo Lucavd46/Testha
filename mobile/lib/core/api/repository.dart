@@ -9,6 +9,7 @@ import 'plan_edit.dart';
 import 'plan_questions.dart';
 import 'life_models.dart';
 import 'group_meets.dart';
+import 'common_slot.dart';
 import 'help.dart';
 import 'together_models.dart';
 import 'wave3_models.dart';
@@ -17,6 +18,7 @@ export 'account_models.dart';
 export 'life_models.dart';
 export 'wave3_models.dart' hide Json;
 export 'group_meets.dart';
+export 'common_slot.dart';
 export 'help.dart';
 export 'together_models.dart';
 
@@ -374,6 +376,20 @@ class Repository {
   Future<MeetPreview> previewMeet(String g, String title, List<MeetSlot> slots) async => meetPreview(await previewMeetJson(g, {'title': title, 'options': [for (final s in slots) s.toJson()]}));
   Future<String> createMeet(String g, String clientId, String title, List<MeetSlot> slots, {String? planId}) async =>
       (await _json(api.post('/together/groups/$g/meets', {'clientId': clientId, 'title': title, 'options': [for (final s in slots) s.toJson()], 'planId': ?planId})))['id'] as String;
+  // ── F17 : créneau commun à partir des heures libres de chacun ──
+  Future<Map<String, dynamic>> consultsJson(String g) => _json(api.get('/together/groups/$g/consults'));
+  Future<Map<String, dynamic>> consultJson(String g, String id) => _json(api.get('/together/groups/$g/consults/$id'));
+  Future<List<Consult>> consults(String g) async => [for (final c in (await consultsJson(g))['items'] as List) Consult.fromJson((c as Map).cast<String, dynamic>())];
+  Future<Consult> consult(String g, String id) async => Consult.fromJson(await consultJson(g, id));
+  Future<String> createConsult(String g, Map<String, dynamic> body) async => (await _json(api.post('/together/groups/$g/consults', body)))['id'] as String;
+  Future<void> answerConsult(String g, String id, Map<String, dynamic> body) => api.put('/together/groups/$g/consults/$id/answer', body);
+  Future<void> withdrawConsultAnswer(String g, String id) => api.delete('/together/groups/$g/consults/$id/answer');
+  Future<void> setConsultGuests(String g, String id, List<String> optionalIds) => api.put('/together/groups/$g/consults/$id/guests', {'optionalIds': optionalIds});
+  Future<String> confirmConsult(String g, String id, CommonSlot slot, {required String label, String? placeId, String? meetingPoint}) async => (await _json(api.post('/together/groups/$g/consults/$id/confirm', {
+        'startAt': slot.instant, 'yes': slot.yes, if (placeId != null) 'placeId': placeId else 'label': label, if (meetingPoint != null && meetingPoint.isNotEmpty) 'meetingPoint': meetingPoint,
+      })))['outingId'] as String;
+  Future<void> cancelConsult(String g, String id) => api.post('/together/groups/$g/consults/$id/cancel');
+  Future<void> deleteConsult(String g, String id) => api.delete('/together/groups/$g/consults/$id');
   Future<void> suggestSlot(String g, String id, MeetSlot slot) => api.post('/together/groups/$g/meets/$id/options', slot.toJson());
   Future<void> answerMeet(String g, String id, {bool declined = false, Map<String, bool> choices = const {}, bool share = false}) =>
       api.put('/together/groups/$g/meets/$id/answer', {'declined': declined, 'choices': [for (final e in choices.entries) {'optionId': e.key, 'ok': e.value}], 'share': share});

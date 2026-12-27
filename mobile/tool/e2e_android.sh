@@ -85,6 +85,7 @@ elif [ "$SUITE" = vagues ]; then
 elif [ "$SUITE" = vagues2 ]; then
   # Suite de la feuille de route, à partir de F16 : lot séparé pour rester sous la limite de durée.
   run_target help_test.dart
+  run_target common_slot_test.dart
 else
   run_target app_test.dart
   # Vague 3 : démarches, Copilot 3.0, mode autonomie (captures w01 à w08).

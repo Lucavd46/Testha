@@ -13,7 +13,6 @@ import '../life/life_widgets.dart';
 import '../profile/needs_consent.dart';
 import '../together/chat_pane.dart' show newTogetherClientId;
 import '../together/widgets.dart';
-import 'help_screen.dart';
 
 /// Point de départ : une sortie prévue. Elle reste privée ; elle sert à signaler une aide qui finirait trop tard.
 class HelpDraft {

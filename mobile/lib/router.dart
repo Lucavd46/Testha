@@ -35,6 +35,8 @@ import 'features/together/group_screens.dart';
 import 'features/together/ideas_screen.dart';
 import 'features/together/invitations_screen.dart';
 import 'features/together/links_screens.dart';
+import 'features/together/consult_screens.dart';
+import 'features/together/free_ranges_screen.dart';
 import 'features/together/meet_form.dart';
 import 'features/together/meet_screen.dart';
 import 'features/together/my_reports_screen.dart';
@@ -175,6 +177,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/groups/:id/sharing', builder: (_, s) => TogetherSharingScreen(groupId: s.pathParameters['id']!, group: s.extra is TogetherGroup ? s.extra! as TogetherGroup : null)),
       GoRoute(path: '/together/groups/:id/summary', builder: (_, s) => TogetherSummaryScreen(groupId: s.pathParameters['id']!)),
       GoRoute(path: '/together/groups/:id/ideas', builder: (_, s) => TogetherIdeasScreen(groupId: s.pathParameters['id']!)),
+      GoRoute(path: '/together/groups/:id/consult', builder: (_, s) => ConsultFormScreen(groupId: s.pathParameters['id']!, draft: s.extra is ConsultDraft ? s.extra! as ConsultDraft : const ConsultDraft())),
+      GoRoute(path: '/together/groups/:id/consults/:consultId', builder: (_, s) => ConsultScreen(key: ValueKey(s.uri.path), groupId: s.pathParameters['id']!, consultId: s.pathParameters['consultId']!)),
+      GoRoute(path: '/together/groups/:id/consults/:consultId/libre', builder: (_, s) => FreeRangesScreen(key: ValueKey(s.uri.path), groupId: s.pathParameters['id']!, consultId: s.pathParameters['consultId']!)),
       GoRoute(path: '/together/groups/:id/meet', builder: (_, s) => MeetFormScreen(groupId: s.pathParameters['id'], draft: s.extra is MeetDraft ? s.extra! as MeetDraft : const MeetDraft())),
       GoRoute(path: '/together/groups/:id/meets/:meetId', builder: (_, s) => MeetScreen(key: ValueKey(s.uri.path), groupId: s.pathParameters['id']!, meetId: s.pathParameters['meetId']!)),
       GoRoute(path: '/together/groups/:id/links', builder: (_, s) => GroupLinksScreen(groupId: s.pathParameters['id']!)),

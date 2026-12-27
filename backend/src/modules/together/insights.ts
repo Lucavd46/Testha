@@ -12,6 +12,7 @@ import { demoFilter } from '../places/service';
 import { blockedUsers, groupAccess, groupAccesses, member, participant, publicSelect, snapshot, threadOrder, type GroupAccess } from './core';
 import { groupOutingDto, organisation, outingRowSelect, placeBrief, placeInclude, pollDto, pollSelect } from './groupLife';
 import { meetsOf } from './meetView';
+import { consultsOf } from './consults';
 import { listedUser } from './safety';
 
 export const insightsRouter = Router();
@@ -112,6 +113,7 @@ insightsRouter.get('/groups/:id/summary', ah(async (req, res) => {
       outings.push({ ...groupOutingDto(o, a), attendees: names, others: going.length - names.length, ...(await organisation(tx, a, o.id)) });
     }
     const meets = await meetsOf(tx, a);
+    const consults = await consultsOf(tx, a);
     const reader = a.own.role === 'READER';
     const open = polls.filter((p) => !p.closedAt).map((p) => pollDto(p, a));
     return {
@@ -120,6 +122,7 @@ insightsRouter.get('/groups/:id/summary', ah(async (req, res) => {
         ...outings.filter((o) => !o.myDecision && !reader).map((o) => ({ kind: 'OUTING', id: o.id, title: o.title, startAt: o.startAt })),
         ...open.filter((p) => !reader && !p.options.some((x) => x.mine)).map((p) => ({ kind: 'POLL', id: p.id, title: p.title, startAt: null })),
         ...meets.filter((m) => m.canAnswer && m.myAnswer !== 'DECLINED' && m.options.some((o) => o.mine === null && !o.past)).map((m) => ({ kind: 'MEET', id: m.id, title: m.title, startAt: null })),
+        ...consults.filter((c) => c.canAnswer && !c.mine).map((c) => ({ kind: 'CONSULT', id: c.id, title: c.title, startAt: null })),
         ...outings.filter((o) => o.rides.some((r) => r.requests.some((x) => x.state === 'PENDING'))).map((o) => ({ kind: 'RIDE_REQUEST', id: o.id, title: o.title, startAt: o.startAt })),
       ],
       confirmed: outings.filter((o) => o.going >= CONFIRMED_FROM), upcoming: outings.filter((o) => o.going < CONFIRMED_FROM),

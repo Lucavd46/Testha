@@ -408,13 +408,13 @@ class TogetherActivityItem {
   final String? connectionId;
   final String? groupId;
   final String? outingId;
-  final String? meetId;
+  final String? meetId, consultId;
   /// Aide humaine : demande reçue, ou besoin auquel on vient de répondre.
   final String? askId, needId;
-  const TogetherActivityItem({required this.key, required this.kind, required this.title, this.count = 1, required this.at, this.connectionId, this.groupId, this.outingId, this.meetId, this.askId, this.needId});
+  const TogetherActivityItem({required this.key, required this.kind, required this.title, this.count = 1, required this.at, this.connectionId, this.groupId, this.outingId, this.meetId, this.consultId, this.askId, this.needId});
   factory TogetherActivityItem.fromJson(Map<String, dynamic> j) => TogetherActivityItem(
     key: j['key'] as String, kind: j['kind'] as String, title: j['title'] as String, count: (j['count'] as num).toInt(), at: _t(j['at']),
-    connectionId: j['connectionId'] as String?, groupId: j['groupId'] as String?, outingId: j['outingId'] as String?, meetId: j['meetId'] as String?,
+    connectionId: j['connectionId'] as String?, groupId: j['groupId'] as String?, outingId: j['outingId'] as String?, meetId: j['meetId'] as String?, consultId: j['consultId'] as String?,
     askId: j['askId'] as String?, needId: j['needId'] as String?,
   );
   /// Écran qui permet d'agir sur cet élément.
@@ -423,6 +423,7 @@ class TogetherActivityItem {
     'GROUP_MESSAGE' => '/together/groups/$groupId/chat',
     'OUTING' || 'RIDE_REQUEST' => '/together/groups/$groupId/outings/$outingId',
     'POLL' => '/together/groups/$groupId?section=polls',
+    'CONSULT' => '/together/groups/$groupId/consults/$consultId',
     'MEET' => '/together/groups/$groupId/meets/$meetId',
     'GROUP_INVITE' => '/together/groups/$groupId',
     'HELP_ASK' || 'HELP_CHANGE' => '/help/$askId',

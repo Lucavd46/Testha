@@ -235,11 +235,11 @@ Future<void> _avant(WidgetTester tester, String tag) async {
 Future<void> _apres(WidgetTester tester, String tag) async {
   final email = 'alex-$tag@test.invalid';
   await app.main();
-  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
   if (!_local) {
     // 7. Relance sans réseau : l'accueil mène à la sortie, l'étape cochée est gardée.
-    expect(width.round(), 360);
     await waitFor(tester, find.text('Pas de connexion'), timeout: const Duration(minutes: 1));
+    // Lue une fois l'écran affiché : juste après la relance, Android n'a pas encore donné de taille à la fenêtre.
+    expect((tester.view.physicalSize.width / tester.view.devicePixelRatio).round(), 360);
     await waitFor(tester, find.byKey(const Key('resume-outing')));
     await shot(tester, 'r201-relance-sans-reseau');
     await tester.tap(find.byKey(const Key('resume-outing')));

@@ -56,7 +56,7 @@ Map<String, dynamic> toNextWeeks(Map<String, dynamic> json, {required String fir
   final dates = [for (final m in RegExp('"$first":"([0-9-]{10})"').allMatches(text)) DateTime.parse('${m[1]}T00:00:00Z')]..sort();
   final days = DateTime.now().toUtc().add(const Duration(days: 1)).difference(dates.first).inDays;
   final weeks = days < 0 ? 0 : days ~/ 7 + 1;
-  return jsonDecode(text.replaceAllMapped(RegExp(r'"(\d{4}-\d{2}-\d{2})(T[0-9:.]+Z)?"'), (m) =>
+  return jsonDecode(text.replaceAllMapped(RegExp(r'"(\d{4}-\d{2}-\d{2})(T[0-9:.]+(?:Z|[+-]\d{2}:\d{2}))?"'), (m) =>
       '"${DateTime.parse('${m[1]}T00:00:00Z').add(Duration(days: 7 * weeks)).toIso8601String().substring(0, 10)}${m[2] ?? ''}"')) as Map<String, dynamic>;
 }
 
@@ -206,6 +206,34 @@ class FakeRepository extends Repository {
     receivedPatch = {'state': const {'ACCEPT': 'ACCEPTED', 'DECLINE': 'DECLINED', 'PROPOSE': 'PROPOSED', 'QUIT': 'ACCEPTED'}[body['answer']], 'startTime': body['startTime']};
     return receivedHelpOneJson(id);
   }
+
+  // ── F17 : réponses réelles du serveur (backend/tests/f17.common-slot.test.ts), ramenées à la semaine prochaine ──
+  late final Map<String, dynamic> consultFixture = toNextWeeks(fixture('common_slot'), first: 'fromDay');
+  /// fresh, waiting, answered, none, ready ou chosen. Nul : aucune consultation dans le groupe.
+  String? consultView;
+  ApiException? consultError;
+  Map<String, dynamic> get _consult => (consultFixture[consultView ?? 'fresh'] as Map).cast<String, dynamic>();
+  void _consultFail() {
+    if (consultError case final e?) { consultError = null; throw e; }
+  }
+  @override
+  Future<Map<String, dynamic>> consultsJson(String g) async { _togetherNet(); return {'items': [if (consultView != null) _consult]}; }
+  @override
+  Future<Map<String, dynamic>> consultJson(String g, String id) async { _togetherNet(); return _consult; }
+  @override
+  Future<String> createConsult(String g, Map<String, dynamic> body) async { calls.add('createConsult:${body['title']}:${body['durationMin']}:${(body['optionalIds'] as List).length}'); _consultFail(); consultView = 'waiting'; return 'c1'; }
+  @override
+  Future<void> answerConsult(String g, String id, Map<String, dynamic> body) async { calls.add('answerConsult:${jsonEncode(body)}'); _consultFail(); consultView = 'answered'; }
+  @override
+  Future<void> withdrawConsultAnswer(String g, String id) async { calls.add('withdrawConsult'); consultView = 'fresh'; }
+  @override
+  Future<void> setConsultGuests(String g, String id, List<String> optionalIds) async { calls.add('consultGuests:${optionalIds.length}'); consultView = 'ready'; }
+  @override
+  Future<String> confirmConsult(String g, String id, CommonSlot slot, {required String label, String? placeId, String? meetingPoint}) async { calls.add('confirmConsult:${slot.yes}:$label'); _consultFail(); consultView = 'chosen'; return 'go1'; }
+  @override
+  Future<void> cancelConsult(String g, String id) async { calls.add('cancelConsult'); consultView = 'chosen'; }
+  @override
+  Future<void> deleteConsult(String g, String id) async => calls.add('deleteConsult');
 
   // ── F11 : réponses réelles du serveur (backend/tests/f11.group-meets.test.ts) ──
   late final Map<String, dynamic> meetFixture = fixture('group_meets');

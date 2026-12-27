@@ -183,3 +183,35 @@ class Peer {
   Future<String> connectionWith(String otherProfileId) async =>
       ((await call('GET', ''))['connections'] as List).cast<Map>().singleWhere((c) => (c['profile'] as Map)['id'] == otherProfileId)['id'] as String;
 }
+
+const testPassword = 'TestUnlimited2026';
+
+/// Compte fictif créé par l'API, avec un profil Together prêt.
+typedef TestAccount = ({String token, String pid, String email});
+Future<TestAccount> joinTogether(String alias) async {
+  final email = '${alias.toLowerCase()}-${DateTime.now().microsecondsSinceEpoch}@test.invalid';
+  final token = (await testApi('POST', '/auth/register', expected: 201, body: {'email': email, 'password': testPassword, 'displayName': alias, 'acceptPrivacy': true, 'confirmMinAge': 15}))['accessToken'] as String;
+  final version = (await testApi('GET', '/me/consents/needs', token: token))['version'];
+  await testApi('PATCH', '/me/profile', token: token, body: {'needsConsent': version, 'city': 'Paris', 'onboardingCompleted': true});
+  final me = await testApi('PUT', '/together/me', token: token, body: {'alias': alias, 'interests': <String>[], 'discoverable': false, 'acceptPublicProfile': true, ...togetherConsent});
+  return (token: token, pid: me['id'] as String, email: email);
+}
+
+/// Relation acceptée des deux côtés.
+Future<void> befriend(TestAccount a, TestAccount b) async {
+  await testApi('POST', '/together/invitations', token: a.token, expected: 204, body: {'profileId': b.pid});
+  final link = ((await testApi('GET', '/together', token: b.token))['connections'] as List).cast<Map>().firstWhere((c) => (c['profile'] as Map)['id'] == a.pid);
+  await testApi('POST', '/together/connections/${link['id']}/accept', token: b.token, expected: 204);
+}
+
+/// Connexion à l'écran, comme une personne.
+Future<void> loginOnScreen(WidgetTester tester, TestAccount u) async {
+  await waitFor(tester, find.text('Se connecter'));
+  await typeIn(tester, find.widgetWithText(TextField, 'Adresse e-mail'), u.email);
+  await typeIn(tester, find.widgetWithText(TextField, 'Mot de passe'), testPassword);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await hold(tester, 1);
+  await tester.tap(find.text('Se connecter'));
+  await waitFor(tester, find.text('Accueil'));
+  await hold(tester, 2);
+}

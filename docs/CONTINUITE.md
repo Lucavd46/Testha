@@ -7,7 +7,7 @@ Source : [`UNLIMITED-Claude-Code-V8-V30.md`](../UNLIMITED-Claude-Code-V8-V30.md)
 
 ## Prochaine action exacte
 
-Les 23 vagues du fichier sont développées ; F8 à F29 sont réussies sur émulateur. Lire dans la CI du dernier commit : le lot `recits` (`stories_test.dart`, captures f3001 à f3015, deux parties séparées par un arrêt forcé) et `beta_test.dart` dans le lot `app` (captures b101 à b111). Reporter les résultats ci-dessous et dans `MATRICE_F30.md`. Ensuite : APK final, galerie, réponse à luca. Ne pas fusionner sans son accord.
+Les 23 vagues sont développées et réussies sur émulateur Android 14 : les huit lots passent sur `eb0b0a0`, avec 823 tests serveur et 1 689 tests d'application. Il reste ce que le code ne peut pas faire : décisions de luca et avis extérieurs de `CHECKLIST_LANCEMENT.md`, essai sur un vrai téléphone, TalkBack, contacteur. Ne pas fusionner la PR #16 sans son accord. Petit défaut connu : « copie du Dimanche » porte une majuscule de trop (Mes logements).
 
 ## Avancement
 
@@ -35,7 +35,7 @@ Les 23 vagues du fichier sont développées ; F8 à F29 sont réussies sur émul
 | F27 | Partager les frais d'une sortie | oui | `f27.costs.test.ts` (8), `f27_costs_test.dart` (11), matrice des droits, audit d'écran | **réussi** sur Android 14 (commit 54fa418, `costs_test.dart`, suite `vagues3`, captures f27xx) | téléphone réel, TalkBack réel |
 | F28 | Planning utilisable depuis Android | oui | `f28.widget-export.test.ts` (4), `f28_widget_test.dart` (9), `launch_widget_test.dart`, audit d'écran | **réussi** sur Android 14 (commit 54fa418, `widget_test.dart`, suite `vagues3`, captures f28xx) | redémarrage du téléphone, démarrage à froid par le widget, lanceurs autres que celui de l'émulateur, téléphone réel, TalkBack réel |
 | F29 | Plusieurs actions liées avec le Copilot | oui | `f29.linked-changes.test.ts` (23), `f29_linked_changes_test.dart` (28), `f13` rejoué des deux côtés | **réussi** sur Android 14 (commit 54fa418, `linked_changes_test.dart`, suite `vagues3`, captures f29xx) | téléphone réel ; vrai groupe ; vrais horaires TCL |
-| F30 | Trois récits complets, propriétés, contrats, migrations | oui | `f30.stories` (4), `f30.properties` (8), `f30.contracts` (2), `f30.migrations` (1), `f30_stories_test.dart` (6) | parcours `stories_test.dart` (lot `recits`), à lire dans la CI | téléphone réel ; voir `MATRICE_F30.md` |
+| F30 | Trois récits complets, propriétés, contrats, migrations | oui | `f30.stories` (4), `f30.properties` (8), `f30.contracts` (2), `f30.migrations` (1), `f30_stories_test.dart` (6) | **réussi** sur Android 14 (commit eb0b0a0, lot `recits`, captures f3001 à f3015, mode avion et arrêt forcé réels) | téléphone réel ; voir `MATRICE_F30.md` |
 
 ## F8 : ce qui existait, ce qui a été ajouté
 

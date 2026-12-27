@@ -85,7 +85,7 @@ L'amie et le second compte agissent par l'API. L'usage de deux applications en m
 
 ## Verdict
 
-APK de test : construit depuis `bf17c9a`, signé avec la clé de bêta, jamais installé sur un téléphone. Il démarre en mode essai sans serveur ; pour un vrai compte, il lui faut l'adresse d'un serveur UNLIMITED (API, PostgreSQL, clés).
+APK de test : construit depuis `eb0b0a0`, signé avec la clé de bêta, jamais installé sur un téléphone. Il démarre en mode essai sans serveur ; pour un vrai compte, il lui faut l'adresse d'un serveur UNLIMITED (API, PostgreSQL, clés).
 
 
 **Prête pour un essai accompagné par luca, sur un téléphone, avec un serveur de test. Pas encore prête à accueillir un testeur extérieur.**

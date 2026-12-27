@@ -23,20 +23,20 @@ Les tests serveur sont dans `backend/tests/`, les tests d'écran dans `mobile/te
 | F16 | Changer une date sans changer la série ; une seule acceptation | `help/` | `f16.help.test.ts` : deux acceptations au même instant | f1601 à f1609 | Auto, émulateur |
 | F17 | Créneau commun sans montrer les agendas | `together/consultCalc.ts` | `f17.common-slot.test.ts` ; `f30.properties.test.ts` contre une recherche exhaustive | f1701 à f1707 | Auto, émulateur |
 | F18 | Deux heures devant moi, retour compris | `ideas/spontaneous.ts` | `f18.spontaneous.test.ts` : 40 minutes sur place | f1801 à f1807 | Auto, émulateur |
-| F19 | Week-end ailleurs, billets lisibles sans réseau | `trips/` | `f19.trips.test.ts` : arrivée décalée, billet d'origine gardé | f1901 à f1910 | Auto ; émulateur : voir `CONTINUITE.md` |
+| F19 | Week-end ailleurs, billets lisibles sans réseau | `trips/` | `f19.trips.test.ts` : arrivée décalée, billet d'origine gardé | f1901 à f1910 | Auto, émulateur |
 | F20 | L'immeuble ne dit rien de la chambre | `lodgings/calc.ts` | `f20.lodgings.test.ts` | captures f20xx | Auto, émulateur |
 | F21 | Aller confirmé, retour en attente : deux états | `requests/read.ts`, `requests/calc.ts` | `f21.requests.test.ts` ; récit 2 de `f30.stories.test.ts` | captures f21xx | Auto, émulateur |
 | F22 | La bonne porte à la bonne heure, aller et retour | `accesses/calc.ts` | `f22.accesses.test.ts` ; récits 1 et 2 | f2201 à f2207 | Auto, émulateur. Aucune source réelle branchée |
 | F23 | Changer d'équipement après aperçu ; aucune autonomie garantie | `equipment/calc.ts` | `f23.equipment.test.ts` | captures f23xx | Auto, émulateur |
 | F24 | Demander de l'aide en deux appuis, sans réseau | `mobile/lib/features/say/`, `phrases/` | `f24.phrases.test.ts`, `f24_say_test.dart` | captures f24xx | Auto, émulateur. Vraie voix : jamais essayée |
-| F25 | Remplacer une pièce sans toucher au dépôt déjà fait | `admin/pieces.ts` | `f25.pieces.test.ts` ; récit 3 | f2501 à f2508, f3012 | Auto ; émulateur : voir `CONTINUITE.md` |
-| F26 | Visiter sans réseau, reprendre, comparer, questionner | `homes/`, `mobile/lib/features/homes/` | `f26.homes.test.ts` ; récit 3 | f2601 à f2609, f3007 à f3011 | Auto ; émulateur : voir `CONTINUITE.md` |
-| F27 | Répartir au centime, plafond privé | `together/costs*.ts` | `f27.costs.test.ts` ; propriétés ; récit 2 | f2701 à f2708, f3002 | Auto ; émulateur : voir `CONTINUITE.md` |
-| F28 | Widget sans détail sensible, copie d'un seul élément | `life/summary.ts`, widget Android | `f28.widget-export.test.ts`, `f28_widget_test.dart` | f2801 à f2809 | Auto ; émulateur : voir `CONTINUITE.md` |
-| F29 | Plusieurs actions liées, un aperçu, une validation | `planner/edit/group.ts` | `f29.linked-changes.test.ts` : deux validations, un seul résultat | f2901 à f2908 | Auto ; émulateur : voir `CONTINUITE.md` |
-| F30 | Récit 1 : tout ce qui dépend d'une sortie annulée disparaît | `planner/routes.ts`, `help/service.ts`, `home/routes.ts` | `f30.stories.test.ts`, `f30_stories_test.dart` | f3003 à f3006 | Auto ; émulateur : voir `CONTINUITE.md` |
-| F30 | Récit 2 : aucun détail privé ne traverse les comptes | tous les modules privés | `f30.stories.test.ts` : douze écrans relus par deux autres comptes | f3001, f3002 | Auto ; émulateur : voir `CONTINUITE.md` |
-| F30 | Récit 3 : accès retiré au serveur, limite des copies dite | `mobile/lib/features/life/share_schedule_screen.dart`, `share/` | `f30.stories.test.ts`, `stories_test.dart` | f3013 à f3015 | Auto ; émulateur : voir `CONTINUITE.md` |
+| F25 | Remplacer une pièce sans toucher au dépôt déjà fait | `admin/pieces.ts` | `f25.pieces.test.ts` ; récit 3 | f2501 à f2508, f3012 | Auto, émulateur |
+| F26 | Visiter sans réseau, reprendre, comparer, questionner | `homes/`, `mobile/lib/features/homes/` | `f26.homes.test.ts` ; récit 3 | f2601 à f2609, f3007 à f3011 | Auto, émulateur |
+| F27 | Répartir au centime, plafond privé | `together/costs*.ts` | `f27.costs.test.ts` ; propriétés ; récit 2 | f2701 à f2708, f3002 | Auto, émulateur |
+| F28 | Widget sans détail sensible, copie d'un seul élément | `life/summary.ts`, widget Android | `f28.widget-export.test.ts`, `f28_widget_test.dart` | f2801 à f2809 | Auto, émulateur |
+| F29 | Plusieurs actions liées, un aperçu, une validation | `planner/edit/group.ts` | `f29.linked-changes.test.ts` : deux validations, un seul résultat | f2901 à f2908 | Auto, émulateur |
+| F30 | Récit 1 : tout ce qui dépend d'une sortie annulée disparaît | `planner/routes.ts`, `help/service.ts`, `home/routes.ts` | `f30.stories.test.ts`, `f30_stories_test.dart` | f3003 à f3006 | Auto, émulateur |
+| F30 | Récit 2 : aucun détail privé ne traverse les comptes | tous les modules privés | `f30.stories.test.ts` : douze écrans relus par deux autres comptes | f3001, f3002 | Auto, émulateur |
+| F30 | Récit 3 : accès retiré au serveur, limite des copies dite | `mobile/lib/features/life/share_schedule_screen.dart`, `share/` | `f30.stories.test.ts`, `stories_test.dart` | f3013 à f3015 | Auto, émulateur |
 | F30 | Temps et centimes justes pour toute valeur | `lib/tz.ts`, `calendar/conflicts.ts`, `together/` | `f30.properties.test.ts` : 8 propriétés, valeurs tirées au sort avec une graine fixe | journal de la CI | Auto |
 | F30 | Aucune route privée ouverte, aucune panne sur un corps faux | toutes les routes | `f30.contracts.test.ts`, tiré de la spécification servie | journal de la CI | Auto |
 | F30 | Aucune donnée perdue à la mise à niveau | `prisma/migrations/` | `f30.migrations.test.ts` : trois lignes fictives dans chaque table de la vague 7 | journal de la CI | Auto |

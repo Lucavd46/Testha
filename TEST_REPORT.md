@@ -2,6 +2,19 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+
+## Bêta privée et F8 à F30 (27/12/2026, commit `eb0b0a0`)
+
+| Contrôle | Résultat |
+|---|---|
+| Serveur, PostgreSQL réel | 823 réussis, 14 ignorés (outils qui régénèrent les réponses d'exemple) |
+| Application | 1 689 réussis, analyse sans remarque |
+| Émulateur Android 14, vraie API | huit lots réussis : `app`, `together`, `duo` (deux émulateurs), `vagues`, `vagues2`, `vagues3`, `recette`, `recits` |
+| Mise à niveau et retour en arrière | joués en local |
+| Téléphone réel, TalkBack, contacteur, iPhone, Google, TCL | **jamais essayés** |
+
+Preuve par exigence : [docs/MATRICE_F30.md](docs/MATRICE_F30.md).
+
 ## Bêta privée et F8 à F15 (27 décembre 2026)
 
 | Suite | Résultat |

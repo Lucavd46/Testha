@@ -16,7 +16,7 @@ void main() {
   testWidgets('idées du week-end : exemples à part, prix, écart, réglages et vérification', (tester) async {
     final email = 'idees-${DateTime.now().microsecondsSinceEpoch}@test.invalid';
     final token = (await testApi('POST', '/auth/register', expected: 201, body: {'email': email, 'password': _password, 'displayName': 'Alex', 'acceptPrivacy': true, 'confirmMinAge': 15}))['accessToken'] as String;
-    await testApi('PATCH', '/me/profile', token: token, body: {'needsConsent': (await testApi('GET', '/me/consents/needs', token: token))['version'], 'city': 'Paris', 'mobilityModes': ['electric_wheelchair'], 'transportPrefs': ['taxi'], 'sensitive': {'accessNeeds': ['step_free_entrance']}, 'onboardingCompleted': true});
+    await testApi('PATCH', '/me/profile', token: token, body: {'needsConsent': (await testApi('GET', '/me/consents/needs', token: token))['version'], 'city': 'Paris', 'timeZone': zoneAround(9).zone, 'mobilityModes': ['electric_wheelchair'], 'transportPrefs': ['taxi'], 'sensitive': {'accessNeeds': ['step_free_entrance']}, 'onboardingCompleted': true});
 
     (await SharedPreferences.getInstance()).clear();
     await app.main();

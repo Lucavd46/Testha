@@ -51,7 +51,7 @@ run_target() {
           if [ "${did:-}" != "$s" ]; then
             did=$s
             adb shell input keyevent KEYCODE_HOME; sleep 6; capture f2805-accueil-du-telephone
-            tap_node 'content-desc="[^"]*ouvrir dans UNLIMITED' || { echo "Widget introuvable sur l'écran d'accueil"; adb shell am start -n app.unlimited.unlimited/.MainActivity; }
+            tap_node 'content-desc="[^"]*ouvrir dans Virée' || { echo "Widget introuvable sur l'écran d'accueil"; adb shell am start -n app.unlimited.unlimited/.MainActivity; }
           fi
           sleep 1; continue ;;
         cmd-voir-accueil)

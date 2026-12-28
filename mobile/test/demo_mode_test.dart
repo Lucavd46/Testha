@@ -134,6 +134,15 @@ void main() {
       expect((await repo.setAdminChecklist(c.id, key, true)).checklist.first.done, isTrue);
     });
 
+    test('retrait du lundi : retirer aussi la préparation du résumé sans supprimer la lecture', () async {
+      final repo = await _repo(now: DateTime(2026, 12, 28, 12));
+      expect((await repo.dayJson()).toString(), contains('Préparation : Kiné'));
+      await repo.withdrawNeedsConsent();
+      final day = await repo.dayJson();
+      expect(day.toString(), isNot(contains('Kiné')));
+      expect(day.toString(), contains('Lecture au calme'));
+    });
+
     test('besoins : le retrait de l’accord efface, comme sur le serveur', () async {
       final repo = await _repo();
       expect((await repo.profile()).needsConsent, isTrue);

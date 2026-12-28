@@ -17,18 +17,19 @@ void main() {
     final email = 'ensortie-${DateTime.now().microsecondsSinceEpoch}@test.invalid';
     final token = (await testApi('POST', '/auth/register', expected: 201, body: {'email': email, 'password': _password, 'displayName': 'En sortie E2E', 'acceptPrivacy': true, 'confirmMinAge': 15}))['accessToken'] as String;
     final consent = await testApi('GET', '/me/consents/needs', token: token);
+    // Fuseau où il est midi : la sortie reste le jour même, même si le parcours tourne la nuit.
+    final (:zone, :offset) = zoneAround(12);
     await testApi('PATCH', '/me/profile', token: token, body: {
       'needsConsent': consent['version'],
       'city': 'Paris',
-      // Heures en temps universel : le parcours passe à toute heure, quel que soit le fuseau du téléphone.
-      'timeZone': 'UTC',
+      'timeZone': zone,
       'mobilityModes': ['electric_wheelchair'],
       'transportPrefs': ['taxi'],
       'sensitive': {'accessNeeds': ['step_free_entrance']},
       'onboardingCompleted': true,
     });
     final place = ((await testApi('GET', '/places?q=Lucioles', token: token))['items'] as List).first as Map;
-    final start = DateTime.now().toUtc().add(const Duration(minutes: 75)), leave = start.add(const Duration(hours: 2));
+    final start = DateTime.now().toUtc().add(offset + const Duration(minutes: 75)), leave = start.add(const Duration(hours: 2));
     final input = {
       'placeId': place['id'],
       'date': '${start.year}-${_two(start.month)}-${_two(start.day)}',
@@ -56,11 +57,11 @@ void main() {
     await shot(tester, 'f1002-en-sortie');
     await tester.tap(find.byKey(const Key('step-done')));
     await waitFor(tester, find.textContaining('étape 2 sur'));
-    await tester.tap(find.byKey(const Key('step-done')));
+    await tapReady(tester, const Key('step-done'));
     await waitFor(tester, find.textContaining('étape 3 sur'));
 
     // 2. Un imprévu : 30 min de retard, avec un taxi décrit par la personne.
-    await tester.tap(find.byKey(const Key('problem')));
+    await tapReady(tester, const Key('problem'));
     await waitFor(tester, find.byKey(const Key('issue-delay')));
     await shot(tester, 'f1003-imprevu');
     await tester.tap(find.byKey(const Key('issue-delay')));

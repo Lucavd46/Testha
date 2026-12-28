@@ -2,6 +2,8 @@ import { writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma';
 import { remindersFor } from '../src/modules/life/summary';
+import type { NeedCheck } from '../src/modules/places/accessibility';
+import { withAnswers, type Answer, type Topic } from '../src/modules/planner/answers';
 import { newUser, needsConsent, type TestUser } from './helpers';
 
 /** F9 « Lever les incertitudes avant de partir » : recette. Lieux ENTIÈREMENT FICTIFS. */
@@ -127,6 +129,37 @@ describe('Que demander au lieu ?', () => {
     expect(['uncertain', 'missing']).toContain(f.state);
     expect(f.text).toMatch(/contred|oppos/i);
     for (const a of r.body.answers) await u.del(`/api/v1/planner/plans/${id}/answers/${a.id}`);
+  });
+
+  it('réponse « en partie » : un « oui » déclaré ou noté redevient à confirmer, jamais satisfait', async () => {
+    const id = await plan(u, hall);
+    const ids: string[] = [];
+    const add = async (body: object) => { const r = await note(id, body); expect(r.status).toBe(201); ids.splice(0, ids.length, ...r.body.answers.map((a: { id: string }) => a.id)); };
+    const need = async (key: string) => (await u.get(`/api/v1/planner/plans/${id}`)).body.content.place.needs.find((n: { need: string }) => n.need === key);
+    await add({ topic: 'door_width', value: '90' });
+    await add({ topic: 'toilet', value: 'yes' });
+    expect((await u.get(`/api/v1/planner/plans/${id}`)).body.content.place.needs.every((n: { result: string }) => n.result === 'met')).toBe(true);
+    await add({ topic: 'entrance', value: 'partial', conditions: 'Rampe à demander' });
+    expect(await need('step_free_entrance')).toMatchObject({ result: 'unknown', reason: 'partial' });
+    const f = (await findings(id)).find((x) => /entrée/i.test(x.topic))!;
+    expect(f).toMatchObject({ state: 'uncertain', essential: true });
+    expect(f.text).toMatch(/En partie seulement.*Rampe à demander/);
+    expect((await u.get(`/api/v1/planner/plans/${id}`)).body.content.feasibility).not.toBe('ready');
+    await add({ topic: 'toilet', value: 'partial' });
+    expect(await need('accessible_toilet')).toMatchObject({ result: 'unknown', reason: 'partial' });
+    const q = (await ask(id)).questions.find((x: { topic: string }) => x.topic === 'toilet');
+    expect(q.why).toMatch(/partielle/);
+    for (const a of ids) await u.del(`/api/v1/planner/plans/${id}/answers/${a}`);
+  });
+
+  it('réponse « en partie » : n’efface pas un « non » connu ; une place confirmée à son nom la dépasse', () => {
+    const say = (topic: Topic, value: string) => ({ content: { topic, value, access: null, conditions: null, source: 'phone' }, scope: 'PLACE', answeredOn: null }) as unknown as Answer;
+    const need = (key: string, result: NeedCheck['result']): NeedCheck => ({ need: key, label: key, essential: true, result, status: 'DECLARED', reason: null });
+    const judge = (n: NeedCheck, ...a: Answer[]) => withAnswers([n], a, { minDoorWidthCm: null })[0].result;
+    expect(judge(need('elevator', 'unmet'), say('elevator', 'partial'))).toBe('unmet');
+    expect(judge(need('elevator', 'met'), say('elevator', 'partial'), say('elevator', 'no'))).toBe('unknown');
+    expect(judge(need('pmr_seating', 'unknown'), say('wheelchair_spot', 'partial'))).toBe('unknown');
+    expect(judge(need('pmr_seating', 'unknown'), say('wheelchair_spot', 'partial'), say('pmr_confirmed', 'yes'))).toBe('met');
   });
 
   it('demande de place PMR envoyée : jamais une confirmation ; rappel sans nom de lieu', async () => {

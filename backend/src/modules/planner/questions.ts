@@ -38,7 +38,7 @@ function outingOf(plan: Plan, profile: FullProfile) {
 }
 
 const why = (n: NeedCheck) =>
-  n.result === 'unmet' ? 'Non selon les informations connues : une autre entrée existe peut-être.' : n.reason === 'opposed' || n.reason === 'contested' ? 'Deux informations se contredisent.' : n.result === 'met' ? 'Déclaré, pas vérifié sur place.' : n.reason === 'outdated' ? 'L’information connue est trop ancienne.' : 'Aucune information.';
+  n.result === 'unmet' ? 'Non selon les informations connues : une autre entrée existe peut-être.' : n.reason === 'opposed' || n.reason === 'contested' ? 'Deux informations se contredisent.' : n.result === 'met' ? 'Déclaré, pas vérifié sur place.' : n.reason === 'partial' ? 'Réponse partielle notée : à préciser.' : n.reason === 'outdated' ? 'L’information connue est trop ancienne.' : 'Aucune information.';
 
 export async function questionsFor(userId: string, plan: Plan) {
   const profile = await getFullProfile(userId);

@@ -24,7 +24,7 @@ export const ACCESS_KEY_LABELS: Record<AccessKey, string> = {
 };
 
 export type Reliability = 'verified' | 'declared' | 'unknown';
-export type UnknownReason = 'missing' | 'contested' | 'outdated' | 'reported_issue' | 'opposed' | null;
+export type UnknownReason = 'missing' | 'contested' | 'outdated' | 'reported_issue' | 'opposed' | 'partial' | null;
 
 export interface Effective {
   status: Reliability;
@@ -209,6 +209,7 @@ const REASON_LABEL: Record<Exclude<UnknownReason, null>, string> = {
   outdated: 'information trop ancienne',
   reported_issue: 'problème signalé récemment',
   opposed: 'deux informations opposées, à revérifier',
+  partial: 'réponse partielle, à préciser',
 };
 export const reasonLabel = (r: UnknownReason) => (r ? REASON_LABEL[r] : null);
 

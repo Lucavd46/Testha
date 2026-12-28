@@ -20,9 +20,11 @@ void main() {
     final stamp = DateTime.now().microsecondsSinceEpoch;
     Future<String> account(String name) async => (await testApi('POST', '/auth/register', expected: 201, body: {'email': '$name-$stamp@test.invalid', 'password': _password, 'displayName': name, 'acceptPrivacy': true, 'confirmMinAge': 15}))['accessToken'] as String;
     final token = await account('bilan'), other = await account('temoin');
+    // Fuseau où il est midi : la sortie reste le jour même, même si le parcours tourne la nuit.
+    final (:zone, :offset) = zoneAround(12);
     await testApi('PATCH', '/me/profile', token: token, body: {
       'needsConsent': (await testApi('GET', '/me/consents/needs', token: token))['version'],
-      'city': 'Paris', 'timeZone': 'UTC', 'mobilityModes': ['electric_wheelchair'], 'transportPrefs': ['taxi'],
+      'city': 'Paris', 'timeZone': zone, 'mobilityModes': ['electric_wheelchair'], 'transportPrefs': ['taxi'],
       'sensitive': {'accessNeeds': ['step_free_entrance']}, 'onboardingCompleted': true,
     });
     final place = ((await testApi('GET', '/places?q=Lucioles', token: token))['items'] as List).first as Map;
@@ -30,7 +32,7 @@ void main() {
 
     // Trois sorties du jour : deux terminées avec leur bilan, la troisième en cours.
     await testApi('PUT', '/outing-reviews/settings', token: token, body: {'marginConsent': true});
-    final start = DateTime.now().toUtc().add(const Duration(minutes: 75)), leave = start.add(const Duration(hours: 2));
+    final start = DateTime.now().toUtc().add(offset + const Duration(minutes: 75)), leave = start.add(const Duration(hours: 2));
     for (final extra in [8, 12, null]) {
       final input = {
         'placeId': placeId,
@@ -69,7 +71,10 @@ void main() {
     await waitFor(tester, find.byKey(const Key('resume-outing')));
     await hold(tester, 2);
     await tap('resume-outing');
-    await tap('end-outing');
+    await waitFor(tester, find.byKey(const Key('current-step')));
+    await reveal(tester, find.byKey(const Key('end-outing')));
+    await tester.tap(find.byKey(const Key('end-outing')));
+    await hold(tester, 1);
     await tester.tap(find.widgetWithText(FilledButton, 'Terminer'));
     await waitFor(tester, find.byKey(const Key('outing-review')));
     await shot(tester, 'f1401-sortie-terminee');

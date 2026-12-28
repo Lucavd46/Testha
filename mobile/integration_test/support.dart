@@ -38,6 +38,22 @@ Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Du
   throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f\nÀ l’écran : $seen');
 }
 
+/// Fuseau où il est environ [hour] h, et son décalage : une sortie qui part bientôt garde le même jour
+/// (ou finit le lendemain, le soir) quelle que soit l'heure à laquelle le parcours est lancé.
+({String zone, Duration offset}) zoneAround(int hour) {
+  var offset = (hour - DateTime.now().toUtc().hour) % 24;
+  if (offset > 12) offset -= 24;
+  // Dans « Etc/GMT », le signe est inversé : Etc/GMT-2 est en avance de deux heures.
+  return (zone: offset == 0 ? 'UTC' : 'Etc/GMT${offset > 0 ? '-' : '+'}${offset.abs()}', offset: Duration(hours: offset));
+}
+
+/// Appuie sur un bouton une fois actif : pendant un enregistrement il est affiché mais grisé, et l'appui serait perdu.
+Future<void> tapReady(WidgetTester tester, Key key) async {
+  final button = find.descendant(of: find.byKey(key), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton && w.enabled), matchRoot: true);
+  await waitFor(tester, button);
+  await tester.tap(button);
+}
+
 Future<void> waitGone(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
   final end = DateTime.now().add(timeout);
   while (DateTime.now().isBefore(end)) {

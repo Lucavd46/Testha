@@ -1,3 +1,4 @@
+import './clock';
 import { describe, expect, it } from 'vitest';
 import { addLocalDays, atLocalTime, fmtHm, localWeekday, startOfLocalDay, zoned } from '../src/lib/tz';
 import { expandRoutines, detectConflicts } from '../src/modules/calendar/conflicts';

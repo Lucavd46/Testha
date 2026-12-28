@@ -3,6 +3,20 @@
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
 
+## Corrections de l'audit de la PR 16 (27/12/2026)
+
+| Contrôle | Résultat |
+|---|---|
+| Serveur, PostgreSQL réel | 826 réussis, 14 ignorés, 0 échec ; typecheck sans erreur |
+| Serveur, horloge simulée à +25 et +100 jours | 826 réussis à chaque fois, 0 échec |
+| Application | 1 691 réussis, analyse sans remarque |
+| TalkBack réel | **jamais essayé** : seul le libellé transmis au lecteur d'écran est testé |
+
+- Tests aux dates écrites en dur : horloge fixée au 28 décembre 2026 (`backend/tests/clock.ts`), ou date relative. Un nouveau scénario daté doit importer `./clock` en premier.
+- Réponse « en partie » d'un lieu : le besoin redevient à confirmer, même si la fiche dit « oui ».
+- Information retirée par Acceslibre, OpenStreetMap ou la Ville de Lyon : redevient inconnue au prochain import.
+- Carte d'événement : « Donnée de démonstration, fictive » et « Favori » dits au lecteur d'écran.
+
 ## Bêta privée et F8 à F30 (27/12/2026, commit `eb0b0a0`)
 
 | Contrôle | Résultat |

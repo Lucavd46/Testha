@@ -82,9 +82,13 @@ function judge(a: Answer, limits: Limits): NeedCheck['result'] {
 }
 
 /** Réponses concordantes sur un besoin, pour un même accès ; « opposed » si elles se contredisent. */
-function verdict(list: Answer[], limits: Limits): { result: NeedCheck['result'] | 'opposed'; from: Answer } | null {
+function verdict(list: Answer[], limits: Limits): { result: NeedCheck['result'] | 'opposed' | 'partial'; from: Answer } | null {
   if (!list.length) return null;
   const results = new Set(list.map((a) => judge(a, limits)));
+  // « En partie » laisse un doute, même à côté d'un « oui ». Seule une place PMR confirmée à son nom le lève.
+  const partial = list.find((a) => a.content.value === 'partial');
+  const booked = list.some((a) => a.content.topic === 'pmr_confirmed' && a.content.value === 'yes');
+  if (partial && !booked && !results.has('unmet')) return { result: 'partial', from: partial };
   return { result: results.has('met') && results.has('unmet') ? 'opposed' : results.has('unmet') ? 'unmet' : results.has('met') ? 'met' : 'unknown', from: list.find((a) => judge(a, limits) === 'unmet') ?? list[0] };
 }
 
@@ -99,6 +103,8 @@ export function withAnswers(needs: NeedCheck[], answers: Answer[], limits: Limit
     // Une place PMR confirmée répond aussi à « y a-t-il un emplacement ? ».
     const v = verdict(about(n.need, null), limits);
     if (!v || v.result === 'unknown') return n;
+    // Une réponse partielle ne confirme jamais un besoin, et n'efface pas un « non » connu.
+    if (v.result === 'partial') return n.result === 'unmet' ? n : { ...n, result: 'unknown', reason: 'partial', note: noteOf(v.from) };
     if (v.result === 'opposed' || (n.result !== 'unknown' && n.result !== v.result)) return { ...n, result: 'unknown', reason: 'opposed', note: noteOf(v.from) };
     return { ...n, result: v.result, status: n.status ?? 'DECLARED', reason: null, note: noteOf(v.from) };
   });

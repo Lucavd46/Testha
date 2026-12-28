@@ -210,7 +210,8 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
     collectedAt: p.collectedAt,
     photoUrls: p.photoUrls,
     photoCredit: p.photoCredit,
-    history: p.attributeChanges.map((c) => ({ key: c.key, oldValue: c.oldValue, newValue: c.newValue, cause: c.cause, changedAt: c.changedAt })),
+    // Toujours un texte : les applications déjà installées n'acceptent pas une nouvelle valeur vide.
+    history: p.attributeChanges.map((c) => ({ key: c.key, oldValue: c.oldValue, newValue: c.newValue ?? 'inconnu', cause: c.cause, changedAt: c.changedAt })),
     attributes: serializeAttributes(p.attributes, new Date(), reportTypes),
     isFavorite: p.favorites.length > 0,
     rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,

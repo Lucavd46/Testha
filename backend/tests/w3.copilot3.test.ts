@@ -1,3 +1,4 @@
+import './clock';
 import { describe, expect, it } from 'vitest';
 import { consentingUser as newUser, type TestUser } from './helpers';
 import { prisma } from '../src/lib/prisma';

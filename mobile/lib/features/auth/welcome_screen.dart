@@ -33,7 +33,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     setState(() => _second = second);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (second) ref.read(onboardingProgressProvider).markWelcomeSeen();
-    SemanticsService.sendAnnouncement(View.of(context), second ? 'Ce que l’application change pour vous' : 'Découvrir Virée', TextDirection.ltr);
+    SemanticsService.sendAnnouncement(View.of(context), second ? 'Ce que l’application change pour vous' : 'Découvrir Envol', TextDirection.ltr);
   }
 
   List<Widget> _discover(TextTheme t) => [
@@ -43,7 +43,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             const SizedBox(height: Space.m),
             Semantics(header: true, child: Text('Sortir, à votre façon', style: t.headlineMedium?.copyWith(color: ink))),
             const SizedBox(height: Space.s),
-            const Text('Dites votre envie. Virée vous aide à trouver le lieu, le trajet et le bon moment.'),
+            const Text('Dites votre envie. Envol vous aide à trouver le lieu, le trajet et le bon moment.'),
           ]),
         ),
         const SizedBox(height: Space.l),

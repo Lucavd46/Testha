@@ -10,13 +10,13 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <application
-        android:label="Virée"
+        android:label="Envol"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="${usesCleartextTraffic}"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/envol">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -53,7 +53,7 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
-        <!-- Mode autonomie maximale : widget d'écran d'accueil « Raccourcis Virée » (aucune donnée personnelle affichée). -->
+        <!-- Mode autonomie maximale : widget d'écran d'accueil « Raccourcis Envol » (aucune donnée personnelle affichée). -->
         <receiver android:name=".ShortcutsWidgetProvider" android:exported="false" android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -14,13 +14,15 @@ void main() {
   test('Un ancien statut vérifié ne masque pas un doute', () {
     AccessAttribute fact(Map<String, dynamic> patch) => AccessAttribute.fromJson({
       'key': 'door', 'label': 'Entrée', 'value': 'yes', 'source': 'Observation',
-      'verifiedAt': '2026-12-29T10:00:00Z', 'status': 'VERIFIED', ...patch,
+      'verifiedAt': DateTime.now().toUtc().subtract(const Duration(days: 1)).toIso8601String(),
+      'expiresAt': DateTime.now().toUtc().add(const Duration(days: 1)).toIso8601String(),
+      'confidence': 'VERIFIED', 'status': 'VERIFIED', ...patch,
     });
     final ok = fact({});
     expect(doubtful(ok), isFalse);
     for (final patch in <Map<String, dynamic>>[
       {'stale': true}, {'contested': true}, {'unknownReason': 'information manquante'},
-      {'verifiedAt': null}, {'value': null}, {'status': 'UNKNOWN'}, {'source': ''},
+      {'verifiedAt': null}, {'expiresAt': null}, {'confidence': null}, {'value': null}, {'status': 'UNKNOWN'}, {'source': ''},
     ]) {
       final item = fact(patch);
       expect(doubtful(item), isTrue);

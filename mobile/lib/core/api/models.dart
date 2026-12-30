@@ -131,7 +131,9 @@ class AccessAttribute {
     if (contested || expiredAt(now) || unknownReason != null || evidenceReason != null ||
         date == null || date.isAfter(now) || expiresAt == null ||
         (source ?? '').trim().isEmpty || (value ?? '').trim().isEmpty ||
-        value!.trim().toLowerCase() == 'unknown') return 'UNKNOWN';
+        value!.trim().toLowerCase() == 'unknown') {
+      return 'UNKNOWN';
+    }
     if (status == 'VERIFIED' && confidence == 'VERIFIED') return 'VERIFIED';
     if (status == 'DECLARED' && (confidence == 'DECLARED' || confidence == 'CONFIRMED')) return confidence;
     return 'UNKNOWN';

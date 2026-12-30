@@ -1,8 +1,19 @@
+import 'package:unlimited/core/api/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/features/explore/place_detail_screen.dart';
 
 void main() {
+  test('Les listes d’essai ne promettent pas un accès et conservent les obstacles', () {
+    final items = <Map<String, dynamic>>[
+      {'accessLevel': 'verified_accessible', 'compatible': true},
+      {'accessLevel': 'not_accessible'},
+    ];
+    clearTrialClaims({'items': items});
+    expect(items.first['accessLevel'], 'unknown');
+    expect(items.first['compatible'], false);
+    expect(items.last['accessLevel'], 'not_accessible');
+  });
   final now = DateTime.utc(2026, 12, 30);
   AccessAttribute read([Map<String, dynamic> change = const {}]) => AccessAttribute.fromJson({
     'key': 'ELEVATOR', 'label': 'Ascenseur', 'value': 'yes',

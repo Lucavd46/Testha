@@ -143,7 +143,8 @@ final dioProvider = Provider<Dio>((ref) {
   ));
   // Mode essai : la couche réseau est remplacée, aucune requête ne quitte l'appareil.
   final demo = ref.watch(settingsProvider.select((s) => s.demo));
-  final strict = ref.watch(seuilProvider) && !demo;
+  final beta = ref.watch(seuilProvider);
+  final strict = beta && !demo;
   if (strict) dio.options.headers['X-Seuil-Catalogue'] = 'nancy-v1';
   if (demo) dio.httpClientAdapter = ref.watch(demoServerProvider);
   Future<String?>? refreshing;
@@ -194,6 +195,7 @@ final dioProvider = Provider<Dio>((ref) {
       handler.next(options);
     },
     onResponse: (response, handler) {
+      if (beta && demo) clearTrialClaims(response.data);
       final req = response.requestOptions;
       if (strict && req.method == 'GET' &&
           RegExp(r'^/?(home|places|events|favorites|planner|outing-sessions|outings)(/|$)').hasMatch(req.path) &&
@@ -276,4 +278,22 @@ bool containsDemo(Object? value) {
   if (value is List) return value.any(containsDemo);
   if (value is Map) return value['isDemo'] == true || value.values.any(containsDemo);
   return false;
+}
+
+// Le jeu d’essai antérieur à J7 ne fournit aucune échéance pour ses badges.
+// Les fiches et les listes doivent rester aussi prudentes l’une que l’autre.
+void clearTrialClaims(Object? data) {
+  if (data is List) {
+    for (final item in data) {
+      clearTrialClaims(item);
+    }
+  } else if (data is Map<String, dynamic>) {
+    if (data.containsKey('accessLevel') && data['accessLevel'] != 'not_accessible') {
+      data['accessLevel'] = 'unknown';
+      if (data.containsKey('compatible')) data['compatible'] = false;
+    }
+    for (final child in data.values) {
+      clearTrialClaims(child);
+    }
+  }
 }

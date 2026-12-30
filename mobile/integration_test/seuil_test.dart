@@ -55,6 +55,8 @@ void main() {
     final router = scope.read(routerProvider);
     router.go('/explore');
     await waitFor(tester, find.text('Mode essai · Lieux fictifs'));
+    await waitFor(tester, find.text('La Station Lumière'));
+    expect(find.text('Accessibilité vérifiée'), findsNothing);
     await shot(tester, 'seuil-13-essai');
     router.go('/profile/display');
     await waitFor(tester, find.text('Automatique'));

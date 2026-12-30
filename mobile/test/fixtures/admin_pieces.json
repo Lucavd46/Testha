@@ -164,7 +164,7 @@
    "renewal": {
     "monthsBefore": 6,
     "basis": "advice",
-    "text": "Marge conseillée par UNLIMITED : le délai d’instruction est de 4 mois."
+    "text": "Marge conseillée par SEUIL : le délai d’instruction est de 4 mois."
    },
    "sources": [
     {
@@ -315,7 +315,7 @@
    "renewal": {
     "monthsBefore": 6,
     "basis": "advice",
-    "text": "Marge conseillée par UNLIMITED : le délai d’instruction est de 4 mois."
+    "text": "Marge conseillée par SEUIL : le délai d’instruction est de 4 mois."
    },
    "sources": [
     {

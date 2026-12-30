@@ -26,8 +26,8 @@ services:
         sync: false
       - key: BETA_INVITE_ONLY
         value: "true"
-      - key: BETA_MIN_AGE # 15 ou 18 : décision de luca
-        value: "15"
+      - key: BETA_MIN_AGE # bêta réservée aux adultes, décidé par luca
+        value: "18"
       - key: TOGETHER_ENABLED # à ouvrir seulement avec deux modérateurs
         value: "false"
       - key: BETA_INVITE_CODE

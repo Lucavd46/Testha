@@ -330,7 +330,7 @@ class _Welcome extends StatelessWidget {
       ),
       const SizedBox(height: Space.s),
       const MoreContent(always: true, about: 'ce que je sais faire', children: [
-        Text('Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets.'),
+        Text('Je cherche des lieux et des sorties réels, j’explique le Score, je prépare des brouillons de plans et je calcule vos trajets.'),
         SizedBox(height: Space.s),
         Text('Je ne prends aucune décision médicale. Je ne lis que ce que vous autorisez dans mes réglages.'),
       ]),
@@ -532,7 +532,7 @@ class _Bubble extends StatelessWidget {
               const SizedBox(height: Space.s),
               if (payload!['compatibilityScore'] != null)
                 Semantics(
-                  label: 'Freedom Score ${payload['compatibilityScore']} sur 100',
+                  label: 'Score ${payload['compatibilityScore']} sur 100',
                   child: Row(children: [
                     Expanded(child: LinearProgressIndicator(value: (payload['compatibilityScore'] as num) / 100, minHeight: 10, borderRadius: BorderRadius.circular(5))),
                     const SizedBox(width: Space.s),
@@ -550,7 +550,7 @@ class _Bubble extends StatelessWidget {
             if (type == 'action' && payload != null && (!beta || !frozenPath('${payload['route']}')))
               TextButton(onPressed: () => context.push('${payload['route']}'), child: Text('${payload['label']}')),
             if (!beta && type == 'schedule') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning')),
-            // Freedom Life : créneaux proposés autour d'une envie (rien n'est ajouté sans validation).
+            // Life : créneaux proposés autour d'une envie (rien n'est ajouté sans validation).
             if (type == 'organization')
               for (final o in (payload!['proposals'] as List).cast<Map>())
                 Padding(

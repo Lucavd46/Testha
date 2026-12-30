@@ -43,9 +43,9 @@ export const doorSchema = z
   .strict();
 const subject = {
   placeId: z.string().uuid().optional(),
-  /** Événement d'un lieu UNLIMITED (avec `placeId`). */
+  /** Événement d'un lieu SEUIL (avec `placeId`). */
   eventId: z.string().uuid().optional(),
-  /** Événement importé (Freedom Night). */
+  /** Événement importé (Night). */
   cultureEventId: z.string().uuid().optional(),
   planId: z.string().uuid().optional(),
   date: z.string().regex(LOCAL_DATE_RE).optional(),
@@ -365,7 +365,7 @@ export async function checkOuting(userId: string, input: OutingCheckInput, now =
       door: d,
       issues,
       toConfirm: [...new Set(content.feasibilityReasons)].filter((r) => r !== sentence && !issues.some((x) => x.text === r)),
-      cost: { known: s.price ? `Entrée, tarif publié : ${s.price}` : null, missing: s.price ? 'Prix du trajet : non connu d’UNLIMITED.' : 'Prix de l’entrée et du trajet : non connus d’UNLIMITED.' },
+      cost: { known: s.price ? `Entrée, tarif publié : ${s.price}` : null, missing: s.price ? 'Prix du trajet : non connu de SEUIL.' : 'Prix de l’entrée et du trajet : non connus de SEUIL.' },
       content,
       options,
     };

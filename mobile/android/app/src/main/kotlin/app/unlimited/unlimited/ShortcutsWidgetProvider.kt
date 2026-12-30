@@ -8,7 +8,7 @@ import android.view.View
 import android.widget.RemoteViews
 
 /**
- * Widget d'écran d'accueil « Raccourcis UNLIMITED » (mode autonomie maximale).
+ * Widget d'écran d'accueil « Raccourcis SEUIL » (mode autonomie maximale).
  * Jusqu'à trois grands boutons, sans geste complexe : un appui ouvre directement l'écran.
  * Ce sont les trois premiers raccourcis choisis dans l'application (Profil → Affichage → Mode autonomie).
  * Le widget n'affiche aucune donnée personnelle, seulement des noms d'écrans.

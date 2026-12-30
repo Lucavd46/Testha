@@ -1,6 +1,6 @@
 import '../../core/api/life_models.dart';
 
-/// Libellés du Freedom Pass, identiques à ceux du serveur (aperçu, lien public et carte hors ligne).
+/// Libellés du Pass, identiques à ceux du serveur (aperçu, lien public et carte hors ligne).
 const passMobility = {
   'manual_wheelchair': 'Je me déplace en fauteuil roulant manuel',
   'electric_wheelchair': 'Je me déplace en fauteuil roulant électrique',

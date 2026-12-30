@@ -1,7 +1,7 @@
 import type { Source } from './guide';
 
 /**
- * Veille des pages officielles de Freedom Admin.
+ * Veille des pages officielles de Admin.
  *
  * Aucune empreinte de page n'est comparée (menus et bandeaux changent sans cesse) : seule compte la date de
  * vérification publiée par l'éditeur. Pour un document sans date publiée, la date du fichier est comparée à

@@ -17,7 +17,7 @@ async function groupOutingFor(u: TestUser, title: string) {
   return outing;
 }
 
-describe('Freedom Copilot 3.0 — permissions', () => {
+describe('Copilot 3.0 — permissions', () => {
   it('par défaut : Together, Admin et Pass non lus ; réglages modifiables', async () => {
     const u = await newUser();
     const s = await u.get('/api/v1/copilot/settings');
@@ -114,7 +114,7 @@ describe('Freedom Copilot 3.0 — permissions', () => {
   });
 });
 
-describe('Freedom Copilot 3.0 — mémoire et dialogue', () => {
+describe('Copilot 3.0 — mémoire et dialogue', () => {
   it('« retiens que » ajoute un souvenir modifiable ; couper la mémoire efface tout', async () => {
     const u = await newUser();
     const m = await u.post('/api/v1/assistant/messages', { message: 'Retiens que je préfère les sorties en début de soirée' });

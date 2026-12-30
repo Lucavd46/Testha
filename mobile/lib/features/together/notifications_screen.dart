@@ -43,7 +43,7 @@ class _TogetherNotificationsState extends ConsumerState<TogetherNotificationsScr
 
   Future<void> _device(bool on) async {
     if (on && !await ref.read(togetherAlertsProvider).ensurePermission()) {
-      if (mounted) showMessage(context, 'Autorisez les notifications d’UNLIMITED dans les réglages du téléphone.');
+      if (mounted) showMessage(context, 'Autorisez les notifications de SEUIL dans les réglages du téléphone.');
       return;
     }
     if (!mounted) return;
@@ -61,7 +61,7 @@ class _TogetherNotificationsState extends ConsumerState<TogetherNotificationsScr
       scrollable: true,
       title: const Text('Passer par Google ?'),
       content: const Text(
-        'Pour prévenir votre téléphone quand UNLIMITED est fermée, il faut passer par Google.\n\n'
+        'Pour prévenir votre téléphone quand SEUIL est fermée, il faut passer par Google.\n\n'
         'Google reçoit un identifiant de cet appareil, l’heure d’envoi et la phrase « Du nouveau dans Together ». '
         'Jamais un pseudo, un titre, un message ni vos besoins.\n\n'
         'Vous pouvez arrêter à tout moment ici. Tout le reste fonctionne sans cet accord.'),
@@ -95,10 +95,10 @@ class _TogetherNotificationsState extends ConsumerState<TogetherNotificationsScr
           GlassCard(padding: EdgeInsets.zero, child: Column(children: [
             SettingSwitch(
               title: 'Alertes sur ce téléphone', value: device, onChanged: busy ? null : _device,
-              subtitle: 'Fonctionnent quand UNLIMITED est ouverte ou vient de passer en arrière-plan. Si Android ferme l’application, les nouveautés vous attendent dans Together.',
+              subtitle: 'Fonctionnent quand SEUIL est ouverte ou vient de passer en arrière-plan. Si Android ferme l’application, les nouveautés vous attendent dans Together.',
             ),
             if (push.available) SettingSwitch(
-              title: 'Même quand UNLIMITED est fermée', value: push.active, onChanged: busy ? null : _closedApp,
+              title: 'Même quand SEUIL est fermée', value: push.active, onChanged: busy ? null : _closedApp,
               subtitle: 'Passe par Google, sans pseudo, titre ni message.',
             ),
           ])),
@@ -112,7 +112,7 @@ class _TogetherNotificationsState extends ConsumerState<TogetherNotificationsScr
           ])),
           const SectionHeader('Discrétion'),
           GlassCard(padding: EdgeInsets.zero, child: Column(children: [
-            SettingSwitch(title: 'Afficher les pseudos et les titres', subtitle: 'Désactivé : l’alerte dit seulement qu’il y a du nouveau. Le texte des messages n’apparaît jamais.${push.active ? ' Sans effet quand UNLIMITED est fermée.' : ''}', value: p.showDetails, onChanged: set('showDetails')),
+            SettingSwitch(title: 'Afficher les pseudos et les titres', subtitle: 'Désactivé : l’alerte dit seulement qu’il y a du nouveau. Le texte des messages n’apparaît jamais.${push.active ? ' Sans effet quand SEUIL est fermée.' : ''}', value: p.showDetails, onChanged: set('showDetails')),
             SettingSwitch(title: 'Heures calmes', subtitle: 'Aucune alerte pendant cette période', value: quiet,
               onChanged: busy ? null : (v) => _save(p, {'quietStart': v ? '22:00' : null, 'quietEnd': v ? '08:00' : null})),
             if (quiet) Padding(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

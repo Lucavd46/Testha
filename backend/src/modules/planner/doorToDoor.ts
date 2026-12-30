@@ -173,7 +173,8 @@ export function doorToDoor(i: DoorInput): DoorToDoor {
       home = toHome == null ? null : addMin(back.arrival, toHome).toISOString();
       if (toHome !== 0) add('stop_home', 'inbound', `De ${returnStop!.name} à ${returnPlace}`, back.arrival, toHome, toHome == null ? 'unknown' : 'declared');
     }
-    latestExit = t.latestInbound?.departure ?? null;
+    // Dernier tronçon inconnu : aucune heure limite n'est sûre, donc aucune n'est annoncée.
+    latestExit = door.stopToHomeMinutes == null ? null : (t.latestInbound?.departure ?? null);
     if (t.returnByRoad) road();
   } else {
     // Aucun trajet calculé : seule une durée dite par la personne permet d'annoncer une heure chez elle.

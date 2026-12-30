@@ -58,7 +58,7 @@ class NeedsConsentForm extends ConsumerWidget {
 }
 
 /// Texte de l'accord séparé pour l'IA externe (accueil et Consentements).
-const aiConsentText = 'Désactivé, le Copilot fonctionne entièrement sur le serveur UNLIMITED (mode local). '
+const aiConsentText = 'Désactivé, le Copilot fonctionne entièrement sur le serveur SEUIL (mode local). '
     'Activé, et seulement si le serveur est configuré pour cela, les questions générales peuvent être envoyées à un fournisseur d’IA. '
     'Une conversation qui contient une information de santé ou une autre donnée sensible reste toujours locale.';
 
@@ -106,7 +106,7 @@ Future<bool> askNeedsConsent(BuildContext context, WidgetRef ref) async {
 Future<bool> withdrawNeeds(BuildContext context, WidgetRef ref) async {
   final ok = await confirmAction(context,
       title: 'Retirer votre accord ?',
-      body: 'Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre marche maximale, votre temps de préparation, votre arrêt habituel, votre heure de retour, votre accompagnement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning, vos démarches et vos pièces, vos équipements, vos fiches de chambres et de logements, les accès et demandes que vous avez notés et vos liens de partage. '
+      body: 'Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre marche maximale, votre temps de préparation, votre arrêt habituel, votre heure de retour, votre accompagnement, vos routines du profil, votre Pass, vos soins et aides du planning, vos démarches et vos pièces, vos équipements, vos fiches de chambres et de logements, les accès et demandes que vous avez notés et vos liens de partage. '
           'Votre compte et le reste de votre planning sont gardés. La date du retrait reste dans l’historique de vos accords.',
       action: 'Retirer et effacer',
       cancel: 'Garder');

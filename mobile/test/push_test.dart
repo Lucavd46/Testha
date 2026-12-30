@@ -9,7 +9,7 @@ import 'helpers.dart';
 import 'together_test.dart' show reveal;
 
 const _screen = '/together/notifications';
-const _label = 'Même quand UNLIMITED est fermée';
+const _label = 'Même quand SEUIL est fermée';
 final _start = DateTime(2026, 12, 21, 12);
 
 FakeRepository _repo({bool available = true, bool active = false}) => FakeRepository()

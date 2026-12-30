@@ -42,7 +42,7 @@ describe('Accord explicite pour les besoins d’accessibilité', () => {
     expect((await u.patch(profile, { sensitive: { accessNeeds: ['elevator'] } })).status).toBe(403);
   });
 
-  it('retrait : besoins, déplacements et Freedom Pass effacés, réglages sans rapport conservés, autre compte intact', async () => {
+  it('retrait : besoins, déplacements et Pass effacés, réglages sans rapport conservés, autre compte intact', async () => {
     const [u, other] = [await newUser(), await newUser()];
     await grantNeeds(other);
     await other.patch(profile, { sensitive: { accessNeeds: ['elevator'] } });

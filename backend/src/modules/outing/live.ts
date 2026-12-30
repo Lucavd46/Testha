@@ -35,6 +35,8 @@ export interface Live {
   start: string;
   leaveVenue: string;
   deadline: string | null;
+  /** Dernière heure pour quitter le lieu et rentrer à temps. Absente ou null : inconnue, et dite inconnue. */
+  exitBy?: string | null;
   door: DoorSettings;
   mode: string;
   /** Prix dit par la personne ; null : inconnu, jamais estimé. */
@@ -306,7 +308,9 @@ export function replan(l: Live, step: number, input: ReplanInput, profile: FullP
     const keepCurrent = (suffix.length && issue !== 'companion' && w && (cur.way === 'stay' || (!!cur.ride && issue !== 'missed_bus')) && w.way !== 'outbound') || (!!cur.ride && w?.way === cur.way && issue !== 'missed_bus' && issue !== 'companion');
     const end = keepCurrent && w ? iso(w.at) : null;
     const kept = keepCurrent ? [{ ...cur, ...(cur.from ? { to: end, minutes: Math.max(0, span(cur.from, end!)) } : {}) }] : [];
-    const live: Live = { ...base, ...change, mode, costEuros: change.costEuros ?? (mode === l.mode ? l.costEuros : null), steps: [...done, ...kept, ...suffix], data: mode === 'public_transport' ? l.data : { text: 'Durée donnée par vous', at: now.toISOString() } };
+    // L'heure limite ne survit qu'à ce qui ne touche pas le retour ; sinon elle redevient inconnue, jamais supposée.
+    const sameReturn = mode === l.mode && (issue === 'companion' || (cur.way === 'outbound' && (issue === 'delay' || issue === 'missed_bus')));
+    const live: Live = { ...base, ...change, exitBy: sameReturn ? (l.exitBy ?? null) : null, mode, costEuros: change.costEuros ?? (mode === l.mode ? l.costEuros : null), steps: [...done, ...kept, ...suffix], data: mode === 'public_transport' ? l.data : { text: 'Durée donnée par vous', at: now.toISOString() } };
     const s = summary(live);
     const other = mode !== l.mode;
     const redo: string[] = [];

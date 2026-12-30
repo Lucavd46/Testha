@@ -11,7 +11,7 @@ class _Changed extends FakeRepository {
       ..['status'] = 'CONFIRMED'
       ..['alerts'] = ['Ascenseur : à confirmer (problème signalé récemment) depuis la validation.'];
     (j['content'] as Map)['travel'] = {
-      'method': 'fixed_estimate', 'minutes': 45, 'reason': 'Horaires du réseau TCL non disponibles dans UNLIMITED pour l’instant : aucun trajet calculé.',
+      'method': 'fixed_estimate', 'minutes': 45, 'reason': 'Horaires du réseau TCL non disponibles dans SEUIL pour l’instant : aucun trajet calculé.',
       'alternatives': <Map>[], 'obstacles': [{'id': 'o', 'kind': 'STOP_INACCESSIBLE', 'description': null}],
     };
     return Plan.fromJson(j);

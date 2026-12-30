@@ -61,7 +61,7 @@ class _TogetherIdeasState extends ConsumerState<TogetherIdeasScreen> {
   Widget _missing(TogetherIdeas d) => switch (d.missing) {
     'INTERESTS' => EmptyState(icon: Icons.interests_rounded, title: 'Il manque un centre d’intérêt', body: 'Indiquez ce que vous aimez dans votre profil Together. Voyage et jeux ne donnent pas encore d’idées.',
         action: FilledButton(onPressed: () async { await context.push('/together/edit'); if (mounted) await _live.reload(); }, child: const Text('Modifier mon profil'))),
-    'CITY' => const EmptyState(icon: Icons.location_city_rounded, title: 'Il manque une ville', body: 'Indiquez votre ville dans votre profil UNLIMITED. Le groupe ne la verra pas.'),
+    'CITY' => const EmptyState(icon: Icons.location_city_rounded, title: 'Il manque une ville', body: 'Indiquez votre ville dans votre profil SEUIL. Le groupe ne la verra pas.'),
     _ => EmptyState(icon: Icons.search_off_rounded, title: 'Aucune idée pour le moment', body: 'Nous n’avons rien trouvé à ${d.city} pour vos centres d’intérêt.'),
   };
 
@@ -71,7 +71,7 @@ class _TogetherIdeasState extends ConsumerState<TogetherIdeasScreen> {
       IconButton(tooltip: 'Actualiser', onPressed: _live.reload, icon: const Icon(Icons.refresh_rounded)),
     ]),
     body: LiveView<TogetherIdeas>(live: _live, loadingLabel: 'Recherche d’idées', builder: (context, d) => ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
-      const Text('Ces idées viennent des centres d’intérêt que vous pouvez déjà voir, et des lieux connus d’UNLIMITED. Vos besoins et votre planning ne sont pas utilisés.'),
+      const Text('Ces idées viennent des centres d’intérêt que vous pouvez déjà voir, et des lieux connus de SEUIL. Vos besoins et votre planning ne sont pas utilisés.'),
       const SizedBox(height: Space.s),
       const Text('Un appui remplit le formulaire. Rien n’est envoyé sans vous.', style: TextStyle(fontWeight: FontWeight.w700)),
       if (d.city != null) Text(d.cityFrom == 'GROUP' ? 'Ville des sorties du groupe : ${d.city}' : 'Votre ville : ${d.city}. Le groupe ne la voit pas.', style: TextStyle(color: context.palette.muted)),

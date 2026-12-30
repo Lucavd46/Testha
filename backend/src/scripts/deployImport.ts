@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { prisma } from '../lib/prisma';
 import { importSnapshot, loadSnapshot, zoneFiles } from '../importers/pilot';
+import { importTerrain, TERRAIN_FILE } from '../importers/terrain';
 import { importEvents, type EventsSnapshot } from '../importers/events';
 
 const KEY = 'pilot_data_hash';
 
-/** Instantanés embarqués, zone par zone (Nancy puis Lyon si présent), lieux avant événements. */
+/** Instantanés embarqués, zone par zone (Nancy puis Lyon si présent), lieux avant événements, puis relevés sur place. */
 export function pilotDataFiles(dir?: string) {
-  return zoneFiles(dir).flatMap((z) => [z.places, z.events].filter((f): f is string => !!f));
+  const files = zoneFiles(dir).flatMap((z) => [z.places, z.events].filter((f): f is string => !!f));
+  return !dir && existsSync(TERRAIN_FILE) ? [...files, TERRAIN_FILE] : files;
 }
 
 /** Empreinte des instantanés embarqués dans l'image (identique à l'ancienne tant que seul Nancy est présent). */
@@ -33,6 +35,8 @@ export async function importIfChanged() {
     if (z.places) places[z.zone] = await importSnapshot(loadSnapshot(z.places), new Date(), { retire: true });
     if (z.events) events[z.zone] = await importEvents(JSON.parse(readFileSync(z.events, 'utf8')) as EventsSnapshot, { retire: true });
   }
+  // Relevés faits sur place, après les bases ouvertes : ils portent leur date et leur source.
+  if (existsSync(TERRAIN_FILE)) await importTerrain(JSON.parse(readFileSync(TERRAIN_FILE, 'utf8')));
   await prisma.appMeta.upsert({ where: { key: KEY }, create: { key: KEY, value: hash }, update: { value: hash } });
   return { imported: true as const, hash, places, events };
 }

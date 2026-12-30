@@ -40,7 +40,7 @@ profileRouter.delete(
   '/profile/sensitive',
   ah(async (req, res) => {
     const userId = uid(req);
-    // Plus rien à couvrir : l'accord est retiré aussi, la carte Freedom Pass effacée et ses partages révoqués.
+    // Plus rien à couvrir : l'accord est retiré aussi, la carte Pass effacée et ses partages révoqués.
     await withdrawNeedsConsent(userId, { everything: true });
     res.json(await getFullProfile(userId));
   }),
@@ -81,7 +81,7 @@ profileRouter.get(
       prisma.eventFavorite.findMany({ where: { userId }, include: { event: { select: { title: true, startDate: true } } } }),
       prisma.obstacleReport.findMany({ where: { userId }, omit: { moderatorId: true } }),
     ]);
-    // Phase 3 : Freedom Life et Freedom Pass (jamais les empreintes de jetons de partage).
+    // Phase 3 : Life et Pass (jamais les empreintes de jetons de partage).
     const [lifeRoutines, helpers, shares, pass] = await Promise.all([
       prisma.lifeRoutine.findMany({ where: { userId }, include: { exceptions: true } }),
       prisma.helper.findMany({ where: { userId }, include: { availabilities: true, absences: true } }),
@@ -100,7 +100,7 @@ profileRouter.get(
       prisma.togetherEligibility.findUnique({ where: { userId }, omit: { userId: true } }),
       mySanctions(prisma, userId),
     ]);
-    // Vague 3 : Freedom Admin et Copilot 3.0.
+    // Vague 3 : Admin et Copilot 3.0.
     const [adminCases, copilotSettings, copilotMemory, pushDevices] = await Promise.all([
       prisma.adminCase.findMany({ where: { userId }, include: { deadlines: true, history: true, items: true, pieces: { select: { slot: true, pieceId: true } }, deposits: true } }),
       prisma.copilotSettings.findUnique({ where: { userId } }),

@@ -273,7 +273,7 @@ String? _textState(String? status, String? reason) => switch (status) {
 String _v(String v) => switch (v) { 'yes' => 'oui', 'no' => 'non', 'partial' => 'partiel', _ => v };
 String _cause(String c) => c.startsWith('import:') ? 'import ${c.substring(7) == 'acceslibre' ? 'Acceslibre' : 'OpenStreetMap'}' : c == 'moderation' ? 'contribution modérée' : c;
 
-/// Freedom Score : deux mesures distinctes, jamais fusionnées (compatibilité ≠ fiabilité des données).
+/// Score : deux mesures distinctes, jamais fusionnées (compatibilité ≠ fiabilité des données).
 class _FreedomScoreCard extends StatelessWidget {
   final FreedomScore score;
   const _FreedomScoreCard({required this.score});
@@ -288,9 +288,9 @@ class _FreedomScoreCard extends StatelessWidget {
       _ => (p.muted, Icons.tune_rounded, 'Besoins non renseignés'),
     };
     return GlassCard(
-      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${accord(score.summary)}',
+      semanticLabel: 'Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${accord(score.summary)}',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Freedom Score', style: t.titleMedium),
+        Text('Score', style: t.titleMedium),
         const SizedBox(height: Space.s),
         // Text.rich + WidgetSpan : retour à la ligne possible (écrans étroits, texte 200 %).
         Text.rich(TextSpan(children: [

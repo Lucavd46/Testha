@@ -4,7 +4,7 @@
 
 ## A. Répondre à une demande
 
-**Délai : un mois au plus.** Deux mois de plus si la demande est complexe, en prévenant pendant le premier mois. C'est gratuit. La CNIL cite **huit jours** pour des données de santé : le juriste dira si cela vise UNLIMITED ; par prudence, viser huit jours ([CNIL](https://www.cnil.fr/fr/repondre-une-demande-de-droit-dacces)).
+**Délai : un mois au plus.** Deux mois de plus si la demande est complexe, en prévenant pendant le premier mois. C'est gratuit. La CNIL cite **huit jours** pour des données de santé : le juriste dira si cela vise SEUIL ; par prudence, viser huit jours ([CNIL](https://www.cnil.fr/fr/repondre-une-demande-de-droit-dacces)).
 
 1. **Noter** la date, le canal et la demande. Accuser réception.
 2. **Vérifier l'identité** simplement : demande faite depuis le compte, ou réponse à un message envoyé à l'e-mail du compte. Pas de pièce d'identité, sauf doute sérieux. Ne jamais demander de justificatif de handicap.
@@ -63,4 +63,4 @@ Exemples : base copiée, lien de partage lisible par un tiers, clé perdue, mess
 - [ ] Accès à la page de notification de la CNIL repéré.
 - [ ] Contact d'urgence de l'hébergeur.
 - [ ] Une deuxième personne sait couper le service.
-- [ ] Un exercice : « un lien Freedom Pass a fuité ».
+- [ ] Un exercice : « un lien Pass a fuité ».

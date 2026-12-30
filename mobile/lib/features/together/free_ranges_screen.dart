@@ -171,7 +171,7 @@ class _FreeRangesState extends ConsumerState<FreeRangesScreen> with BusyAction {
           OutlinedButton.icon(key: const Key('fill-days'), onPressed: busy ? null : () => _fill(c), icon: const Icon(Icons.date_range_rounded), label: const Text('Plusieurs jours à la fois')),
           const SizedBox(height: Space.s),
           GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('D’après mon planning UNLIMITED', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('D’après mon planning SEUIL', style: TextStyle(fontWeight: FontWeight.w700)),
             Text('Calculé sur cet appareil. Le calendrier du téléphone n’est pas lu.', style: TextStyle(color: p.muted)),
             const SizedBox(height: Space.s),
             Wrap(spacing: Space.s, runSpacing: Space.s, children: [

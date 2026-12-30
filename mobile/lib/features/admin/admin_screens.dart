@@ -21,7 +21,7 @@ import 'pieces_store.dart';
 
 export '../../design/widgets/actions.dart' show BottomActionBar;
 
-/// Freedom Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI).
+/// Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI).
 /// Privé, jamais partagé ; aucun document reçu par le serveur ; actions principales en bas de l'écran.
 
 const adminKindLabels = {
@@ -140,7 +140,7 @@ class AdminScreen extends ConsumerWidget {
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.lock_rounded, size: 20, color: p.accent),
                 const SizedBox(width: Space.s),
-                Expanded(child: Text('Vos démarches restent privées : jamais partagées dans Together ni dans le Freedom Pass. Aucun document n’est déposé dans UNLIMITED.', style: TextStyle(color: p.muted))),
+                Expanded(child: Text('Vos démarches restent privées : jamais partagées dans Together ni dans le Pass. Aucun document n’est déposé dans SEUIL.', style: TextStyle(color: p.muted))),
               ]),
             ],
           ),
@@ -303,7 +303,7 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
   }
 
   Future<void> _letter(AdminCase c) async {
-    final tpl = await showOptions<String>(context, title: 'Préparer un courrier', body: 'Un brouillon à relire et compléter. UNLIMITED ne l’envoie jamais.', options: const [
+    final tpl = await showOptions<String>(context, title: 'Préparer un courrier', body: 'Un brouillon à relire et compléter. SEUIL ne l’envoie jamais.', options: const [
       (icon: Icons.help_outline_rounded, label: 'Demander où en est le dossier', value: 'follow_up', danger: false),
       (icon: Icons.gavel_rounded, label: 'Contester une décision (recours préalable)', value: 'appeal', danger: false),
       (icon: Icons.autorenew_rounded, label: 'Lettre d’accompagnement d’un renouvellement', value: 'renewal_cover', danger: false),
@@ -406,7 +406,7 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _busy ? null : () => _addDeadline(c), icon: const Icon(Icons.add_alarm_rounded), label: const Text('Ajouter une échéance'))),
             if (c.checklist.isNotEmpty) ...[
               SectionHeader('Liste officielle (${c.requiredDone}/${c.requiredCount} obligatoires)'),
-              if (c.sources.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text('Relue par UNLIMITED le ${frDate(c.sources.first.readOn)}. Votre organisme peut demander autre chose.', style: TextStyle(color: p.muted))),
+              if (c.sources.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text('Relue par SEUIL le ${frDate(c.sources.first.readOn)}. Votre organisme peut demander autre chose.', style: TextStyle(color: p.muted))),
               GlassCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(children: [
@@ -440,7 +440,7 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
             OutlinedButton.icon(key: const Key('case-deposit'), onPressed: () => context.push('/admin/cases/${c.id}/deposit'), icon: const Icon(Icons.outbox_rounded), label: const Text('Noter un dépôt')),
             Padding(
               padding: const EdgeInsets.only(top: Space.s),
-              child: Text('Cocher une pièce indique seulement que vous l’avez. Aucun document n’est déposé dans UNLIMITED : les copies restent sur ce téléphone.', style: TextStyle(color: p.muted)),
+              child: Text('Cocher une pièce indique seulement que vous l’avez. Aucun document n’est déposé dans SEUIL : les copies restent sur ce téléphone.', style: TextStyle(color: p.muted)),
             ),
           ];
           final file = <Widget>[
@@ -488,7 +488,7 @@ class _AdminCaseScreenState extends ConsumerState<AdminCaseScreen> {
                       title: Text(s.label),
                       subtitle: Text([
                         if (s.publisherCheckedOn != null) 'Vérifiée par l’éditeur le ${frDate(s.publisherCheckedOn)}',
-                        'Relue par UNLIMITED le ${frDate(s.readOn)}',
+                        'Relue par SEUIL le ${frDate(s.readOn)}',
                       ].join('\n')),
                       trailing: const Icon(Icons.open_in_new_rounded),
                       onTap: () => launchUrl(Uri.parse(s.url), mode: LaunchMode.externalApplication),

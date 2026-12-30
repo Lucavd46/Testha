@@ -302,7 +302,7 @@ export async function lateArrival(userId: string, id: string, itemId: string) {
     'Est-il possible de récupérer la clé à cette heure ? Si oui, comment faire, et y a-t-il un supplément ?',
     'Merci de me répondre par écrit.',
   ].join('\n');
-  return { text: body, contact: stay.contact ?? null, arriveAt: arrive && isoInZone(arrive.toISOString(), tz), until: until && isoInZone(until.toISOString(), tz), note: 'Brouillon à relire. Rien n’est envoyé par UNLIMITED. Votre nom et votre référence sont à ajouter vous-même.' };
+  return { text: body, contact: stay.contact ?? null, arriveAt: arrive && isoInZone(arrive.toISOString(), tz), until: until && isoInZone(until.toISOString(), tz), note: 'Brouillon à relire. Rien n’est envoyé par SEUIL. Votre nom et votre référence sont à ajouter vous-même.' };
 }
 
 // ── Résumé à partager ──

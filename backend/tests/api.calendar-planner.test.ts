@@ -56,7 +56,7 @@ describe('Planning', () => {
   });
 });
 
-describe('Freedom Planner', () => {
+describe('Planner', () => {
   it('transforme une envie en plan en 8 étapes, avec le lieu le plus adapté', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);

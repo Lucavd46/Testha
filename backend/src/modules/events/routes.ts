@@ -8,7 +8,7 @@ import { uid } from '../../lib/auth';
 import { config } from '../../config';
 
 /**
- * Freedom Night : concerts, spectacles et soirées réels (DATAtourisme, Licence Ouverte).
+ * Night : concerts, spectacles et soirées réels (DATAtourisme, Licence Ouverte).
  * Règles : aucun événement, tarif ou billet n'est inventé. Ce que la source ne publie pas est
  * renvoyé à null et affiché « non communiqué ». Aucune disponibilité de billets n'est simulée :
  * la seule action proposée est le lien officiel publié par la source.
@@ -101,7 +101,7 @@ export function eventDetail(e: Row, favorite = false) {
     },
     ticketAvailability: {
       status: 'unknown',
-      note: "La disponibilité des billets n'est pas connue d'UNLIMITED : aucune billetterie n'est connectée. Vérifiez sur le lien officiel.",
+      note: "La disponibilité des billets n'est pas connue de SEUIL : aucune billetterie n'est connectée. Vérifiez sur le lien officiel.",
     },
     provenance: { source: e.source, sourceId: e.sourceId, sourceUrl: e.sourceUrl, license: e.license, sourceUpdatedAt: e.sourceUpdatedAt, importedAt: e.importedAt },
   };

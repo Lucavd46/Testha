@@ -217,7 +217,7 @@ void main() {
     await tester.tap(find.text('Moi'));
     await tester.pumpAndSettle();
     expect(find.text('Mon profil'), findsOneWidget);
-    expect(find.text('Freedom Together'), findsNothing);
+    expect(find.text('Together'), findsNothing);
   });
 
   test('les données embarquées sont toutes fictives', () {

@@ -538,7 +538,7 @@ class DemoData {
     for (final m in (item['reminderMinutes'] as List).cast<int>()) {
       (_reminders['reminders'] as List).add({
         'id': '$id:$m', 'itemId': id, 'at': start.subtract(Duration(minutes: m)).toUtc().toIso8601String(), 'startAt': body['startAt'], 'title': 'Bientôt : ${body['title']}',
-        'publicText': 'Rappel UNLIMITED', 'minutesBefore': m, 'kind': 'start', 'quiet': false, 'important': false,
+        'publicText': 'Rappel SEUIL', 'minutesBefore': m, 'kind': 'start', 'quiet': false, 'important': false,
       });
     }
   }

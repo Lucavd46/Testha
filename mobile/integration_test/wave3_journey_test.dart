@@ -1,4 +1,4 @@
-// Vague 3 sur émulateur : Freedom Admin, Copilot 3.0 (résumé, réglages), mode autonomie maximale.
+// Vague 3 sur émulateur : Admin, Copilot 3.0 (résumé, réglages), mode autonomie maximale.
 // Compte de démonstration (données fictives) ; captures w01 à w08 prises côté hôte.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +25,7 @@ void main() {
     await waitFor(tester, find.text('Accueil'));
     await hold(tester, 2);
 
-    // 1. Freedom Admin : liste, création d'une démarche AAH, détail (échéances, pièces, sources).
+    // 1. Admin : liste, création d'une démarche AAH, détail (échéances, pièces, sources).
     await tester.tap(find.text('Profil'));
     await hold(tester, 2);
     await reveal(tester, find.text('Mes démarches'));

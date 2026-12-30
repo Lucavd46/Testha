@@ -14,7 +14,7 @@ const base = (over: Partial<LifeRoutine> = {}, exceptions: RoutineException[] = 
 const dates = (r: ReturnType<typeof base>, from: string, to: string) =>
   expandLifeRoutines([r], zoned(+from.slice(0, 4), +from.slice(5, 7), +from.slice(8), 0, 0, TZ), zoned(+to.slice(0, 4), +to.slice(5, 7), +to.slice(8), 0, 0, TZ), TZ).map((o) => o.date);
 
-describe('Freedom Life — récurrences', () => {
+describe('Life — récurrences', () => {
   it('hebdomadaire, lundi et jeudi, une semaine sur deux', () => {
     const r = base({ byWeekday: [1, 4], interval: 2 });
     expect(dates(r, '2027-01-01', '2027-01-26')).toEqual(['2027-01-04', '2027-01-07', '2027-01-18', '2027-01-21']);

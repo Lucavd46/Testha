@@ -161,7 +161,7 @@ export async function respond(userId: string, message: string, history: LlmMessa
   return {
     content:
       localNote +
-      "Je fonctionne en mode local : j'organise une sortie de A à Z (Freedom Planner), je trouve des concerts et spectacles réels, des lieux selon vos besoins, je calcule un trajet en bus ou tram et je fais le point sur votre planning. Essayez « Quels concerts ce week-end ? » ou « Organise ma soirée de vendredi ».",
+      "Je fonctionne en mode local : j'organise une sortie de A à Z (Planner), je trouve des concerts et spectacles réels, des lieux selon vos besoins, je calcule un trajet en bus ou tram et je fais le point sur votre planning. Essayez « Quels concerts ce week-end ? » ou « Organise ma soirée de vendredi ».",
     payload: { type: 'question', question: 'Que voulez-vous faire ?', quickReplies: ['Quels concerts ce week-end ?', 'Organise ma soirée de vendredi', 'Trouve un restaurant accessible'] },
     engine: 'local',
     context,

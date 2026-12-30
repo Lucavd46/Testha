@@ -75,8 +75,8 @@ moderationRouter.post(
         // Approuvée = information « déclarée » (jamais « vérifiée » : seule une visite vérifie).
         await tx.accessibilityAttribute.upsert({
           where: { placeId_key: { placeId: c.placeId, key: c.key } },
-          create: { placeId: c.placeId, key: c.key, value: c.value, status: 'DECLARED', source: 'Communauté UNLIMITED (modérée)', collectedAt: c.createdAt },
-          update: { value: c.value, status: 'DECLARED', source: 'Communauté UNLIMITED (modérée)', verifiedAt: null, collectedAt: c.createdAt, contested: false },
+          create: { placeId: c.placeId, key: c.key, value: c.value, status: 'DECLARED', source: 'Communauté SEUIL (modérée)', collectedAt: c.createdAt },
+          update: { value: c.value, status: 'DECLARED', source: 'Communauté SEUIL (modérée)', verifiedAt: null, collectedAt: c.createdAt, contested: false },
         });
         // Les autres contributions en attente sur la même information restent à traiter.
       } else {
@@ -135,7 +135,7 @@ moderationRouter.post(
   }),
 );
 
-// ── Obstacles signalés (Freedom Move) ─────────────────────────────────────────
+// ── Obstacles signalés (Move) ─────────────────────────────────────────
 moderationRouter.get(
   '/obstacles',
   ah(async (req, res) => {
@@ -167,7 +167,7 @@ moderationRouter.post(
   }),
 );
 
-// ── Freedom Together : signalements, mesures graduées et recours ──
+// ── Together : signalements, mesures graduées et recours ──
 moderationRouter.use(togetherModerationRouter);
 moderationRouter.use(workspaceRouter);
 // ── Vague 8 : textes de lieux à relire et prise en charge des autres files ──

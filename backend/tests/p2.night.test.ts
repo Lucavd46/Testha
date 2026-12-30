@@ -29,7 +29,7 @@ beforeAll(async () => {
   demoId = (await prisma.cultureEvent.create({ data: { ...base, sourceId: `${tag}-demo`, title: `Démo ${tag}`, startDate: day(6), isDemo: true } })).id;
 });
 
-describe('Freedom Night — recherche et fiches', () => {
+describe('Night — recherche et fiches', () => {
   it('recherche par artiste, ville, genre, dates, avec pagination', async () => {
     const u = await newUser();
     const byArtist = await u.get(`/api/v1/events?q=${encodeURIComponent(`${tag} Blues`)}`);
@@ -87,7 +87,7 @@ describe('Freedom Night — recherche et fiches', () => {
   });
 });
 
-describe('« Organiser ma sortie » → Freedom Planner', () => {
+describe('« Organiser ma sortie » → Planner', () => {
   it('crée un brouillon fidèle à l’événement, validable, sans réservation', async () => {
     const u = await newUser();
     const r = await u.post('/api/v1/planner/plans', { cultureEventId: concertId });

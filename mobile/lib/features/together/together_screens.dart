@@ -229,7 +229,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
       const SizedBox(height: Space.xs),
       const Text('Les échanges entre membres ouvriront quand une équipe de modération sera prête.'),
       const SizedBox(height: Space.xs),
-      const Text('Le reste d’UNLIMITED fonctionne normalement.'),
+      const Text('Le reste de SEUIL fonctionne normalement.'),
       if (data.me != null) ...[
         const SizedBox(height: Space.xs),
         const Text('Vous pouvez toujours bloquer, signaler, exporter vos données ou supprimer votre profil Together.'),
@@ -312,7 +312,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> with BusyAction
       if (me != null) ...[
         const SizedBox(height: Space.l),
         OutlinedButton(onPressed: busy ? null : () async {
-          if (await confirmTogether(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt, vos relations, vos messages, votes, trajets, propositions de sortie et appartenances aux groupes seront supprimés. Les groupes que vous organisez seront supprimés pour tous. Vos blocages, signalements et votre compte UNLIMITED sont conservés.') && mounted) {
+          if (await confirmTogether(context, 'Quitter Together ?', 'Votre pseudo, vos centres d’intérêt, vos relations, vos messages, votes, trajets, propositions de sortie et appartenances aux groupes seront supprimés. Les groupes que vous organisez seront supprimés pour tous. Vos blocages, signalements et votre compte SEUIL sont conservés.') && mounted) {
             await _act((r) => r.leaveTogether(), 'Profil Together retiré');
           }
         }, child: const Text('Supprimer mon profil Together')),

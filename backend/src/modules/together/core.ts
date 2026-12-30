@@ -1,4 +1,4 @@
-// Socle commun de Freedom Together : transactions, contrôles d'accès et blocages.
+// Socle commun de Together : transactions, contrôles d'accès et blocages.
 // Toute route (V1 à V4) passe par ces fonctions : aucune ne réécrit ses propres vérifications.
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -7,7 +7,7 @@ import { encryptText } from '../../lib/crypto';
 import { HttpError, notFound } from '../../lib/errors';
 
 // Seules ces propriétés sont autorisées à sortir de l'API sociale. Aucun lien explicite
-// avec User, Profile, Freedom Pass, adresse, besoins, planning ou email.
+// avec User, Profile, Pass, adresse, besoins, planning ou email.
 export const publicSelect = { id: true, alias: true, interests: true } as const;
 
 export const pair = (a: string, b: string) => a < b ? { lowId: a, highId: b } : { lowId: b, highId: a };
@@ -119,7 +119,7 @@ export async function groupAccesses(tx: Tx, me: { id: string; userId: string }) 
 
 const accessInclude = { group: { include: {
   owner: { select: { id: true, alias: true } },
-  members: { select: { id: true, profileId: true, joinedAt: true, role: true, profile: { select: { id: true, alias: true, userId: true } } } },
+  members: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true, profileId: true, joinedAt: true, role: true, profile: { select: { id: true, alias: true, userId: true } } } },
 } } } satisfies Prisma.TogetherGroupMemberInclude;
 
 function accessFrom(me: { id: string; userId: string }, own: Prisma.TogetherGroupMemberGetPayload<{ include: typeof accessInclude }>, excluded: string[]) {

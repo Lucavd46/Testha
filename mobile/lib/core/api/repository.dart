@@ -277,7 +277,7 @@ class Repository {
   Future<void> moderate(String kind, String id, bool approve, {String? note}) =>
       api.post('/moderation/$kind/$id/decision', {'decision': approve ? (kind == 'reports' ? 'resolve' : 'approve') : 'reject', if (note != null && note.isNotEmpty) 'note': note});
 
-  // ── Phase 3 : Freedom Life ──
+  // ── Phase 3 : Life ──
   Future<Map<String, dynamic>> agendaJson(DateTime from, DateTime to) async =>
       (await api.get('/life/agenda', query: {'from': from.toUtc().toIso8601String(), 'to': to.toUtc().toIso8601String()}) as Map).cast<String, dynamic>();
   Future<Map<String, dynamic>> dayJson({String? date}) async => (await api.get('/life/day', query: {'date': ?date}) as Map).cast<String, dynamic>();
@@ -344,7 +344,7 @@ class Repository {
       itemExportOf(await _json(api.post('/life/export/item', {'id': id, 'startAt': startAt.toUtc().toIso8601String(), 'detail': detail})));
   Future<String> exportIcs({int days = 31, String detail = 'titles'}) async => (await api.get('/life/export.ics', query: {'days': '$days', 'detail': detail})).toString();
 
-  // ── Phase 3 : Freedom Pass ──
+  // ── Phase 3 : Pass ──
   Future<PassData> pass() async => PassData.fromJson((await api.get('/pass') as Map).cast<String, dynamic>());
   Future<PassData> savePass(PassContent c) async => PassData.fromJson((await api.put('/pass', c.toJson()) as Map).cast<String, dynamic>());
   Future<void> deletePass() => api.delete('/pass');
@@ -356,7 +356,7 @@ class Repository {
       ((await api.get('/pass/shares') as Map)['items'] as List).map((e) => ShareInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
   Future<void> revokePassShare(String id) => api.delete('/pass/shares/$id');
 
-  // ── Freedom Together ──
+  // ── Together ──
   Future<TogetherDashboard> together() async => TogetherDashboard.fromJson((await api.get('/together') as Map).cast<String, dynamic>());
   Future<void> saveTogether(String alias, List<String> interests, bool discoverable, {({int year, int month})? birth, String? rulesVersion}) =>
       api.put('/together/me', {
@@ -427,7 +427,7 @@ class Repository {
   Future<void> cancelTogetherGroupOuting(String id, String outingId) => api.post('/together/groups/$id/outings/$outingId/cancel');
   Future<void> deleteTogetherGroupOuting(String id, String outingId) => api.delete('/together/groups/$id/outings/$outingId');
 
-  // ── Freedom Together V4 : vie du groupe ──
+  // ── Together V4 : vie du groupe ──
   Future<void> readTogetherThread(String id, String messageId) => api.post('/together/connections/$id/read', {'messageId': messageId});
   Future<({List<TogetherGroupMessage> items, String? next})> togetherGroupMessages(String id, {String? before}) async {
     final j = (await api.get('/together/groups/$id/messages', query: {'before': ?before}) as Map).cast<String, dynamic>();
@@ -572,7 +572,7 @@ class Repository {
   Future<BetaInbox> betaInbox({String? status}) async => BetaInbox.fromJson(await api.get('/beta/inbox', query: {'status': ?status}) as Map<String, dynamic>);
   Future<void> setFeedbackStatus(String id, String status) => api.patch('/beta/inbox/$id', {'status': status});
 
-  // Vague 3 : Freedom Admin.
+  // Vague 3 : Admin.
   Future<AdminGuide> adminGuide() async => AdminGuide.fromJson((await api.get('/admin/guide') as Map).cast());
   Future<List<AdminCaseSummary>> adminCases() async =>
       ((await api.get('/admin/cases') as Map)['items'] as List).map((e) => AdminCaseSummary.fromJson((e as Map).cast())).toList();
@@ -602,7 +602,7 @@ class Repository {
   Future<AdminLetter> adminLetter(String caseId, String template) async =>
       AdminLetter.fromJson((await api.post('/admin/cases/$caseId/letters', {'template': template}) as Map).cast());
 
-  // Vague 3 : Freedom Copilot 3.0.
+  // Vague 3 : Copilot 3.0.
   Future<CopilotSettings> copilotSettings() async => CopilotSettings.fromJson((await api.get('/copilot/settings') as Map).cast());
   Future<CopilotSettings> updateCopilotSettings(Map<String, dynamic> body) async => CopilotSettings.fromJson((await api.patch('/copilot/settings', body) as Map).cast());
   Future<List<CopilotMemoryItem>> copilotMemory() async =>

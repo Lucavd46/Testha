@@ -139,13 +139,13 @@ class _ReachScreenState extends ConsumerState<ReachScreen> {
               switch (_why!) {
                 NoFix.off => 'La position du téléphone est désactivée. Écrivez un repère, ou activez-la dans les réglages.',
                 NoFix.denied => 'Position non autorisée. Écrivez un repère à la place.',
-                NoFix.forever => 'Position refusée pour UNLIMITED dans les réglages du téléphone. Écrivez un repère à la place.',
+                NoFix.forever => 'Position refusée pour SEUIL dans les réglages du téléphone. Écrivez un repère à la place.',
                 NoFix.timeout => 'Position introuvable ici. Écrivez un repère à la place.',
               },
               key: const Key('no-fix'),
             ),
           ),
-        Text('Demandée une seule fois, pour ce message. UNLIMITED ne la garde pas.', style: TextStyle(color: p.muted)),
+        Text('Demandée une seule fois, pour ce message. SEUIL ne la garde pas.', style: TextStyle(color: p.muted)),
         const SectionHeader('Ce qui sera préparé'),
         GlassCard(
           key: const Key('reach-preview'),
@@ -156,7 +156,7 @@ class _ReachScreenState extends ConsumerState<ReachScreen> {
           ]),
         ),
         const SizedBox(height: Space.s),
-        Text('Rien n’est envoyé par UNLIMITED. Vous relisez et envoyez depuis Messages, et l’app ne sait pas si le message est reçu. Ce n’est pas un service de secours : en danger, appelez le 112 ou envoyez un SMS au 114.', style: TextStyle(color: p.muted)),
+        Text('Rien n’est envoyé par SEUIL. Vous relisez et envoyez depuis Messages, et l’app ne sait pas si le message est reçu. Ce n’est pas un service de secours : en danger, appelez le 112 ou envoyez un SMS au 114.', style: TextStyle(color: p.muted)),
       ]),
     );
   }

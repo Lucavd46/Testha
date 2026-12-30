@@ -28,15 +28,15 @@ const _sectionNames = {
   'next': 'Ensuite',
   'say': 'Demander de l’aide',
   'reminders': 'À confirmer avant de partir',
-  'planner': 'Freedom Planner',
+  'planner': 'Planner',
   'plans': 'Prochaines sorties',
-  'together': 'Freedom Together',
-  'copilot': 'Freedom Copilot',
+  'together': 'Together',
+  'copilot': 'Copilot',
   'today': 'Aujourd’hui',
   'events': 'Sorties à venir',
   'recommended': 'Pour vous',
   'mobility': 'Mes déplacements',
-  'pass': 'Freedom Pass',
+  'pass': 'Pass',
   'setup': 'Compléter mon profil',
 };
 
@@ -241,7 +241,7 @@ class HomeScreen extends ConsumerWidget {
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 6),
               leading: Icon(Icons.badge_rounded, color: p.primary),
-              title: const Text('Freedom Pass'),
+              title: const Text('Pass'),
               subtitle: const Text('Montrer ou partager mes besoins, par QR code temporaire'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/pass'),
@@ -398,7 +398,7 @@ class _PlannerHeroState extends State<PlannerHero> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Semantics(header: true, child: Text('Freedom Planner', style: t.titleLarge)),
+        Semantics(header: true, child: Text('Planner', style: t.titleLarge)),
         Text('Une envie ? On en fait un plan.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
         TextField(

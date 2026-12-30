@@ -9,7 +9,7 @@ void main() {
     '/events/e1', '/profile/mobility', '/profile/sessions', '/profile/consents', '/profile/region', '/moderation',
     // Phase 3
     '/life/routines', '/life/helpers', '/life/settings', '/life/share', '/pass', '/pass/edit', '/pass/share',
-    // Freedom Together
+    // Together
     '/together', '/together/edit', '/together/discover', '/together/groups', '/together/groups/new', '/together/groups/g/poll', '/together/groups/g/outing',
     // Vague 4
     '/together/rules', '/together/sanctions', '/together/sanctions/s/appeal',

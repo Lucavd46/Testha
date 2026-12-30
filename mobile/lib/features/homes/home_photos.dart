@@ -63,7 +63,7 @@ class HomePhotos extends ConsumerWidget {
         }),
       OutlinedButton.icon(key: const Key('photo-add'), onPressed: () => pickHomePhoto(context, ref, home.id), icon: const Icon(Icons.add_photo_alternate_rounded), label: const Text('Ajouter une photo')),
       const SizedBox(height: Space.xs),
-      Text('Les photos restent chiffrées sur ce téléphone, sans leur position GPS. UNLIMITED ne les reçoit pas. Elles sont effacées si vous vous déconnectez.', style: TextStyle(color: p.muted)),
+      Text('Les photos restent chiffrées sur ce téléphone, sans leur position GPS. SEUIL ne les reçoit pas. Elles sont effacées si vous vous déconnectez.', style: TextStyle(color: p.muted)),
     ]);
   }
 }

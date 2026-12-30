@@ -21,7 +21,7 @@
 | 2 | Adapter l'application | Utilisateurs | **Santé** : besoins, déplacement, accompagnement, routines, temps de préparation. Aussi : ville, arrêt habituel, centres d'intérêt | Consentement explicite (art. 9) ; contrat pour ville et intérêts | Aucun autre |
 | 3 | Planning, soins et aides | Utilisateurs ; **aides nommées par eux** | Rendez-vous, lieux, notes ; **santé** : soins, soins prescrits ; aides : nom, téléphone, horaires, absences | Contrat ; consentement explicite pour soins et aides | Personnes ayant reçu un lien |
 | 4 | Préparer des sorties | Utilisateurs | Envies, plans, trajets, comparaison des besoins avec un lieu | Contrat ; consentement explicite pour les besoins | Aucun autre |
-| 5 | Freedom Pass et partages | Utilisateurs | Carte rédigée par la personne, copie figée, compteur et date de consultation | Consentement explicite | Toute personne ayant le lien |
+| 5 | Pass et partages | Utilisateurs | Carte rédigée par la personne, copie figée, compteur et date de consultation | Consentement explicite | Toute personne ayant le lien |
 | 6 | Suivre les démarches | Utilisateurs | **Santé** : type (MDPH, AAH, PCH, RQTH, CMI), organisme, numéro, dates, notes. Aucun document | Consentement explicite | Aucun autre |
 | 7 | Copilot | Utilisateurs | Messages, contexte, mémoire demandée, réglages, nombre d'appels | Contrat ; statut du texte libre à trancher (question 4) | Aucun en mode local. IA externe : non prévue en bêta |
 | 8 | Together | Membres, 15 ans et plus | Pseudo, intérêts, contacts, messages, groupes, sorties, votes, trajets, informations partagées. Mineur : dates permettant de déduire le mois de naissance | Contrat | Membres concernés |

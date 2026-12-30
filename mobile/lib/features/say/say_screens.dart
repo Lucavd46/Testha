@@ -72,7 +72,7 @@ class SayScreen extends ConsumerWidget {
           const SizedBox(height: Space.s),
           _BigButton(key: const Key('open-reach'), label: 'Prévenir un proche', icon: Icons.sms_rounded, quiet: true, onTap: () => context.push('/say/reach')),
           const SizedBox(height: Space.m),
-          Text('Ces phrases s’affichent en grand sur ce téléphone, même sans réseau. UNLIMITED ne prévient pas les secours. En danger, appelez le 112, ou envoyez un SMS au 114.', style: TextStyle(color: context.palette.muted)),
+          Text('Ces phrases s’affichent en grand sur ce téléphone, même sans réseau. SEUIL ne prévient pas les secours. En danger, appelez le 112, ou envoyez un SMS au 114.', style: TextStyle(color: context.palette.muted)),
         ]),
       ),
     );

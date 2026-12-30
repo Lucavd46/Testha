@@ -27,7 +27,7 @@ const _examples = [
   'Un verre dans un bar ce soir',
 ];
 
-/// Freedom Planner : saisie d'une envie + liste des plans.
+/// Planner : saisie d'une envie + liste des plans.
 class PlannerScreen extends ConsumerStatefulWidget {
   final String? initialIntent;
   final String? placeId;
@@ -79,7 +79,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     final t = Theme.of(context).textTheme;
     final plans = ref.watch(plansProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Freedom Planner')),
+      appBar: AppBar(title: const Text('Planner')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
         children: [

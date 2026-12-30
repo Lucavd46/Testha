@@ -55,7 +55,7 @@ export interface PlaceOption {
   /** false si un besoin indispensable est explicitement non satisfait. */
   compatible: boolean;
   event?: { id: string; title: string; startsAt: string; isDemo: boolean } | null;
-  /** Lieu d'un événement Freedom Night non référencé dans UNLIMITED : aucune donnée d'accessibilité. */
+  /** Lieu d'un événement Night non référencé dans SEUIL : aucune donnée d'accessibilité. */
   virtualVenue?: boolean;
 }
 export interface PlanContent {
@@ -76,11 +76,11 @@ export interface PlanContent {
   conflictKeys?: string[];
   /** Fuseau utilisé pour les heures du plan. */
   timeZone?: string;
-  /** Freedom Move : trajet calculé (horaires réels) ou durée forfaitaire, avec ses limites. */
+  /** Move : trajet calculé (horaires réels) ou durée forfaitaire, avec ses limites. */
   travel?: TravelEstimate;
   /** Heure limite de retour appliquée (ISO), si définie dans le profil. */
   returnDeadline?: string | null;
-  /** Freedom Night : événement réel à l'origine du plan. */
+  /** Night : événement réel à l'origine du plan. */
   cultureEvent?: CultureEventRef | null;
   /** Vague 8 : ce qui est vérifié, incertain, manquant ou bloquant. Absent des plans plus anciens. */
   findings?: Finding[];
@@ -245,7 +245,7 @@ export interface BuildOptions {
   forceEventId?: string | null;
   /** Intention déjà interprétée (recalcul d'un plan existant : la date ne doit pas glisser). */
   intent?: ParsedIntent;
-  /** Freedom Night : plan construit pour un événement réel importé. */
+  /** Night : plan construit pour un événement réel importé. */
   cultureEventId?: string;
   adjustments?: PlanAdjustments;
   /** Plans dont les éléments du planning ne comptent pas comme des conflits : celui-ci, ou celui qu'il remplace. */
@@ -254,7 +254,7 @@ export interface BuildOptions {
   onlyForced?: boolean;
 }
 
-/** Candidat construit à partir d'un événement Freedom Night (lieu UNLIMITED lié, sinon lieu de l'événement sans données d'accessibilité). */
+/** Candidat construit à partir d'un événement Night (lieu SEUIL lié, sinon lieu de l'événement sans données d'accessibilité). */
 async function cultureCandidate(eventId: string, tz: string, now: Date): Promise<{ candidate: Candidate; intent: ParsedIntent; event: CultureEventRef } | null> {
   const e = await prisma.cultureEvent.findFirst({ where: { id: eventId, ...eventVisibility(now) } });
   if (!e) return null;
@@ -509,10 +509,10 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
   // ── Étape 1 : accessibilité ────────────────────────────────────────────────
   if (!chosen || !chosenCandidate) {
     blocked = true;
-    if (forcedGone) reasons.push('Ce lieu n’est plus disponible dans UNLIMITED : choisissez-en un autre.');
+    if (forcedGone) reasons.push('Ce lieu n’est plus disponible dans SEUIL : choisissez-en un autre.');
     else if (opts.cultureEventId) reasons.push('Cet événement n’est plus disponible (passé ou retiré de la source).');
     else reasons.push(intent.categories.length ? `Aucun lieu de type « ${intent.activityLabel} » trouvé${city ? ` à ${city}` : ''}.` : 'Type de sortie non reconnu.');
-    find('obstacle', 'Lieu', reasons[0], { source: 'Lieux et événements connus d’UNLIMITED', essential: true });
+    find('obstacle', 'Lieu', reasons[0], { source: 'Lieux et événements connus de SEUIL', essential: true });
     if (otherCities.length) reasons.push(`Des lieux existent ailleurs (${otherCities.slice(0, 3).join(', ')}) : précisez la ville si vous souhaitez y aller.`);
     steps.push({
       id: 'accessibility',
@@ -559,7 +559,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     if (placeReports.length) confirm(`${accord(placeReports.length, 'Signalement')} en cours sur ce lieu, non ${accord(placeReports.length, 'vérifié')} : ${placeReports.map((r) => REPORT_LABEL[r]).join(', ')}.`);
     if (opts.forceEventId && !culture && chosen.event?.id !== opts.forceEventId) confirm('L’événement choisi n’est plus programmé dans ce lieu.');
     else if (wantsEvent && !culture && !chosen.event) confirmNew('Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.');
-    if (stay) confirmNew(`${plural(stay, 'nuit')} sur place : hébergement adapté à trouver et à réserver vous-même. UNLIMITED ne vérifie aucune disponibilité.`);
+    if (stay) confirmNew(`${plural(stay, 'nuit')} sur place : hébergement adapté à trouver et à réserver vous-même. SEUIL ne vérifie aucune disponibilité.`);
     if (profile.sensitive.needsCompanion && /^(no|non)\b/i.test(effectiveOf(p.attributes, 'COMPANION_POLICY', now).value ?? '')) confirm('Accompagnant·e non accepté·e selon les informations du lieu.');
     placeFindings(find, { place: p, needs: chosen.needs, level: chosen.accessLevel, reports: placeReports, contested: contestedTypes(p.reports), needMissing, now });
     if (culture && !culture.event.accessibilityPublished) find('missing', 'Accueil prévu par l’organisateur', 'Rien n’est publié sur l’accessibilité de cet événement.', { source: `Source : ${culture.event.source}` });
@@ -580,7 +580,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
         ...(chosen.needs.length ? [] : ['Aucun besoin d’accessibilité renseigné dans votre profil : seules les informations générales du lieu sont utilisées.']),
         ...stale.map((a) => `Information ancienne ou sans date : ${ACCESS_KEY_LABELS[a.key]}. À revérifier.`),
         ...(p.isDemo ? ['Lieu de démonstration : informations fictives.'] : []),
-        ...(chosen.virtualVenue ? ["Lieu de l'événement non référencé dans UNLIMITED : aucune information d'accessibilité vérifiée pour ce lieu."] : []),
+        ...(chosen.virtualVenue ? ["Lieu de l'événement non référencé dans SEUIL : aucune information d'accessibilité vérifiée pour ce lieu."] : []),
         ...(culture?.event.accessibilityPublished ? [`Accessibilité publiée par l'organisateur : ${chosenCandidate.event?.pmrInfo}`] : culture ? ["Accessibilité : non communiquée par la source de l'événement."] : []),
       ],
       userActions: unknown.length
@@ -622,7 +622,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
         : `${booking.verb} ${p.category === 'CINEMA' && places ? places : `${booking.object}${intent.withOthers && p.category !== 'SHOP' ? ' pour le groupe' : ''}${profile.sensitive.needsCompanion && p.category !== 'SHOP' ? ', accompagnant·e compris·e,' : ''}`}${p.category === 'SHOP' ? '' : ' en précisant vos besoins'}${contact ? ` (contact : ${contact})` : ''}.`,
     ];
     const reach: FindingAction = p.phone ? { label: 'Appeler le lieu', phone: p.phone } : chosen.virtualVenue ? { label: 'Voir la fiche de la sortie', route: `/events/${culture!.event.id}` } : { label: 'Voir la fiche du lieu', route: `/places/${p.id}` };
-    if (!wantsEvent) find('missing', 'Horaires d’ouverture', p.category === 'CINEMA' ? 'Séance et heure exacte inconnues d’UNLIMITED.' : 'Horaires d’ouverture inconnus d’UNLIMITED.', { action: reach });
+    if (!wantsEvent) find('missing', 'Horaires d’ouverture', p.category === 'CINEMA' ? 'Séance et heure exacte inconnues de SEUIL.' : 'Horaires d’ouverture inconnus de SEUIL.', { action: reach });
     const booked = (['ticket', 'pmr_request', 'pmr_confirmed'] as const).map((t) => [t, answered(t)] as const);
     if (booked.some(([, a]) => a)) {
       // Billet, demande de place PMR et place confirmée : trois choses différentes, jamais déduites l'une de l'autre.
@@ -637,7 +637,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
       id: 'tickets',
       title: wantsEvent ? 'Billets et places PMR' : booking.title,
       status: 'action_required',
-      summary: p.category === 'SHOP' ? 'Rien à réserver. Vérifiez que le magasin est ouvert à l’heure prévue.' : 'La réservation reste entre vos mains : UNLIMITED ne contacte personne sans vous.',
+      summary: p.category === 'SHOP' ? 'Rien à réserver. Vérifiez que le magasin est ouvert à l’heure prévue.' : 'La réservation reste entre vos mains : SEUIL ne contacte personne sans vous.',
       details: ticketDetails,
       userActions: ticketActions,
     });
@@ -817,7 +817,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
     const fixed = immovableClash.length + fixedRoutines.length;
     if (fixed) find('obstacle', 'Votre planning', `${plural(fixed, 'élément non déplaçable', 'éléments non déplaçables')} pendant la sortie. L’application n’y touche pas.`, { source: 'Votre planning et vos routines', action: { label: 'Voir mon planning', route: '/calendar' }, essential: true });
     else if (clashing.length) find('uncertain', 'Votre planning', `${plural(clashing.length, 'élément')} de votre planning ${accord(clashing.length, 'tombe', 'tombent')} pendant la sortie.`, { source: 'Votre planning et vos routines', action: { label: 'Voir mon planning', route: '/calendar' } });
-    else find('verified', 'Votre planning', 'Rien d’enregistré ne chevauche cette sortie, trajets et préparation compris.', { source: 'Votre planning dans UNLIMITED' });
+    else find('verified', 'Votre planning', 'Rien d’enregistré ne chevauche cette sortie, trajets et préparation compris.', { source: 'Votre planning dans SEUIL' });
   }
 
   // ── Étape 6 : préparation ──────────────────────────────────────────────────
@@ -851,7 +851,7 @@ export async function buildPlan(userId: string, text: string, savedProfile: Full
       ...alternatives.map((a) => `${a.name} — ${LEVEL_LABEL[a.accessLevel]}${a.event ? ` — ${a.event.title}` : ''}${a.isDemo ? ' (démo)' : ''}`),
       'Si l’accès est impossible sur place : demandez l’entrée alternative au personnel, ou basculez sur une alternative ci-dessus.',
       'Si le transport fait défaut : taxi accessible de secours.',
-      ...(calc?.outbound ? [`Bus ou tram manqué : relancez le calcul depuis « Freedom Move » pour le départ suivant.`] : []),
+      ...(calc?.outbound ? [`Bus ou tram manqué : relancez le calcul depuis « Move » pour le départ suivant.`] : []),
       ...(travel ? travel.alternatives.map((a) => `${a.name} : ${a.phone} (source : ${a.source}).`) : []),
     ],
     userActions: [],

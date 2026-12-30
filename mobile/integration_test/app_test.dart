@@ -40,8 +40,8 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   await testApi('POST', '/together/connections/${link['id']}/accept', token: peerToken, expected: 204);
 
   // L'organisateur crée un groupe dans l'application, puis invite son contact.
-  await reveal(tester, find.text('Freedom Together'));
-  await tester.tap(find.text('Freedom Together'));
+  await reveal(tester, find.text('Together'));
+  await tester.tap(find.text('Together'));
   await waitFor(tester, find.text('Camille E2E'));
   await reveal(tester, find.text('Mes groupes privés'));
   await tester.tap(find.text('Mes groupes privés'));
@@ -263,7 +263,7 @@ void main() {
     await tester.ensureVisible(card);
     await hold(tester, 1);
     await tester.tap(card);
-    await waitFor(tester, find.text('Freedom Score'));
+    await waitFor(tester, find.text('Score'));
     await hold(tester, 6); // chargement de la photo
     step('05c-fiche-reelle');
     await hold(tester, 4);
@@ -277,7 +277,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await hold(tester, 1);
 
-    // Freedom Night : sorties réelles (instantané DATAtourisme importé en CI), fiche, « Organiser ma sortie ».
+    // Night : sorties réelles (instantané DATAtourisme importé en CI), fiche, « Organiser ma sortie ».
     transition();
     await tester.tap(find.byKey(const Key('tab-sorties')));
     await waitFor(tester, find.byType(EventCardForTest));
@@ -334,7 +334,7 @@ void main() {
     step('05k-copilot-question');
     await hold(tester, 4);
 
-    // Freedom Move : préférences de déplacement (horaires STAN réels).
+    // Move : préférences de déplacement (horaires STAN réels).
     transition();
     await tester.tap(find.text('Profil'));
     await hold(tester, 2);
@@ -358,7 +358,7 @@ void main() {
     step('06-planning');
     await hold(tester, 4);
 
-    // Freedom Life : ajout d'un élément demain à 10:00, puis vérification des rappels réellement programmés sur l'appareil.
+    // Life : ajout d'un élément demain à 10:00, puis vérification des rappels réellement programmés sur l'appareil.
     transition();
     await tester.tap(find.text('Jour'));
     await hold(tester, 1);
@@ -389,7 +389,7 @@ void main() {
     expect(pending.where((n) => (n.body ?? '').contains('Atelier E2E')), isNotEmpty, reason: 'rappel local programmé pour le nouvel élément');
     // Écran verrouillé : titre générique, jamais le titre de l'activité (réglage par défaut).
     for (final n in pending) {
-      expect(n.title, startsWith('Rappel UNLIMITED'));
+      expect(n.title, startsWith('Rappel SEUIL'));
       expect(n.title, isNot(contains('Atelier E2E')));
     }
     transition();
@@ -411,10 +411,10 @@ void main() {
     step('07-profil');
     await hold(tester, 4);
 
-    // Freedom Pass : création, aperçu exact, QR temporaire, lien public vérifié puis révoqué.
+    // Pass : création, aperçu exact, QR temporaire, lien public vérifié puis révoqué.
     transition();
-    await reveal(tester, find.text('Freedom Pass'));
-    await tester.tap(find.text('Freedom Pass'));
+    await reveal(tester, find.text('Pass'));
+    await tester.tap(find.text('Pass'));
     await waitFor(tester, find.text('Créer ma carte'));
     await tester.tap(find.text('Créer ma carte'));
     await waitFor(tester, find.text('Modifier ma carte'));
@@ -477,7 +477,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await hold(tester, 2);
 
-    // Freedom Together V3 : création, invitation, consentement et RSVP persisté.
+    // Together V3 : création, invitation, consentement et RSVP persisté.
     transition();
     await togetherGroupsJourney(tester);
 

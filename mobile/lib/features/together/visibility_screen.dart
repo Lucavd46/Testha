@@ -100,7 +100,7 @@ class _TogetherVisibilityState extends ConsumerState<TogetherVisibilityScreen> w
           for (final g in v.groups) _group(g),
           const SectionHeader('Personne ne voit'),
           const GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('• Vos besoins et votre Freedom Pass'),
+            Text('• Vos besoins et votre Pass'),
             Text('• Votre planning, vos routines et vos démarches'),
             Text('• Votre nom, votre adresse e-mail et votre âge'),
             Text('• Votre position et votre ville'),
@@ -111,7 +111,7 @@ class _TogetherVisibilityState extends ConsumerState<TogetherVisibilityScreen> w
           GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Vos avis sur les lieux sont publics. Ils portent le nom de votre compte : ${v.reviewName}.'),
             Text(v.reviewCount == 0 ? 'Vous n’en avez publié aucun.' : 'Vous en avez publié ${v.reviewCount}.'),
-            const Text('Les liens que vous créez vous-même pour votre planning ou votre Freedom Pass montrent ce que vous y avez choisi, à qui a le lien.'),
+            const Text('Les liens que vous créez vous-même pour votre planning ou votre Pass montrent ce que vous y avez choisi, à qui a le lien.'),
           ])),
         ])),
       ]);

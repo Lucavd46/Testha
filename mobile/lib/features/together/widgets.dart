@@ -7,7 +7,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 
-/// Composants partagés par les écrans Freedom Together.
+/// Composants partagés par les écrans Together.
 
 const togetherInterests = {
   'concerts': 'Concerts', 'restaurants': 'Restaurants', 'cinema': 'Cinéma',

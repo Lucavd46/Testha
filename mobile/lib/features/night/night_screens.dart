@@ -20,7 +20,7 @@ String eventWhen(EventSummary e) {
   return e.allDay ? '$d · heure non publiée' : '$d · ${DateFormat('HH:mm').format(e.startDate)}';
 }
 
-/// Freedom Night : concerts, spectacles, sorties réelles (DATAtourisme). Recherche, filtres, pagination.
+/// Night : concerts, spectacles, sorties réelles (DATAtourisme). Recherche, filtres, pagination.
 class EventsBrowser extends ConsumerStatefulWidget {
   const EventsBrowser({super.key});
   @override

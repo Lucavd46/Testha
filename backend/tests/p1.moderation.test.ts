@@ -39,7 +39,7 @@ describe('Modération des contributions', () => {
     expect(ok.status).toBe(200);
     expect(ok.body).toMatchObject({ status: 'APPROVED', moderationNote: 'Photo fournie' });
     const after = await prisma.accessibilityAttribute.findUniqueOrThrow({ where: { placeId_key: { placeId: id, key: 'PMR_SEATING' } } });
-    expect(after).toMatchObject({ value: 'yes', status: 'DECLARED', source: 'Communauté UNLIMITED (modérée)' });
+    expect(after).toMatchObject({ value: 'yes', status: 'DECLARED', source: 'Communauté SEUIL (modérée)' });
     // Décision unique
     expect((await m.post(`/api/v1/moderation/contributions/${c.body.contribution.id}/decision`, { decision: 'reject' })).status).toBe(409);
     // Remise en état

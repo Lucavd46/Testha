@@ -6,9 +6,9 @@ import { config } from '../../config';
  * Version courte de docs/juridique/POLITIQUE_CONFIDENTIALITE.md, texte PROVISOIRE non relu par un juriste :
  * ce qui n'est pas décidé est écrit « à compléter », jamais inventé. Changer le texte impose de changer la version.
  */
-export const PRIVACY_VERSION = '2026-12-27';
+export const PRIVACY_VERSION = '2026-12-30';
 /** Version de la phrase « J'ai au moins N ans ». */
-export const AGE_DECLARATION_VERSION = '2026-12-27';
+export const AGE_DECLARATION_VERSION = '2026-12-30';
 
 const TO_COMPLETE = 'À compléter avant l’ouverture de la bêta';
 
@@ -16,7 +16,7 @@ export const privacyText = () => ({
   version: PRIVACY_VERSION,
   title: 'Vos données',
   notice: 'Texte provisoire, pas encore relu par un juriste.',
-  intro: 'UNLIMITED vous aide à préparer vos sorties et votre planning. Vous choisissez ce que vous écrivez. Vous pouvez ne rien dire sur votre handicap.',
+  intro: 'SEUIL vous aide à préparer vos sorties et votre planning. Vous choisissez ce que vous écrivez. Vous pouvez ne rien dire sur votre handicap.',
   sections: [
     {
       title: 'Ce que nous utilisons, et pourquoi',
@@ -33,7 +33,7 @@ export const privacyText = () => ({
     {
       title: 'Vos informations liées au handicap',
       points: [
-        'Besoins, moyens de déplacement, accompagnement, Freedom Pass, soins, aides et démarches : jamais enregistrés sans votre accord, demandé à part.',
+        'Besoins, moyens de déplacement, accompagnement, Pass, soins, aides et démarches : jamais enregistrés sans votre accord, demandé à part.',
         'Vous pouvez refuser. L’application marche, avec des suggestions moins adaptées.',
         'Vous pouvez changer d’avis dans Profil, puis Consentements. Ces informations sont alors effacées.',
         'Nous ne demandons ni diagnostic ni document médical. N’en écrivez pas dans les zones libres.',
@@ -95,5 +95,5 @@ export const privacyText = () => ({
     { label: 'Transferts hors de l’Union européenne', value: TO_COMPLETE },
     { label: 'Durée après la fin de la bêta', value: TO_COMPLETE },
   ],
-  emergency: 'Danger ? N’utilisez pas UNLIMITED. Appelez le 112, ou envoyez un SMS au 114.',
+  emergency: 'Danger ? N’utilisez pas SEUIL. Appelez le 112, ou envoyez un SMS au 114.',
 });

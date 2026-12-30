@@ -1,4 +1,4 @@
-// Sécurité de Freedom Together : âge, règles acceptées, sanctions et recours.
+// Sécurité de Together : âge, règles acceptées, sanctions et recours.
 // Tout est lié au compte, jamais au profil : supprimer puis recréer un profil n'efface rien.
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
@@ -37,7 +37,7 @@ type Eligibility = { eligibleFrom: Date | null; adultFrom: Date | null; rulesVer
 export const isMinor = (e: Pick<Eligibility, 'adultFrom'> | null | undefined, now = new Date()) => Boolean(e?.adultFrom && e.adultFrom > now);
 const ready = (e: Eligibility | null, now = new Date()): e is Eligibility => Boolean(e && e.rulesVersion === RULES_VERSION && !(e.eligibleFrom && e.eligibleFrom > now));
 
-export const tooYoung = () => new HttpError(403, 'together_too_young', `Together est ouvert à partir de ${MIN_AGE} ans. Le reste d’UNLIMITED reste accessible.`);
+export const tooYoung = () => new HttpError(403, 'together_too_young', `Together est ouvert à partir de ${MIN_AGE} ans. Le reste de SEUIL reste accessible.`);
 
 /** Première déclaration d'âge (définitive dans l'application) et acceptation des règles en vigueur. */
 export async function confirmAccess(tx: Tx, userId: string, input: { birth?: Birth; acceptRules?: string }): Promise<{ refused: boolean; minor: boolean }> {

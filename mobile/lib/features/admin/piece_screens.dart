@@ -131,7 +131,7 @@ class PiecesScreen extends ConsumerWidget {
             onChanged: (on) => _lock(context, ref, on),
           ),
           const SizedBox(height: Space.s),
-          Text('Les copies sont chiffrées et restent sur ce téléphone : UNLIMITED ne les reçoit pas. Elles sont effacées si vous vous déconnectez ou désinstallez l’application. Gardez vos originaux.', style: TextStyle(color: p.muted)),
+          Text('Les copies sont chiffrées et restent sur ce téléphone : SEUIL ne les reçoit pas. Elles sont effacées si vous vous déconnectez ou désinstallez l’application. Gardez vos originaux.', style: TextStyle(color: p.muted)),
         ]),
       ),
     );
@@ -417,7 +417,7 @@ class _PieceFormScreenState extends ConsumerState<PieceFormScreen> {
           if (paper == null) ...[
             OutlinedButton.icon(key: const Key('piece-pick'), onPressed: _busy ? null : _pick, icon: const Icon(Icons.attach_file_rounded), label: const Text('Choisir un PDF ou une photo')),
             const SizedBox(height: Space.xs),
-            Text('Facultatif. La copie reste chiffrée sur ce téléphone, sans la position GPS des photos. UNLIMITED ne la reçoit pas.', style: TextStyle(color: p.muted)),
+            Text('Facultatif. La copie reste chiffrée sur ce téléphone, sans la position GPS des photos. SEUIL ne la reçoit pas.', style: TextStyle(color: p.muted)),
           ] else
             GlassCard(
               key: const Key('piece-file'),

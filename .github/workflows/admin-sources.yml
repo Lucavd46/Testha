@@ -1,4 +1,4 @@
-name: Veille des pages officielles (Freedom Admin)
+name: Veille des pages officielles (Admin)
 
 # Compare la date de vérification publiée par Service-Public, la CNSA et Mon Parcours Handicap à celle que
 # nous avons relue. En cas d'écart, l'exécution échoue : GitHub prévient les personnes qui suivent le dépôt.

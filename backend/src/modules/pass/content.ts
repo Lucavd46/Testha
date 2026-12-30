@@ -3,7 +3,7 @@ import { ACCESS_NEEDS, MOBILITY_MODES } from '../profile/service';
 import { classifySensitivity, type SensitiveCategory } from '../assistant/sensitivity';
 
 /**
- * Freedom Pass : carte numérique qui aide la personne à communiquer ses besoins
+ * Pass : carte numérique qui aide la personne à communiquer ses besoins
  * (personnel d'un lieu, chauffeur, accompagnant occasionnel…).
  *
  * Principes :

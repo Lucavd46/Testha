@@ -353,7 +353,7 @@ plannerRouter.post(
         data: [
           // Un seul rappel par sortie, avant le départ : aux délais choisis par la personne, comme pour ses autres rendez-vous.
           { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location, reminderMinutes: profile.sensitive.life.defaultReminderMinutes },
-          { userId, planId: plan.id, category: 'OUTING', title: plan.title, startAt: new Date(w.start), endAt: new Date(w.end), location, notes: 'Créé par Freedom Planner' },
+          { userId, planId: plan.id, category: 'OUTING', title: plan.title, startAt: new Date(w.start), endAt: new Date(w.end), location, notes: 'Créé par Planner' },
           { userId, planId: plan.id, category: 'TRANSPORT', title: 'Trajet retour', startAt: new Date(w.end), endAt: new Date(w.homeArrival) },
         ],
       });

@@ -41,7 +41,7 @@ class TripsScreen extends ConsumerWidget {
               );
           if (items.isEmpty) {
             return ListView(padding: const EdgeInsets.all(Space.m), children: const [
-              EmptyState(icon: Icons.luggage_rounded, title: 'Aucun voyage pour l’instant', body: 'Réunissez trajets, nuits et sorties de plusieurs jours. UNLIMITED signale ce qui ne s’enchaîne pas. Rien n’est réservé.'),
+              EmptyState(icon: Icons.luggage_rounded, title: 'Aucun voyage pour l’instant', body: 'Réunissez trajets, nuits et sorties de plusieurs jours. SEUIL signale ce qui ne s’enchaîne pas. Rien n’est réservé.'),
             ]);
           }
           return ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [

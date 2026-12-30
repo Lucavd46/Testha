@@ -13,7 +13,7 @@ const _packKey = 'agenda:pack';
 /// Serveur injoignable, trop lent ou en veille : dans tous les cas, les dernières données reçues valent mieux qu'une erreur.
 bool isOfflineError(Object e) => e is ApiException && const {'offline', 'timeout', 'unavailable'}.contains(e.code);
 
-/// Agenda Freedom Life avec consultation hors ligne :
+/// Agenda Life avec consultation hors ligne :
 /// la réponse est mise en cache (chiffré) ; sans réseau, on sert la même période ou, à défaut,
 /// le « paquet » des 31 prochains jours téléchargé à la dernière connexion.
 final agendaProvider = FutureProvider.autoDispose.family<Agenda, Range>((ref, r) async {
@@ -101,7 +101,7 @@ final routinesProvider = FutureProvider.autoDispose<List<LifeRoutine>>((ref) => 
 final helpersProvider = FutureProvider.autoDispose<List<HelperPerson>>((ref) => ref.watch(repositoryProvider).helpers());
 final lifeSharesProvider = FutureProvider.autoDispose<List<ShareInfo>>((ref) => ref.watch(repositoryProvider).lifeShares());
 
-/// Freedom Pass, avec repli hors ligne : la carte reste consultable sans réseau.
+/// Pass, avec repli hors ligne : la carte reste consultable sans réseau.
 final passProvider = FutureProvider.autoDispose<PassData>((ref) async {
   final repo = ref.watch(repositoryProvider);
   final cache = ref.watch(offlineCacheProvider);

@@ -23,8 +23,8 @@ Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, 
 |---|---|---|
 | 1 | Connexion : champs e-mail et mot de passe, bouton « Se connecter », champ « Serveur » | Chaque champ annonce son libellé. Les erreurs sont lues automatiquement. |
 | 2 | Barre de navigation | Cinq onglets lus avec leur nom et l'état « sélectionné ». |
-| 3 | Accueil : sections, boutons Monter et Descendre (Personnaliser) | Ordre logique. Les boutons annoncent l'action, par exemple « Descendre Freedom Planner ». |
-| 4 | Freedom Planner : saisir une envie, « Créer le plan » | Le chargement est annoncé (« Construction du plan en cours »), puis l'écran « Votre plan ». |
+| 3 | Accueil : sections, boutons Monter et Descendre (Personnaliser) | Ordre logique. Les boutons annoncent l'action, par exemple « Descendre Planner ». |
+| 4 | Planner : saisir une envie, « Créer le plan » | Le chargement est annoncé (« Construction du plan en cours »), puis l'écran « Votre plan ». |
 | 5 | Plan : bloc de faisabilité, Déroulé | Le statut est lu (« Quelques points à confirmer »), chaque heure avec son étape. |
 | 6 | Plan : Préparatifs | « Préparatifs : n sur N cochés » est lu. |
 | 7 | Plan : étapes de la timeline | Titre, statut (« À faire », « Attention »), résumé. L'étape se déplie au double-toucher. Le numéro décoratif n'est pas lu. |
@@ -35,7 +35,7 @@ Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, 
 | 12 | Explorer : carte de lieu dans la liste | Une seule annonce par carte : nom, catégorie, accessibilité, besoins, distance, « lieu réel, source … » ou « donnée de démonstration ». |
 | 13 | Explorer : vue Carte | La carte annonce « Carte de N lieux. La vue liste offre les mêmes informations. ». Les boutons Légende et Masquer sont atteignables. **Connu :** les points de la carte ne sont pas atteignables avec TalkBack. La liste est l'alternative. |
 | 14 | Aperçu d'un lieu sur la carte, après un toucher d'exploration sur un point | « Lieu sélectionné » est annoncé. Les boutons Fermer l'aperçu et Voir la fiche sont atteignables. |
-| 15 | Fiche réelle (Théâtre de la Manufacture) | La photo est lue avec son crédit, puis la pastille « Lieu réel, données Acceslibre » et le Freedom Score en une seule annonce. |
+| 15 | Fiche réelle (Théâtre de la Manufacture) | La photo est lue avec son crédit, puis la pastille « Lieu réel, données Acceslibre » et le Score en une seule annonce. |
 | 16 | Fiche : « D'où viennent ces informations ? » | Chaque ligne est lue d'un bloc, libellé et valeur. Le bouton « Ouvrir Acceslibre » ouvre le navigateur. |
 | 17 | Fiche : attributs d'accessibilité | Le statut Vérifié, Déclaré ou Inconnu est lu en texte, jamais par la couleur seule. |
 | 18 | Contribuer ou signaler | La feuille s'ouvre avec le focus dedans. Le message de confirmation (« Votre contribution sera relue par la modération… ») est lu. |
@@ -43,13 +43,13 @@ Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, 
 | 20 | Profil → Affichage : thème Sombre | Le changement est immédiat et le focus est conservé. |
 | 21 | Second passage : police et zoom au maximum | Aucun texte coupé, aucun bouton inaccessible, y compris la barre Annuler / Valider et l'aperçu de carte. |
 | 22 | Second passage : contraste élevé | Contours nets visibles sur les cartes et les pastilles. |
-| 23 | Freedom Together : créer son profil | Mois, année, règles et accord sont lus séparément. La raison de la question sur l'âge est lue avant les champs. |
+| 23 | Together : créer son profil | Mois, année, règles et accord sont lus séparément. La raison de la question sur l'âge est lue avant les champs. |
 | 24 | Together : invitations de deux personnes | Chaque bouton nomme la personne (« Accepter Sam »). |
 | 25 | Discussion de groupe | Chaque message est lu en une phrase. Un nouveau message est annoncé sans déplacer le focus. |
 | 26 | Sondage : voter | Chaque option est lue avec son nombre de voix et son état coché, une seule fois. |
 | 27 | Together : mesure de modération (compte de test) | Le titre, l'effet, la date de fin et le motif sont lus dans cet ordre, puis « Demander un réexamen ». |
 | 28 | Demande de réexamen | L'aide du champ est lue. Le bouton inactif est annoncé comme tel. « Demande envoyée » est annoncé. |
-| 29 | Freedom Admin : liste, démarche, échéance | Les titres permettent de sauter de partie en partie. Statut et date sont lus en texte. |
+| 29 | Admin : liste, démarche, échéance | Les titres permettent de sauter de partie en partie. Statut et date sont lus en texte. |
 | 30 | Mode autonomie : raccourcis et commande vocale | Grands boutons lus avec leur action. Le micro annonce son début et sa fin. |
 | 31 | Calendrier mensuel | Chaque case annonce le jour et le nombre d'éléments, une seule fois. |
 | 32 | Troisième passage, **contacteur ou clavier** : Explorer, Together, sondage, calendrier | Le cadre de sélection s'arrête sur chaque carte, option et jour, sans piège. |

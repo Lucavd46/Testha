@@ -19,7 +19,7 @@ DateTime _monday(DateTime d) => _day(d).subtract(Duration(days: (d.weekday + 6) 
 String isoDate(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';
 const _monthNames = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
-/// Freedom Life : planning jour / semaine / mois, conflits, points d'attention, consultation hors ligne.
+/// Life : planning jour / semaine / mois, conflits, points d'attention, consultation hors ligne.
 class LifeScreen extends ConsumerStatefulWidget {
   const LifeScreen({super.key});
   @override

@@ -73,6 +73,8 @@ async function view(s: Session, now = new Date()) {
     steps: inZone(l.steps, l.timeZone),
     home: z1(sum.home),
     deadline: z1(l.deadline),
+    /** null : inconnue. Un ascenseur dit en panne peut fermer le dernier trajet : elle n'est plus annoncée. */
+    exitBy: l.unavailable.stops.length ? null : z1(l.exitBy ?? null),
     marginMinutes: sum.marginMinutes,
     returnState: sum.state,
     costEuros: l.costEuros,
@@ -120,6 +122,7 @@ export async function liveFromPlan(content: PlanContent, companion: boolean): Pr
     start: w.start,
     leaveVenue: d.leaveVenue,
     deadline: d.deadline,
+    exitBy: d.deadline ? (d.latestExit ?? null) : null,
     door,
     mode: t?.method === 'calculated' ? 'public_transport' : (c.adjustments?.transport ?? 'other'),
     costEuros: null,

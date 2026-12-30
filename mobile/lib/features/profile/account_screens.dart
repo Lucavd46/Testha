@@ -601,8 +601,8 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
               Text('Besoins, soins et démarches', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: Space.xs),
               Text(pr.needsConsent
-                  ? 'Accord donné${pr.needsConsentAt == null ? '' : ' le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.needsConsentAt!.toLocal())}'}. Il couvre vos besoins, vos moyens et préférences de déplacement, votre accompagnement, vos routines, votre Freedom Pass, vos soins, vos aides et vos démarches.'
-                  : 'Aucun accord donné. Il vous sera demandé avant d’enregistrer des besoins, un Freedom Pass, un soin, une aide ou une démarche.'),
+                  ? 'Accord donné${pr.needsConsentAt == null ? '' : ' le ${DateFormat('d MMMM yyyy', 'fr_FR').format(pr.needsConsentAt!.toLocal())}'}. Il couvre vos besoins, vos moyens et préférences de déplacement, votre accompagnement, vos routines, votre Pass, vos soins, vos aides et vos démarches.'
+                  : 'Aucun accord donné. Il vous sera demandé avant d’enregistrer des besoins, un Pass, un soin, une aide ou une démarche.'),
               const SizedBox(height: Space.s),
               pr.needsConsent
                   ? OutlinedButton(onPressed: _busy ? null : _withdraw, child: const Text('Retirer mon accord'))

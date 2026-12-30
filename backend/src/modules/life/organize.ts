@@ -5,7 +5,7 @@ import { overlaps } from '../calendar/conflicts';
 import { freeWindows, helperCovers, loadAgendaItems, loadHelpers } from './agenda';
 
 /**
- * Freedom Copilot × Freedom Life : proposer une organisation autour d'une envie.
+ * Copilot × Life : proposer une organisation autour d'une envie.
  *
  * Règles :
  *  - ne modifie RIEN : propose des créneaux, l'utilisateur choisit puis valide un brouillon de plan ;

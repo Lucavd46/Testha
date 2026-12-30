@@ -56,7 +56,7 @@ import 'package:unlimited/router.dart';
 /// Fixtures = réponses réelles capturées depuis l'API locale avec les données de démo.
 Map<String, dynamic> fixture(String name) => jsonDecode(File('test/fixtures/$name.json').readAsStringSync()) as Map<String, dynamic>;
 
-/// Les fixtures Freedom Life ont été capturées pour la semaine du lundi 4 janvier 2027 :
+/// Les fixtures Life ont été capturées pour la semaine du lundi 4 janvier 2027 :
 /// on les décale d'un nombre entier de semaines vers la période demandée (jours de la semaine conservés).
 final _isoDateTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$');
 final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -143,7 +143,7 @@ class FakeRepository extends Repository {
     ]);
   }
 
-  // ── Freedom Together V4 : état en mémoire, réponses au format réel de l'API ──
+  // ── Together V4 : état en mémoire, réponses au format réel de l'API ──
   List<TogetherGroup> groups = const [];
   List<TogetherGroupMessage> groupMessages = const [];
   List<TogetherPoll> polls = const [];

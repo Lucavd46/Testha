@@ -11,7 +11,7 @@ async function join(u: TestUser, alias: string, discoverable = false) {
 }
 const dashboard = async (u: TestUser) => (await u.get(root)).body;
 
-describe('Freedom Together — confidentialité et consentement', () => {
+describe('Together — confidentialité et consentement', () => {
   it('aucun profil social par défaut ; annuaire volontaire et aucune donnée privée', async () => {
     const a = await newUser(), b = await newUser();
     expect((await request(app).get(root)).status).toBe(401);

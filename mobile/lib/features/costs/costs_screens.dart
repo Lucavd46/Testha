@@ -86,7 +86,7 @@ class _OutingCostsState extends ConsumerState<OutingCostsScreen> with CostAction
   List<Widget> _start(OutingCosts c) {
     final picked = _picked(c);
     return [
-      const Text('UNLIMITED fait les comptes et ne déplace aucun argent. Chacun rembourse par le moyen de son choix, puis le note ici.'),
+      const Text('SEUIL fait les comptes et ne déplace aucun argent. Chacun rembourse par le moyen de son choix, puis le note ici.'),
       const SectionHeader('Qui partage ces frais ?'),
       if (!c.canWrite)
         const Text('Vous suivez ce groupe en lecture : vous ne pouvez pas ouvrir les comptes.')

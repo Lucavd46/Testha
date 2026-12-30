@@ -72,7 +72,7 @@ async function availability(ids: string[]) {
 }
 const view = (c: TemplateContent, available: boolean, notes: string[] = []) => ({
   ...c, available, notCopied: NEVER,
-  notes: available ? notes : [...notes, 'Ce lieu n’est plus dans UNLIMITED : choisissez-en un autre.'],
+  notes: available ? notes : [...notes, 'Ce lieu n’est plus dans SEUIL : choisissez-en un autre.'],
 });
 const contentOf = (r: { content: Prisma.JsonValue }) => r.content as unknown as TemplateContent;
 const json = (v: unknown) => v as Prisma.InputJsonValue;

@@ -21,7 +21,7 @@ import { needsStepFree } from '../places/accessibility';
 import { alternativesAt, networkAt, type Alternative } from './networks';
 
 /**
- * Freedom Move : estimation de trajet pour le Freedom Planner et le Copilot.
+ * Move : estimation de trajet pour le Planner et le Copilot.
  * Trois niveaux, toujours affichés tels quels :
  *  - « calculated »  : itinéraire calculé sur les horaires théoriques réels (GTFS) ;
  *  - « fixed_estimate » : durée forfaitaire (aucun calcul possible : pas d'arrêt de départ, hors zone…) ;
@@ -127,7 +127,7 @@ export async function estimateTravel(
   }
   const zone = dest.lat != null && dest.lon != null ? networkAt({ lat: dest.lat, lon: dest.lon }) : null;
   if (zone && !transitSnapshots().some((s) => s.network.id === zone.id)) {
-    return fixed(`Horaires du réseau ${zone.short} non disponibles dans UNLIMITED pour l’instant : aucun trajet calculé.`);
+    return fixed(`Horaires du réseau ${zone.short} non disponibles dans SEUIL pour l’instant : aucun trajet calculé.`);
   }
   if (!home) return fixed('Choisissez votre arrêt de départ habituel (Profil › Déplacements) pour calculer un trajet réel.');
   if (dest.lat == null || dest.lon == null) return fixed("Coordonnées du lieu inconnues : calcul d'itinéraire impossible.");

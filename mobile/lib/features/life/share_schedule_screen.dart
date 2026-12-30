@@ -175,7 +175,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
 }
 
 /// Limite dite au moment où elle compte : révoquer ferme l'accès au serveur, pas ce qui en est déjà sorti.
-const copiesRemain = 'Ce qui a déjà été lu, copié, imprimé ou enregistré reste chez les personnes qui avaient le lien : UNLIMITED ne peut pas l’effacer.';
+const copiesRemain = 'Ce qui a déjà été lu, copié, imprimé ou enregistré reste chez les personnes qui avaient le lien : SEUIL ne peut pas l’effacer.';
 
 /// Confirme la révocation et rappelle sa limite. Reste à l'écran jusqu'à ce que la personne ferme.
 Future<void> showRevoked(BuildContext context) => showDialog<void>(
@@ -189,7 +189,7 @@ Future<void> showRevoked(BuildContext context) => showDialog<void>(
       ),
     );
 
-/// Une ligne de partage (planning, abonnement, Freedom Pass) avec révocation immédiate.
+/// Une ligne de partage (planning, abonnement, Pass) avec révocation immédiate.
 class ShareTile extends StatelessWidget {
   final ShareInfo share;
   final String title;

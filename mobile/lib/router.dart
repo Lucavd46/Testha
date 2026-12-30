@@ -223,7 +223,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/moderation/:kind', builder: (_, s) => ModerationQueueScreen(key: ValueKey(s.uri.path), kind: s.pathParameters['kind']!)),
       GoRoute(path: '/events', builder: (_, _) => Scaffold(appBar: AppBar(title: const Text('Concerts et sorties')), body: const EventsBrowser())),
       GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
-      // Phase 3 : Freedom Life (fonctions secondaires du Planning) et Freedom Pass.
+      // Phase 3 : Life (fonctions secondaires du Planning) et Pass.
       GoRoute(path: '/life/routines', builder: (_, _) => const RoutinesScreen()),
       GoRoute(path: '/life/helpers', builder: (_, _) => const HelpersScreen()),
       GoRoute(path: '/life/help', builder: (_, _) => const HelpScreen()),
@@ -268,7 +268,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/notifications', builder: (_, _) => const TogetherNotificationsScreen()),
       GoRoute(path: '/together/thread/:id', builder: (_, s) => TogetherThreadScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/together/thread/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!)),
-      // Vague 3 : Freedom Admin et Copilot 3.0.
+      // Vague 3 : Admin et Copilot 3.0.
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/admin/pieces', builder: (_, _) => const PiecesScreen()),
       GoRoute(path: '/admin/pieces/add', builder: (_, s) => PieceFormScreen(pieceId: s.uri.queryParameters['pieceId'], caseId: s.uri.queryParameters['caseId'], slot: s.uri.queryParameters['slot'], label: s.uri.queryParameters['label'])),

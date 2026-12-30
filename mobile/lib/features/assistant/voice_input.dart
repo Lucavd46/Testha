@@ -25,7 +25,7 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
   String _explain(String code) => switch (code) {
         'error_language_unavailable' || 'error_language_not_supported' =>
           'La reconnaissance vocale en français sur l’appareil n’est pas installée. Téléchargez la langue « Français » hors connexion dans les réglages vocaux du téléphone.',
-        'error_permission' || 'error_insufficient_permissions' => 'Autorisez le micro pour UNLIMITED dans les réglages du téléphone.',
+        'error_permission' || 'error_insufficient_permissions' => 'Autorisez le micro pour SEUIL dans les réglages du téléphone.',
         'error_no_match' || 'error_speech_timeout' => 'Je n’ai rien entendu. Réessayez.',
         _ => 'Saisie vocale indisponible sur cet appareil ($code). Vous pouvez écrire votre message.',
       };

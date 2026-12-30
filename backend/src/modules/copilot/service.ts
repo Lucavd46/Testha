@@ -9,7 +9,7 @@ import { upcomingDeadlines } from '../admin/routes';
 import { frDate } from '../admin/deadlines';
 
 /**
- * Freedom Copilot 3.0 : permissions par module, mémoire choisie, résumé de la journée.
+ * Copilot 3.0 : permissions par module, mémoire choisie, résumé de la journée.
  *
  * Principes :
  *  - chaque module n'est lu que si la personne l'a autorisé (Together, Admin et Pass : désactivés par défaut) ;
@@ -23,13 +23,13 @@ export type CopilotModule = (typeof MODULES)[number];
 export const DEFAULT_PERMISSIONS: Record<CopilotModule, boolean> = { life: true, planner: true, night: true, move: true, together: false, admin: false, pass: false };
 
 export const MODULE_LABELS: Record<CopilotModule, { label: string; reads: string }> = {
-  life: { label: 'Freedom Life (planning)', reads: 'Routines, rendez-vous, passages d’aides, temps de préparation' },
-  planner: { label: 'Freedom Planner', reads: 'Vos plans de sortie' },
-  night: { label: 'Freedom Night (sorties)', reads: 'Événements publics proches de vos centres d’intérêt' },
-  move: { label: 'Freedom Move (trajets)', reads: 'Horaires et arrêts de transport' },
-  together: { label: 'Freedom Together', reads: 'Vos sorties à plusieurs et ce qui attend une réponse (jamais le contenu des messages)' },
-  admin: { label: 'Freedom Admin', reads: 'Vos démarches et leurs échéances (jamais les notes ni les numéros de dossier)' },
-  pass: { label: 'Freedom Pass', reads: 'L’existence de votre carte et de ses partages actifs' },
+  life: { label: 'Life (planning)', reads: 'Routines, rendez-vous, passages d’aides, temps de préparation' },
+  planner: { label: 'Planner', reads: 'Vos plans de sortie' },
+  night: { label: 'Night (sorties)', reads: 'Événements publics proches de vos centres d’intérêt' },
+  move: { label: 'Move (trajets)', reads: 'Horaires et arrêts de transport' },
+  together: { label: 'Together', reads: 'Vos sorties à plusieurs et ce qui attend une réponse (jamais le contenu des messages)' },
+  admin: { label: 'Admin', reads: 'Vos démarches et leurs échéances (jamais les notes ni les numéros de dossier)' },
+  pass: { label: 'Pass', reads: 'L’existence de votre carte et de ses partages actifs' },
 };
 
 export const settingsSchema = z.object({
@@ -209,7 +209,7 @@ export async function briefing(userId: string, date: string | undefined, now = n
   if (permissions.pass) {
     used.push('pass');
     const active = await prisma.shareLink.count({ where: { userId, kind: 'PASS', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } });
-    if (active) lines.push({ module: 'pass', text: `${plural(active, 'partage')} de votre Freedom Pass encore ${accord(active, 'actif')}.` });
+    if (active) lines.push({ module: 'pass', text: `${plural(active, 'partage')} de votre Pass encore ${accord(active, 'actif')}.` });
   }
 
   if (memoryOn) {

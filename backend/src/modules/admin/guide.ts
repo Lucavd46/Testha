@@ -1,10 +1,10 @@
 import type { AdminKind } from '@prisma/client';
 
 /**
- * Informations officielles de Freedom Admin.
+ * Informations officielles de Admin.
  *
  * Chaque fait vient d'une page officielle citée avec sa date de vérification par l'éditeur
- * (« Vérifié le … » sur service-public.gouv.fr) et la date à laquelle UNLIMITED l'a relue.
+ * (« Vérifié le … » sur service-public.gouv.fr) et la date à laquelle SEUIL l'a relue.
  * Aucun montant n'est affiché : ils changent chaque année et l'application renvoie vers la source.
  * À relire au moins tous les six mois (voir docs/FREEDOM_ADMIN.md).
  */
@@ -13,7 +13,7 @@ export interface Source {
   url: string;
   /** Date de vérification indiquée par l'éditeur de la page, si elle est publiée */
   publisherCheckedOn: string | null;
-  /** Date de relecture par UNLIMITED */
+  /** Date de relecture par SEUIL */
   readOn: string;
 }
 
@@ -79,7 +79,7 @@ export const GUIDE: GuideEntry[] = [
       ...COMMON_FACTS,
     ],
     checklist: COMMON,
-    renewal: { monthsBefore: 6, basis: 'advice', text: 'Marge conseillée par UNLIMITED : le délai d’instruction est de 4 mois.' },
+    renewal: { monthsBefore: 6, basis: 'advice', text: 'Marge conseillée par SEUIL : le délai d’instruction est de 4 mois.' },
     sources: [SRC_FORM, SRC_RAPO],
   },
   {
@@ -94,7 +94,7 @@ export const GUIDE: GuideEntry[] = [
       ...COMMON_FACTS,
     ],
     checklist: COMMON,
-    renewal: { monthsBefore: 6, basis: 'advice', text: 'Marge conseillée par UNLIMITED : le délai d’instruction est de 4 mois.' },
+    renewal: { monthsBefore: 6, basis: 'advice', text: 'Marge conseillée par SEUIL : le délai d’instruction est de 4 mois.' },
     sources: [
       { label: 'Service-Public : Allocation aux adultes handicapés (AAH)', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F12242', publisherCheckedOn: '2026-09-14', readOn: READ_ON },
       SRC_FORM,
@@ -113,7 +113,7 @@ export const GUIDE: GuideEntry[] = [
       ...COMMON_FACTS,
     ],
     checklist: COMMON,
-    renewal: { monthsBefore: 6, basis: 'advice', text: 'Marge conseillée par UNLIMITED : le délai d’instruction est de 4 mois.' },
+    renewal: { monthsBefore: 6, basis: 'advice', text: 'Marge conseillée par SEUIL : le délai d’instruction est de 4 mois.' },
     sources: [
       { label: 'Service-Public : Prestation de compensation du handicap (PCH)', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F14202', publisherCheckedOn: '2026-07-01', readOn: READ_ON },
       SRC_FORM,
@@ -174,5 +174,5 @@ export const guideFor = (kind: AdminKind) => GUIDE.find((g) => g.kind === kind)!
 export const DOCUMENT_STORAGE = {
   enabled: false,
   reason:
-    'UNLIMITED ne reçoit jamais le contenu de vos pièces : son hébergement attend une validation juridique et technique (données de santé). Une copie chiffrée peut rester sur ce téléphone. Gardez vos originaux chez vous ou sur le téléservice de votre MDPH.',
+    'SEUIL ne reçoit jamais le contenu de vos pièces : son hébergement attend une validation juridique et technique (données de santé). Une copie chiffrée peut rester sur ce téléphone. Gardez vos originaux chez vous ou sur le téléservice de votre MDPH.',
 };

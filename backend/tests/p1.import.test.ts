@@ -66,7 +66,7 @@ describe('Import des données réelles (zone pilote)', () => {
     await importSnapshot(snap(ext, 'yes'));
     const { id } = await prisma.place.findFirstOrThrow({ where: { externalId: ext } });
     await prisma.accessibilityAttribute.createMany({ data: [
-      { placeId: id, key: 'ELEVATOR', value: 'yes', status: 'DECLARED', source: 'Communauté UNLIMITED (modérée)' },
+      { placeId: id, key: 'ELEVATOR', value: 'yes', status: 'DECLARED', source: 'Communauté SEUIL (modérée)' },
       { placeId: id, key: 'ACCESSIBLE_TOILET', value: 'yes', status: 'VERIFIED', source: 'Acceslibre', verifiedAt: new Date() },
     ] });
     expect(await importSnapshot(only('DOOR_WIDTH_CM'))).toMatchObject({ attributesWithdrawn: 1, attributesUnchanged: 1, attributesChanged: 0 });
@@ -85,7 +85,7 @@ describe('Import des données réelles (zone pilote)', () => {
     const ext = `t-com-${Date.now()}`;
     await importSnapshot(snap(ext, 'yes', '90'));
     const p = await prisma.place.findFirstOrThrow({ where: { externalId: ext } });
-    await prisma.accessibilityAttribute.update({ where: { placeId_key: { placeId: p.id, key: 'ENTRANCE_STEP_FREE' } }, data: { value: 'no', source: 'Communauté UNLIMITED (modérée)' } });
+    await prisma.accessibilityAttribute.update({ where: { placeId_key: { placeId: p.id, key: 'ENTRANCE_STEP_FREE' } }, data: { value: 'no', source: 'Communauté SEUIL (modérée)' } });
     await prisma.accessibilityAttribute.update({ where: { placeId_key: { placeId: p.id, key: 'DOOR_WIDTH_CM' } }, data: { value: '80', status: 'VERIFIED', verifiedAt: new Date() } });
     const s = await importSnapshot(snap(ext, 'yes', '90'));
     expect(s.communityKept).toBe(2);

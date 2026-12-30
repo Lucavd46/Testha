@@ -9,7 +9,7 @@ import type { AgendaItem } from './agenda';
 /** Un seul élément, copié une fois. `SEQUENCE` augmente à chaque export : un agenda qui a déjà cet UID remplace l'ancien. */
 export function buildItemIcs(i: { id: string; title: string; startAt: Date; endAt: Date; location: string | null }, now = new Date()) {
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNLIMITED//Freedom Life//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SEUIL//Life//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${itemUid(i.id)}`, `DTSTAMP:${utc(now)}`, `SEQUENCE:${Math.floor(now.getTime() / 60_000)}`, `DTSTART:${utc(i.startAt)}`, `DTEND:${utc(i.endAt)}`,
     `SUMMARY:${esc(i.title)}`, ...(i.location ? [`LOCATION:${esc(i.location)}`] : []), 'TRANSP:OPAQUE', 'CLASS:PRIVATE', 'END:VEVENT', 'END:VCALENDAR',
   ].map(fold).join('\r\n') + '\r\n';
@@ -43,7 +43,7 @@ export interface IcsOptions {
 }
 
 export function buildIcs(items: AgendaItem[], opts: IcsOptions, now = new Date()) {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNLIMITED//Freedom Life//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(opts.name)}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SEUIL//Life//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(opts.name)}`];
   for (const i of items) {
     if (i.kind === 'prep') continue;
     lines.push(

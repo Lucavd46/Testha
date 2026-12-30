@@ -1,4 +1,4 @@
-# Déploiement de l'API UNLIMITED pour la bêta privée sur Scaleway (Paris, fr-par).
+# Déploiement de l'API SEUIL pour la bêta privée sur Scaleway (Paris, fr-par).
 # Lancement manuel uniquement (onglet Actions > « Déployer la bêta »). Rien n'est déployé automatiquement.
 # Prérequis et secrets : voir docs/DEPLOYMENT.md.
 name: Déployer la bêta
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       min_scale:
-        description: "Instances minimales (0 = veille quand inutilisé, quasi gratuit ; 1 = toujours prêt, ~5 €/mois)"
+        description: "Instances minimales (0 = veille quand inutilisé, quasi gratuit ; 1 = toujours prêt, ~17 €/mois, au-dessus du plafond de 15 €)"
         default: '0'
         required: true
 
@@ -101,7 +101,7 @@ jobs:
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
           FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
           BETA_INVITE_CODE: ${{ secrets.BETA_INVITE_CODE }}
-          # Variables du dépôt (Settings > Variables), facultatives : âge minimal et ouverture de Freedom Together.
+          # Variables du dépôt (Settings > Variables), facultatives : âge minimal et ouverture de Together.
           BETA_MIN_AGE: ${{ vars.BETA_MIN_AGE }}
           TOGETHER_ENABLED: ${{ vars.TOGETHER_ENABLED }}
         run: |
@@ -112,7 +112,7 @@ jobs:
             privacy=public protocol=http1 https-connections-only=true \
             environment-variables.NODE_ENV=production environment-variables.TZ=Europe/Paris \
             environment-variables.AI_PROVIDER=local environment-variables.SHOW_DEMO_DATA=false \
-            environment-variables.BETA_INVITE_ONLY=true environment-variables.BETA_MIN_AGE=${BETA_MIN_AGE:-15} \
+            environment-variables.BETA_INVITE_ONLY=true environment-variables.BETA_MIN_AGE=${BETA_MIN_AGE:-18} \
             environment-variables.TOGETHER_ENABLED=${TOGETHER_ENABLED:-false} \
             environment-variables.PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 \
             secret-environment-variables.DATABASE_URL=$DATABASE_URL \

@@ -13,7 +13,7 @@ const content = {
 };
 const tokenOf = (url: string) => url.split('/p/')[1];
 
-describe('Freedom Pass — carte de besoins', () => {
+describe('Pass — carte de besoins', () => {
   it('vide par défaut ; les suggestions du profil ne sont jamais appliquées seules', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);

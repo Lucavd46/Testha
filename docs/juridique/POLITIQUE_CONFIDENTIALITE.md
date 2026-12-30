@@ -6,7 +6,7 @@
 
 *Le texte « facile à lire » (FALC) doit être relu par des personnes concernées.*
 
-- UNLIMITED vous aide à préparer vos sorties et votre planning.
+- SEUIL vous aide à préparer une sortie, à y aller et à rentrer.
 - Vous choisissez ce que vous écrivez. Vous pouvez ne rien dire sur votre handicap.
 - Si vous en parlez, nous demandons d'abord votre accord.
 - Vous pouvez changer d'avis. Nous effaçons alors ces informations.
@@ -15,13 +15,13 @@
 - Vous pouvez copier vos informations. Vous pouvez supprimer votre compte.
 - Une question ? Écrivez à : [À compléter par luca].
 - Vous n'êtes pas d'accord avec nous ? Vous pouvez écrire à la CNIL.
-- **Danger ? N'utilisez pas UNLIMITED. Appelez le 112, ou envoyez un SMS au 114.**
+- **Danger ? N'utilisez pas SEUIL. Appelez le 112, ou envoyez un SMS au 114.**
 
 ---
 
 ## Version complète
 
-Version : [date]. Bêta privée, sur invitation.
+Version : [date]. Bêta privée, sur invitation, 18 ans et plus. **Fermés pendant la bêta : Together, soins et aides, démarches.** Les lignes qui en parlent ne s'appliquent pas.
 
 ### 1. Qui est responsable ?
 [Nom, statut, adresse et contact : À compléter par luca.] [Délégué à la protection des données, s'il y en a un.]
@@ -32,11 +32,12 @@ Version : [date]. Bêta privée, sur invitation.
 |---|---|---|
 | E-mail, prénom ou pseudo, mot de passe (illisible pour nous), type d'appareil | Ouvrir et protéger votre compte | Le service que vous demandez |
 | Ville, centres d'intérêt, favoris, planning ordinaire, plans | Vous proposer et organiser des sorties | Le service que vous demandez |
-| **Besoins d'accessibilité, moyens de déplacement, accompagnement, routines, Freedom Pass, soins, aides humaines, démarches** | Adapter les lieux et trajets, organiser vos soins, suivre vos démarches | **Votre accord explicite** |
+| **Besoins d'accessibilité, moyens de déplacement, accompagnement, routines, Pass, soins, aides humaines, démarches** | Adapter les lieux et trajets, organiser vos soins, suivre vos démarches | **Votre accord explicite** |
 | Messages au Copilot et ce que vous lui demandez de retenir | Vous répondre | Le service que vous demandez [question 4] |
 | Together : pseudo, messages, groupes, sorties, mois et année de naissance | Vous mettre en relation et protéger les mineurs | Le service, et notre intérêt à assurer la sécurité |
 | Signalements et décisions de modération | Protéger les membres | Notre intérêt à assurer la sécurité et nos obligations |
 | Avis, obstacles, corrections sur un lieu | Aider les autres | Le service que vous demandez |
+| Pendant une sortie : étape en cours, retard ou problème que vous signalez. Après : vos réponses au retour d'expérience | Vous aider à rentrer, corriger les informations fausses | Le service que vous demandez |
 | Journaux techniques | Sécurité et pannes | Notre intérêt à assurer la sécurité |
 
 Votre mois et votre année de naissance ne sont pas gardés si vous êtes adulte. Si vous êtes mineur, nous gardons la date où vos droits changent, qui permet de les déduire.
@@ -44,7 +45,7 @@ Votre mois et votre année de naissance ne sont pas gardés si vous êtes adulte
 Nous ne demandons ni diagnostic, ni document médical. **N'en écrivez pas dans les zones libres.**
 
 ### 3. Vos informations liées au handicap
-La loi les protège comme des données de santé. Nous ne les enregistrons pas sans votre accord, que vous pouvez refuser : l'application marche, avec des suggestions moins adaptées. Vous le retirez dans **Profil, puis Consentements**. Sont alors effacés : besoins, moyens de déplacement, accompagnement, routines du profil, Freedom Pass, soins, aides et démarches. Les liens vers votre carte et votre planning sont coupés. Un abonnement à votre calendrier reste actif, sans vos soins ni vos aides. [E7 : préciser le sort des plans déjà préparés.]
+La loi les protège comme des données de santé. Nous ne les enregistrons pas sans votre accord, que vous pouvez refuser : l'application marche, avec des suggestions moins adaptées. Vous le retirez dans **Profil, puis Consentements**. Sont alors effacés : besoins, moyens de déplacement, accompagnement, routines du profil, Pass, soins, aides et démarches. Les liens vers votre carte et votre planning sont coupés. Un abonnement à votre calendrier reste actif, sans vos soins ni vos aides. [E7 : préciser le sort des plans déjà préparés.]
 
 Vos messages et les titres que vous écrivez librement ne sont pas effacés par ce retrait : vous pouvez les supprimer vous-même.
 
@@ -60,8 +61,8 @@ Nous ne vendons rien et ne faisons aucune publicité ciblée.
 
 ### 5. Services extérieurs
 - **Carte (OpenFreeMap) et photos (Wikimedia)** : votre téléphone les contacte directement. Ils voient votre adresse IP et, pour la carte, la zone regardée. Ils ne reçoivent rien de votre compte.
-- **Notifications Google** : [non disponibles pendant cette bêta.] Si elles arrivent, nous demanderons un accord séparé. Google recevrait un identifiant de votre appareil et un texte toujours identique, sans contenu.
-- **Intelligence artificielle extérieure** : [aucune pendant la bêta.] Le Copilot est un programme automatique qui fonctionne sur notre serveur. Il peut se tromper et ne remplace pas un professionnel.
+- **Notifications Google** : non disponibles pendant cette bêta. Si elles arrivent, nous demanderons un accord séparé. Google recevrait un identifiant de votre appareil et un texte toujours identique, sans contenu.
+- **Intelligence artificielle extérieure** : aucune pendant la bêta. Le Copilot est un programme automatique qui fonctionne sur notre serveur. Il peut se tromper et ne remplace pas un professionnel.
 - **Voix** : la reconnaissance se fait sur votre téléphone. Si ce n'est pas possible, elle est désactivée.
 
 [Transferts hors Union européenne et garanties : à compléter après vérification.]
@@ -79,7 +80,7 @@ Accéder à vos informations, les corriger, les effacer, les récupérer, limite
 - Réclamation : [CNIL](https://www.cnil.fr/fr/passer-laction/les-droits-des-personnes-sur-leurs-donnees).
 
 ### 9. Âge
-[Bêta réservée aux 18 ans et plus / ouverte dès 15 ans : décision de luca.] Together n'est jamais ouvert avant 15 ans.
+La bêta est réservée aux personnes de 18 ans et plus. Vous déclarez votre âge ; nous ne le vérifions pas.
 
 ### 10. Changements
 Nous vous prévenons [par e-mail : moyen à décider] avant tout changement important. Si l'accord sur le handicap change, nous vous le redemandons.

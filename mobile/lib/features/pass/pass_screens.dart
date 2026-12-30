@@ -15,7 +15,7 @@ import '../life/share_schedule_screen.dart' show ShareTile, copiesRemain, showRe
 import 'pass_labels.dart';
 import '../profile/needs_consent.dart';
 
-/// Freedom Pass : ma carte de besoins, consultable hors ligne, partageable par QR code temporaire.
+/// Pass : ma carte de besoins, consultable hors ligne, partageable par QR code temporaire.
 class PassScreen extends ConsumerWidget {
   const PassScreen({super.key});
   @override
@@ -23,7 +23,7 @@ class PassScreen extends ConsumerWidget {
     final data = ref.watch(passProvider);
     final p = context.palette;
     return Scaffold(
-      appBar: AppBar(title: const Text('Freedom Pass')),
+      appBar: AppBar(title: const Text('Pass')),
       body: AsyncView<PassData>(
         value: data,
         onRetry: () => ref.invalidate(passProvider),
@@ -101,7 +101,7 @@ class PassCardView extends StatelessWidget {
         Row(children: [
           Icon(Icons.badge_rounded, color: p.primary, size: large ? 36 : 28),
           const SizedBox(width: Space.s),
-          Expanded(child: Semantics(header: true, child: Text('Freedom Pass', style: (large ? t.headlineMedium : t.titleLarge)?.copyWith(color: p.primary, fontWeight: FontWeight.w800)))),
+          Expanded(child: Semantics(header: true, child: Text('Pass', style: (large ? t.headlineMedium : t.titleLarge)?.copyWith(color: p.primary, fontWeight: FontWeight.w800)))),
         ]),
         for (final s in sections) ...[
           const SizedBox(height: Space.m),
@@ -210,7 +210,7 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
     });
     try {
       if (!await ensureNeedsConsent(context, ref)) {
-        if (mounted) setState(() => _error = 'Rien n’a été enregistré : votre accord est nécessaire pour créer un Freedom Pass.');
+        if (mounted) setState(() => _error = 'Rien n’a été enregistré : votre accord est nécessaire pour créer un Pass.');
         return;
       }
       final r = await ref.read(repositoryProvider).savePass(c);
@@ -441,7 +441,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
               child: Container(
                 color: Colors.white,
                 padding: const EdgeInsets.all(12),
-                child: Semantics(label: 'QR code de votre Freedom Pass, à faire scanner', image: true, child: QrImageView(data: _created!.url, size: 260, backgroundColor: Colors.white)),
+                child: Semantics(label: 'QR code de votre Pass, à faire scanner', image: true, child: QrImageView(data: _created!.url, size: 260, backgroundColor: Colors.white)),
               ),
             ),
             const SizedBox(height: Space.m),

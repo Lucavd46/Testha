@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parcours E2E sur émulateur Android (lancé par la CI dans android-emulator-runner).
-# Usage : e2e_android.sh [app|together|vagues]   (« app » : parcours général ; « together » : Freedom Together, puis petit écran)
+# Usage : e2e_android.sh [app|together|vagues]   (« app » : parcours général ; « together » : Together, puis petit écran)
 # Prérequis : API SEUIL joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
 set -euo pipefail
 cd "$(dirname "$0")/.."

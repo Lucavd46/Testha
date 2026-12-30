@@ -174,7 +174,7 @@ void main() {
   testWidgets('liste personnelle : pièce en plus, et pièce existante choisie pour une ligne', (tester) async {
     final repo = FakeRepository();
     await pumpApp(tester, location: '/admin/cases/next', repoOverride: repo, size: _tall);
-    expect(find.textContaining('Relue par UNLIMITED le'), findsWidgets);
+    expect(find.textContaining('Relue par SEUIL le'), findsWidgets);
     await _tap(tester, find.byKey(const Key('item-add')));
     await _tap(tester, find.text('Une pièce'));
     await tester.enterText(find.byType(TextField), 'Attestation fictive');

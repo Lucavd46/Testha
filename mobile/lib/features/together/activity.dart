@@ -92,11 +92,11 @@ class TogetherActivityController extends Notifier<TogetherActivity?> {
     if (items.isEmpty) return;
     final alerts = ref.read(togetherAlertsProvider);
     if (!prefs.showDetails) {
-      await alerts.show('all', title: 'UNLIMITED', body: 'Du nouveau dans Together', details: false);
+      await alerts.show('all', title: 'SEUIL', body: 'Du nouveau dans Together', details: false);
       return;
     }
     for (final i in items.take(3)) {
-      await alerts.show(i.key, title: 'Freedom Together', body: activityLabel(i), details: true);
+      await alerts.show(i.key, title: 'Together', body: activityLabel(i), details: true);
     }
   }
 }

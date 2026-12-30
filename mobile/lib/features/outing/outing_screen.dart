@@ -11,6 +11,7 @@ import '../../core/api/outing_session.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../autonomy/autonomy.dart' show VoiceCommandButton, parseOutingCommand;
 import '../planner/outing_check_screen.dart' show clock, minutesText, segmentIcon, DoorTimeline;
 import 'outing_controller.dart';
 
@@ -308,7 +309,9 @@ class LiveActions extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final inbound = s.current?.way == 'inbound';
     final leave = s.steps.where((step) => step.way == 'inbound').firstOrNull?.from;
-    final time = inbound ? s.home : leave;
+    final limit = inbound ? null : s.exitBy;
+    final past = limit != null && limit.isBefore(DateTime.now());
+    final time = inbound ? s.home : (limit ?? leave);
     final late = s.returnState == 'late' || (s.marginMinutes ?? 0) < 0;
     final actions = <({String title, IconData icon, VoidCallback? tap})>[
       (title: 'Je suis bloqué', icon: Icons.front_hand_outlined, tap: () => context.push('/say')),
@@ -322,11 +325,13 @@ class LiveActions extends StatelessWidget {
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       MergeSemantics(child: Column(children: [
-        Text(inbound ? 'Arrivée estimée' : 'Départ du lieu prévu', style: t.titleMedium, textAlign: TextAlign.center),
+        Text(inbound ? 'Arrivée estimée' : past ? 'Départ limite dépassé' : limit != null ? 'Départ limite du lieu' : 'Départ du lieu prévu', style: t.titleMedium?.copyWith(color: past ? p.danger : null), textAlign: TextAlign.center),
         Text(time == null ? 'Horaire inconnu' : clock(time), textAlign: TextAlign.center,
-          style: t.headlineMedium?.copyWith(fontSize: time == null || MediaQuery.textScalerOf(context).scale(16) > 22 ? 30 : 52)),
+          style: t.headlineMedium?.copyWith(fontSize: time == null || MediaQuery.textScalerOf(context).scale(16) > 22 ? 34 : 64)),
         if (time != null) Text(DateFormat('EEEE d MMMM', 'fr_FR').format(time), style: t.bodySmall),
-        if (!inbound) Text('Départ limite non confirmé', style: TextStyle(color: p.declared)),
+        if (!inbound && limit == null) Text('Départ limite inconnu', style: TextStyle(color: p.declared)),
+        if (limit != null && leave != null) Text('Départ prévu à ${clock(leave)}'),
+        if (past) Text('Touchez « Plan B » pour chercher un autre retour.', style: TextStyle(color: p.danger, fontWeight: FontWeight.w700)),
         if (late || s.marginMinutes == null || s.home == null || offline)
           Text(offline ? 'Horaires enregistrés, à vérifier' : late ? 'Retour tardif prévu' : 'Marge inconnue', style: TextStyle(color: late ? p.danger : p.unknown))
         else
@@ -361,6 +366,23 @@ class LiveActions extends StatelessWidget {
       const SizedBox(height: 8),
       Text('« Je suis bloqué » affiche des phrases d’aide. Aucun appel automatique.', style: t.bodySmall),
       if (offline) const Text('Le calcul d’un autre trajet nécessite une connexion.'),
+      const SizedBox(height: 8),
+      VoiceCommandButton(
+        key: const Key('live-voice'),
+        label: 'Dire ce qu’il me faut',
+        examples: '« je suis bloqué », « plan B », « appeler » ou « rentrer »',
+        onSaid: (said) {
+          final i = parseOutingCommand(said);
+          if (i == null) return false;
+          final tap = actions[i].tap;
+          if (tap == null) {
+            showMessage(context, '« ${actions[i].title} » demande une connexion. « Je suis bloqué » et « Appeler » restent disponibles.');
+          } else {
+            tap();
+          }
+          return true;
+        },
+      ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
         onPressed: () => context.push(Uri(path: '/assistant', queryParameters: {'planId': s.planId}).toString()),

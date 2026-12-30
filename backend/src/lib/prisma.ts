@@ -44,7 +44,7 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   togetherOutingTask: ['label'],
   togetherRide: ['location', 'note'],
   togetherShareItem: ['content'],
-  // Vague 3 : Freedom Admin, mémoire du Copilot
+  // Vague 3 : Admin, mémoire du Copilot
   adminCase: ['title', 'organism', 'reference', 'notes'],
   adminDeadline: ['label'],
   adminHistory: ['note'],

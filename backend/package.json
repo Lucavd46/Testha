@@ -1,7 +1,7 @@
 {
   "name": "unlimited-backend",
   "version": "1.0.0",
-  "description": "API UNLIMITED",
+  "description": "API SEUIL",
   "main": "dist/src/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -18,7 +18,8 @@
     "reset-age": "tsx src/scripts/resetAge.ts",
     "check:sources": "tsx src/scripts/checkAdminSources.ts",
     "import:pilot": "tsx src/importers/pilot.ts",
-    "import:events": "tsx src/importers/events.ts"
+    "import:events": "tsx src/importers/events.ts",
+    "import:terrain": "tsx src/importers/terrain.ts"
   },
   "keywords": [],
   "author": "",

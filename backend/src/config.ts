@@ -20,7 +20,7 @@ const schema = z.object({
   SHOW_DEMO_DATA: z.enum(['true', 'false']).optional(),
   /** Les conversations inactives depuis plus longtemps sont supprimées (minimisation RGPD). */
   CONVERSATION_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
-  /** Adresse publique de l'API pour les liens de partage (Freedom Pass, planning). Sinon déduite de la requête. */
+  /** Adresse publique de l'API pour les liens de partage (Pass, planning). Sinon déduite de la requête. */
   PUBLIC_BASE_URL: z.string().url().optional(),
   /** Bêta privée : si défini, l'inscription exige ce code d'invitation (12 caractères minimum). */
   BETA_INVITE_CODE: z.string().trim().min(12).optional().or(z.literal('').transform(() => undefined)),

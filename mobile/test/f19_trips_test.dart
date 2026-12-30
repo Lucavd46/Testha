@@ -151,7 +151,7 @@ void main() {
 
     expect(find.textContaining('Billet : 14 h 00 à 19 h 05'), findsOneWidget);
     await _tap(tester, find.byKey(const Key('fix-keys_late')));
-    expect(find.textContaining('Rien n’est envoyé par UNLIMITED'), findsOneWidget);
+    expect(find.textContaining('Rien n’est envoyé par SEUIL'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('late-text')), 'Texte relu');
     await _tap(tester, find.byKey(const Key('late-copy')));
     expect(copied, ['Texte relu']);

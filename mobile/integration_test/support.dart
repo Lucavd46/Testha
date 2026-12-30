@@ -82,7 +82,7 @@ Future<void> reveal(WidgetTester tester, Finder f, {double delta = 200}) async {
   await hold(tester, 1);
 }
 
-/// Requête HTTP directe depuis l'appareil (lien public du Freedom Pass).
+/// Requête HTTP directe depuis l'appareil (lien public du Pass).
 Future<({int status, String body})> httpGet(String url) async {
   final client = HttpClient();
   try {
@@ -173,7 +173,7 @@ Future<void> shot(WidgetTester tester, String name) async {
 }
 
 /// Réponses d'un adulte fictif à la création d'un profil Together : âge déclaré et règles acceptées.
-const togetherConsent = <String, Object?>{'birth': {'year': 1990, 'month': 6}, 'acceptRules': '2026-12-25'};
+const togetherConsent = <String, Object?>{'birth': {'year': 1990, 'month': 6}, 'acceptRules': '2026-12-30'};
 
 /// Membre simulé : vrai compte sur la vraie API (aucune interface), pour jouer « l'autre personne ».
 class Peer {

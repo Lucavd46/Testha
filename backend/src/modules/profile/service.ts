@@ -36,7 +36,7 @@ export const routineSchema = z.object({
 export type Routine = z.infer<typeof routineSchema>;
 
 /**
- * Freedom Life : contraintes horaires personnelles et préférences de rappel.
+ * Life : contraintes horaires personnelles et préférences de rappel.
  * Toutes les heures sont locales (fuseau du profil).
  */
 export const lifeSettingsSchema = z.object({
@@ -69,7 +69,7 @@ export const sensitiveSchema = z.object({
   routines: z.array(routineSchema).max(30).default([]),
   /** Temps de préparation avant une sortie, en minutes */
   prepTimeMinutes: z.number().int().min(0).max(240).nullable().default(null),
-  /** Freedom Move : arrêt de départ habituel (identifiant GTFS ; préfixé « tcl: » à Lyon), plutôt qu'une adresse. */
+  /** Move : arrêt de départ habituel (identifiant GTFS ; préfixé « tcl: » à Lyon), plutôt qu'une adresse. */
   homeStopId: z.string().max(40).nullable().default(null),
   /** Distance maximale acceptée à pied / en fauteuil jusqu'à un arrêt, en minutes. */
   maxWalkMinutes: z.number().int().min(2).max(30).default(10),
@@ -77,7 +77,7 @@ export const sensitiveSchema = z.object({
   returnBy: time.nullable().default(null),
   /** Marge de correspondance souhaitée (minutes). */
   transferBufferMinutes: z.number().int().min(1).max(20).default(4),
-  /** Phase 3 : contraintes horaires et rappels Freedom Life */
+  /** Phase 3 : contraintes horaires et rappels Life */
   life: lifeSettingsSchema.default(lifeSettingsSchema.parse({})),
 });
 export type Sensitive = z.infer<typeof sensitiveSchema>;

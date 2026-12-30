@@ -41,7 +41,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> with SheetSaving {
   Widget build(BuildContext context) => UnsavedGuard(
         value: () => '${_c.text}|$_on',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(widget.sent ? 'UNLIMITED n’envoie pas d’argent. ${widget.transfer.to} devra confirmer avant que ce soit compté.' : 'UNLIMITED ne reçoit pas d’argent. Notez ce que vous avez déjà reçu : ce sera compté tout de suite.'),
+          Text(widget.sent ? 'SEUIL n’envoie pas d’argent. ${widget.transfer.to} devra confirmer avant que ce soit compté.' : 'SEUIL ne reçoit pas d’argent. Notez ce que vous avez déjà reçu : ce sera compté tout de suite.'),
           const SizedBox(height: Space.m),
           MoneyField(key: const Key('amount'), controller: _c, label: 'Montant', currency: widget.transfer.currency),
           AnswerRow(icon: Icons.event_rounded, label: 'Date', value: dayTitle(_on), onTap: () async {

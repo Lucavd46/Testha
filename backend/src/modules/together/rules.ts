@@ -3,7 +3,7 @@
  * soient toujours les mêmes. Changer le texte sur le fond = changer la version : chaque membre
  * doit alors relire et accepter avant de continuer.
  */
-export const RULES_VERSION = '2026-12-25';
+export const RULES_VERSION = '2026-12-30';
 export const MIN_AGE = 15;
 
 export const communityRules = {
@@ -49,7 +49,7 @@ export const communityRules = {
     {
       title: 'En cas de danger',
       items: [
-        'UNLIMITED n’est pas un service d’urgence. En danger immédiat, appelez le 112, ou le 114 par SMS si vous ne pouvez pas parler ou entendre.',
+        'SEUIL n’est pas un service d’urgence. En danger immédiat, appelez le 112, ou le 114 par SMS si vous ne pouvez pas parler ou entendre.',
       ],
     },
   ],

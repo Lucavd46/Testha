@@ -1,5 +1,5 @@
 // Vague 8 : invitations en attente, « Qui voit quoi », suggestions d'un groupe, récapitulatif des décisions, suivi des signalements.
-// Lecture seule. Aucune route ne lit les besoins, le Freedom Pass, le planning ni les routines.
+// Lecture seule. Aucune route ne lit les besoins, le Pass, le planning ni les routines.
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { PlaceCategory, Prisma } from '@prisma/client';

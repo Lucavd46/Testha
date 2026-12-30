@@ -123,7 +123,7 @@
     "state": "verified",
     "topic": "Votre planning",
     "text": "Rien d’enregistré ne chevauche cette sortie, trajets et préparation compris.",
-    "source": "Votre planning dans UNLIMITED",
+    "source": "Votre planning dans SEUIL",
     "action": null,
     "essential": false
    }
@@ -252,7 +252,7 @@
     "id": "tickets",
     "title": "Billets et places PMR",
     "status": "action_required",
-    "summary": "La réservation reste entre vos mains : UNLIMITED ne contacte personne sans vous.",
+    "summary": "La réservation reste entre vos mains : SEUIL ne contacte personne sans vous.",
     "details": [
      "Événement : Nova Pulse — live électro (démo) (démonstration).",
      "Places PMR : oui (vérifié).",

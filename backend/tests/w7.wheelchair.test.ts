@@ -536,7 +536,7 @@ describe('Choix du lieu et changements après coup', () => {
     expect(c.feasibility).not.toBe('ready');
   });
 
-  it('C08 événement Freedom Night : daté par l’horloge du plan, accessibilité non publiée dite, puis disparition', async () => {
+  it('C08 événement Night : daté par l’horloge du plan, accessibilité non publiée dite, puis disparition', async () => {
     const e = await prisma.cultureEvent.create({ data: { source: TAG, license: 'test', sourceId: '1', title: 'Expo fictive', types: ['Exposition'], city: CITY, lat: 45.77, lon: 4.86, startDate: new Date(paris('04T00:00:00')), endDate: new Date(paris('20T00:00:00')), allDay: true, venueName: 'Halle fictive' } });
     const c = await plan(who(), 'sortie', { cultureEventId: e.id });
     expect(c.place!.accessLevel).toBe('unknown');

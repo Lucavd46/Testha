@@ -4,7 +4,7 @@ import { prisma } from '../src/lib/prisma';
 import { addMonths, autoDeadlines } from '../src/modules/admin/deadlines';
 import { GUIDE } from '../src/modules/admin/guide';
 
-describe('Freedom Admin — calculs', () => {
+describe('Admin — calculs', () => {
   it('ajoute des mois en ramenant au dernier jour du mois', () => {
     expect(addMonths('2026-10-31', 4)).toBe('2027-02-28');
     expect(addMonths('2028-10-31', 4)).toBe('2029-02-28');
@@ -39,7 +39,7 @@ describe('Freedom Admin — calculs', () => {
   });
 });
 
-describe('Freedom Admin — API', () => {
+describe('Admin — API', () => {
   it('crée une démarche, calcule les échéances, coche les pièces et tient l’historique', async () => {
     const u = await newUser();
     const guide = await u.get('/api/v1/admin/guide');
@@ -133,7 +133,7 @@ describe('Freedom Admin — API', () => {
   });
 });
 
-describe('Freedom Admin — rappels sur l’appareil', () => {
+describe('Admin — rappels sur l’appareil', () => {
   it('les échéances ouvertes rejoignent les rappels du planning (J-7, J-1 à 10 h), texte discret sur l’écran verrouillé', async () => {
     const u = await newUser();
     const now = new Date();

@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'tokens.dart';
 
@@ -60,11 +61,13 @@ extension UnlimitedContext on BuildContext {
   AnimationStyle? get motionStyle => u.reduceMotion ? AnimationStyle.noAnimation : null;
 }
 
-ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap, Hand hand = Hand.none, bool simplified = false, bool largeText = false}) {
+ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap, Hand hand = Hand.none, bool simplified = false, bool largeText = false, bool seuil = false}) {
   final primaryTap = minTap > kPrimaryTap ? minTap : kPrimaryTap;
   final p = highContrast
       ? (brightness == Brightness.dark ? Palette.highContrastDark : Palette.highContrastLight)
-      : (brightness == Brightness.dark ? Palette.dark : Palette.light);
+      : !seuil ? (brightness == Brightness.dark ? Palette.dark : Palette.light)
+      : brightness == Brightness.dark ? Palette.heure
+      : simplified ? Palette.calme : Palette.horizon;
   final scheme = ColorScheme(
     brightness: brightness,
     primary: p.primary,
@@ -81,8 +84,8 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     surfaceContainerHigh: p.surfaceHigh,
     surfaceContainer: p.surfaceHigh,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness, fontFamily: 'PlusJakartaSans');
-  final text = base.textTheme.apply(bodyColor: p.onSurface, displayColor: p.onSurface).copyWith(
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness, fontFamily: seuil ? 'AtkinsonHyperlegible' : 'PlusJakartaSans');
+  var text = base.textTheme.apply(bodyColor: p.onSurface, displayColor: p.onSurface).copyWith(
         displaySmall: base.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1, color: p.onSurface),
         headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6, color: p.onSurface),
         headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4, color: p.onSurface),
@@ -92,6 +95,22 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
         bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.45, color: p.onSurface),
         bodySmall: base.textTheme.bodySmall?.copyWith(color: p.muted),
       );
+  if (seuil) {
+    TextStyle? heading(TextStyle? style) => style?.copyWith(
+      fontFamily: 'Sora',
+      fontVariations: const [ui.FontVariation('wght', 700)],
+      height: 1.24,
+    );
+    text = text.copyWith(
+      displaySmall: heading(text.displaySmall),
+      headlineLarge: heading(text.headlineLarge),
+      headlineMedium: heading(text.headlineMedium),
+      headlineSmall: heading(text.headlineSmall),
+      titleLarge: heading(text.titleLarge),
+      bodyMedium: text.bodyMedium?.copyWith(fontSize: simplified ? 18 : 16),
+      bodySmall: text.bodySmall?.copyWith(fontSize: 14),
+    );
+  }
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.button));
   final focusSide = BorderSide(color: p.focus, width: 3);
   return base.copyWith(
@@ -180,13 +199,13 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
     // Mode autonomie : lignes de liste au moins aussi hautes que la zone tactile choisie.
     listTileTheme: ListTileThemeData(minTileHeight: minTap > kMinTap ? minTap : null),
     navigationBarTheme: NavigationBarThemeData(
-      height: 76 + (minTap - kMinTap),
+      height: (seuil && largeText ? 96.0 : 76.0) + (minTap - kMinTap),
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       indicatorColor: p.primary.withValues(alpha: brightness == Brightness.dark ? 0.28 : 0.14),
       indicatorShape: const StadiumBorder(),
-      labelTextStyle: WidgetStatePropertyAll(TextStyle(color: p.onSurface, fontWeight: FontWeight.w600, fontSize: 12)),
+      labelTextStyle: WidgetStatePropertyAll(TextStyle(fontFamily: seuil ? 'AtkinsonHyperlegible' : null, color: p.onSurface, fontWeight: FontWeight.w600, fontSize: seuil ? 14 : 12)),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.primary : p.muted)),
     ),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: p.onSurface, contentTextStyle: text.bodyMedium?.copyWith(fontSize: 15, color: p.surface)),
@@ -216,7 +235,7 @@ ThemeData buildTheme({required Brightness brightness, required bool highContrast
       side: BorderSide(color: p.outline, width: 2),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     ),
-    extensions: [UnlimitedTheme(palette: p, glass: !highContrast, reduceMotion: reduceMotion, brightness: brightness, minTap: minTap, hand: hand, simplified: simplified)],
+    extensions: [UnlimitedTheme(palette: p, glass: !highContrast && !(seuil && simplified), reduceMotion: reduceMotion, brightness: brightness, minTap: minTap, hand: hand, simplified: simplified)],
   );
 }
 

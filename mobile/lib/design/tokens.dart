@@ -36,6 +36,57 @@ class Palette {
     required this.focus,
   });
 
+  static const horizon = Palette(
+    background: Color(0xFFFFF8F0),
+    surface: Color(0xFFFFFFFF),
+    surfaceHigh: Color(0xFFF9EDE4),
+    onSurface: Color(0xFF102747),
+    muted: Color(0xFF4D586B),
+    primary: Color(0xFF97341F),
+    onPrimary: Color(0xFFFFFFFF),
+    accent: Color(0xFF12557A),
+    outline: Color(0xFF796C6B),
+    verified: Color(0xFF086045),
+    declared: Color(0xFF774000),
+    unknown: Color(0xFF544F63),
+    danger: Color(0xFFA01C24),
+    focus: Color(0xFF0057A3),
+  );
+
+  static const heure = Palette(
+    background: Color(0xFF1B2052),
+    surface: Color(0xFF282B62),
+    surfaceHigh: Color(0xFF35376A),
+    onSurface: Color(0xFFFFF6E8),
+    muted: Color(0xFFE0DBF5),
+    primary: Color(0xFFFFA38B),
+    onPrimary: Color(0xFF231D43),
+    accent: Color(0xFFB5DFFF),
+    outline: Color(0xFFA7A9CE),
+    verified: Color(0xFF8BEACD),
+    declared: Color(0xFFFFD594),
+    unknown: Color(0xFFDFD6FC),
+    danger: Color(0xFFFFA7AD),
+    focus: Color(0xFFFFDF90),
+  );
+
+  static const calme = Palette(
+    background: Color(0xFFFAF7F1),
+    surface: Color(0xFFFFFFFF),
+    surfaceHigh: Color(0xFFF2EEE8),
+    onSurface: Color(0xFF191817),
+    muted: Color(0xFF484441),
+    primary: Color(0xFF191817),
+    onPrimary: Color(0xFFFFFFFF),
+    accent: Color(0xFF9B321A),
+    outline: Color(0xFF6F6A66),
+    verified: Color(0xFF234F40),
+    declared: Color(0xFF6B3800),
+    unknown: Color(0xFF494542),
+    danger: Color(0xFF982510),
+    focus: Color(0xFF99311B),
+  );
+
   /// Identité « Horizon » : bleu pétrole et lagon.
   /// Moins de contours : la hiérarchie vient des surfaces tonales et de l'ombre douce.
   static const light = Palette(

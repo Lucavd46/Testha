@@ -14,10 +14,10 @@ import 'seuil.dart';
 
 /// Thème gardé tant que ses réglages ne changent pas : le recréer à chaque image (ouverture du clavier)
 /// reconstruisait tous les écrans.
-((Brightness, bool, bool, double, String, bool, bool), ThemeData)? _theme;
-ThemeData _themeFor(Brightness brightness, {required bool contrast, required bool reduce, required bool large, required AppSettings s}) {
-  final key = (brightness, contrast, reduce, s.minTap, s.hand, s.simplified, large);
-  if (_theme?.$1 != key) _theme = (key, buildTheme(brightness: brightness, highContrast: contrast, reduceMotion: reduce, minTap: s.minTap, hand: Hand.parse(s.hand), simplified: s.simplified, largeText: large));
+((Brightness, bool, bool, double, String, bool, bool, bool), ThemeData)? _theme;
+ThemeData _themeFor(Brightness brightness, {required bool seuil, required bool contrast, required bool reduce, required bool large, required AppSettings s}) {
+  final key = (brightness, contrast, reduce, s.minTap, s.hand, s.simplified, large, seuil);
+  if (_theme?.$1 != key) _theme = (key, buildTheme(seuil: seuil, brightness: brightness, highContrast: contrast, reduceMotion: reduce, minTap: s.minTap, hand: Hand.parse(s.hand), simplified: s.simplified, largeText: large));
   return _theme!.$2;
 }
 
@@ -46,9 +46,10 @@ class UnlimitedApp extends ConsumerWidget {
         final scaler = s.largeText ? TextScaler.linear(mq.textScaler.scale(1) * 1.3) : mq.textScaler;
         final brightness = switch (s.theme) { 'light' => Brightness.light, 'dark' => Brightness.dark, _ => mq.platformBrightness };
         final pages = FocusTraversalGroup(policy: _order, child: child!);
-        final content = ref.watch(seuilProvider) ? pages : TogetherWatcher(child: pages);
+        final seuil = ref.watch(seuilProvider);
+        final content = seuil ? pages : TogetherWatcher(child: pages);
         return Theme(
-          data: _themeFor(brightness, contrast: contrast, reduce: reduce, large: scaler.scale(10) >= 15, s: s),
+          data: _themeFor(brightness, seuil: seuil, contrast: contrast, reduce: reduce, large: scaler.scale(10) >= 15, s: s),
           child: MediaQuery(
             data: mq.copyWith(
               disableAnimations: reduce,

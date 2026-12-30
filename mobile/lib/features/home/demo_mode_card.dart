@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/auth_controller.dart';
@@ -12,6 +13,19 @@ class DemoModeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    if (ref.watch(seuilProvider)) {
+      return Container(
+        decoration: BoxDecoration(color: p.surfaceHigh, borderRadius: BorderRadius.circular(16)),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Row(children: [
+          Expanded(child: Text('Essai · Données fictives et temporaires', style: Theme.of(context).textTheme.bodySmall)),
+          TextButton(
+            onPressed: () => ref.read(authProvider.notifier).logout(),
+            child: const Text('Quitter', semanticsLabel: 'Quitter le mode essai'),
+          ),
+        ]),
+      );
+    }
     return GlassCard(
       tint: p.accent.withValues(alpha: 0.1),
       padding: const EdgeInsets.fromLTRB(Space.m, 12, Space.m, 0),

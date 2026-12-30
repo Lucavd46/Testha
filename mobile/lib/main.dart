@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kReleaseMode, LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'seuil.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'app.dart';
 import 'core/settings/app_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final family in ['Sora', 'AtkinsonHyperlegible']) {
+      final license = await rootBundle.loadString('assets/fonts/OFL-${family.toLowerCase()}.txt');
+      yield LicenseEntryWithLineBreaks([family], license);
+    }
+  });
   await initializeDateFormatting('fr_FR');
   final prefs = await SharedPreferences.getInstance();
   runApp(ProviderScope(

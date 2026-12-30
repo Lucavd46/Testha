@@ -1,3 +1,4 @@
+import '../../design/seuil_components.dart' show SeuilGreeting, SeuilAction;
 import '../../seuil.dart';
 import 'shortcut_finder.dart';
 import 'package:flutter/material.dart';
@@ -58,23 +59,20 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(Space.m),
               children: [
                 Row(children: [
-                  Expanded(child: Text(outings ? 'Mes sorties' : 'SEUIL', style: Theme.of(context).textTheme.titleLarge)),
+                  Expanded(child: Text(outings ? 'Mes sorties' : 'SEUIL', style: Theme.of(context).textTheme.titleLarge?.copyWith(letterSpacing: outings ? 0 : 3))),
                   const FindButton(beta: true),
                   IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh_rounded), onPressed: () => ref.invalidate(homeProvider)),
                 ]),
                 if (settings.demo) const DemoModeCard(),
                 if (!outings) ...[
-                  Semantics(header: true, child: Text(data?.greeting ?? 'Sortir, et rentrer, en confiance.', style: Theme.of(context).textTheme.headlineMedium)),
+                  SeuilGreeting(greeting: data?.greeting ?? 'Sortir, et rentrer, en confiance.', date: dayLabel(DateTime.now())),
                   if (data?.outing != null) OutingHomeCard(outing: data!.outing!)
                   else if (data?.review != null) ReviewHomeCard(review: data!.review!)
                   else const _KeptOuting(),
                 ],
                 const SizedBox(height: Space.m),
-                FilledButton.icon(
-                  onPressed: () => context.push('/planner'),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Préparer une sortie'),
-                ),
+                SeuilAction(onPressed: () => context.push('/planner')),
+                const SizedBox(height: 12),
                 if (!outings)
                   OutlinedButton.icon(
                     onPressed: () => context.push('/assistant'),
@@ -96,7 +94,10 @@ class HomeScreen extends ConsumerWidget {
                     ),
                 if (outings && settings.autonomy) const ShortcutsPanel(),
                 if (home.hasError) ErrorPanel.from(home.error!, onRetry: () => ref.invalidate(homeProvider)),
-                if (data != null) _section(context, 'plans', data)
+                if (data != null) ...[
+                  const SizedBox(height: 12),
+                  _section(context, 'plans', data),
+                ]
                 else if (home.isLoading) const LinearProgressIndicator(semanticsLabel: 'Chargement des sorties'),
               ],
             ),

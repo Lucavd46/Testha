@@ -67,6 +67,27 @@ void main() {
     expect(frozenPath('/%61dmin/pieces'), isTrue);
   });
 
+  testWidgets('SEUIL à 200 % sur 360 dp • les trois affichages restent utilisables', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final c = await _pump(tester, beta: true);
+    tester.view.physicalSize = const Size(720, 1440);
+    final initial = c.read(settingsProvider);
+    for (final mode in ['light', 'dark', 'calme']) {
+      final calm = mode == 'calme';
+      await c.read(settingsProvider.notifier).update(initial.copyWith(
+        theme: calm ? 'light' : mode, autonomy: calm, simpleView: calm,
+      ));
+      await tester.pumpAndSettle();
+      final button = find.text('Préparer une sortie');
+      await tester.scrollUntilVisible(button, 160, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(button.hitTestable(), findsOneWidget);
+      expect(MediaQuery.textScalerOf(tester.element(button)).scale(16), 32);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('SEUIL limite la navigation et protège les liens directs', (tester) async {
     final c = await _pump(tester, beta: true);
     final router = c.read(routerProvider);

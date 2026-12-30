@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +48,12 @@ class UnlimitedApp extends ConsumerWidget {
         final brightness = switch (s.theme) { 'light' => Brightness.light, 'dark' => Brightness.dark, _ => mq.platformBrightness };
         final pages = FocusTraversalGroup(policy: _order, child: child!);
         final seuil = ref.watch(seuilProvider);
-        final content = seuil ? pages : TogetherWatcher(child: pages);
+        final content = seuil
+            ? AnnotatedRegion<SystemUiOverlayStyle>(
+                value: brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+                child: pages,
+              )
+            : TogetherWatcher(child: pages);
         return Theme(
           data: _themeFor(brightness, seuil: seuil, contrast: contrast, reduce: reduce, large: scaler.scale(10) >= 15, s: s),
           child: MediaQuery(

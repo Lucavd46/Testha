@@ -25,6 +25,10 @@ void main() {
     await shot(tester, 'seuil-04-bleu-heure');
     await controller.update(day.copyWith(autonomy: true, simpleView: true));
     await shot(tester, 'seuil-05-calme');
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await shot(tester, 'seuil-06-calme-200');
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
     await controller.update(day);
     await hold(tester, 1);
     await tester.tap(find.text('Sorties'));

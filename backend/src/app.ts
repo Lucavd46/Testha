@@ -50,7 +50,7 @@ export function createApp() {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(helmet());
-  app.use(cors({ exposedHeaders: ['X-Seuil-Catalogue'], origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
+  app.use(cors({ exposedHeaders: ['X-Seuil-Catalogue', 'X-Seuil-Evidence'], origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
   // Réponses privées, y compris les refus et les sessions expirées.
   app.use((req, res, next) => {
     if (req.headers.authorization || req.headers.cookie ||

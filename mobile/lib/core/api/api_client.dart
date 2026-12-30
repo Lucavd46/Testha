@@ -197,7 +197,7 @@ final dioProvider = Provider<Dio>((ref) {
       final req = response.requestOptions;
       if (strict && req.method == 'GET' &&
           RegExp(r'^/?(home|places|events|favorites|planner|outing-sessions|outings)(/|$)').hasMatch(req.path) &&
-          (response.headers.value('X-Seuil-Catalogue') != 'nancy-v1' || containsDemo(response.data))) {
+          (response.headers.value('X-Seuil-Catalogue') != 'nancy-v1' || response.headers.value('X-Seuil-Evidence') != 'v1' || containsDemo(response.data))) {
         return handler.reject(DioException(requestOptions: req, response: Response(
           requestOptions: req, statusCode: 409,
           data: {'error': {'code': 'catalogue', 'message': 'Catalogue de Nancy indisponible. Vérifiez la version du serveur.'}},

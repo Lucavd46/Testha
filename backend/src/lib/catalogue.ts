@@ -11,7 +11,7 @@ export const realNancy = { isDemo: false, city: { equals: 'Nancy', mode: 'insens
 export const catalogue: RequestHandler = (req, res, next) => {
   const strict = config.NODE_ENV === 'production' || req.get('X-Seuil-Catalogue') === 'nancy-v1';
   res.vary('X-Seuil-Catalogue');
-  if (strict) res.set('X-Seuil-Catalogue', 'nancy-v1');
+  if (strict) res.set('X-Seuil-Catalogue', 'nancy-v1').set('X-Seuil-Evidence', 'v1');
   scope.run(strict, () => next());
 };
 

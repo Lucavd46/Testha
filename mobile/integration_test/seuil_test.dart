@@ -75,6 +75,14 @@ void main() {
     router.go('/places/5e406df8-8cba-4782-b108-2aec72e52f33');
     await waitFor(tester, find.text('Avant de partir'));
     await shot(tester, 'seuil-07-lieu');
+    final sources = find.text('Sources et dates');
+    await tester.ensureVisible(sources);
+    await hold(tester, 1);
+    await tester.tap(sources);
+    await hold(tester, 1);
+    await tester.drag(sources, const Offset(0, -300));
+    await hold(tester, 1);
+    await shot(tester, 'seuil-14-sources');
     router.go('/plans/fd241fba-2fb8-4f87-bca7-ee37573ec7ae');
     await waitFor(tester, find.byKey(const Key('seuil-journey')));
     await shot(tester, 'seuil-08-plan');

@@ -1,3 +1,4 @@
+import { nancyOnly } from '../../lib/catalogue';
 import type { AccessKey, AccessibilityAttribute, InfoStatus, ReportType } from '@prisma/client';
 import type { Sensitive } from '../profile/service';
 
@@ -36,6 +37,53 @@ export interface Effective {
 
 const DAY = 86400_000;
 
+// Délais de réexamen de la bêta. Une échéance ne garantit jamais la disponibilité.
+export const reviewDays: Record<AccessKey, number> = {
+  ELEVATOR: 7, ACCESSIBLE_TOILET: 30, PMR_PARKING: 30, PMR_SEATING: 30,
+  COMPANION_POLICY: 30, INTERIOR_CIRCULATION: 90, ENTRANCE_STEP_FREE: 180,
+  STEPS_COUNT: 180, DOOR_WIDTH_CM: 180,
+};
+export function evidence(a?: Attr) {
+  const date = a?.status === 'VERIFIED' ? a.verifiedAt : a?.collectedAt;
+  const dated = date && Number.isFinite(date.getTime()) ? date : null;
+  return {
+    observedAt: a?.status === 'VERIFIED' ? dated : null,
+    expiresAt: a && dated ? new Date(dated.getTime() + reviewDays[a.key] * DAY) : null,
+  };
+}
+
+export function evidenceIssue(a: Attr, now: Date, reports: ReportType[]): string | null {
+  if (a.contested) return 'Information contestée';
+  if (!a.source?.trim() || /^(unknown|inconnue?|n\/a|source inconnue)$/i.test(a.source.trim())) return 'Source manquante';
+  if (!a.value?.trim() || /^(unknown|inconnue?|n\/a)$/i.test(a.value.trim())) return 'Valeur inconnue';
+  if (a.key === 'STEPS_COUNT' && !/^\d+$/.test(a.value)) return 'Nombre de marches imprécis';
+  if (a.key === 'DOOR_WIDTH_CM' && !(Number.isFinite(Number(a.value)) && Number(a.value) > 0)) return 'Largeur imprécise';
+  if (a.key !== 'COMPANION_POLICY' && a.key !== 'STEPS_COUNT' && a.key !== 'DOOR_WIDTH_CM' &&
+      !['yes', 'no', 'partial'].includes(a.value)) return 'Valeur non reconnue';
+  const date = a.status === 'VERIFIED' ? a.verifiedAt : a.collectedAt;
+  const { expiresAt } = evidence(a);
+  if (!date || !expiresAt) return 'Date manquante';
+  if (date > now) return 'Date future';
+  if (now >= expiresAt) return 'Information périmée';
+  if (a.value !== 'no' && reports.some(r => ['INACCURATE_INFO', 'WORKS', 'OBSTACLE', 'CLOSED'].includes(r))) return 'Signalement ouvert';
+  return null;
+}
+
+type Statement = { userId: string; key: AccessKey; value: string; createdAt: Date };
+// Deux contributeurs distincts après modération. Aucun identifiant ne sort de ce calcul.
+export function confirmationExpiry(a: Attr, statements: Statement[], now: Date) {
+  if (a.status !== 'DECLARED' || !a.collectedAt || evidenceIssue(a, now, [])) return null;
+  const recent = statements.filter(s => s.key === a.key && s.createdAt <= now &&
+    s.createdAt.getTime() > now.getTime() - reviewDays[a.key] * DAY);
+  if (recent.some(s => s.value !== a.value)) return null;
+  const accounts = new Set<string>();
+  for (const s of recent.sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())) {
+    accounts.add(s.userId);
+    if (accounts.size === 2) return new Date(Math.min(s.createdAt.getTime(), a.collectedAt.getTime()) + reviewDays[a.key] * DAY);
+  }
+  return null;
+}
+
 /**
  * Statut réellement utilisable d'une information, en tenant compte de son âge,
  * de l'absence de date, des contradictions et des signalements ouverts.
@@ -45,6 +93,11 @@ export function effective(a: Attr | undefined, now = new Date(), openReports: Re
   if (a.contested) return { status: 'unknown', value: null, reason: 'contested', downgraded: false };
   // Une panne signalée ne fait pas disparaître un « pas d'ascenseur » : elle ne retire que ce qui était favorable.
   if (a.key === 'ELEVATOR' && a.value !== 'no' && openReports.includes('ELEVATOR_OUT_OF_ORDER')) return { status: 'unknown', value: null, reason: 'reported_issue', downgraded: false };
+  if (nancyOnly()) {
+    const issue = evidenceIssue(a, now, openReports);
+    if (issue) return { status: 'unknown', value: null, reason: issue === 'Information périmée' ? 'outdated' :
+      issue === 'Signalement ouvert' ? 'reported_issue' : 'missing', downgraded: false };
+  }
   if (a.status === 'VERIFIED') {
     if (!a.verifiedAt) return { status: 'declared', value: a.value, reason: null, downgraded: true };
     if (now.getTime() - a.verifiedAt.getTime() > STALE_AFTER_DAYS * DAY) return { status: 'declared', value: a.value, reason: null, downgraded: true };
@@ -67,7 +120,7 @@ export function effectiveOf(attrs: Attr[], key: AccessKey, now = new Date(), ope
   const steps = effective(attrs.find((a) => a.key === 'STEPS_COUNT'), now, openReports);
   if (steps.status === 'unknown' || !(Number(steps.value) > 0)) return e;
   if (e.value === 'yes') return { status: 'unknown', value: null, reason: 'contested', downgraded: false };
-  return e.status === 'unknown' ? { ...steps, value: 'no' } : e;
+  return e.status === 'unknown' && !nancyOnly() ? { ...steps, value: 'no' } : e;
 }
 
 /** Modes de déplacement pour lesquels une marche ou un arrêt non accessible arrête la sortie. */
@@ -213,11 +266,12 @@ const REASON_LABEL: Record<Exclude<UnknownReason, null>, string> = {
 };
 export const reasonLabel = (r: UnknownReason) => (r ? REASON_LABEL[r] : null);
 
-export function serializeAttributes(attrs: Attr[], now = new Date(), openReports: ReportType[] = []) {
+export function serializeAttributes(attrs: Attr[], now = new Date(), openReports: ReportType[] = [], statements: Statement[] = []) {
   const by = new Map(attrs.map((a) => [a.key, a]));
   return (Object.keys(ACCESS_KEY_LABELS) as AccessKey[]).map((key) => {
     const a = by.get(key);
     const e = effectiveOf(attrs, key, now, openReports);
+    const confirmedUntil = a && e.status === 'declared' ? confirmationExpiry(a, statements, now) : null;
     return {
       key,
       label: ACCESS_KEY_LABELS[key],
@@ -229,6 +283,13 @@ export function serializeAttributes(attrs: Attr[], now = new Date(), openReports
       stale: e.downgraded || e.reason === 'outdated',
       contested: e.reason === 'contested' || e.reason === 'reported_issue',
       unknownReason: reasonLabel(e.reason),
+      ...(nancyOnly() ? {
+        ...evidence(a),
+        ...(confirmedUntil ? { expiresAt: confirmedUntil } : {}),
+        confidence: e.status === 'verified' ? 'VERIFIED' : e.status === 'unknown' ? 'UNKNOWN'
+          : confirmedUntil ? 'CONFIRMED' : 'DECLARED',
+        evidenceReason: e.status !== 'unknown' ? null : (a && e.reason === 'missing' ? evidenceIssue(a, now, openReports) : null) ?? reasonLabel(e.reason),
+      } : {}),
     };
   });
 }

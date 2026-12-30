@@ -176,7 +176,7 @@ class _Body extends ConsumerWidget {
         const SectionHeader('D’où viennent ces informations ?'),
         ProvenancePanel(provenance: s.provenance, photoCredit: d.photoCredit),
         if (d.history.isNotEmpty) ...[
-          const SectionHeader('Historique des modifications'),
+          SectionHeader(beta ? 'Modifications récentes (10 maximum)' : 'Historique des modifications'),
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final h in d.history)
@@ -330,11 +330,11 @@ class _AttributeTile extends ConsumerWidget {
     final p = context.palette;
     final beta = ref.watch(seuilProvider);
     final unknown = beta && doubtful(a);
-    final sub = [
+    final sub = beta ? _evidence(a) : [
       if (a.verifiedAt != null) '${unknown ? 'Dernier relevé' : 'Vérifié'} le ${a.verifiedAt!.day}/${a.verifiedAt!.month}/${a.verifiedAt!.year}',
       if (a.unknownReason != null && a.unknownReason != 'information manquante') a.unknownReason!
       else if (a.stale) 'à revérifier',
-      if (a.source != null && (beta || a.verifiedAt == null)) a.source!,
+      if (a.source != null && a.verifiedAt == null) a.source!,
     ].join(' · ');
     return MergeSemantics(
       child: ListTile(
@@ -342,7 +342,7 @@ class _AttributeTile extends ConsumerWidget {
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(unknown ? 'À confirmer' : _value(), style: TextStyle(color: a.value == null ? p.muted : p.onSurface, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
-          InfoStatusChip(status: unknown ? 'UNKNOWN' : a.status),
+          InfoStatusChip(status: beta ? a.confidenceAt(DateTime.now()) : a.status),
           if (sub.isNotEmpty) Text(sub, style: TextStyle(color: p.muted, fontSize: 12)),
         ]),
         isThreeLine: true,
@@ -537,15 +537,28 @@ class _ReportCard extends StatelessWidget {
   }
 }
 
-bool doubtful(AccessAttribute a) => a.stale || a.contested || a.unknownReason != null ||
-    a.value == null || a.value!.trim().isEmpty || a.value == 'unknown' ||
-    !const {'VERIFIED', 'DECLARED', 'CONFIRMED'}.contains(a.status) ||
-    (a.status == 'VERIFIED' && (a.verifiedAt == null || (a.source ?? '').trim().isEmpty));
+bool doubtful(AccessAttribute a) => a.confidenceAt(DateTime.now()) == 'UNKNOWN';
+
+String _evidence(AccessAttribute a) {
+  String day(DateTime d) => '${d.day}/${d.month}/${d.year}';
+  final now = DateTime.now();
+  return [
+    if (a.contested) 'Contesté' else if (a.expiredAt(now)) 'Périmé'
+    else if (a.evidenceReason != null) a.evidenceReason!
+    else if (doubtful(a)) 'Preuve insuffisante',
+    a.source?.trim().isNotEmpty == true ? 'Source · ${a.source}' : 'Source inconnue',
+    if (a.verifiedAt != null && a.status == 'VERIFIED') 'Observation du ${day(a.verifiedAt!)}'
+    else if (a.collectedAt != null) 'Collecte du ${day(a.collectedAt!)}'
+    else 'Date inconnue',
+    if (a.expiresAt != null) 'Réexamen le ${day(a.expiresAt!)}',
+    if (a.confidenceAt(now) == 'CONFIRMED') 'Au moins deux comptes distincts ont donné la même réponse après modération.',
+  ].join(' · ');
+}
 
 int _rank(AccessAttribute a) {
   if (doubtful(a)) return 1;
-  if (a.value == 'no' || a.value == 'partial') return 0;
-  return switch (a.status) { 'DECLARED' => 2, 'CONFIRMED' => 3, _ => 4 };
+  if (a.value == 'no' || a.value == 'partial' || (a.key == 'STEPS_COUNT' && (int.tryParse(a.value ?? '') ?? 0) > 0)) return 0;
+  return switch (a.confidenceAt(DateTime.now())) { 'DECLARED' => 2, 'CONFIRMED' => 3, _ => 4 };
 }
 
 List<AccessAttribute> priorityAttributes(List<AccessAttribute> items) => [
@@ -573,8 +586,19 @@ class VenueChecks extends StatelessWidget {
         )),
       if (attributes.isEmpty) const Text('Aucun détail d’accès disponible. Contactez le lieu.'),
       for (final a in attributes.take(4)) _row(context, a),
-      if (attributes.length > 4)
-        Text('Tous les critères et leurs sources figurent plus bas.', style: t.bodySmall),
+      if (attributes.isNotEmpty)
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Sources et dates'),
+          children: [
+            for (final a in attributes)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(a.label),
+                subtitle: Text(_evidence(a)),
+              ),
+          ],
+        ),
     ]));
   }
 
@@ -582,7 +606,7 @@ class VenueChecks extends StatelessWidget {
     final p = context.palette;
     final unknown = doubtful(a);
     final color = unknown ? p.unknown : _rank(a) == 0 ? p.danger : a.status == 'DECLARED' ? p.declared : p.primary;
-    final status = switch (a.status) { 'VERIFIED' => 'Vérifié', 'CONFIRMED' => 'Confirmé', _ => 'Déclaré' };
+    final status = switch (a.confidenceAt(DateTime.now())) { 'VERIFIED' => 'Vérifié', 'CONFIRMED' => 'Confirmé', _ => 'Déclaré' };
     final value = switch (a.value) { 'yes' => 'Oui', 'no' => 'Non', 'partial' => 'Partiel', _ => a.value };
     return MergeSemantics(child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -591,7 +615,7 @@ class VenueChecks extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(a.label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(unknown ? (a.contested ? 'Contesté · à vérifier' : a.stale ? 'Périmé · à vérifier' : 'Inconnu · à vérifier') : '$value · $status', style: TextStyle(color: color)),
+          Text(unknown ? (a.contested ? 'Contesté · à vérifier' : a.expiredAt(DateTime.now()) ? 'Périmé · à vérifier' : 'Inconnu · à vérifier') : '$value · $status', style: TextStyle(color: color)),
         ])),
       ]),
     ));

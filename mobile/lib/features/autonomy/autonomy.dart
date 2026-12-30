@@ -153,7 +153,8 @@ class ShortcutsPanel extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final u = context.u;
     final p = u.palette;
-    final items = [for (final id in s.shortcuts) if (shortcutCatalog[id] != null) (id: id, s: shortcutCatalog[id]!)];
+    final beta = ref.watch(seuilProvider);
+    final items = [for (final id in s.shortcuts) if (shortcutCatalog[id] != null && (!beta || !frozenPath(shortcutCatalog[id]!.route))) (id: id, s: shortcutCatalog[id]!)];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHeader('Mes raccourcis', trailing: TextButton(onPressed: () => context.push('/profile/autonomy'), child: const Text('Modifier'))),
       LayoutBuilder(builder: (context, c) {

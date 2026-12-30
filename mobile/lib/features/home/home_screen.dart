@@ -94,6 +94,7 @@ class HomeScreen extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => context.push(item.$3),
                     ),
+                if (outings && settings.autonomy) const ShortcutsPanel(),
                 if (home.hasError) ErrorPanel.from(home.error!, onRetry: () => ref.invalidate(homeProvider)),
                 if (data != null) _section(context, 'plans', data)
                 else if (home.isLoading) const LinearProgressIndicator(semanticsLabel: 'Chargement des sorties'),

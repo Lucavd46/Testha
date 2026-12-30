@@ -43,8 +43,14 @@ if (!parsed.success) {
   throw new Error(`Configuration invalide : ${names}`);
 }
 
+/** SEUIL est réservé aux adultes. Les scénarios historiques restent rejouables hors production. */
+export function registrationAge(environment: string, configured: number) {
+  return environment === 'production' ? 18 : configured;
+}
+
 export const config = {
   ...parsed.data,
+  BETA_MIN_AGE: registrationAge(parsed.data.NODE_ENV, parsed.data.BETA_MIN_AGE),
   SHOW_DEMO_DATA: parsed.data.SHOW_DEMO_DATA ? parsed.data.SHOW_DEMO_DATA === 'true' : parsed.data.NODE_ENV !== 'production',
   TOGETHER_ENABLED: parsed.data.TOGETHER_ENABLED ? parsed.data.TOGETHER_ENABLED === 'true' : parsed.data.NODE_ENV !== 'production',
 };

@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -147,8 +148,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   /// Affichage simplifié : les actions secondaires tiennent dans un seul bouton.
   Future<void> _more() async {
-    final a = await showActionSheet<String>(context, title: 'Plus d’actions', actions: const [
-      (Icons.wb_sunny_rounded, 'Résumé de ma journée', null, 'briefing'),
+    final a = await showActionSheet<String>(context, title: 'Plus d’actions', actions: [
+      if (!ref.read(seuilProvider)) (Icons.wb_sunny_rounded, 'Résumé de ma journée', null, 'briefing'),
       (Icons.history_rounded, 'Historique des conversations', null, 'history'),
       (Icons.tune_rounded, 'Réglages du Copilot', 'Ce qu’il peut lire et retenir', 'settings'),
     ]);
@@ -187,7 +188,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         title: const BarTitle('Copilot'),
         actions: [
           if (context.simplified) IconButton(key: const Key('copilot-more'), tooltip: 'Plus d’actions', icon: const Icon(Icons.more_horiz_rounded), onPressed: _more) else ...[
-          IconButton(tooltip: 'Résumé de ma journée', icon: const Icon(Icons.wb_sunny_rounded), onPressed: () => context.push('/assistant/briefing')),
+          if (!ref.watch(seuilProvider)) IconButton(tooltip: 'Résumé de ma journée', icon: const Icon(Icons.wb_sunny_rounded), onPressed: () => context.push('/assistant/briefing')),
           IconButton(tooltip: 'Réglages du Copilot', icon: const Icon(Icons.tune_rounded), onPressed: () => context.push('/assistant/settings')),
           IconButton(tooltip: 'Historique des conversations', icon: const Icon(Icons.history_rounded), onPressed: () => _scaffold.currentState?.openEndDrawer()),
           ],
@@ -206,7 +207,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               child: Row(children: [
                 Icon(Icons.lock_rounded, size: 18, color: p.accent),
                 const SizedBox(width: Space.s),
-                Expanded(child: Text('Conversation sensible : elle reste traitée uniquement sur le serveur UNLIMITED.', style: TextStyle(color: p.onSurface))),
+                Expanded(child: Text('Conversation sensible : elle reste traitée uniquement sur le serveur SEUIL.', style: TextStyle(color: p.onSurface))),
               ]),
             ),
           ),
@@ -226,7 +227,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         child: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.all(Space.s), child: CircularProgressIndicator())),
                       );
                     }
-                    return _Bubble(msg: _messages[i], isLast: i == _messages.length - 1, onReply: _sending ? null : _send, retry: i > 0 && _messages[i].role == 'error' && i == _messages.length - 1 && !_sending ? () => _send(_messages[i - 1].content) : null);
+                    return _Bubble(beta: ref.read(seuilProvider), msg: _messages[i], isLast: i == _messages.length - 1, onReply: _sending ? null : _send, retry: i > 0 && _messages[i].role == 'error' && i == _messages.length - 1 && !_sending ? () => _send(_messages[i - 1].content) : null);
                   },
                 ),
         ),
@@ -419,12 +420,13 @@ String _when(String iso, {bool allDay = false}) {
 }
 
 class _Bubble extends StatelessWidget {
+  final bool beta;
   final _Msg msg;
   final bool isLast;
   final ValueChanged<String>? onReply;
   /// Message non envoyé : le renvoyer sans avoir à le retaper ou à le redicter.
   final VoidCallback? retry;
-  const _Bubble({required this.msg, required this.isLast, required this.onReply, this.retry});
+  const _Bubble({required this.beta, required this.msg, required this.isLast, required this.onReply, this.retry});
 
   @override
   Widget build(BuildContext context) {
@@ -545,9 +547,9 @@ class _Bubble extends StatelessWidget {
               const SizedBox(height: Space.s),
               _JourneySummary(journey: payload['journey'] as Map),
             ],
-            if (type == 'action' && payload != null)
+            if (type == 'action' && payload != null && (!beta || !frozenPath('${payload['route']}')))
               TextButton(onPressed: () => context.push('${payload['route']}'), child: Text('${payload['label']}')),
-            if (type == 'schedule') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning')),
+            if (!beta && type == 'schedule') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning')),
             // Freedom Life : créneaux proposés autour d'une envie (rien n'est ajouté sans validation).
             if (type == 'organization')
               for (final o in (payload!['proposals'] as List).cast<Map>())
@@ -570,7 +572,7 @@ class _Bubble extends StatelessWidget {
                     ]),
                   ),
                 ),
-            if (type == 'day') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning du jour')),
+            if (!beta && type == 'day') TextButton(onPressed: () => context.go('/calendar'), child: const Text('Ouvrir le planning du jour')),
             if (type == 'info')
               for (final s in (payload!['sources'] as List))
                 TextButton.icon(

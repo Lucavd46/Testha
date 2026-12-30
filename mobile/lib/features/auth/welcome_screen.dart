@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,7 +42,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           builder: (context, ink) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Icon(Icons.wb_twilight_rounded, size: 44, color: ink),
             const SizedBox(height: Space.m),
-            Semantics(header: true, child: Text('Sortir, à votre façon', style: t.headlineMedium?.copyWith(color: ink))),
+            Semantics(header: true, child: Text(ref.watch(seuilProvider) ? 'Sortir, et rentrer, en confiance.' : 'Sortir, à votre façon', style: t.headlineMedium?.copyWith(color: ink))),
             const SizedBox(height: Space.s),
             const Text('Dites votre envie. SEUIL vous aide à trouver le lieu, le trajet et le bon moment.'),
           ]),
@@ -49,7 +50,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         const SizedBox(height: Space.l),
         Semantics(header: true, child: Text('D’abord, votre confort', style: t.titleLarge)),
         const SizedBox(height: Space.xs),
-        Text('Réglez l’affichage maintenant. Vous pourrez le changer dans Profil.', style: TextStyle(color: context.palette.muted)),
+        Text('Réglez l’affichage maintenant. Vous pourrez le changer dans les réglages.', style: TextStyle(color: context.palette.muted)),
         const DisplaySwitches(),
       ];
 
@@ -59,8 +60,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         for (final (icon, title, body) in const [
           (Icons.route_rounded, 'Une sortie préparée', 'Une phrase suffit : lieu, trajet, horaires et points à vérifier.'),
           (Icons.accessibility_new_rounded, 'Des lieux qui vous conviennent', 'Chaque information d’accès dit d’où elle vient, et si elle a été vérifiée.'),
-          (Icons.event_note_rounded, 'Des journées tenables', 'Planning, aides, repos et rappels au même endroit.'),
-          (Icons.groups_rounded, 'Des sorties à plusieurs', 'Together réunit vos amis, sans montrer vos besoins.'),
+          (Icons.schedule_rounded, 'Le retour en tête', 'Indiquez votre heure de retour, la durée du trajet et votre marge pour calculer quand partir.'),
+          (Icons.badge_outlined, 'Votre Pass', 'Choisissez les informations à partager et révoquez le lien quand vous le souhaitez.'),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s),

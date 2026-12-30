@@ -66,7 +66,7 @@ class _WidgetScreenState extends ConsumerState<WidgetScreen> with WidgetsBinding
     return Scaffold(
       appBar: AppBar(title: const BarTitle('Prochaine étape')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
-        const Text('Un cadre sur votre écran d’accueil : l’heure de ce qui vient ensuite. Un appui ouvre votre plan ou votre planning.'),
+        const Text('Un cadre sur votre écran d’accueil : l’heure de ce qui vient ensuite. Un appui ouvre le détail.'),
         const SectionHeader('Ce que le cadre montre'),
         RadioGroup<String>(
           groupValue: detail,

@@ -12,7 +12,7 @@ mkdir -p "$OUT/frames" "$OUT/steps"
 PKG=app.unlimited.unlimited
 TAG=$(date +%s)
 
-flutter build apk --debug --target-platform android-x64 --target integration_test/$TARGET --dart-define=API_URL=http://10.0.2.2:3000
+flutter build apk --debug --target-platform android-x64 --target integration_test/$TARGET --dart-define=SEUIL_ARCHIVE=true --dart-define=API_URL=http://10.0.2.2:3000
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put secure anr_show_background 0 || true

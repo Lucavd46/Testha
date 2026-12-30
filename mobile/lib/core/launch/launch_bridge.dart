@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +22,11 @@ bool isAllowedLaunchRoute(String? route) => route != null && shortcutCatalog.val
 
 /// Raccourcis transmis au widget (trois premiers) et à l'appui long sur l'icône (quatre premiers) :
 /// ceux que la personne a choisis et ordonnés dans l'application, sinon ceux d'origine.
-List<Map<String, String>> systemShortcuts(List<String> chosen) {
+List<Map<String, String>> systemShortcuts(List<String> chosen, {bool beta = false}) {
+  if (beta) {
+    final active = chosen.where((id) => shortcutCatalog.containsKey(id) && !frozenPath(shortcutCatalog[id]!.route)).toList();
+    return systemShortcuts(active.isEmpty ? const ['planner', 'outing', 'pass'] : active);
+  }
   final ids = chosen.where(shortcutCatalog.containsKey).take(4).toList();
   return [
     for (final id in ids.isEmpty ? kDefaultShortcuts : ids) {'id': id, 'label': shortcutCatalog[id]!.label, 'route': shortcutCatalog[id]!.route},
@@ -93,7 +98,7 @@ class _LaunchBridgeState extends ConsumerState<LaunchBridge> with WidgetsBinding
 
   void _publish(List<String> shortcuts) {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    launchChannel.invokeMethod<void>('setShortcuts', systemShortcuts(shortcuts)).catchError((Object _) {});
+    launchChannel.invokeMethod<void>('setShortcuts', systemShortcuts(shortcuts, beta: ref.read(seuilProvider))).catchError((Object _) {});
   }
 
   @override
@@ -113,7 +118,7 @@ class _LaunchBridgeState extends ConsumerState<LaunchBridge> with WidgetsBinding
       final route = ref.read(pendingLaunchRouteProvider.notifier).take();
       if (route != null) unawaited(_open(route));
       // Annonce partagée : le formulaire la montre, la personne décide.
-      if (ref.read(sharedAdProvider) != null) ref.read(routerProvider).push('/homes/new');
+      if (!ref.read(seuilProvider) && ref.read(sharedAdProvider) != null) ref.read(routerProvider).push('/homes/new');
     });
   }
 

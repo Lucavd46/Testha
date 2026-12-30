@@ -94,11 +94,13 @@ import 'features/profile/legal_screen.dart';
 import 'features/profile/profile_screens.dart';
 import 'design/widgets/common.dart';
 import 'shell.dart';
+import 'seuil.dart';
 
 /// Écrans d'avant connexion : fermés une fois connecté. « Vos données » se lit dans les deux cas.
 const _signedOutOnly = {'/login', '/register', '/welcome', '/forgot-password'};
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final beta = ref.watch(seuilProvider);
   final refresh = ValueNotifier(0);
   ref.listen(authProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
@@ -113,6 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final inAuth = _signedOutOnly.contains(loc) || loc == '/splash';
       if (status == AuthStatus.unknown) return loc == '/splash' ? null : '/splash';
       if (status == AuthStatus.signedOut) return _signedOutOnly.contains(loc) || loc == '/your-data' ? null : '/login';
+      if (beta && frozenPath(state.uri.toString())) return '/home';
       if (inAuth) return auth.needsOnboarding ? '/onboarding' : '/home';
       return null;
     },
@@ -128,14 +131,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
+          if (beta)
+            StatefulShellBranch(routes: [GoRoute(path: '/sorties', builder: (_, _) => const HomeScreen(outings: true))])
+          else ...[
           StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen())]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(initialMessage: s.uri.queryParameters['q'], planId: s.uri.queryParameters['planId'])),
           ]),
           StatefulShellBranch(routes: [GoRoute(path: '/calendar', builder: (_, _) => const LifeScreen())]),
+          ],
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
         ],
       ),
+      if (beta) ...[
+        GoRoute(path: '/calendar', redirect: (_, _) => '/home'),
+        GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),
+        GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(initialMessage: s.uri.queryParameters['q'], planId: s.uri.queryParameters['planId'])),
+      ],
       GoRoute(path: '/places/:id', builder: (_, s) => PlaceDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/planner', builder: (_, s) => PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
       GoRoute(path: '/plans/:id', builder: (_, s) => PlanDetailScreen(id: s.pathParameters['id']!)),

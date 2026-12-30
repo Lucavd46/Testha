@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'shortcut_finder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,12 +40,69 @@ const _sectionNames = {
 };
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.outings = false});
+  final bool outings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final home = ref.watch(homeProvider);
     final settings = ref.watch(settingsProvider);
+    if (ref.watch(seuilProvider)) {
+      final data = home.value;
+      return Scaffold(
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(homeProvider.future),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(Space.m),
+              children: [
+                Row(children: [
+                  Expanded(child: Text(outings ? 'Mes sorties' : 'SEUIL', style: Theme.of(context).textTheme.titleLarge)),
+                  const FindButton(beta: true),
+                  IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh_rounded), onPressed: () => ref.invalidate(homeProvider)),
+                ]),
+                if (settings.demo) const DemoModeCard(),
+                if (!outings) ...[
+                  Semantics(header: true, child: Text(data?.greeting ?? 'Sortir, et rentrer, en confiance.', style: Theme.of(context).textTheme.headlineMedium)),
+                  if (data?.outing != null) OutingHomeCard(outing: data!.outing!)
+                  else if (data?.review != null) ReviewHomeCard(review: data!.review!)
+                  else const _KeptOuting(),
+                ],
+                const SizedBox(height: Space.m),
+                FilledButton.icon(
+                  onPressed: () => context.push('/planner'),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Préparer une sortie'),
+                ),
+                if (!outings)
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/assistant'),
+                    icon: const Icon(Icons.mic_none_rounded),
+                    label: const Text('Parler ou écrire à SEUIL'),
+                  )
+                else
+                  for (final item in const [
+                    (Icons.explore_outlined, 'Explorer les lieux', '/explore'),
+                    (Icons.favorite_border_rounded, 'Mes favoris', '/favorites'),
+                    (Icons.badge_outlined, 'Mon Pass', '/pass'),
+                    (Icons.history_rounded, 'Mes bilans', '/bilans'),
+                  ])
+                    ListTile(
+                      leading: Icon(item.$1),
+                      title: Text(item.$2),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(item.$3),
+                    ),
+                if (home.hasError) ErrorPanel.from(home.error!, onRetry: () => ref.invalidate(homeProvider)),
+                if (data != null) _section(context, 'plans', data)
+                else if (home.isLoading) const LinearProgressIndicator(semanticsLabel: 'Chargement des sorties'),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(

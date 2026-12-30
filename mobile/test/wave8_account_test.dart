@@ -119,7 +119,7 @@ void main() {
   group('premier lancement', () {
     testWidgets('présentation : confort, bénéfices, essai sans compte, inscription', (tester) async {
       final h = await pumpApp(tester, signedIn: false, location: '/login');
-      await _tap(tester, find.text('Découvrir Envol'));
+      await _tap(tester, find.text('Découvrir SEUIL'));
       await _tap(tester, find.text('Contraste élevé'));
       expect(h.container.read(settingsProvider).highContrast, isTrue);
       await _tap(tester, find.text('Continuer'));

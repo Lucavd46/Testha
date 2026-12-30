@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -196,7 +197,9 @@ class AutonomySettingsScreen extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final c = ref.read(settingsProvider.notifier);
     final p = context.palette;
-    final available = shortcutCatalog.keys.where((k) => !s.shortcuts.contains(k)).toList();
+    final beta = ref.watch(seuilProvider);
+    bool visible(String k) => !beta || !frozenPath(shortcutCatalog[k]!.route);
+    final available = shortcutCatalog.keys.where((k) => visible(k) && !s.shortcuts.contains(k)).toList();
     return Scaffold(
       appBar: AppBar(title: const BarTitle('Mode autonomie maximale')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
@@ -256,7 +259,7 @@ class AutonomySettingsScreen extends ConsumerWidget {
         Text('Ils s’affichent en haut de l’accueil en mode autonomie. Les trois premiers sont aussi sur le widget du téléphone. Changez l’ordre avec les flèches.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
         for (var i = 0; i < s.shortcuts.length; i++)
-          if (shortcutCatalog[s.shortcuts[i]] case final sc?)
+          if (shortcutCatalog[s.shortcuts[i]] case final sc? when visible(s.shortcuts[i]))
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s),
               child: GlassCard(
@@ -283,8 +286,9 @@ class AutonomySettingsScreen extends ConsumerWidget {
             ),
         ],
         const SectionHeader('Commande vocale'),
-        const Text('Dites « ma journée », « planning », « explorer », « copilot », « profil », « accueil », « mes démarches », « sortir à plusieurs » ou « retour ». '
-            'La reconnaissance se fait sur l’appareil. UNLIMITED reste aussi utilisable avec Voice Access, TalkBack, un contacteur ou un clavier : '
+        if (beta) const Text('Dites « explorer », « profil », « accueil » ou « retour ». Vous pouvez aussi utiliser les boutons.')
+        else const Text('Dites « ma journée », « planning », « explorer », « copilot », « profil », « accueil », « mes démarches », « sortir à plusieurs » ou « retour ». '
+            'La reconnaissance se fait sur l’appareil. SEUIL reste aussi utilisable avec Voice Access, TalkBack, un contacteur ou un clavier : '
             'chaque bouton porte un nom visible, et aucun geste de glisser ni d’appui long n’est obligatoire.'),
       ]),
     );

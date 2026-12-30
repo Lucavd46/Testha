@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
@@ -44,7 +45,8 @@ List<Destination> findActions(String input) {
 }
 
 class FindButton extends StatelessWidget {
-  const FindButton({super.key});
+  const FindButton({super.key, this.beta = false});
+  final bool beta;
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -55,7 +57,7 @@ class FindButton extends StatelessWidget {
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
-        builder: (_) => const _Finder(),
+        builder: (_) => _Finder(beta),
       );
       if (!context.mounted || result == null) return;
       if (result.route == '/return-clock') {
@@ -68,7 +70,8 @@ class FindButton extends StatelessWidget {
 }
 
 class _Finder extends StatefulWidget {
-  const _Finder();
+  const _Finder(this.beta);
+  final bool beta;
   @override
   State<_Finder> createState() => _FinderState();
 }
@@ -83,7 +86,7 @@ class _FinderState extends State<_Finder> {
 
   @override
   Widget build(BuildContext context) {
-    final items = findActions(input.text);
+    final items = findActions(input.text).where((item) => !widget.beta || !frozenPath(item.route)).toList();
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: FractionallySizedBox(
@@ -103,7 +106,7 @@ class _FinderState extends State<_Finder> {
                 inputFormatters: [LengthLimitingTextInputFormatter(96)],
                 textInputAction: TextInputAction.search,
                 onSubmitted: (value) {
-                  final matches = findActions(value);
+                  final matches = findActions(value).where((item) => !widget.beta || !frozenPath(item.route)).toList();
                   if (matches.length == 1) Navigator.pop(context, matches.single);
                 },
                 autocorrect: false,

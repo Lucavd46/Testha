@@ -64,10 +64,10 @@ class LegalScreen extends ConsumerWidget {
             ),
           ),
         const SectionHeader('Logiciels'),
-        Text('Envol utilise des logiciels libres. Leurs auteurs et leurs licences sont listés ici.', style: TextStyle(color: p.muted)),
+        Text('SEUIL utilise des logiciels libres. Leurs auteurs et leurs licences sont listés ici.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
         OutlinedButton.icon(
-          onPressed: () => showLicensePage(context: context, applicationName: 'Envol', applicationVersion: version),
+          onPressed: () => showLicensePage(context: context, applicationName: 'SEUIL', applicationVersion: version),
           icon: const Icon(Icons.article_rounded),
           label: const Text('Licences des logiciels'),
         ),

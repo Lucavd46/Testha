@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'features/together/activity.dart';
+import 'seuil.dart';
 
 /// Navigation principale : Accueil, Explorer, Assistant IA, Planning, Profil.
 /// Barre en bas de l'écran (utilisation à une main), libellés toujours visibles.
@@ -11,6 +12,20 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(seuilProvider)) {
+      return Scaffold(
+        body: shell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Aujourd’hui'),
+            NavigationDestination(icon: Icon(Icons.calendar_today_outlined), selectedIcon: Icon(Icons.calendar_month_rounded), label: 'Sorties'),
+            NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Moi'),
+          ],
+        ),
+      );
+    }
     // Messages Together non lus : la carte Together est sur l'Accueil, le compteur doit donc se voir depuis les autres onglets.
     final unread = ref.watch(togetherActivityProvider.select((a) => a?.unreadMessages ?? 0));
     Widget home(IconData icon) => unread == 0 ? Icon(icon) : Badge(

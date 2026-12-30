@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_label">Raccourcis Envol</string>
+    <string name="widget_label">Raccourcis SEUIL</string>
     <string name="widget_description">Trois grands boutons, choisis dans l’application. Aucune donnée personnelle affichée.</string>
     <string name="widget_day">Ma journée</string>
     <string name="widget_planning">Planning</string>
     <string name="widget_copilot">Copilot</string>
-    <string name="widget_open">%1$s, ouvrir dans Envol</string>
+    <string name="widget_open">%1$s, ouvrir dans SEUIL</string>
 
     <string name="next_label">Prochaine étape</string>
     <string name="next_description">L’heure de votre prochaine étape. Le titre et le lieu ne s’affichent que si vous le choisissez dans l’application.</string>
-    <string name="next_open_app">Ouvrez Envol pour l’afficher</string>
+    <string name="next_open_app">Ouvrez SEUIL pour l’afficher</string>
     <string name="next_nothing">Rien de prévu dans les prochains jours</string>
     <string name="next_today">Aujourd’hui</string>
     <string name="next_tomorrow">Demain</string>

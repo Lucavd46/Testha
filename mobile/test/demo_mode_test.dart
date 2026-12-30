@@ -15,6 +15,8 @@ import 'package:unlimited/core/offline/offline_cache.dart';
 import 'package:unlimited/core/offline/private_files.dart';
 import 'package:unlimited/core/settings/app_settings.dart';
 import 'package:unlimited/router.dart';
+import 'package:unlimited/seuil.dart';
+import 'package:unlimited/core/launch/launch_bridge.dart';
 import 'a11y_audit.dart';
 
 final _raw = File('assets/demo/snapshot.json').readAsStringSync();
@@ -22,7 +24,8 @@ final _snapshot = jsonDecode(_raw) as Map<String, dynamic>;
 final _monday = DateTime.parse(_snapshot['monday'] as String);
 
 /// Application réelle (vrai dépôt, vrai client Dio) : seule la couche réseau est celle du mode essai.
-ProviderContainer _container(SharedPreferences sp, {DateTime? now, MemoryTokenStorage? tokens}) => ProviderContainer(retry: (_, _) => null, overrides: [
+ProviderContainer _container(SharedPreferences sp, {DateTime? now, MemoryTokenStorage? tokens, bool beta = false}) => ProviderContainer(retry: (_, _) => null, overrides: [
+      seuilProvider.overrideWithValue(beta),
       sharedPrefsProvider.overrideWithValue(sp),
       tokenStorageProvider.overrideWithValue(tokens ?? MemoryTokenStorage()),
       offlineCacheProvider.overrideWithValue(MemoryOfflineCache()),
@@ -40,11 +43,11 @@ Future<Repository> _repo({DateTime? now}) async {
   return c.read(repositoryProvider);
 }
 
-Future<ProviderContainer> _pump(WidgetTester tester, {bool demo = true}) async {
+Future<ProviderContainer> _pump(WidgetTester tester, {bool demo = true, bool beta = false}) async {
   SharedPreferences.setMockInitialValues({'demo': demo});
   final tokens = MemoryTokenStorage();
   if (demo) await tokens.write(access: 'essai', refresh: 'essai');
-  final c = _container(await SharedPreferences.getInstance(), tokens: tokens);
+  final c = _container(await SharedPreferences.getInstance(), tokens: tokens, beta: beta);
   addTearDown(c.dispose);
   tester.view.physicalSize = const Size(824, 1830);
   tester.view.devicePixelRatio = 2;
@@ -55,6 +58,34 @@ Future<ProviderContainer> _pump(WidgetTester tester, {bool demo = true}) async {
 }
 
 void main() {
+  test('SEUIL filtre aussi les anciens raccourcis Android', () {
+    final chosen = ['admin', 'together', 'planning', 'pass'];
+    expect(systemShortcuts(chosen, beta: true).map((s) => s['route']), ['/pass']);
+    expect(systemShortcuts(['admin'], beta: true).first['route'], '/planner');
+    expect(frozenPath('/pass/share'), isFalse);
+    expect(frozenPath('/profile/privacy'), isFalse);
+    expect(frozenPath('/%61dmin/pieces'), isTrue);
+  });
+
+  testWidgets('SEUIL limite la navigation et protège les liens directs', (tester) async {
+    final c = await _pump(tester, beta: true);
+    final router = c.read(routerProvider);
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.text('Préparer une sortie'), findsOneWidget);
+    for (final path in ['/admin/pieces', '/together/groups', '/calendar', '/life/routines', '/homes']) {
+      router.go('/sorties');
+      await tester.pumpAndSettle();
+      expect(find.text('Mes sorties'), findsOneWidget);
+      router.go(path);
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/home');
+    }
+    await tester.tap(find.text('Moi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mon profil'), findsOneWidget);
+    expect(find.text('Freedom Together'), findsNothing);
+  });
+
   test('les données embarquées sont toutes fictives', () {
     final places = ((_snapshot['get'] as Map)['/places'] as Map)['items'] as List;
     expect(places, isNotEmpty);

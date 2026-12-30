@@ -11,7 +11,7 @@ PKG=app.unlimited.unlimited
 A=emulator-5554
 B=emulator-5556
 
-flutter build apk --debug --target-platform android-x64 --target integration_test/duo_test.dart --dart-define=API_URL=http://10.0.2.2:3000
+flutter build apk --debug --target-platform android-x64 --target integration_test/duo_test.dart --dart-define=SEUIL_ARCHIVE=true --dart-define=API_URL=http://10.0.2.2:3000
 
 SDK=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
 PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PATH"

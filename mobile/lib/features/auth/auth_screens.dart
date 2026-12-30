@@ -12,7 +12,7 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Center(child: Semantics(label: 'Envol, chargement', child: const _Logo(size: 40))),
+        body: Center(child: Semantics(label: 'SEUIL, chargement', child: const _Logo(size: 40))),
       );
 }
 
@@ -22,7 +22,7 @@ class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(label: 'Envol', excludeSemantics: true,
+    return Semantics(label: 'SEUIL', excludeSemantics: true,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(size * .43),
@@ -33,7 +33,7 @@ class _Logo extends StatelessWidget {
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('Envol', maxLines: 1, style: TextStyle(
+            child: Text('SEUIL', maxLines: 1, style: TextStyle(
               fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: p.onSurface,
             )),
           ),
@@ -190,7 +190,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         OutlinedButton(onPressed: _busy ? null : () => context.go('/register'), child: const Text('Créer un compte')),
         const SizedBox(height: Space.s),
         TextButton(onPressed: _busy ? null : () => context.push('/forgot-password'), child: const Text('Mot de passe oublié')),
-        TextButton(onPressed: _busy ? null : () => context.push('/welcome'), child: const Text('Découvrir Envol')),
+        TextButton(onPressed: _busy ? null : () => context.push('/welcome'), child: const Text('Découvrir SEUIL')),
         const SizedBox(height: Space.l),
         if (EnvPolicy.current.allowsServerOverride) ...[
           OutlinedButton.icon(

@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -351,12 +352,13 @@ class _PlanBodyState extends State<_PlanBody> {
       _ => ('Plan incomplet', p.danger, Icons.block_rounded),
     };
     final open = plan.place != null && plan.status != 'CANCELLED' && plan.date.isAfter(DateTime.now()), real = plan.place != null && !plan.place!.virtualVenue;
+    final beta = ProviderScope.containerOf(context).read(seuilProvider);
     void go(String path, {Object? extra}) => context.push(path, extra: extra);
     final around = <({String key, IconData icon, String label, String? spoken, VoidCallback go})>[
       if (open) (key: 'plan-fallback', icon: Icons.alt_route_rounded, label: 'Un imprévu ?', spoken: 'Un imprévu ? Chercher une solution de repli', go: () => go('/plans/${plan.id}/imprevu')),
       if (open) (key: 'venue-questions', icon: Icons.contact_support_rounded, label: 'Que demander au lieu ?', spoken: null, go: () => go('/plans/${plan.id}/questions')),
-      if (open) (key: 'plan-help', icon: Icons.volunteer_activism_rounded, label: 'Prévoir une aide', spoken: null, go: () => go('/life/help/new', extra: HelpDraft.fromPlan(plan))),
-      if (open) (key: 'plan-group', icon: Icons.group_add_rounded, label: 'Y aller à plusieurs', spoken: null, go: () => go('/together/meet', extra: MeetDraft.fromPlan(plan))),
+      if (open && !beta) (key: 'plan-help', icon: Icons.volunteer_activism_rounded, label: 'Prévoir une aide', spoken: null, go: () => go('/life/help/new', extra: HelpDraft.fromPlan(plan))),
+      if (open && !beta) (key: 'plan-group', icon: Icons.group_add_rounded, label: 'Y aller à plusieurs', spoken: null, go: () => go('/together/meet', extra: MeetDraft.fromPlan(plan))),
       if (open && real && plan.place!.placeId.isNotEmpty) (key: 'plan-access', icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre, aller et retour', spoken: null, go: () => go('/accesses/${plan.place!.placeId}?planId=${plan.id}')),
       if (open && real) (key: 'plan-equipment', icon: Icons.accessible_forward_rounded, label: 'Préparer mon équipement', spoken: null, go: () => go('/equipment/outings/${plan.id}')),
       if (open && real) (key: 'plan-request', icon: Icons.support_agent_rounded, label: 'Suivre une demande de place ou d’assistance', spoken: null, go: () => go(Uri(path: '/requests', queryParameters: {'planId': plan.id, 'title': plan.title, 'date': dayKey(plan.date), 'kind': 'concert'}).toString())),
@@ -563,7 +565,7 @@ class _PlanBodyState extends State<_PlanBody> {
           ),
         Padding(
           padding: const EdgeInsets.only(top: Space.s),
-          child: Text('Vous gardez le contrôle : UNLIMITED ne réserve rien et ne contacte personne à votre place.', style: TextStyle(color: p.muted)),
+          child: Text('Vous gardez le contrôle : SEUIL ne réserve rien et ne contacte personne à votre place.', style: TextStyle(color: p.muted)),
         ),
       ],
     );

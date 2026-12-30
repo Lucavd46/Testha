@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
@@ -39,6 +40,12 @@ class AuthController extends Notifier<AuthState> {
       // Clé du téléphone perdue (sauvegarde restaurée, mise à jour) : se reconnecter vaut mieux qu'un écran de démarrage sans fin.
     }
     if (!ref.mounted || state.status != AuthStatus.unknown) return;
+    if (ref.read(seuilProvider) && !ref.read(settingsProvider).demo && t.refresh == 'essai') {
+      await ref.read(tokenStorageProvider).clear();
+      await _wipeLocal();
+      if (ref.mounted) state = const AuthState(AuthStatus.signedOut);
+      return;
+    }
     final signedIn = t.refresh != null;
     state = AuthState(signedIn ? AuthStatus.signedIn : AuthStatus.signedOut, needsOnboarding: signedIn && ref.read(onboardingProgressProvider).step != null);
   }
@@ -57,7 +64,12 @@ class AuthController extends Notifier<AuthState> {
   /// Mode essai : aucune connexion, aucun compte ; données fictives embarquées dans l'application.
   Future<void> startDemo() async {
     if (!EnvPolicy.current.allowsServerOverride) return;
-    await _wipeLocal();
+    if (ref.read(seuilProvider)) {
+      if (state.status != AuthStatus.signedOut) return;
+      ref.invalidate(demoServerProvider);
+    } else {
+      await _wipeLocal();
+    }
     await ref.read(settingsProvider.notifier).update(ref.read(settingsProvider).copyWith(demo: true));
     await ref.read(tokenStorageProvider).write(access: 'essai', refresh: 'essai');
     state = const AuthState(AuthStatus.signedIn);
@@ -89,6 +101,10 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    if (ref.read(isolatedTrialProvider)) {
+      await forget();
+      return;
+    }
     final storage = ref.read(tokenStorageProvider);
     final t = await storage.read();
     if (t.refresh != null) {
@@ -118,6 +134,16 @@ class AuthController extends Notifier<AuthState> {
 
   /// Après suppression du compte.
   Future<void> forget() async {
+    if (ref.read(isolatedTrialProvider)) {
+      await ref.read(tokenStorageProvider).clear();
+      await ref.read(offlineCacheProvider).clear();
+      await ref.read(privateFilesProvider).clear();
+      await ref.read(reminderSchedulerProvider).cancelAll();
+      state = const AuthState(AuthStatus.signedOut);
+      await _endDemo();
+      ref.invalidate(demoServerProvider);
+      return;
+    }
     await ref.read(tokenStorageProvider).clear();
     await _wipeLocal();
     await _endDemo();

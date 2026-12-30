@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -89,7 +90,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   static const _quickCategories = ['RESTAURANT', 'BAR', 'CONCERT_VENUE', 'NIGHTCLUB', 'CINEMA', 'MUSEUM', 'HOTEL', 'SPORT', 'TOILET'];
 
-  PlaceQuery get _query => PlaceQuery(q: _q, category: _category, matchMyNeeds: _matchNeeds, dataset: _dataset);
+  PlaceQuery get _query => PlaceQuery(q: _q, city: ref.read(seuilProvider) && _dataset == 'real' ? 'Nancy' : null, category: _category, matchMyNeeds: _matchNeeds, dataset: _dataset);
 
   void _setMap(bool v) {
     setState(() {
@@ -145,7 +146,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             selected: _category,
             onChanged: (v) => refresh(() => _refilter(() => _category = v)),
           ),
-          FilterGroup<String>(
+          if (!ref.read(seuilProvider)) FilterGroup<String>(
             title: 'Données',
             options: const [('real', 'Réels'), ('demo', 'Démo')],
             selected: _dataset,
@@ -157,7 +158,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s),
             child: Text(
-              _dataset == 'real' ? 'Lieux réels : Acceslibre et OpenStreetMap, à Nancy et Vandœuvre-lès-Nancy.' : 'Lieux fictifs, pour essayer l’application.',
+              ref.read(seuilProvider) && _dataset == 'real' ? 'Nancy uniquement · Accessibilité à vérifier sur place.' : _dataset == 'real' ? 'Lieux réels : Acceslibre et OpenStreetMap, à Nancy et Vandœuvre-lès-Nancy.' : 'Lieux fictifs, pour essayer l’application.',
               style: TextStyle(color: context.palette.muted),
             ),
           ),
@@ -168,6 +169,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final p = context.palette;
     final simple = context.simplified;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (ref.read(seuilProvider))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
+          child: Text(_dataset == 'real' ? 'Nancy · Accès à vérifier pour chaque lieu' : 'Mode essai · Lieux fictifs'),
+        ),
       Padding(
         padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.xs),
         child: TextField(
@@ -250,7 +256,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           body: _bounds != null
               ? 'Aucun lieu dans cette zone. Déplacez la carte ou retirez la limite de zone.'
               : _dataset == 'real'
-                  ? 'Les données réelles couvrent pour l’instant Nancy et Vandœuvre-lès-Nancy. Essayez une autre catégorie ou désactivez « Selon mes besoins ».'
+                  ? ref.read(seuilProvider) ? 'Aucun résultat à Nancy. Essayez une autre catégorie ou retirez un filtre.' : 'Les données réelles couvrent pour l’instant Nancy et Vandœuvre-lès-Nancy. Essayez une autre catégorie ou désactivez « Selon mes besoins ».'
                   : 'Essayez une autre catégorie ou désactivez le filtre « Selon mes besoins ».',
           action: _activeFilters == 0 ? null : FilledButton.icon(onPressed: _clearFilters, icon: const Icon(Icons.filter_alt_off_rounded), label: const Text('Effacer les filtres')),
       );

@@ -1,3 +1,4 @@
+import '../settings/app_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,4 +100,4 @@ class RecordingReminderScheduler implements ReminderScheduler {
   }
 }
 
-final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) => kIsWeb ? RecordingReminderScheduler() : LocalReminderScheduler());
+final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) => kIsWeb || ref.watch(isolatedTrialProvider) ? RecordingReminderScheduler() : LocalReminderScheduler());

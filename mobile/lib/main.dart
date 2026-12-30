@@ -19,6 +19,9 @@ Future<void> main() async {
   });
   await initializeDateFormatting('fr_FR');
   final prefs = await SharedPreferences.getInstance();
+  if ((kReleaseMode || !const bool.fromEnvironment('SEUIL_ARCHIVE')) && prefs.getBool('demo') == true) {
+    await prefs.remove('demo');
+  }
   runApp(ProviderScope(
     // Pas de nouvelles tentatives silencieuses : les erreurs s'affichent avec un bouton « Réessayer ».
     retry: (_, _) => null,

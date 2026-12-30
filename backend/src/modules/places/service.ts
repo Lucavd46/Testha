@@ -1,3 +1,4 @@
+import { nancyOnly, realNancy } from '../../lib/catalogue';
 import { Prisma, type Place, type AccessibilityAttribute, type PlaceCategory, type ReportType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { config } from '../../config';
@@ -89,6 +90,7 @@ export function provenance(p: Place & { attributes: AccessibilityAttribute[] }) 
 }
 
 export function demoFilter(includeDemo?: boolean, dataset?: 'real' | 'demo' | 'all'): Prisma.PlaceWhereInput {
+  if (nancyOnly()) return dataset === 'demo' ? { id: { in: [] } } : realNancy;
   if (dataset === 'real') return { isDemo: false };
   // Les données fictives ne sont jamais servies si la configuration les désactive.
   if (dataset === 'demo') return config.SHOW_DEMO_DATA ? { isDemo: true } : { id: { in: [] } };
@@ -129,6 +131,7 @@ async function rankRows(params: SearchParams) {
   const demo = demoFilter(params.includeDemo, params.dataset);
   if (demo.id) return [];
   const and = [Prisma.sql`TRUE`];
+  if (nancyOnly()) and.push(Prisma.sql`lower(p."city") = 'nancy'`);
   if (demo.isDemo !== undefined) and.push(Prisma.sql`p."isDemo" = ${demo.isDemo}`);
   if (params.city) and.push(Prisma.sql`lower(p."city") = lower(${params.city})`);
   if (params.categories?.length) and.push(Prisma.sql`p."category" = ANY(${params.categories}::"PlaceCategory"[])`);
@@ -190,7 +193,7 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
       reviews: { orderBy: { createdAt: 'desc' }, take: 20, include: { user: { select: { displayName: true } } } },
       // Les signalements ouverts influencent le statut effectif (ex. ascenseur en panne) ; expirés, ils ne comptent plus.
       reports: { where: activeReports(), orderBy: [{ observedOn: 'desc' }, { createdAt: 'desc' }], take: 20, include: { denials: { select: { userId: true, observedOn: true } } } },
-      venueEvents: { where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: 'asc' }, take: 10 },
+      venueEvents: { where: { ...(nancyOnly() ? { isDemo: false } : {}), startsAt: { gte: new Date() } }, orderBy: { startsAt: 'asc' }, take: 10 },
       favorites: { where: { userId } },
       attributeChanges: { orderBy: { changedAt: 'desc' }, take: 10 },
     },

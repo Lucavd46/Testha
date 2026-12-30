@@ -1,3 +1,4 @@
+import '../settings/app_settings.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart' show protected;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,4 +87,4 @@ class MemoryOfflineCache extends OfflineCache {
   Future<void> prune(Duration age) async => data.removeWhere((k, e) => !OfflineCache.kept.contains(k) && e.at.isBefore(DateTime.now().subtract(age)));
 }
 
-final offlineCacheProvider = Provider<OfflineCache>((ref) => SecureOfflineCache());
+final offlineCacheProvider = Provider<OfflineCache>((ref) => ref.watch(isolatedTrialProvider) ? MemoryOfflineCache() : SecureOfflineCache());

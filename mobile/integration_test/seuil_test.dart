@@ -53,6 +53,9 @@ void main() {
     await waitFor(tester, find.text('Mon profil'));
     await shot(tester, 'seuil-03-moi');
     final router = scope.read(routerProvider);
+    router.go('/explore');
+    await waitFor(tester, find.text('Mode essai · Lieux fictifs'));
+    await shot(tester, 'seuil-13-essai');
     router.go('/profile/display');
     await waitFor(tester, find.text('Automatique'));
     await tapText(tester, 'Affichage de jour');

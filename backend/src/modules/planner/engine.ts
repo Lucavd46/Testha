@@ -1,3 +1,4 @@
+import { nancyOnly } from '../../lib/catalogue';
 import type { AccessibilityAttribute, Place, VenueEvent } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { ReportType } from '@prisma/client';
@@ -224,7 +225,7 @@ async function findCandidates(intent: ParsedIntent, city: string | null, tz: str
     include: {
       attributes: true,
       reports: openReports(),
-      venueEvents: { where: { startsAt: { gte: intent.date, lt: dayEnd } }, orderBy: { startsAt: 'asc' } },
+      venueEvents: { where: { ...(nancyOnly() ? { isDemo: false } : {}), startsAt: { gte: intent.date, lt: dayEnd } }, orderBy: { startsAt: 'asc' } },
     },
     // Toute la ville : une coupe arbitraire écarterait le meilleur lieu (2 093 restaurants à Lyon).
     orderBy: { id: 'asc' },

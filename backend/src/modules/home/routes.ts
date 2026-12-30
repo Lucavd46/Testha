@@ -1,10 +1,11 @@
+import { visiblePlan } from '../../lib/catalogue';
 import { addLocalDays, fmtHm, localHour, startOfLocalDay } from '../../lib/tz';
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { ah } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile, type FullProfile } from '../profile/service';
-import { searchPlaces } from '../places/service';
+import { demoFilter, searchPlaces } from '../places/service';
 import { loadSlots } from '../calendar/routes';
 import { detectConflicts, isImmovable, overlaps } from '../calendar/conflicts';
 import type { PlaceCategory } from '@prisma/client';
@@ -45,7 +46,7 @@ export const INTEREST_TO_CATEGORY: Record<string, PlaceCategory[]> = {
 
 /** Sorties à venir, celles des sept prochains jours, et ce qui a changé depuis leur validation. En parallèle du reste de l'accueil. */
 async function plansOf(userId: string, profile: FullProfile, from: Date, horizon: Date, now: Date) {
-  const upcomingPlans = await prisma.plan.findMany({ where: { userId, status: { in: ['CONFIRMED', 'DRAFT'] }, date: { gte: from } }, orderBy: { date: 'asc' }, take: 5 });
+  const upcomingPlans = (await prisma.plan.findMany({ where: { userId, status: { in: ['CONFIRMED', 'DRAFT'] }, date: { gte: from } }, orderBy: { date: 'asc' }, take: 5 })).filter(visiblePlan);
   const soon = upcomingPlans
     .map((p) => ({ ...p, c: p.content as unknown as PlanContent }))
     .filter((p) => p.date < horizon && (!p.c.window || new Date(p.c.window.homeArrival) > now));
@@ -55,8 +56,8 @@ async function plansOf(userId: string, profile: FullProfile, from: Date, horizon
 
 /** Sortie en cours, ou sortie validée du jour à lancer. */
 async function outingOf(userId: string, soon: { id: string; status: string; c: PlanContent }[], now: Date) {
-  const s = await prisma.outingSession.findFirst({ where: { userId, state: 'ACTIVE' }, select: { id: true, planId: true, content: true } });
-  if (s) return { sessionId: s.id, planId: s.planId, place: (s.content as unknown as { place: string }).place, active: true };
+  const s = await prisma.outingSession.findFirst({ where: { userId, state: 'ACTIVE' }, select: { id: true, planId: true, content: true, plan: { select: { content: true } } } });
+  if (s && visiblePlan(s.plan)) return { sessionId: s.id, planId: s.planId, place: (s.content as unknown as { place: string }).place, active: true };
   const p = soon.find((x) => x.status === 'CONFIRMED' && x.c.window && x.c.place && startOfLocalDay(new Date(x.c.window.departure), x.c.timeZone) <= now);
   if (!p || (await prisma.outingSession.count({ where: { planId: p.id } }))) return null;
   return { sessionId: null, planId: p.id, place: p.c.place!.name, active: false };
@@ -82,7 +83,7 @@ homeRouter.get(
       loadSlots(userId, dayStart, horizon),
       plansOf(userId, profile, dayStart, horizon, now),
       searchPlaces({ city: profile.city ?? undefined, categories: categories.length ? categories : undefined, excludeUnmet: true, limit: 6 }, profile.sensitive),
-      prisma.favorite.count({ where: { userId } }),
+      prisma.favorite.count({ where: { userId, place: demoFilter() } }),
       prisma.cultureEvent.findMany({
         where: { AND: [eventVisibility(now), { startDate: { lt: weekEnd } }, ...(genres.length ? [{ types: { hasSome: genres } }] : [])] },
         orderBy: [{ allDay: 'asc' }, { startDate: 'asc' }],

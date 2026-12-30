@@ -1,3 +1,4 @@
+import { nancyOnly, realNancy } from '../../lib/catalogue';
 import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -27,7 +28,7 @@ export const eventSearchSchema = z.object({
 export function eventVisibility(now = new Date()): Prisma.CultureEventWhereInput {
   const today = new Date(now.getTime() - 12 * 3600_000);
   return {
-    ...(config.SHOW_DEMO_DATA ? {} : { isDemo: false }),
+    ...(nancyOnly() ? realNancy : config.SHOW_DEMO_DATA ? {} : { isDemo: false }),
     OR: [{ endDate: { gte: today } }, { endDate: null, startDate: { gte: today } }],
   };
 }
@@ -143,7 +144,7 @@ eventsRouter.get(
 );
 
 async function visibleEvent(id: string) {
-  const e = await prisma.cultureEvent.findFirst({ where: { id, ...(config.SHOW_DEMO_DATA ? {} : { isDemo: false }) } });
+  const e = await prisma.cultureEvent.findFirst({ where: { id, ...(nancyOnly() ? realNancy : config.SHOW_DEMO_DATA ? {} : { isDemo: false }) } });
   if (!e) throw notFound('Événement');
   return e;
 }

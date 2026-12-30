@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -188,7 +189,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _p.setBool('autonomy', s.autonomy);
     await _p.setInt('touchSize', s.touchSize);
     await _p.setStringList('shortcuts', s.shortcuts);
-    await _p.setBool('demo', s.demo);
+    await _p.setBool('demo', !ref.read(seuilProvider) && s.demo);
     await _p.setString('hand', s.hand);
     await _p.setBool('simpleView', s.simpleView);
     await _p.setInt('repeatDelay', s.repeatDelay);
@@ -265,3 +266,5 @@ List<String> _mergeOrder(List<String> saved) {
   }
   return out;
 }
+
+final isolatedTrialProvider = Provider<bool>((ref) => ref.watch(seuilProvider) && ref.watch(settingsProvider.select((s) => s.demo)));

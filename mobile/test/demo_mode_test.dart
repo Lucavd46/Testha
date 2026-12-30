@@ -75,6 +75,35 @@ class _Session extends OutingController {
 }
 
 void main() {
+  test('SEUIL • séparation du compte et de l’essai sur le même téléphone', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final c = ProviderContainer(overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      seuilProvider.overrideWithValue(true),
+    ]);
+    addTearDown(c.dispose);
+    final settings = c.read(settingsProvider.notifier);
+    expect(c.read(dioProvider).options.headers['X-Seuil-Catalogue'], 'nancy-v1');
+    await settings.update(c.read(settingsProvider).copyWith(demo: true));
+    expect(prefs.getBool('demo'), false);
+    expect(c.read(tokenStorageProvider), isA<MemoryTokenStorage>());
+    expect(c.read(offlineCacheProvider), isA<MemoryOfflineCache>());
+    expect(c.read(privateFilesProvider), isA<MemoryPrivateFiles>());
+    expect(c.read(reminderSchedulerProvider), isA<RecordingReminderScheduler>());
+    expect(c.read(dioProvider).httpClientAdapter, isA<DemoServer>());
+    await c.read(tokenStorageProvider).write(access: 'essai', refresh: 'essai');
+    await settings.update(c.read(settingsProvider).copyWith(demo: false));
+    expect(c.read(tokenStorageProvider), isA<SecureTokenStorage>());
+    expect(c.read(offlineCacheProvider), isA<SecureOfflineCache>());
+    expect(c.read(privateFilesProvider), isA<EncryptedPrivateFiles>());
+    expect(c.read(dioProvider).options.headers['X-Seuil-Catalogue'], 'nancy-v1');
+    expect(containsDemo({'items': [{'isDemo': true}]}), isTrue);
+    expect(containsDemo({'items': [{'isDemo': false}]}), isFalse);
+    await settings.update(c.read(settingsProvider).copyWith(demo: true));
+    expect((await c.read(tokenStorageProvider).read()).access, isNull);
+  });
+
   test('SEUIL • horaires locaux, modes manuels et changement de date', () {
     expect(scheduledLight(DateTime(2026, 12, 31, 6, 59)), Brightness.dark);
     expect(scheduledLight(DateTime(2026, 12, 31, 7)), Brightness.light);

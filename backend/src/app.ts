@@ -1,3 +1,4 @@
+import { catalogue } from './lib/catalogue';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -49,7 +50,7 @@ export function createApp() {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(helmet());
-  app.use(cors({ origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
+  app.use(cors({ exposedHeaders: ['X-Seuil-Catalogue'], origin: config.CORS_ORIGINS === '*' ? true : config.CORS_ORIGINS.split(',') }));
   // Réponses privées, y compris les refus et les sessions expirées.
   app.use((req, res, next) => {
     if (req.headers.authorization || req.headers.cookie ||
@@ -87,6 +88,7 @@ export function createApp() {
   app.use(publicPagesRouter);
 
   const api = express.Router();
+  api.use(catalogue);
   api.get('/openapi.json', (_req, res) => res.json(openApiSpec()));
   api.use('/auth', authRouter);
   api.use('/public', publicApiRouter);

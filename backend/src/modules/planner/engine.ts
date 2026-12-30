@@ -364,13 +364,15 @@ function adjusted(profile: FullProfile, adj?: PlanAdjustments): FullProfile {
 
 export async function buildPlan(userId: string, text: string, savedProfile: FullProfile, opts: BuildOptions = {}): Promise<PlanContent> {
   const adj = opts.adjustments;
-  const profile = adjusted(savedProfile, adj);
+  let profile = adjusted(savedProfile, adj);
   const now = opts.now ?? new Date();
   const cities = await knownCities();
   const tz = profile.timeZone;
   const hhmm = (d: Date) => fmtHm(d, tz);
   const culture = opts.cultureEventId ? await cultureCandidate(opts.cultureEventId, tz, now) : null;
   const intent = culture && !opts.intent ? culture.intent : (opts.intent ?? parseIntent(text, now, cities, tz));
+  // Heure limite dite dans la demande : pour cette sortie seulement. Un choix fait dans « Vérifier ma sortie » l'emporte.
+  if (intent.returnBy && adj?.door?.returnBy === undefined) profile = { ...profile, sensitive: { ...profile.sensitive, returnBy: intent.returnBy } };
   const city = intent.city ?? profile.city ?? null;
   const disclaimers: string[] = [
     'Les durées de trajet sont des estimations par défaut : aucun calcul d’itinéraire en temps réel n’est connecté.',

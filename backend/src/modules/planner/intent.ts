@@ -23,6 +23,10 @@ export interface ParsedIntent {
   keywords: string[];
   /** Nuits sur place : la sortie finit le lendemain (ou plus tard) à 11 h. Absent pour une sortie dans la journée. */
   nights?: number;
+  /** Heure limite de retour dite dans la demande (« rentré avant 00 h 30 »). Jamais confondue avec l'heure de début. */
+  returnBy?: string;
+  /** Plafond dit dans la demande, en centimes. */
+  budgetCents?: number;
 }
 /** Heure de fin d'un séjour, le dernier jour. */
 export const STAY_END = '11:00';
@@ -46,6 +50,7 @@ const ACTIVITIES: Activity[] = [
   // Avant « musée » : le lieu proposé n'est qu'un point de rendez-vous, à changer si besoin.
   { match: /\b((voyage|excursion|visite) .*\b(journee|aller[- ]retour|quelques heures|(pendant|durant) \d+ ?h(eures?)?)\b|journee sur place|excursion)/, categories: ['MUSEUM'], label: 'journée sur place', defaultTime: '10:00', duration: 420 },
   { match: /\bfestival/, categories: ['FESTIVAL', 'CONCERT_VENUE'], label: 'festival', defaultTime: '18:00', duration: 300 },
+  { match: /\b(theatre|piece de theatre|humoriste|one[- ]man[- ]show|stand[- ]?up)\b/, categories: ['CONCERT_VENUE'], label: 'spectacle', defaultTime: '20:00', duration: 120 },
   { match: /\b(concert|live|spectacle|scene)/, categories: ['CONCERT_VENUE', 'FESTIVAL'], label: 'concert', defaultTime: '20:00', duration: 180 },
   { match: /\b(boite|club|danser|clubbing)/, categories: ['NIGHTCLUB'], label: 'soirée en club', defaultTime: '23:30', duration: 240 },
   { match: /\b(cinema|cine|film|seance)/, categories: ['CINEMA'], label: 'cinéma', defaultTime: '20:00', duration: 150 },
@@ -150,7 +155,51 @@ function parseDuration(t: string): { rest: string; minutes: number | null; night
   };
 }
 
+const HOME = String.raw`(?:(?:re)?rentre(?:r|e|es|s)?|(?<!aller[- ])retour|(?:de|du) retour|chez (?:moi|nous)|a la maison)`;
+const RETURN_BY = new RegExp(
+  String.raw`(?:\b(?:et |je (?:dois|veux) |il faut )*(?:etre )?)\b${HOME}(?: (?:chez (?:moi|nous)|a la maison))?(?: (?:au plus tard|maximum|max|imperativement))*,? (?:avant|pour|a|vers|d ici)(?: (?:au plus tard|maximum|max))? ` +
+    String.raw`(?:(minuit(?: et demie?)?)|(une|deux|trois) heures? du mat(?:in)?|(\d{1,2}) ?(?:h(?:eures?)?|:(?=\d{2}\b)) ?(\d{2})?(?: (du soir|du matin))?)(?![a-z0-9])`,
+);
+const AMOUNT = String.raw`(\d{1,4})(?:[.,](\d{1,2}))?`;
+const BUDGET = [
+  new RegExp(String.raw`\bbudget(?: max(?:imum)?)?(?: de| d environ| :|:)? ?${AMOUNT}(?: ?(?:€|euros?|eur\b|balles))?(?! ?h)`),
+  new RegExp(String.raw`\b(?:max(?:imum)?|moins de|pas plus de|au plus) ${AMOUNT} ?(?:€|euros?|eur\b|balles)`),
+  new RegExp(String.raw`(?<![\d.,])${AMOUNT} ?(?:€|euros?|balles) (?:max(?:imum)?|de budget|au plus)\b`),
+];
+
+/** Heure de retour et budget : lus puis retirés du texte, pour que « rentré avant 00 h 30 » ne devienne pas l'heure du concert. */
+export function parseConstraints(t: string): { rest: string; returnBy: string | null; budgetCents: number | null } {
+  let rest = t;
+  let returnBy: string | null = null;
+  const r = rest.match(RETURN_BY);
+  if (r) {
+    if (r[1]) returnBy = r[1] === 'minuit' ? '00:00' : '00:30';
+    else if (r[2]) returnBy = `0${COUNT[r[2]]}:00`;
+    else {
+      const h = Number(r[3]) + (r[5] === 'du soir' && Number(r[3]) < 12 ? 12 : 0);
+      const min = Number(r[4] ?? 0);
+      if ((h <= 23 || (h === 24 && min === 0)) && min <= 59) returnBy = `${pad(h % 24)}:${pad(min)}`;
+    }
+    if (returnBy) rest = rest.replace(r[0], ' ');
+  }
+  let budgetCents: number | null = null;
+  for (const re of BUDGET) {
+    const m = rest.match(re);
+    const c = m ? Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0')) : 0;
+    if (!m || c <= 0 || c > 200_000) continue;
+    budgetCents = c;
+    rest = rest.replace(m[0], ' ');
+    break;
+  }
+  return { rest, returnBy, budgetCents };
+}
+
+const FRIENDS = /\b(\d{1,2}|deux|trois|quatre|cinq|six|sept|huit|neuf|dix) (?:de mes |autres )?(amis|amies|potes|copains|copines|personnes)\b/;
 function parseCompanions(t: string): { withOthers: boolean; label: string | null } {
+  const some = t.match(FRIENDS);
+  if (some) return { withOthers: true, label: `avec ${COUNT[some[1]] ?? Number(some[1])} ${some[2]}` };
+  const one = t.match(/\bavec (un|une) (ami|amie|pote|copain|copine)\b/);
+  if (one) return { withOthers: true, label: `avec ${one[1]} ${one[2]}` };
   if (/\b(mes amis|mes amies|des amis|des potes|mes potes|entre amis|copains|copines)\b/.test(t)) return { withOthers: true, label: 'avec vos amis' };
   if (/\b(en famille|ma famille|mes parents)\b/.test(t)) return { withOthers: true, label: 'en famille' };
   if (/\b(mon copain|ma copine|mon mec|ma meuf|mon partenaire|ma partenaire|mon cheri|ma cherie)\b/.test(t)) return { withOthers: true, label: 'à deux' };
@@ -161,7 +210,7 @@ function parseCompanions(t: string): { withOthers: boolean; label: string | null
 }
 
 export function parseIntent(text: string, now: Date, knownCities: string[] = [], tz: string = DEFAULT_TZ): ParsedIntent {
-  const t = strip(text);
+  const { rest: t, returnBy, budgetCents } = parseConstraints(strip(text));
   const activity = ACTIVITIES.find((a) => a.match.test(t));
   const parsedDate = parseDate(t, now, tz);
   const { explicit: dateExplicit } = parsedDate;
@@ -208,5 +257,7 @@ export function parseIntent(text: string, now: Date, knownCities: string[] = [],
     city,
     keywords,
     ...(nights ? { nights } : {}),
+    ...(returnBy ? { returnBy } : {}),
+    ...(budgetCents ? { budgetCents } : {}),
   };
 }

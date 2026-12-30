@@ -127,9 +127,11 @@ class AccessAttribute {
   bool expiredAt(DateTime now) => stale || (expiresAt != null && !now.isBefore(expiresAt!));
 
   String confidenceAt(DateTime now) {
-    final date = status == 'VERIFIED' ? verifiedAt : collectedAt;
+    // Déclaré sans date par la source (Acceslibre) : montré comme tel, jamais confirmé ni vérifié.
+    final undated = status == 'DECLARED' && confidence == 'DECLARED' && collectedAt == null && expiresAt == null;
+    final date = undated ? now : status == 'VERIFIED' ? verifiedAt : collectedAt;
     if (contested || expiredAt(now) || unknownReason != null || evidenceReason != null ||
-        date == null || date.isAfter(now) || expiresAt == null ||
+        date == null || date.isAfter(now) || (expiresAt == null && !undated) ||
         (source ?? '').trim().isEmpty || (value ?? '').trim().isEmpty ||
         value!.trim().toLowerCase() == 'unknown') {
       return 'UNKNOWN';

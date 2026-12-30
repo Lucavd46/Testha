@@ -60,14 +60,19 @@ export function evidenceIssue(a: Attr, now: Date, reports: ReportType[]): string
   if (a.key === 'DOOR_WIDTH_CM' && !(Number.isFinite(Number(a.value)) && Number(a.value) > 0)) return 'Largeur imprécise';
   if (a.key !== 'COMPANION_POLICY' && a.key !== 'STEPS_COUNT' && a.key !== 'DOOR_WIDTH_CM' &&
       !['yes', 'no', 'partial'].includes(a.value)) return 'Valeur non reconnue';
+  // Un obstacle déclaré ne s'efface pas faute de date : le taire ferait proposer un lieu à marches.
+  if (a.value === 'no' || (a.key === 'STEPS_COUNT' && Number(a.value) > 0)) return null;
+  // Acceslibre ne date pas chaque information : elle reste « Déclaré, sans date », jamais confirmée ni vérifiée.
+  if (a.status === 'DECLARED' && !a.collectedAt) return blockedByReport(a, reports);
   const date = a.status === 'VERIFIED' ? a.verifiedAt : a.collectedAt;
   const { expiresAt } = evidence(a);
   if (!date || !expiresAt) return 'Date manquante';
   if (date > now) return 'Date future';
   if (now >= expiresAt) return 'Information périmée';
-  if (a.value !== 'no' && reports.some(r => ['INACCURATE_INFO', 'WORKS', 'OBSTACLE', 'CLOSED'].includes(r))) return 'Signalement ouvert';
-  return null;
+  return blockedByReport(a, reports);
 }
+const blockedByReport = (a: Attr, reports: ReportType[]) =>
+  a.value !== 'no' && reports.some(r => ['INACCURATE_INFO', 'WORKS', 'OBSTACLE', 'CLOSED'].includes(r)) ? 'Signalement ouvert' : null;
 
 type Statement = { userId: string; key: AccessKey; value: string; createdAt: Date };
 // Deux contributeurs distincts après modération. Aucun identifiant ne sort de ce calcul.
@@ -120,7 +125,7 @@ export function effectiveOf(attrs: Attr[], key: AccessKey, now = new Date(), ope
   const steps = effective(attrs.find((a) => a.key === 'STEPS_COUNT'), now, openReports);
   if (steps.status === 'unknown' || !(Number(steps.value) > 0)) return e;
   if (e.value === 'yes') return { status: 'unknown', value: null, reason: 'contested', downgraded: false };
-  return e.status === 'unknown' && !nancyOnly() ? { ...steps, value: 'no' } : e;
+  return e.status === 'unknown' ? { ...steps, value: 'no' } : e;
 }
 
 /** Modes de déplacement pour lesquels une marche ou un arrêt non accessible arrête la sortie. */

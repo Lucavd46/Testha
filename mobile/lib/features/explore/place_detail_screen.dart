@@ -52,7 +52,7 @@ class PlaceDetailScreen extends ConsumerWidget {
                 label: 'Vérifier ma sortie',
                 onPressed: () => context.push(OutingSubject.route(placeId: detail.value!.summary.id)),
               ),
-              OutlinedButton.icon(
+              if (!ref.watch(seuilProvider)) OutlinedButton.icon(
                 icon: const Icon(Icons.auto_awesome_rounded),
                 label: const Text('Planifier une sortie ici'),
                 onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[detail.value!.summary.category] ?? 'sortie'} samedi soir')}&placeId=${detail.value!.summary.id}'),
@@ -549,7 +549,7 @@ String _evidence(AccessAttribute a) {
     a.source?.trim().isNotEmpty == true ? 'Source · ${a.source}' : 'Source inconnue',
     if (a.verifiedAt != null && a.status == 'VERIFIED') 'Observation du ${day(a.verifiedAt!)}'
     else if (a.collectedAt != null) 'Collecte du ${day(a.collectedAt!)}'
-    else 'Date inconnue',
+    else 'Information non datée par la source',
     if (a.expiresAt != null) 'Réexamen le ${day(a.expiresAt!)}',
     if (a.confidenceAt(now) == 'CONFIRMED') 'Au moins deux comptes distincts ont donné la même réponse après modération.',
   ].join(' · ');

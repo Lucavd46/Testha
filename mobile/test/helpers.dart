@@ -37,6 +37,8 @@ import 'package:unlimited/core/api/phrases.dart';
 import 'package:unlimited/features/trips/trip_dossier_screen.dart' show TicketPicker, ticketPickerProvider;
 import 'package:unlimited/core/offline/private_files.dart';
 import 'package:unlimited/core/api/outing_check.dart';
+import 'package:unlimited/core/api/outing_intent.dart';
+import 'package:unlimited/seuil.dart';
 import 'package:unlimited/core/api/outing_session.dart' show Replan;
 import 'package:unlimited/core/api/plan_edit.dart';
 import 'package:unlimited/core/api/plan_questions.dart';
@@ -1129,6 +1131,14 @@ class FakeRepository extends Repository {
 
   ApiException? outingError;
   @override
+  Future<OutingIntent> outingIntent(Map<String, Object?> body) async {
+    intentBodies.add(body);
+    if (outingError != null) throw outingError!;
+    return OutingIntent.fromJson(intentJson!);
+  }
+  final intentBodies = <Map<String, Object?>>[];
+  Map<String, dynamic>? intentJson;
+  @override
   Future<OutingCheck> checkOuting(Map<String, dynamic> body) async {
     outingBodies.add(body);
     if (outingError != null) throw outingError!;
@@ -1440,6 +1450,7 @@ Future<Harness> pumpApp(
   FileSharer? sharer,
   Future<bool> Function(String? phone, String text)? openMessages,
   MemoryOfflineCache? offline,
+  bool seuil = false,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -1455,6 +1466,7 @@ Future<Harness> pumpApp(
     retry: (_, _) => null,
     overrides: [
       sharedPrefsProvider.overrideWithValue(sp),
+      seuilProvider.overrideWithValue(seuil),
       tokenStorageProvider.overrideWithValue(storage),
       repositoryProvider.overrideWithValue(repo),
       offlineCacheProvider.overrideWithValue(cache),

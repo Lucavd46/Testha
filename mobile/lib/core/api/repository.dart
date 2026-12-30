@@ -16,6 +16,7 @@ import 'accesses.dart';
 import 'equipment.dart';
 import 'phrases.dart';
 import 'outing_check.dart';
+import 'outing_intent.dart';
 import 'outing_session.dart' show Replan;
 import 'plan_edit.dart';
 import 'plan_questions.dart';
@@ -199,6 +200,8 @@ class Repository {
   Future<void> dismissIdea(String key, String title, String reason) => api.put('/ideas/dismissed', {'key': key, 'title': title, 'reason': reason});
   Future<void> restoreIdea(String key) => api.delete('/ideas/dismissed/$key');
 
+  /// « Préparer une sortie » : comprend l'envie et propose trois choix au plus. Lecture seule.
+  Future<OutingIntent> outingIntent(Map<String, Object?> body) async => OutingIntent.fromJson(await api.post('/planner/outing-intents', body) as Map<String, dynamic>);
   /// « Vérifier ma sortie » : lecture seule.
   Future<OutingCheck> checkOuting(Map<String, dynamic> body) async => OutingCheck.fromJson(await api.post('/planner/outing-checks', body) as Map<String, dynamic>);
   /// Garde la proposition choisie dans un brouillon.

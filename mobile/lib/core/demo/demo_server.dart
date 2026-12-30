@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import '../../design/labels.dart' show dayLabel;
 import '../api/ideas.dart' show dismissReasons;
 
 /// « Mode essai » : l'application complète sans aucun serveur, avec des données fictives embarquées.
@@ -366,6 +367,8 @@ class DemoData {
       case ['ideas', 'dismissed', final key] when method == 'DELETE':
         _dismissed.remove(key);
         return _noContent;
+      case ['planner', 'outing-intents']:
+        return (200, _demoIntent(body));
       case ['planner', 'outing-checks']:
         final check = _outingChecks[body['planId'] ?? body['placeId']] as Map?;
         // Enregistrées d'avance : un changement ne peut pas être recalculé sans serveur, et l'écran le dit.
@@ -569,6 +572,36 @@ class DemoData {
         if (x['status'] != 'CANCELLED') {'id': x['id'], 'title': x['title'], 'date': x['date'], 'status': x['status']},
     ];
     return (200, p);
+  }
+
+  /// « Préparer une sortie » en mode essai : un exemple fictif et réglable. La phrase n'est pas analysée, et l'écran le dit.
+  DemoJson _demoIntent(DemoJson body) {
+    const kinds = {'concert': ('concert', 'CONCERT_VENUE', '20:00'), 'restaurant': ('restaurant', 'RESTAURANT', '19:30'), 'museum': ('musée', 'MUSEUM', '14:00')};
+    final kind = kinds[body['kind']] ?? kinds['concert']!;
+    final now = _now();
+    final saturday = DateTime(now.year, now.month, now.day + ((DateTime.saturday - now.weekday) % 7 == 0 ? 7 : (DateTime.saturday - now.weekday) % 7));
+    final date = body['date'] as String? ?? saturday.toIso8601String().substring(0, 10);
+    final start = body['startTime'] as String? ?? kind.$3;
+    final day = DateTime.parse(date);
+    return {
+      'understood': {
+        'activity': kind.$1, 'date': date, 'dateLabel': dayLabel(day), 'startTime': start, 'companions': null, 'city': null,
+        'returnBy': body['returnBy'], 'budgetCents': body['budgetCents'],
+        'assumed': [if (body['date'] == null) 'date', if (body['startTime'] == null) 'startTime'],
+      },
+      'kinds': [for (final e in kinds.entries) {'id': e.key, 'label': e.value.$1}],
+      'choices': [
+        for (final place in _items('/places').where((x) => x['category'] == kind.$2 && _outingChecks.containsKey(x['id'])).take(3))
+          {
+            'key': 'place:${place['id']}', 'placeId': place['id'], 'cultureEventId': null, 'title': place['name'], 'venue': place['name'], 'address': place['address'],
+            'isDemo': true, 'startTime': start, 'schedule': 'asked', 'warning': null, 'weakest': 'Exemple fictif : rien n’a été vérifié.', 'facts': const [], 'price': 'Prix inconnu', 'overBudget': false,
+          },
+      ],
+      'later': const [],
+      'message': 'Mode essai : votre phrase n’est pas analysée. Voici un exemple fictif, à régler ligne par ligne.',
+      'needsDeclared': true,
+      'note': 'Mode essai : lieux fictifs. Rien n’est réservé ni enregistré.',
+    };
   }
 
   DemoJson? _fallback(String id, DemoJson body) {

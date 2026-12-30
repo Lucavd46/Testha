@@ -1,3 +1,4 @@
+import '../../design/day_picker.dart';
 import '../../seuil.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -308,7 +309,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const BarTitle('Affichage et accessibilité')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
         const SectionHeader('Thème'),
-        SegmentChoice<String>(
+        if (ref.watch(seuilProvider)) const DisplayChoices() else SegmentChoice<String>(
           options: const [('system', 'Système'), ('light', 'Clair'), ('dark', 'Sombre')],
           selected: s.theme,
           onChanged: (v) => c.update(s.copyWith(theme: v)),

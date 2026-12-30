@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kReleaseMode, LicenseRegistry, Lic
 import 'seuil.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'app.dart';
+import 'design/appearance.dart';
 import 'core/settings/app_settings.dart';
 
 Future<void> main() async {
@@ -25,6 +26,8 @@ Future<void> main() async {
       sharedPrefsProvider.overrideWithValue(prefs),
       seuilProvider.overrideWithValue(kReleaseMode || !const bool.fromEnvironment('SEUIL_ARCHIVE')),
     ],
-    child: const UnlimitedApp(),
+    child: Consumer(builder: (_, ref, _) => ref.watch(seuilProvider)
+        ? const SeuilRoot()
+        : const UnlimitedApp()),
   ));
 }

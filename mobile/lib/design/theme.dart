@@ -61,13 +61,13 @@ extension UnlimitedContext on BuildContext {
   AnimationStyle? get motionStyle => u.reduceMotion ? AnimationStyle.noAnimation : null;
 }
 
-ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap, Hand hand = Hand.none, bool simplified = false, bool largeText = false, bool seuil = false}) {
+ThemeData buildTheme({required Brightness brightness, required bool highContrast, required bool reduceMotion, double minTap = kMinTap, Hand hand = Hand.none, bool simplified = false, bool largeText = false, bool seuil = false, bool? calmDay}) {
   final primaryTap = minTap > kPrimaryTap ? minTap : kPrimaryTap;
   final p = highContrast
       ? (brightness == Brightness.dark ? Palette.highContrastDark : Palette.highContrastLight)
       : !seuil ? (brightness == Brightness.dark ? Palette.dark : Palette.light)
       : brightness == Brightness.dark ? Palette.heure
-      : simplified ? Palette.calme : Palette.horizon;
+      : (calmDay ?? simplified) ? Palette.calme : Palette.horizon;
   final scheme = ColorScheme(
     brightness: brightness,
     primary: p.primary,

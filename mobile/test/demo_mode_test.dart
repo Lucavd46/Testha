@@ -1,3 +1,6 @@
+import 'package:unlimited/design/appearance.dart';
+import 'package:unlimited/core/api/outing_session.dart';
+import 'package:unlimited/features/outing/outing_controller.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -24,8 +27,9 @@ final _snapshot = jsonDecode(_raw) as Map<String, dynamic>;
 final _monday = DateTime.parse(_snapshot['monday'] as String);
 
 /// Application réelle (vrai dépôt, vrai client Dio) : seule la couche réseau est celle du mode essai.
-ProviderContainer _container(SharedPreferences sp, {DateTime? now, MemoryTokenStorage? tokens, bool beta = false}) => ProviderContainer(retry: (_, _) => null, overrides: [
+ProviderContainer _container(SharedPreferences sp, {DateTime? now, MemoryTokenStorage? tokens, bool beta = false, bool simulate = false}) => ProviderContainer(retry: (_, _) => null, overrides: [
       seuilProvider.overrideWithValue(beta),
+      if (simulate) outingProvider.overrideWith(_Session.new),
       sharedPrefsProvider.overrideWithValue(sp),
       tokenStorageProvider.overrideWithValue(tokens ?? MemoryTokenStorage()),
       offlineCacheProvider.overrideWithValue(MemoryOfflineCache()),
@@ -57,7 +61,87 @@ Future<ProviderContainer> _pump(WidgetTester tester, {bool demo = true, bool bet
   return c;
 }
 
+class _Session extends OutingController {
+  @override
+  Future<OutingView> build() async => (session: null, cachedAt: null);
+
+  void change(bool active) {
+    final json = jsonDecode(File('test/fixtures/outing_session.json').readAsStringSync()) as Map;
+    state = AsyncData((
+      session: active ? OutingSession.fromJson(json['session'] as Map<String, dynamic>) : null,
+      cachedAt: null,
+    ));
+  }
+}
+
 void main() {
+  test('SEUIL • horaires locaux, modes manuels et changement de date', () {
+    expect(scheduledLight(DateTime(2026, 12, 31, 6, 59)), Brightness.dark);
+    expect(scheduledLight(DateTime(2026, 12, 31, 7)), Brightness.light);
+    expect(scheduledLight(DateTime(2026, 12, 31, 19, 59)), Brightness.light);
+    expect(scheduledLight(DateTime(2026, 12, 31, 20)), Brightness.dark);
+    expect(nextBoundary(DateTime(2026, 12, 31, 20)), DateTime(2027, 1, 1, 7));
+    expect(nextBoundary(DateTime(2026, 12, 31, 7)), DateTime(2026, 12, 31, 20));
+    expect(resolveLight('light', DateTime(2026), null), Brightness.light);
+    expect(resolveLight('dark', DateTime(2026, 1, 1, 10), null), Brightness.dark);
+  });
+
+  testWidgets('SEUIL • premier lancement, choix persistant sans toucher à la motricité', (tester) async {
+    SharedPreferences.setMockInitialValues({'touchSize': 80, 'reduceMotion': true});
+    final sp = await SharedPreferences.getInstance();
+    final c = _container(sp, beta: true);
+    addTearDown(c.dispose);
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const SeuilRoot()));
+    await tester.pumpAndSettle();
+    expect(find.text('Aperçu d’Horizon Libre'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('choose-calm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Aperçu de Calme Essentiel'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('save-day')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save-day')), findsNothing);
+    final restored = _container(sp, beta: true);
+    addTearDown(restored.dispose);
+    final settings = restored.read(settingsProvider);
+    expect(settings.calmDay, isTrue);
+    expect(settings.autonomy, isFalse);
+    expect(settings.touchSize, 80);
+    expect(settings.reduceMotion, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('SEUIL • la bascule attend la fin de la sortie et reprend à 7 h', (tester) async {
+    SharedPreferences.setMockInitialValues({'demo': true, 'seuil.calmDay': false});
+    final sp = await SharedPreferences.getInstance();
+    final tokens = MemoryTokenStorage();
+    await tokens.write(access: 'essai', refresh: 'essai');
+    final c = _container(sp, beta: true, tokens: tokens, simulate: true);
+    addTearDown(c.dispose);
+    var now = DateTime(2026, 12, 30, 19, 59);
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: SeuilRoot(clock: () => now)));
+    await tester.pumpAndSettle();
+    Brightness shown() => tester.widget<UnlimitedApp>(find.byType(UnlimitedApp)).appearance!;
+    final session = c.read(outingProvider.notifier) as _Session;
+    session.change(true);
+    await tester.pumpAndSettle();
+    expect(sp.getBool('seuil.heldNight'), isFalse);
+    now = DateTime(2026, 12, 30, 20);
+    await tester.pump(const Duration(minutes: 1));
+    expect(shown(), Brightness.light);
+    session.change(false);
+    await tester.pumpAndSettle();
+    expect(shown(), Brightness.dark);
+    expect(sp.containsKey('seuil.heldNight'), isFalse);
+    now = DateTime(2026, 12, 31, 7);
+    await tester.pump(const Duration(hours: 11));
+    await tester.pumpAndSettle();
+    expect(shown(), Brightness.light);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('SEUIL filtre aussi les anciens raccourcis Android', () {
     final chosen = ['admin', 'together', 'planning', 'pass'];
     expect(systemShortcuts(chosen, beta: true).map((s) => s['route']), ['/pass']);

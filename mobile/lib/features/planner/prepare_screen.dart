@@ -189,6 +189,11 @@ class _PrepareScreenState extends ConsumerState<PrepareScreen> {
     final a = _answer!, u = a.understood;
     String mark(String key, String v) => u.assumed.contains(key) ? '$v (supposé)' : v;
     return [
+      // En premier : ce qui n'a pas été compris change la confiance à donner aux lignes.
+      if (a.message != null) ...[
+        Semantics(liveRegion: true, child: Text(a.message!, key: const Key('prepare-message'), style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: Space.s),
+      ],
       Text('Touchez une ligne pour la corriger.', style: Theme.of(context).textTheme.bodyLarge),
       const SizedBox(height: Space.s),
       GlassCard(
@@ -207,10 +212,6 @@ class _PrepareScreenState extends ConsumerState<PrepareScreen> {
         const SizedBox(height: Space.s),
         const Text('Vos besoins ne sont pas renseignés. Je regarde l’entrée sans marche et les toilettes adaptées.', style: TextStyle(fontWeight: FontWeight.w700)),
         Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => context.push('/profile/needs'), child: const Text('Renseigner mes besoins'))),
-      ],
-      if (a.message != null) ...[
-        const SizedBox(height: Space.m),
-        Semantics(liveRegion: true, child: Text(a.message!, key: const Key('prepare-message'), style: const TextStyle(fontWeight: FontWeight.w700))),
       ],
       TextButton(onPressed: () => _go(_Step.wish), child: const Text('Redire mon envie')),
     ];

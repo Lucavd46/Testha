@@ -15,7 +15,33 @@
    - **Mode sombre** du système.
 6. Navigation par gestes TalkBack : balayer à droite ou à gauche pour l'élément suivant ou précédent, double-toucher pour activer, balayer à deux doigts pour faire défiler.
 
-## Grille de test
+## Le parcours SEUIL, à faire en premier (30 min)
+
+C'est la seule partie nécessaire avant la première vraie sortie. Elle marche en mode essai, sans serveur : installer l'APK, puis « Essayer sans compte ». Faire le parcours trois fois : à un doigt, avec TalkBack, puis avec un contacteur ou un clavier. Noter OK, KO ou partiel.
+
+En mode essai, la phrase n'est pas analysée et les lieux sont fictifs : l'application le dit, et on règle chaque ligne à la main. S3 et S4 vérifient alors le micro et la lecture ; la compréhension de la phrase demande un serveur.
+
+| # | Étape | Attendu | Un doigt | TalkBack | Contacteur |
+|---|---|---|---|---|---|
+| S1 | Premier lancement : choix Horizon ou Calme | Le choix est lu, l'aperçu est annoncé | | | |
+| S2 | « Préparer une sortie » depuis Aujourd'hui | Un seul geste, trois onglets lus : Aujourd'hui, Sorties, Moi | | | |
+| S3 | Dire l'envie au micro : « un concert samedi avec deux amis, 45 euros, rentré avant minuit et demi » | Début et fin d'écoute annoncés, le texte reste modifiable | | | |
+| S4 | Reformulation | Chaque élément compris est lu ; ce qui manque est demandé, jamais deviné | | | |
+| S5 | Les choix proposés | Trois au plus, chacun dit son maillon le plus faible | | | |
+| S6 | Fiche de confiance | Source, date et niveau lus en mots, jamais par la couleur seule | | | |
+| S7 | Aller et retour | Le retour est aussi détaillé que l'aller | | | |
+| S8 | Partager cette sortie | L'aperçu lu est exactement le texte envoyé. **S'arrêter avant l'envoi** | | | |
+| S9 | Pendant la sortie : « Départ limite du lieu » | L'heure est lue en premier, visible à bout de bras | | | |
+| S10 | Dire « je suis en retard », puis « l'ascenseur est en panne » | L'action comprise est répétée ; rien n'est envoyé à quelqu'un | | | |
+| S11 | Mode avion pendant la sortie | Le trajet retour reste lisible | | | |
+| S12 | Retour d'expérience | Fini en moins de 60 secondes (chronomètre) | | | |
+| S13 | Texte à 200 %, puis après 20 h (Bleu Heure) | Rien de coupé, rien d'illisible | | | |
+
+Arrêter l'essai et le noter si une information inconnue est présentée comme sûre.
+
+## Grille complète (héritée, facultative pour la bêta)
+
+Together, Admin et la navigation à cinq onglets sont fermés dans la bêta SEUIL : ignorer leurs lignes.
 
 Pour chaque ligne, noter OK, KO ou partiel, avec un commentaire (ce qui est lu, ordre, blocage).
 

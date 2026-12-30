@@ -107,7 +107,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             for (final e in _examples) ActionChip(label: Text(e), onPressed: _busy ? null : () => setState(() => _c.text = e)),
           ]),
           const SizedBox(height: Space.m),
-          ActionTile(key: const Key('trips'), icon: Icons.luggage_rounded, title: 'Mes voyages', subtitle: 'Plusieurs jours, dans une autre ville', onTap: () => context.push('/trips')),
+          if (!ref.watch(seuilProvider)) ActionTile(key: const Key('trips'), icon: Icons.luggage_rounded, title: 'Mes voyages', subtitle: 'Plusieurs jours, dans une autre ville', onTap: () => context.push('/trips')),
           const SizedBox(height: Space.s),
           ActionTile(key: const Key('requests'), icon: Icons.support_agent_rounded, title: 'Mes demandes', subtitle: 'Place PMR, assistance, transport adapté', onTap: () => context.push('/requests')),
           const SizedBox(height: Space.s),
@@ -362,7 +362,7 @@ class _PlanBodyState extends State<_PlanBody> {
       if (open && real && plan.place!.placeId.isNotEmpty) (key: 'plan-access', icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre, aller et retour', spoken: null, go: () => go('/accesses/${plan.place!.placeId}?planId=${plan.id}')),
       if (open && real) (key: 'plan-equipment', icon: Icons.accessible_forward_rounded, label: 'Préparer mon équipement', spoken: null, go: () => go('/equipment/outings/${plan.id}')),
       if (open && real) (key: 'plan-request', icon: Icons.support_agent_rounded, label: 'Suivre une demande de place ou d’assistance', spoken: null, go: () => go(Uri(path: '/requests', queryParameters: {'planId': plan.id, 'title': plan.title, 'date': dayKey(plan.date), 'kind': 'concert'}).toString())),
-      if (open && real) (key: 'plan-trip', icon: Icons.luggage_rounded, label: 'Commencer un voyage avec ce plan', spoken: null, go: () => go(Uri(path: '/trips/new', queryParameters: {'planId': plan.id, 'title': plan.title, 'from': dayKey(plan.date)}).toString())),
+      if (open && real && !beta) (key: 'plan-trip', icon: Icons.luggage_rounded, label: 'Commencer un voyage avec ce plan', spoken: null, go: () => go(Uri(path: '/trips/new', queryParameters: {'planId': plan.id, 'title': plan.title, 'from': dayKey(plan.date)}).toString())),
       if (real) (key: 'plan-redo', icon: Icons.replay_rounded, label: 'Refaire cette sortie', spoken: null, go: () => go('/plans/${plan.id}/refaire')),
     ];
     return ListView(
@@ -371,7 +371,7 @@ class _PlanBodyState extends State<_PlanBody> {
         // Le nom du lieu est écrit juste dessous, dans sa carte.
         Semantics(header: true, child: Text(plan.place == null ? plan.title : plan.title.replaceFirst(' — ${plan.place!.name}', ''), style: t.headlineSmall)),
         const SizedBox(height: 4),
-        Text('« ${plan.intent} »', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
+        if (!beta) Text('« ${plan.intent} »', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
         const SizedBox(height: Space.m),
         if (plan.alerts.isNotEmpty) ...[
           GlassCard(
@@ -427,6 +427,7 @@ class _PlanBodyState extends State<_PlanBody> {
               for (final r in plan.feasibilityReasons) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $r')),
           ]),
         ),
+        if (beta && plan.status != 'CANCELLED') _SeuilJourney(plan),
         if (plan.place != null) ...[
           const SizedBox(height: Space.m),
           GlassCard(
@@ -437,7 +438,7 @@ class _PlanBodyState extends State<_PlanBody> {
               ]),
               Text(plan.place!.address, style: TextStyle(color: p.muted)),
               const SizedBox(height: Space.s),
-              AccessBadge(level: plan.place!.accessLevel),
+              if (!beta) AccessBadge(level: plan.place!.accessLevel),
               if (!plan.place!.virtualVenue)
                 Align(
                   alignment: Alignment.centerLeft,
@@ -504,7 +505,7 @@ class _PlanBodyState extends State<_PlanBody> {
           const SectionHeader('Trajet'),
           TravelCard(travel: plan.travel!, returnDeadline: plan.returnDeadline),
         ],
-        if (plan.timeline.isNotEmpty) ...[
+        if (!beta && plan.timeline.isNotEmpty) ...[
           const SectionHeader('Déroulé'),
           _Schedule(items: plan.timeline),
         ],
@@ -732,3 +733,55 @@ class _StepNode extends StatelessWidget {
 
 /// Utilisé par d'autres écrans pour afficher l'heure.
 String planTime(DateTime d) => hm(d);
+
+class _SeuilJourney extends StatelessWidget {
+  final Plan plan;
+  const _SeuilJourney(this.plan);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.palette;
+    final door = plan.door;
+    final limit = door?.latestExit;
+    final compact = MediaQuery.textScalerOf(context).scale(16) >= 24;
+    final rows = <({String time, String label, bool back})>[
+      if (door != null) ...[
+        (time: door.leaveHome == null ? 'Inconnu' : clock(door.leaveHome!), label: 'Départ prévu', back: false),
+        (time: door.arriveVenue == null ? 'Inconnue' : clock(door.arriveVenue!), label: 'Arrivée sur place', back: false),
+        (time: clock(door.leaveVenue), label: 'Départ du lieu prévu', back: true),
+        (time: door.home == null ? 'Inconnu' : clock(door.home!), label: 'Retour estimé', back: true),
+      ] else
+        for (final item in plan.timeline)
+          (time: item.time.isEmpty ? 'Inconnu' : item.time, label: item.label, back: item.kind == 'return'),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHeader('Aller et retour'),
+      GlassCard(key: const Key('seuil-journey'), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (limit == null)
+          Text('Départ limite inconnu · vérifiez le retour.', style: t.titleMedium?.copyWith(color: p.declared))
+        else ...[
+          Text('Départ limite du lieu', style: t.titleMedium),
+          Text('${clock(limit)} · ${limit.day}/${limit.month}', style: t.headlineSmall?.copyWith(color: p.primary)),
+        ],
+        if (door == null && rows.isNotEmpty) Text('Horaires indicatifs', style: t.bodySmall),
+        for (final row in rows)
+          MergeSemantics(child: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(row.back ? Icons.subdirectory_arrow_left_rounded : Icons.circle_outlined, size: 20, color: row.back ? p.accent : p.primary),
+              const SizedBox(width: 10),
+              Expanded(child: Flex(
+                direction: compact ? Axis.vertical : Axis.horizontal,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: compact ? null : 96, child: Text(row.time, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                  if (compact) Text(row.label) else Expanded(child: Text(row.label)),
+                ],
+              )),
+            ]),
+          )),
+      ])),
+    ]);
+  }
+}

@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,12 +79,18 @@ class _Body extends ConsumerWidget {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
     final s = d.summary;
+    final beta = ref.watch(seuilProvider);
+    final ordered = beta ? priorityAttributes(d.attributes) : d.attributes;
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
       children: [
-        PlaceHero(category: s.category, photoUrl: d.photoUrls.isNotEmpty ? d.photoUrls.first : null, credit: d.photoCredit, height: 210),
+        if (!beta || (!context.simplified && d.photoUrls.isNotEmpty)) PlaceHero(category: s.category, photoUrl: d.photoUrls.isNotEmpty ? d.photoUrls.first : null, credit: d.photoCredit, height: 210),
         const SizedBox(height: Space.m),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (beta) ...[
+          ProvenanceBadge(provenance: s.provenance),
+          const SizedBox(height: 10),
+          Semantics(header: true, child: Text(s.name, style: t.headlineMedium)),
+        ] else Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // « container » : le titre reste un en-tête à part, sans avaler la pastille de provenance.
           Expanded(child: Semantics(header: true, container: true, child: Text(s.name, style: t.headlineMedium))),
           const SizedBox(width: Space.s),
@@ -92,14 +99,18 @@ class _Body extends ConsumerWidget {
         Text('${categoryLabels[s.category] ?? s.category} · ${s.address}', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.m),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          AccessBadge(level: s.accessLevel),
+          if (!beta) AccessBadge(level: s.accessLevel),
           if (d.rating != null) Chip(avatar: const Icon(Icons.star_rounded, size: 18), label: Text('${d.rating} · ${d.reviewCount} avis')),
         ]),
         if (s.isDemo) ...[
           const SizedBox(height: Space.s),
           Text('Lieu fictif de démonstration : ces informations ne décrivent aucun lieu réel.', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
         ],
-        if (s.freedomScore != null) ...[
+        if (beta) ...[
+          const SizedBox(height: Space.m),
+          VenueChecks(attributes: ordered, needs: s.needs),
+        ],
+        if (!beta && s.freedomScore != null) ...[
           const SizedBox(height: Space.m),
           _FreedomScoreCard(score: s.freedomScore!),
         ],
@@ -115,7 +126,7 @@ class _Body extends ConsumerWidget {
             onTap: () => launchUrl(Uri.parse('geo:${s.latitude},${s.longitude}?q=${s.latitude},${s.longitude}(${Uri.encodeComponent(s.name)})'), mode: LaunchMode.externalApplication),
           ),
           _QuickAction(icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre', onTap: () => context.push('/accesses/${s.id}')),
-          if (s.category == 'HOTEL')
+          if (!beta && s.category == 'HOTEL')
             _QuickAction(
               icon: Icons.bed_rounded,
               label: 'Vérifier une chambre',
@@ -124,7 +135,7 @@ class _Body extends ConsumerWidget {
           _QuickAction(
             icon: Icons.chat_bubble_rounded,
             label: 'Demander au Copilot',
-            onTap: () => context.go('/assistant?q=${Uri.encodeQueryComponent('Explique le score de ${s.name}')}'),
+            onTap: () => context.push('/assistant?q=${Uri.encodeQueryComponent(beta ? 'Quels points vérifier pour ${s.name} ?' : 'Explique le score de ${s.name}')}'),
           ),
           _QuickAction(
             icon: Icons.report_gmailerrorred_rounded,
@@ -136,7 +147,7 @@ class _Body extends ConsumerWidget {
           const SectionHeader('Signalements récents'),
           for (final r in d.openReports) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: _ReportCard(r, onDeny: () => _deny(context, ref, r))),
         ],
-        if (s.needs.isNotEmpty) ...[
+        if (!beta && s.needs.isNotEmpty) ...[
           const SectionHeader('Pour vous'),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: Space.s),
@@ -159,7 +170,7 @@ class _Body extends ConsumerWidget {
         GlassCard(
           padding: const EdgeInsets.symmetric(vertical: Space.s),
           child: Column(children: [
-            for (final a in d.attributes) _AttributeTile(a: a, placeId: s.id, onChanged: refresh),
+            for (final a in ordered) _AttributeTile(a: a, placeId: s.id, onChanged: refresh),
           ]),
         ),
         const SectionHeader('D’où viennent ces informations ?'),
@@ -317,19 +328,21 @@ class _AttributeTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    final beta = ref.watch(seuilProvider);
+    final unknown = beta && doubtful(a);
     final sub = [
-      if (a.verifiedAt != null) 'Vérifié le ${a.verifiedAt!.day}/${a.verifiedAt!.month}/${a.verifiedAt!.year}',
+      if (a.verifiedAt != null) '${unknown ? 'Dernier relevé' : 'Vérifié'} le ${a.verifiedAt!.day}/${a.verifiedAt!.month}/${a.verifiedAt!.year}',
       if (a.unknownReason != null && a.unknownReason != 'information manquante') a.unknownReason!
       else if (a.stale) 'à revérifier',
-      if (a.source != null && a.verifiedAt == null) a.source!,
+      if (a.source != null && (beta || a.verifiedAt == null)) a.source!,
     ].join(' · ');
     return MergeSemantics(
       child: ListTile(
         title: Text(a.label),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_value(), style: TextStyle(color: a.value == null ? p.muted : p.onSurface, fontWeight: FontWeight.w600)),
+          Text(unknown ? 'À confirmer' : _value(), style: TextStyle(color: a.value == null ? p.muted : p.onSurface, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
-          InfoStatusChip(status: a.status),
+          InfoStatusChip(status: unknown ? 'UNKNOWN' : a.status),
           if (sub.isNotEmpty) Text(sub, style: TextStyle(color: p.muted, fontSize: 12)),
         ]),
         isThreeLine: true,
@@ -521,5 +534,66 @@ class _ReportCard extends StatelessWidget {
           ),
       ]),
     );
+  }
+}
+
+bool doubtful(AccessAttribute a) => a.stale || a.contested || a.unknownReason != null ||
+    a.value == null || a.value!.trim().isEmpty || a.value == 'unknown' ||
+    !const {'VERIFIED', 'DECLARED', 'CONFIRMED'}.contains(a.status) ||
+    (a.status == 'VERIFIED' && (a.verifiedAt == null || (a.source ?? '').trim().isEmpty));
+
+int _rank(AccessAttribute a) {
+  if (doubtful(a)) return 1;
+  if (a.value == 'no' || a.value == 'partial') return 0;
+  return switch (a.status) { 'DECLARED' => 2, 'CONFIRMED' => 3, _ => 4 };
+}
+
+List<AccessAttribute> priorityAttributes(List<AccessAttribute> items) => [
+  for (var level = 0; level <= 4; level++)
+    for (final item in items)
+      if (_rank(item) == level) item,
+];
+
+class VenueChecks extends StatelessWidget {
+  final List<AccessAttribute> attributes;
+  final List<NeedCheck> needs;
+  const VenueChecks({super.key, required this.attributes, required this.needs});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = Theme.of(context).textTheme;
+    final blockers = needs.where((n) => n.result != 'met' || n.status != 'VERIFIED');
+    return GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(header: true, child: Text('Avant de partir', style: t.titleLarge)),
+      for (final n in blockers)
+        Padding(padding: const EdgeInsets.only(top: 10), child: Text(
+          '${n.label} · ${n.result == 'unmet' ? 'Besoin non satisfait' : n.essential ? 'Indispensable, à vérifier' : 'À confirmer'}',
+          style: TextStyle(color: p.danger, fontWeight: FontWeight.bold),
+        )),
+      if (attributes.isEmpty) const Text('Aucun détail d’accès disponible. Contactez le lieu.'),
+      for (final a in attributes.take(4)) _row(context, a),
+      if (attributes.length > 4)
+        Text('Tous les critères et leurs sources figurent plus bas.', style: t.bodySmall),
+    ]));
+  }
+
+  Widget _row(BuildContext context, AccessAttribute a) {
+    final p = context.palette;
+    final unknown = doubtful(a);
+    final color = unknown ? p.unknown : _rank(a) == 0 ? p.danger : a.status == 'DECLARED' ? p.declared : p.primary;
+    final status = switch (a.status) { 'VERIFIED' => 'Vérifié', 'CONFIRMED' => 'Confirmé', _ => 'Déclaré' };
+    final value = switch (a.value) { 'yes' => 'Oui', 'no' => 'Non', 'partial' => 'Partiel', _ => a.value };
+    return MergeSemantics(child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ExcludeSemantics(child: Icon(unknown ? Icons.help_outline_rounded : Icons.info_outline, color: color)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(a.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(unknown ? (a.contested ? 'Contesté · à vérifier' : a.stale ? 'Périmé · à vérifier' : 'Inconnu · à vérifier') : '$value · $status', style: TextStyle(color: color)),
+        ])),
+      ]),
+    ));
   }
 }

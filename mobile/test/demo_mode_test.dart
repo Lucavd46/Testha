@@ -252,6 +252,19 @@ void main() {
   final group1 = ((_snapshot['get'] as Map)['/together/groups'] as Map)['items'] as List;
   final gid = (group1.first as Map)['id'];
   String first(String prefix) => ((_snapshot['get'] as Map).keys.cast<String>()).firstWhere((k) => k.startsWith(prefix) && k.length > prefix.length);
+  testWidgets('SEUIL • accès, puis aller-retour du plan en mode essai', (tester) async {
+    final c = await _pump(tester, beta: true);
+    final router = c.read(routerProvider);
+    router.go(first('/places/'));
+    await tester.pumpAndSettle();
+    expect(find.text('Avant de partir'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    router.go('/plans/${first('/planner/plans/').split('/').last}');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('seuil-journey')), findsOneWidget);
+    expect(find.text('Départ limite inconnu · vérifiez le retour.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   final routes = <String>[
     '/home', '/explore', '/explore?tab=events', '/assistant', '/assistant/briefing', '/assistant/settings', '/calendar', '/planner', '/favorites', '/events',
     first('/places/'), '/plans/${first('/planner/plans/').split('/').last}',

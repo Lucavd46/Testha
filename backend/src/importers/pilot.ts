@@ -11,6 +11,7 @@ import { prisma } from '../lib/prisma';
  *  - idempotent : upsert par (sourceName, externalId) ; une valeur inchangée ne crée pas d'historique ;
  *  - une information communautaire (modérée) ou vérifiée sur place n'est jamais écrasée par un import ;
  *  - chaque changement de valeur est historisé (AttributeChange) ;
+ *  - une information que la source ne publie plus redevient inconnue (historisée) ;
  *  - une valeur importée qui contredit une valeur communautaire marque l'information « contestée ».
  */
 /** Sources d'import connues et libellé affiché (provenance). */
@@ -19,6 +20,9 @@ export const SOURCE_LABELS: Record<string, string> = {
   openstreetmap: 'OpenStreetMap',
   ville_de_lyon: 'Ville de Lyon (données ouvertes)',
 };
+
+/** Information issue d'un import, et non de la communauté ni d'une vérification. */
+const isImported = (source: string | null) => Object.values(SOURCE_LABELS).some((l) => source?.startsWith(l));
 
 export interface SnapshotPlace {
   sourceName: 'acceslibre' | 'openstreetmap' | 'ville_de_lyon';
@@ -31,6 +35,8 @@ export interface SnapshotPlace {
   longitude: number;
   website?: string | null;
   phone?: string | null;
+  /** Tag « opening_hours » tel que publié. */
+  openingHours?: string | null;
   license: string;
   sourceUrl?: string | null;
   sourceUpdatedAt?: string | null;
@@ -83,7 +89,7 @@ export function loadSnapshot(file = DEFAULT_SNAPSHOT): Snapshot {
 
 /** retire : supprimer les lieux importés absents de l'instantané (uniquement pour un instantané complet de la zone). */
 export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { retire?: boolean } = {}) {
-  const stats = { created: 0, updated: 0, attributesChanged: 0, attributesUnchanged: 0, communityKept: 0, contested: 0, retired: 0, retiredKept: 0 };
+  const stats = { created: 0, updated: 0, attributesChanged: 0, attributesUnchanged: 0, attributesWithdrawn: 0, communityKept: 0, contested: 0, retired: 0, retiredKept: 0 };
   for (const sp of snap.places) {
     const sourceUpdatedAt = sp.sourceUpdatedAt ? new Date(sp.sourceUpdatedAt) : null;
     const data = {
@@ -95,6 +101,7 @@ export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { r
       longitude: sp.longitude,
       website: sp.website ?? null,
       phone: sp.phone ?? null,
+      openingHours: sp.openingHours?.slice(0, 300) ?? null,
       isDemo: false,
       origin: 'IMPORTED' as const,
       source: SOURCE_LABELS[sp.sourceName] ?? sp.sourceName,
@@ -139,6 +146,16 @@ export async function importSnapshot(snap: Snapshot, now = new Date(), opts: { r
           data: { placeId: place.id, key: a.key, oldValue: cur?.value ?? null, newValue: a.value, oldStatus: cur?.status ?? null, newStatus: 'DECLARED', cause },
         });
         stats.attributesChanged++;
+      }
+      // Information que la source ne publie plus : inconnue, et non « oui » jusqu'à péremption.
+      const published = new Set(sp.attributes.map((a) => a.key));
+      for (const cur of current.values()) {
+        if (published.has(cur.key) || cur.status !== 'DECLARED' || !isImported(cur.source)) continue;
+        await tx.accessibilityAttribute.update({ where: { id: cur.id }, data: { value: null, status: 'UNKNOWN', source: null, collectedAt: null, contested: false } });
+        await tx.attributeChange.create({
+          data: { placeId: place.id, key: cur.key, oldValue: cur.value, newValue: null, oldStatus: cur.status, newStatus: 'UNKNOWN', cause: `import:${sp.sourceName}` },
+        });
+        stats.attributesWithdrawn++;
       }
     });
   }

@@ -1,0 +1,189 @@
+{
+ "planId": "1b33f662-fa0c-451b-b5d3-8b3cb7d8bb75",
+ "place": {
+  "name": "Salle du Doute",
+  "title": "Salle du Doute"
+ },
+ "outingDay": "2027-01-16",
+ "when": "le samedi 16 janvier à 20 h 00",
+ "contact": {
+  "phone": "+33 1 99 00 00 00",
+  "email": null,
+  "website": null
+ },
+ "questions": [
+  {
+   "topic": "toilet",
+   "label": "Toilettes adaptées",
+   "question": "Y a-t-il des toilettes adaptées, ouvertes pendant la sortie et accessibles sans marche ?",
+   "why": "Aucune information.",
+   "essential": true
+  },
+  {
+   "topic": "entrance",
+   "label": "Entrée",
+   "question": "Peut-on entrer sans aucune marche ? Si c’est par une autre porte, laquelle, et qui l’ouvre ?",
+   "why": "Déclaré, pas vérifié sur place.",
+   "essential": true
+  },
+  {
+   "topic": "wheelchair_spot",
+   "label": "Emplacement fauteuil",
+   "question": "Y a-t-il un emplacement pour un fauteuil, et comment le réserver ?",
+   "why": "Disponibilité non connue.",
+   "essential": false
+  }
+ ],
+ "more": [],
+ "message": "Bonjour,\n\nJe prépare une sortie à Salle du Doute, le samedi 16 janvier à 20 h 00. Pouvez-vous me répondre sur ces points ?\n\n1. Y a-t-il des toilettes adaptées, ouvertes pendant la sortie et accessibles sans marche ?\n2. Peut-on entrer sans aucune marche ? Si c’est par une autre porte, laquelle, et qui l’ouvre ?\n3. Y a-t-il un emplacement pour un fauteuil, et comment le réserver ?\n\nMerci beaucoup.",
+ "transport": null,
+ "bookings": [
+  {
+   "topic": "ticket",
+   "label": "Billet",
+   "state": "todo",
+   "answerId": null
+  },
+  {
+   "topic": "pmr_request",
+   "label": "Demande de place PMR",
+   "state": "todo",
+   "answerId": null
+  },
+  {
+   "topic": "pmr_confirmed",
+   "label": "Place PMR confirmée",
+   "state": "todo",
+   "answerId": null
+  }
+ ],
+ "answers": [
+  {
+   "id": "8835de95-4d06-4c81-8f7c-c2dd9651af5e",
+   "topic": "door_width",
+   "access": null,
+   "value": "72",
+   "conditions": null,
+   "note": null,
+   "source": "phone",
+   "placeName": "Salle du Doute",
+   "label": "Largeur de passage de la porte",
+   "text": "Votre note : 72 cm, obtenu au téléphone le 27/12/2026, pour cette sortie seulement",
+   "status": "valid",
+   "opposed": false,
+   "scope": "OUTING",
+   "outingDay": "2027-01-16",
+   "answeredOn": "2026-12-27",
+   "validUntil": null,
+   "remindAt": null
+  }
+ ],
+ "topics": [
+  {
+   "topic": "entrance",
+   "label": "Entrée",
+   "input": "yesno",
+   "oneDay": false,
+   "access": true
+  },
+  {
+   "topic": "door_width",
+   "label": "Largeur de passage de la porte",
+   "input": "cm",
+   "oneDay": false,
+   "access": true
+  },
+  {
+   "topic": "step_height",
+   "label": "Hauteur de la marche ou du seuil",
+   "input": "cm",
+   "oneDay": false,
+   "access": true
+  },
+  {
+   "topic": "elevator",
+   "label": "Ascenseur",
+   "input": "yesno",
+   "oneDay": false,
+   "access": false
+  },
+  {
+   "topic": "wheelchair_spot",
+   "label": "Emplacement fauteuil",
+   "input": "yesno",
+   "oneDay": false,
+   "access": false
+  },
+  {
+   "topic": "companion",
+   "label": "Accompagnant·e",
+   "input": "yesno",
+   "oneDay": false,
+   "access": false
+  },
+  {
+   "topic": "toilet",
+   "label": "Toilettes adaptées",
+   "input": "yesno",
+   "oneDay": false,
+   "access": false
+  },
+  {
+   "topic": "parking",
+   "label": "Stationnement PMR",
+   "input": "yesno",
+   "oneDay": false,
+   "access": false
+  },
+  {
+   "topic": "quiet_space",
+   "label": "Espace calme",
+   "input": "yesno",
+   "oneDay": false,
+   "access": false
+  },
+  {
+   "topic": "rest_seating",
+   "label": "Assises de repos",
+   "input": "yesno",
+   "oneDay": false,
+   "access": false
+  },
+  {
+   "topic": "boarding",
+   "label": "Embarquement",
+   "input": "yesno",
+   "oneDay": true,
+   "access": false
+  },
+  {
+   "topic": "transport_booked",
+   "label": "Transport réservé",
+   "input": "yesno",
+   "oneDay": true,
+   "access": false
+  },
+  {
+   "topic": "ticket",
+   "label": "Billet",
+   "input": "yesno",
+   "oneDay": true,
+   "access": false
+  },
+  {
+   "topic": "pmr_request",
+   "label": "Demande de place PMR",
+   "input": "yesno",
+   "oneDay": true,
+   "access": false
+  },
+  {
+   "topic": "pmr_confirmed",
+   "label": "Place PMR confirmée",
+   "input": "yesno",
+   "oneDay": true,
+   "access": false
+  }
+ ],
+ "note": "Vos notes sont privées : ni le lieu, ni vos contacts, ni les autres personnes ne les voient. Rien n’est envoyé par l’application."
+}

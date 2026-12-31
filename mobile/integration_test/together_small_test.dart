@@ -21,7 +21,7 @@ void main() {
     // Données réelles préparées par l'API : une amie, un groupe, une sortie, des messages.
     final email = 'petit-${DateTime.now().millisecondsSinceEpoch}@test.invalid';
     final account = await testApi('POST', '/auth/register', expected: 201, body: {
-      'email': email, 'password': 'TestUnlimited2026', 'displayName': 'Camille', 'acceptPrivacy': true,
+      'email': email, 'password': 'TestUnlimited2026', 'displayName': 'Camille', 'acceptPrivacy': true, 'confirmMinAge': 15,
     });
     final token = account['accessToken'] as String;
     final myId = (await testApi('PUT', '/together/me', token: token, body: {

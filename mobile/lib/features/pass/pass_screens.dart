@@ -11,7 +11,7 @@ import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import '../life/life_providers.dart';
-import '../life/share_schedule_screen.dart' show ShareTile;
+import '../life/share_schedule_screen.dart' show ShareTile, copiesRemain, showRevoked;
 import 'pass_labels.dart';
 import '../profile/needs_consent.dart';
 
@@ -79,7 +79,7 @@ class _PassShares extends ConsumerWidget {
             onRevoke: () async {
               await ref.read(repositoryProvider).revokePassShare(s.id);
               ref.invalidate(passSharesProvider);
-              if (context.mounted) showMessage(context, 'QR code révoqué : il ne fonctionne plus.');
+              if (context.mounted) await showRevoked(context);
             },
           ),
       ]),
@@ -196,6 +196,7 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     final c = _c!
       ..firstName = _first.text
       ..mobilityDetails = _mob.text
@@ -271,24 +272,24 @@ class _PassEditorScreenState extends ConsumerState<PassEditorScreen> {
             const SizedBox(height: Space.s),
             OutlinedButton.icon(icon: const Icon(Icons.person_search_rounded), label: const Text('Reprendre des éléments de mon profil'), onPressed: _suggest),
             const SectionHeader('Prénom'),
-            TextField(controller: _first, decoration: const InputDecoration(labelText: 'Prénom affiché (facultatif)')),
+            TextField(controller: _first, decoration: const InputDecoration(labelText: 'Prénom affiché', helperText: 'Facultatif')),
             _warn('identity'),
             const SectionHeader('Mobilité'),
             _chips(passMobility, c.mobilityModes, (v) => c.mobilityModes = v),
-            TextField(controller: _mob, maxLength: 300, decoration: const InputDecoration(labelText: 'Précision (ex. largeur du fauteuil)')),
+            TextField(controller: _mob, maxLength: 300, decoration: const InputDecoration(labelText: 'Votre mobilité', helperText: 'Facultatif. Par exemple, la largeur du fauteuil.')),
             _warn('mobility'),
             const SectionHeader('Accessibilité des lieux'),
             _chips(passAccess, c.accessNeeds, (v) => c.accessNeeds = v),
-            TextField(controller: _acc, maxLength: 300, decoration: const InputDecoration(labelText: 'Précision, lieux (facultatif)')),
+            TextField(controller: _acc, maxLength: 300, decoration: const InputDecoration(labelText: 'Les lieux', helperText: 'Facultatif. Une précision à ajouter.')),
             _warn('access'),
             const SectionHeader('Accompagnement'),
             _chips(passSupport, c.supportNeeds, (v) => c.supportNeeds = v),
-            TextField(controller: _sup, maxLength: 300, decoration: const InputDecoration(labelText: 'Précision, accompagnement (facultatif)')),
+            TextField(controller: _sup, maxLength: 300, decoration: const InputDecoration(labelText: 'Votre aide', helperText: 'Facultatif. Une précision sur l’accompagnement.')),
             _warn('support'),
             const SectionHeader('Communication'),
             _chips(passComm, c.commPrefs, (v) => c.commPrefs = v),
-            TextField(controller: _lang, decoration: const InputDecoration(labelText: 'Langues (séparées par des virgules)')),
-            TextField(controller: _com, maxLength: 300, decoration: const InputDecoration(labelText: 'Précision, communication (facultatif)')),
+            TextField(controller: _lang, decoration: const InputDecoration(labelText: 'Langues', helperText: 'Séparées par des virgules')),
+            TextField(controller: _com, maxLength: 300, decoration: const InputDecoration(labelText: 'Communication', helperText: 'Facultatif. Une précision sur la communication.')),
             _warn('communication'),
             SectionHeader('Informations pratiques', trailing: c.practical.length >= 6
                 ? null
@@ -379,6 +380,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
   }
 
   Future<void> _doPreview() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -395,6 +397,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
   }
 
   Future<void> _share() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       final s = await ref.read(repositoryProvider).createPassShare(passSections.where(_sections.contains).toList(), minutes: _minutes, acknowledgeSensitive: _ack);
@@ -463,7 +466,7 @@ class _PassShareScreenState extends ConsumerState<PassShareScreen> {
               },
             ),
           ] else
-            EmptyState(icon: Icons.link_off_rounded, title: _revoked ? 'QR code révoqué' : 'QR code expiré', body: 'Ce lien ne fonctionne plus. Personne ne peut plus voir votre carte avec.'),
+            EmptyState(icon: Icons.link_off_rounded, title: _revoked ? 'QR code révoqué' : 'QR code expiré', body: 'Ce lien ne fonctionne plus. Personne ne peut plus voir votre carte avec. $copiesRemain'),
           const SectionHeader('Ce que voit la personne'),
           PassCardView(sections: _preview?.rendered ?? const []),
         ]),

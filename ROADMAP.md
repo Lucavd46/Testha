@@ -53,3 +53,7 @@ Ensuite : études et emploi · mode inclusif · partenariats · international.
 
 ## Modèle économique (à valider)
 Freemium responsable : tout ce qui touche à l'accessibilité reste gratuit. Premium facultatif (personnalisation avancée), offres pour établissements et organisateurs, partenariats associatifs. Jamais de publicité ciblée sur le handicap.
+
+## Suite : bêta privée, puis F16 à F30
+
+État par vague et prochaine action : `docs/CONTINUITE.md`. Verdict de la bêta et suite proposée après les premiers testeurs : `docs/VAGUE8_BETA_PRIVEE.md`. Conditions avant d'inviter quelqu'un : `docs/CHECKLIST_LANCEMENT.md`.

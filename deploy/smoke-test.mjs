@@ -39,7 +39,7 @@ const inviteRequired = cfg.json?.inviteRequired === true;
 
 const email = `smoke-${Date.now()}@test.invalid`;
 const password = `Smoke${Math.random().toString(36).slice(2, 10)}42`;
-const reg = { email, password, displayName: 'Test automatique', acceptPrivacy: true };
+const reg = { email, password, displayName: 'Test automatique', acceptPrivacy: true, confirmMinAge: cfg.json?.minAge ?? 15 };
 if (inviteRequired) {
   const denied = await call('POST', '/auth/register', reg);
   check(denied.status === 403, 'inscription refusée sans code d’invitation', String(denied.status));
@@ -51,7 +51,8 @@ if (inviteRequired) {
 const created = await call('POST', '/auth/register', { ...reg, ...(invite ? { inviteCode: invite } : {}) });
 check(created.status === 201 && created.json?.accessToken, 'inscription', `${created.status} en ${created.ms} ms`);
 const dup = await call('POST', '/auth/register', { ...reg, ...(invite ? { inviteCode: invite } : {}) });
-check(dup.status === 409, 'doublon d’e-mail refusé', String(dup.status));
+// Avec une invitation personnelle à usage unique, le code est déjà consommé : 403 avant même de regarder l’adresse.
+check(dup.status === 409 || (inviteRequired && dup.status === 403), 'doublon d’e-mail refusé', String(dup.status));
 const badLogin = await call('POST', '/auth/login', { email, password: 'mauvais-mot-de-passe-1' });
 check(badLogin.status === 401, 'mauvais mot de passe refusé', String(badLogin.status));
 const login = await call('POST', '/auth/login', { email, password });

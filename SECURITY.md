@@ -63,6 +63,8 @@ Export complet : `GET /me/export`. Suppression du compte : cascade sur toutes ce
 - **Isolation des comptes** : un autre compte ne peut ni lire, ni valider, ni cocher, ni annuler un plan (test `p2.concurrency`). Favoris d'événements, obstacles et conversations sont filtrés par `userId`.
 - **Obstacles** : 20 signalements en attente au maximum par compte. Publication seulement après modération, sans auto-modération. L'auteur n'est jamais exposé.
 - **Préférences de déplacement** (arrêt de domicile, heure de retour) : dans le profil sensible chiffré.
+- **Position** : permission demandée seulement par « Ajouter ma position » (Prévenir un proche), une lecture, au premier plan. Le service d'arrière-plan du greffon est retiré du manifeste. Aucune position n'est envoyée au serveur ni gardée.
+- **Voix de lecture** : une voix qui demande le réseau n'est jamais choisie.
 - **Saisie vocale** : permission `RECORD_AUDIO` demandée au premier usage. Reconnaissance forcée sur l'appareil (`onDevice`), sans repli en ligne.
 - **OpenAPI** public (`/api/v1/openapi.json`) : il décrit les routes, jamais de données.
 
@@ -99,7 +101,7 @@ Chaque point ci-dessous est couvert par `backend/tests/p8.together-v4.test.ts` o
 ## Vague 3 : Freedom Admin, Copilot 3.0, widget (2026-12-24)
 Couvert par `backend/tests/w3.admin.test.ts`, `backend/tests/w3.copilot3.test.ts` et `mobile/test/launch_widget_test.dart`.
 
-- **Aucun document stocké** dans Freedom Admin : la liste de pièces ne garde qu'une case cochée. Le dépôt de justificatifs attend une validation juridique et technique.
+- **Aucun document stocké sur le serveur** par Freedom Admin. Depuis F25, le serveur garde la fiche d'une pièce (nom chiffré, dates, versions), jamais son contenu. La copie facultative est chiffrée sur le téléphone, effacée à la déconnexion et au retrait de l'accord. Un dépôt de justificatifs sur le serveur attend toujours une validation juridique et technique.
 - **Chiffrement au repos** (AES-256-GCM) : titre, organisme, numéro et notes des démarches, libellés d'échéances, historique, mémoire du Copilot.
 - **Isolation** : chaque démarche, échéance et souvenir est filtré par compte ; un autre compte reçoit 404. Limites : 50 démarches, 30 échéances par démarche, 100 souvenirs.
 - **Courriers** : générés à la demande, jamais envoyés, rien de médical inséré ; le brouillon n'est pas conservé.
@@ -125,3 +127,24 @@ Couvert par `backend/tests/w4.moderation.test.ts`. Détail : [docs/VAGUE4_MODERA
 - **Mineurs** : séparation avec les adultes vérifiée à chaque invitation, acceptation et entrée dans un groupe. Âge déclaré, non vérifié. Les dates gardées pour un mineur permettent de déduire son mois de naissance.
 - **Conservation** : extraits signalés effacés 183 jours après la décision, sauf réexamen en cours.
 - **Export** : âge déclaré et mesures inclus dans l'export du compte. **Suppression du compte** : tout est effacé, mesures comprises, ce qui permet de contourner une mesure par une réinscription.
+
+## Vague 8 et F8 à F15 (2026-12-27)
+
+- `GET /auth/config` est public et donne l'âge minimal et la présence d'un code d'invitation. Rien de personnel.
+- Invitations et codes de mot de passe : usage limité, expiration, révocation ; seule une empreinte est gardée.
+- Nouvelles tables personnelles chiffrées, exportées, effacées au retrait de l'accord : `VenueAnswer`, `OutingSession`, `OutingRevision`, `PlanEdit`, `OutingReview`, `OutingTemplate`.
+- Un signalement passe par un filtre (adresse, téléphone, heure, habitude) puis par la relecture de son auteur. Le filtre peut laisser passer une tournure.
+- Une sortie en cours est gardée sur le téléphone dans le stockage chiffré du système, effacée à la déconnexion ou à la fermeture de la session.
+
+## F27 et F28 (2026-12-27)
+
+- **Frais d'une sortie** : `TogetherLedger` et `TogetherCostPrivate` sont chiffrés. Un membre hors des comptes ne reçoit aucun montant. Le plafond et les frais personnels ne figurent que dans la réponse faite à leur auteur (testé). Aucune transaction ni coordonnée bancaire.
+- **Widget « Prochaine étape »** : l'app n'écrit dans le stockage privé du téléphone que ce qui doit s'afficher ; par défaut, des heures seulement. Ce fichier n'est pas chiffré : son contenu est déjà visible sur l'écran d'accueil. Il est effacé à la déconnexion.
+- **Écran demandé de l'extérieur** : `/plans/<id>` n'est accepté qu'avec le compte connecté ; tout le reste passe par la liste blanche.
+- **Copie d'un événement** : un seul élément, aperçu exact, jamais de note ni de nom d'aide.
+
+## F29 (2026-12-27)
+
+- **Message de groupe préparé** : stocké chiffré avec la modification du plan, effacé quand la personne l'écarte, exporté avec ses données. L'API du planificateur n'envoie aucun message.
+- **Groupes visibles** : la sortie liée et la liste des groupes passent par les mêmes règles d'accès que Together (membre arrivé, aucun blocage). Un groupe quitté ou bloqué n'apparaît plus.
+- **Modèle externe** : il reçoit l'état de l'aperçu, jamais le texte du message, un horaire, un nom ni une limite ; il ne peut ni appliquer, ni envoyer.

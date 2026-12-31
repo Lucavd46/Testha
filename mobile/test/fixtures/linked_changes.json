@@ -1,0 +1,1323 @@
+{
+ "note": "Lieux, lignes, groupe et personnes fictifs. Généré par backend/tests/f29.linked-changes.test.ts (FIXTURES=1).",
+ "linked": {
+  "edit": {
+   "id": "ef799266-6704-462f-af8d-40aad9024818",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 1,
+   "startedAt": "2026-12-27T09:27:05.128Z",
+   "steps": [
+    "Début : 20 h 00 ; Garder le retour ; Préparer un message pour le groupe"
+   ],
+   "stale": false,
+   "previewId": "7299094630646230",
+   "verdict": "to_confirm",
+   "actions": [
+    {
+     "ref": "0.0",
+     "type": "lock",
+     "label": "Garder le retour",
+     "on": true
+    },
+    {
+     "ref": "0.1",
+     "type": "move",
+     "label": "Commencer 30 min plus tard",
+     "on": true
+    },
+    {
+     "ref": "0.2",
+     "type": "message",
+     "label": "Préparer un message pour le groupe",
+     "on": true
+    }
+   ],
+   "effects": [
+    "Vous restez 1 h 45 sur place, au lieu de 2 h.",
+    "Votre retour ne bouge pas : 22 h 15, à votre arrêt.",
+    "La sortie du groupe « Sorties du samedi » reste prévue samedi 16 janvier à 19 h 30 : elle ne change pas avec votre plan."
+   ],
+   "repairs": [],
+   "groupMessage": {
+    "text": "Je propose un changement pour « Table fictive » : samedi 16 janvier à 20 h 00, au lieu de 19 h 30. Est-ce que cela vous convient ?",
+    "groups": [
+     {
+      "id": "00000000-0000-4000-8000-000000000029",
+      "name": "Sorties du samedi",
+      "linked": true
+     }
+    ]
+   },
+   "rows": [
+    {
+     "field": "date",
+     "label": "Jour",
+     "before": "samedi 16 janvier",
+     "after": "samedi 16 janvier",
+     "changed": false,
+     "lock": "date",
+     "locked": false
+    },
+    {
+     "field": "time",
+     "label": "Début",
+     "before": "19 h 30",
+     "after": "20 h 00",
+     "changed": true,
+     "lock": "time",
+     "locked": false
+    },
+    {
+     "field": "place",
+     "label": "Lieu",
+     "before": "Table fictive",
+     "after": "Table fictive",
+     "changed": false,
+     "lock": "place",
+     "locked": false
+    },
+    {
+     "field": "friends",
+     "label": "Avec qui",
+     "before": "Non précisé",
+     "after": "Non précisé",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "departure",
+     "label": "Départ",
+     "before": "18 h 39, de votre arrêt",
+     "after": "19 h 09, de votre arrêt",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "end",
+     "label": "Fin sur place",
+     "before": "21 h 30",
+     "after": "21 h 45",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "home",
+     "label": "Retour",
+     "before": "22 h 15, à votre arrêt",
+     "after": "22 h 15, à votre arrêt",
+     "changed": false,
+     "lock": "home",
+     "locked": true
+    },
+    {
+     "field": "transport",
+     "label": "Transport",
+     "before": "Transports en commun, horaires publiés (TCL)",
+     "after": "Transports en commun, horaires publiés (TCL)",
+     "changed": false,
+     "lock": "transport",
+     "locked": false
+    }
+   ],
+   "locks": [
+    "home"
+   ],
+   "blocking": [],
+   "conflicts": [],
+   "uncertain": [
+    {
+     "text": "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "isNew": false
+    },
+    {
+     "text": "Dernier retour utilisable : départ à 21:54. S’il est manqué, prévoyez un taxi accessible.",
+     "isNew": false
+    }
+   ],
+   "friends": 0,
+   "notes": [
+    "Seul votre brouillon changera. Rien n’entre dans votre planning tant que vous ne validez pas le plan."
+   ],
+   "current": {
+    "day": "2027-01-16",
+    "startTime": "20:00",
+    "leaveAt": "21:45",
+    "fixedTime": false,
+    "transport": null,
+    "friends": 0,
+    "locks": [
+     "home"
+    ],
+    "place": "Table fictive",
+    "alternatives": [
+     {
+      "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+      "name": "Autre table fictive"
+     }
+    ]
+   },
+   "message": null
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "pendingMessage": null,
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "20:00",
+   "leaveAt": "21:45",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [
+    "home"
+   ],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "unchecked": {
+  "edit": {
+   "id": "ef799266-6704-462f-af8d-40aad9024818",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 2,
+   "startedAt": "2026-12-27T09:27:05.128Z",
+   "steps": [
+    "Début : 20 h 00 ; Garder le retour ; Préparer un message pour le groupe"
+   ],
+   "stale": false,
+   "previewId": "190c64c266fd6533",
+   "verdict": "refused",
+   "actions": [
+    {
+     "ref": "0.0",
+     "type": "lock",
+     "label": "Garder le retour",
+     "on": false
+    },
+    {
+     "ref": "0.1",
+     "type": "move",
+     "label": "Commencer 30 min plus tard",
+     "on": true
+    },
+    {
+     "ref": "0.2",
+     "type": "message",
+     "label": "Préparer un message pour le groupe",
+     "on": true
+    }
+   ],
+   "effects": [
+    "La sortie du groupe « Sorties du samedi » reste prévue samedi 16 janvier à 19 h 30 : elle ne change pas avec votre plan."
+   ],
+   "repairs": [
+    {
+     "label": "Rester moins longtemps : quitter le lieu à 21 h 50 (1 h 50 sur place)",
+     "ops": [
+      {
+       "type": "leave",
+       "at": "21:50"
+      }
+     ],
+     "off": []
+    },
+    {
+     "label": "Renoncer au changement d’heure",
+     "ops": [],
+     "off": [
+      "0.1"
+     ]
+    }
+   ],
+   "groupMessage": {
+    "text": "Je propose un changement pour « Table fictive » : samedi 16 janvier à 20 h 00, au lieu de 19 h 30. Est-ce que cela vous convient ?",
+    "groups": [
+     {
+      "id": "00000000-0000-4000-8000-000000000029",
+      "name": "Sorties du samedi",
+      "linked": true
+     }
+    ]
+   },
+   "rows": [
+    {
+     "field": "date",
+     "label": "Jour",
+     "before": "samedi 16 janvier",
+     "after": "samedi 16 janvier",
+     "changed": false,
+     "lock": "date",
+     "locked": false
+    },
+    {
+     "field": "time",
+     "label": "Début",
+     "before": "19 h 30",
+     "after": "20 h 00",
+     "changed": true,
+     "lock": "time",
+     "locked": false
+    },
+    {
+     "field": "place",
+     "label": "Lieu",
+     "before": "Table fictive",
+     "after": "Table fictive",
+     "changed": false,
+     "lock": "place",
+     "locked": false
+    },
+    {
+     "field": "friends",
+     "label": "Avec qui",
+     "before": "Non précisé",
+     "after": "Non précisé",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "departure",
+     "label": "Départ",
+     "before": "18 h 39, de votre arrêt",
+     "after": "19 h 09, de votre arrêt",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "end",
+     "label": "Fin sur place",
+     "before": "21 h 30",
+     "after": "22 h 00",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "home",
+     "label": "Retour",
+     "before": "22 h 15, à votre arrêt",
+     "after": "23 h 00, à votre arrêt",
+     "changed": true,
+     "lock": "home",
+     "locked": false
+    },
+    {
+     "field": "transport",
+     "label": "Transport",
+     "before": "Transports en commun, horaires publiés (TCL)",
+     "after": "Transports en commun, horaires publiés (TCL)",
+     "changed": false,
+     "lock": "transport",
+     "locked": false
+    }
+   ],
+   "locks": [],
+   "blocking": [
+    "Ce changement vous ferait manquer le dernier trajet publié pour rentrer à temps."
+   ],
+   "conflicts": [],
+   "uncertain": [
+    {
+     "text": "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "isNew": false
+    },
+    {
+     "text": "Pas de retour en transports en commun trouvé : prévoyez une autre solution.",
+     "isNew": true
+    }
+   ],
+   "friends": 0,
+   "notes": [
+    "Seul votre brouillon changera. Rien n’entre dans votre planning tant que vous ne validez pas le plan."
+   ],
+   "current": {
+    "day": "2027-01-16",
+    "startTime": "20:00",
+    "leaveAt": "22:00",
+    "fixedTime": false,
+    "transport": null,
+    "friends": 0,
+    "locks": [],
+    "place": "Table fictive",
+    "alternatives": [
+     {
+      "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+      "name": "Autre table fictive"
+     }
+    ]
+   },
+   "message": null
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "pendingMessage": null,
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "20:00",
+   "leaveAt": "22:00",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "stale": {
+  "edit": {
+   "id": "ef799266-6704-462f-af8d-40aad9024818",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 3,
+   "startedAt": "2026-12-27T09:27:05.128Z",
+   "steps": [
+    "Début : 20 h 00 ; Garder le retour ; Préparer un message pour le groupe"
+   ],
+   "stale": true,
+   "previewId": null,
+   "differences": [
+    {
+     "label": "Sortie du groupe « Sorties du samedi »",
+     "before": "samedi 16 janvier à 19 h 30, Table fictive",
+     "after": "samedi 16 janvier à 20 h 15, Table fictive",
+     "group": true
+    }
+   ],
+   "message": "La sortie du groupe a changé depuis cet aperçu. Recalculez-le avant de continuer : rien n’a été appliqué."
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "pendingMessage": null,
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "19:30",
+   "leaveAt": "21:30",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "applied": {
+  "plan": {
+   "id": "00000000-0000-4000-8000-0000000000f3",
+   "intent": "Un restaurant samedi à 19h30",
+   "status": "DRAFT",
+   "title": "Restaurant — Table fictive · samedi 16 janvier",
+   "date": "2027-01-16T19:00:00.000Z",
+   "createdAt": "2026-12-27T09:27:05.085Z",
+   "replacesId": null,
+   "locks": [
+    "home"
+   ],
+   "content": {
+    "version": 1,
+    "intent": {
+     "categories": [
+      "RESTAURANT"
+     ],
+     "activityLabel": "restaurant",
+     "date": "2027-01-15T23:00:00.000Z",
+     "dateLabel": "samedi 16 janvier",
+     "dateExplicit": true,
+     "startTime": "20:00",
+     "timeExplicit": true,
+     "durationMinutes": 120,
+     "withOthers": false,
+     "companionsLabel": null,
+     "city": null,
+     "keywords": [
+      "restaurant",
+      "19h30"
+     ]
+    },
+    "feasibility": "needs_confirmation",
+    "feasibilityReasons": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Dernier retour utilisable : départ à 21:54. S’il est manqué, prévoyez un taxi accessible."
+    ],
+    "needReasons": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu."
+    ],
+    "newRuleReasons": [],
+    "findings": [
+     {
+      "state": "verified",
+      "topic": "Entrée sans marche",
+      "text": "Oui, vérifié sur place.",
+      "source": "vérifié le 20/12/2026",
+      "action": null,
+      "essential": true
+     },
+     {
+      "state": "missing",
+      "topic": "Horaires d’ouverture",
+      "text": "Horaires d’ouverture inconnus d’UNLIMITED.",
+      "source": null,
+      "action": {
+       "label": "Voir la fiche du lieu",
+       "route": "/places/894def19-a9cb-4189-b81e-6bda5acf87ae"
+      },
+      "essential": false
+     },
+     {
+      "state": "missing",
+      "topic": "Place sur place",
+      "text": "Disponibilité non vérifiée : aucune réservation n’est faite par l’application.",
+      "source": null,
+      "action": {
+       "label": "Voir la fiche du lieu",
+       "route": "/places/894def19-a9cb-4189-b81e-6bda5acf87ae"
+      },
+      "essential": false
+     },
+     {
+      "state": "uncertain",
+      "topic": "Horaires du trajet",
+      "text": "Aller à 19:09, retour à 21:54, selon les horaires théoriques : retards et travaux ne sont pas connus.",
+      "source": "Horaires TCL, valables du 01/01/2027 au 30/04/2027",
+      "action": null,
+      "essential": false
+     },
+     {
+      "state": "uncertain",
+      "topic": "Accessibilité du trajet",
+      "text": "Arrêts et véhicules déclarés accessibles, pas vérifiés sur place.",
+      "source": "Données du réseau TCL",
+      "action": null,
+      "essential": false
+     },
+     {
+      "state": "uncertain",
+      "topic": "Retour",
+      "text": "Départ de 21:54 : c’est le dernier retour utilisable.",
+      "source": "Horaires TCL, valables du 01/01/2027 au 30/04/2027",
+      "action": null,
+      "essential": false
+     },
+     {
+      "state": "verified",
+      "topic": "Votre planning",
+      "text": "Rien d’enregistré ne chevauche cette sortie, trajets et préparation compris.",
+      "source": "Votre planning dans UNLIMITED",
+      "action": null,
+      "essential": false
+     }
+    ],
+    "headline": null,
+    "adjustments": {
+     "issues": [],
+     "door": {
+      "leaveAt": "21:45"
+     }
+    },
+    "door": {
+     "segments": [
+      {
+       "kind": "home_stop",
+       "way": "outbound",
+       "label": "De chez vous à Arrêt Maison",
+       "minutes": null,
+       "basis": "unknown",
+       "from": null,
+       "to": null
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Arrêt Maison",
+       "from": "2027-01-16T19:09:00+01:00",
+       "to": "2027-01-16T19:15:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 6
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Arrêt Maison à Arrêt Table",
+       "from": "2027-01-16T19:15:00+01:00",
+       "to": "2027-01-16T19:30:00+01:00",
+       "basis": "published",
+       "ride": {
+        "line": "N1",
+        "from": "tcl:A",
+        "to": "tcl:B"
+       },
+       "way": "outbound",
+       "minutes": 15
+      },
+      {
+       "kind": "settle",
+       "way": "stay",
+       "label": "Entrer et s’installer",
+       "minutes": 30,
+       "basis": "default",
+       "from": "2027-01-16T19:30:00+01:00",
+       "to": "2027-01-16T20:00:00+01:00"
+      },
+      {
+       "kind": "activity",
+       "way": "stay",
+       "label": "Restaurant",
+       "minutes": 105,
+       "basis": "declared",
+       "from": "2027-01-16T20:00:00+01:00",
+       "to": "2027-01-16T21:45:00+01:00"
+      },
+      {
+       "kind": "wait",
+       "way": "inbound",
+       "label": "Vous pouvez rester sur place",
+       "minutes": 9,
+       "basis": "published",
+       "from": "2027-01-16T21:45:00+01:00",
+       "to": "2027-01-16T21:54:00+01:00"
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Arrêt Table",
+       "from": "2027-01-16T21:54:00+01:00",
+       "to": "2027-01-16T22:00:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 6
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Arrêt Table à Arrêt Maison",
+       "from": "2027-01-16T22:00:00+01:00",
+       "to": "2027-01-16T22:15:00+01:00",
+       "basis": "published",
+       "ride": {
+        "line": "N1",
+        "from": "tcl:B",
+        "to": "tcl:A"
+       },
+       "way": "inbound",
+       "minutes": 15
+      },
+      {
+       "kind": "stop_home",
+       "way": "inbound",
+       "label": "De Arrêt Maison à chez vous",
+       "minutes": null,
+       "basis": "unknown",
+       "from": null,
+       "to": null
+      }
+     ],
+     "leaveHome": null,
+     "leaveStop": "2027-01-16T19:09:00+01:00",
+     "arriveVenue": "2027-01-16T19:30:00+01:00",
+     "leaveVenue": "2027-01-16T21:45:00+01:00",
+     "latestExit": null,
+     "backAtStop": "2027-01-16T22:15:00+01:00",
+     "home": null,
+     "deadline": null,
+     "marginMinutes": null,
+     "comfortMinutes": null,
+     "missingMinutes": null,
+     "overrunMinutes": null,
+     "state": "none"
+    },
+    "place": {
+     "placeId": "894def19-a9cb-4189-b81e-6bda5acf87ae",
+     "name": "Table fictive",
+     "address": "1 rue Fictive",
+     "city": "Liaisonville 1798363621377",
+     "category": "RESTAURANT",
+     "isDemo": false,
+     "accessLevel": "partial",
+     "needs": [
+      {
+       "need": "step_free_entrance",
+       "label": "Entrée sans marche",
+       "essential": true,
+       "result": "met",
+       "status": "VERIFIED",
+       "reason": null
+      }
+     ],
+     "score": 3,
+     "compatible": true,
+     "event": null
+    },
+    "alternatives": [
+     {
+      "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+      "name": "Autre table fictive",
+      "address": "1 rue Fictive",
+      "city": "Liaisonville 1798363621377",
+      "category": "RESTAURANT",
+      "isDemo": false,
+      "accessLevel": "partial",
+      "needs": [
+       {
+        "need": "step_free_entrance",
+        "label": "Entrée sans marche",
+        "essential": true,
+        "result": "met",
+        "status": "VERIFIED",
+        "reason": null
+       }
+      ],
+      "score": 3,
+      "compatible": true,
+      "event": null
+     }
+    ],
+    "steps": [
+     {
+      "id": "accessibility",
+      "title": "Vérification de l'accessibilité",
+      "status": "ok",
+      "summary": "Table fictive — Accessibilité partielle.",
+      "details": [
+       "✓ Entrée sans marche [indispensable] (vérifié)"
+      ],
+      "userActions": []
+     },
+     {
+      "id": "tickets",
+      "title": "Réservation",
+      "status": "action_required",
+      "summary": "La réservation reste entre vos mains : UNLIMITED ne contacte personne sans vous.",
+      "details": [
+       "Places PMR : information inconnue.",
+       "Conditions d'accompagnement : information inconnue."
+      ],
+      "userActions": [
+       "Réserver une table en précisant vos besoins."
+      ]
+     },
+     {
+      "id": "transport",
+      "title": "Organisation du transport",
+      "status": "warning",
+      "summary": "Trajet calculé : départ 19:09 de Arrêt Maison, retour à 22:15. Accessibilité du trajet non confirmée.",
+      "details": [
+       "Aller calculé : départ de Arrêt Maison à 19:09, arrivée 19:30 — 0 min à pied/fauteuil (estimé), puis ligne N1 de Arrêt Maison (19:15) à Arrêt Table (19:30), puis 0 min à pied/fauteuil (estimé).",
+       "Retour calculé : départ 21:54, arrivée 22:15 — 0 min à pied/fauteuil (estimé), puis ligne N1 de Arrêt Table (22:00) à Arrêt Maison (22:15), puis 0 min à pied/fauteuil (estimé).",
+       "Le temps entre chez vous et l’arrêt Arrêt Maison n’est pas compté.",
+       "Horaires théoriques (GTFS) : retards, travaux et pannes d’ascenseur ne sont pas pris en compte.",
+       "Trajets à pied ou en fauteuil estimés depuis la distance à vol d’oiseau (× 1,3).",
+       "Transports en commun : vérifiez l'état des ascenseurs des stations sur l'application de votre réseau le jour même."
+      ],
+      "userActions": [
+       "Garder un numéro de taxi accessible en solution de secours."
+      ]
+     },
+     {
+      "id": "timing",
+      "title": "Contraintes horaires",
+      "status": "ok",
+      "summary": "Aucun conflit avec votre planning.",
+      "details": [
+       "Horaire indiqué dans votre demande : 20:00–21:45."
+      ],
+      "userActions": []
+     },
+     {
+      "id": "routines",
+      "title": "Coordination avec vos routines",
+      "status": "ok",
+      "summary": "Aucune routine renseignée dans votre profil.",
+      "details": [
+       "Début de préparation conseillé : 19:09 (0 min)."
+      ],
+      "userActions": []
+     },
+     {
+      "id": "preparation",
+      "title": "À préparer",
+      "status": "info",
+      "summary": "6 éléments à prévoir.",
+      "details": [
+       "Confirmation de réservation",
+       "Carte mobilité inclusion (CMI) ou justificatif, si vous en avez un et si le lieu le demande pour l'accès PMR",
+       "Contacts utiles : lieu, transport, personne à prévenir",
+       "Téléphone chargé et batterie externe",
+       "Fauteuil ou scooter électrique chargé la veille",
+       "Vos affaires habituelles, y compris ce dont vous avez besoin au quotidien, selon vos habitudes"
+      ],
+      "userActions": []
+     },
+     {
+      "id": "alternatives",
+      "title": "Plan B en cas d’imprévu",
+      "status": "ok",
+      "summary": "1 alternative compatible avec vos besoins connus.",
+      "details": [
+       "Autre table fictive — Accessibilité partielle",
+       "Si l’accès est impossible sur place : demandez l’entrée alternative au personnel, ou basculez sur une alternative ci-dessus.",
+       "Si le transport fait défaut : taxi accessible de secours.",
+       "Bus ou tram manqué : relancez le calcul depuis « Freedom Move » pour le départ suivant.",
+       "Optibus — transport adapté de l’agglomération lyonnaise : 04 37 25 24 24 (source : Site Optibus, SYTRAL Mobilités).",
+       "Allô TCL — information voyageurs : 04 26 10 12 12 (source : Site TCL, page « Nous contacter »)."
+      ],
+      "userActions": []
+     },
+     {
+      "id": "schedule",
+      "title": "Planning complet",
+      "status": "ok",
+      "summary": "Validez le plan pour l’ajouter à votre planning.",
+      "details": [
+       "19:09 · Début de la préparation",
+       "19:09 · Départ — Arrêt Maison",
+       "20:00 · Restaurant — Table fictive",
+       "21:45 · Fin prévue",
+       "21:54 · Départ retour (horaire calculé)",
+       "22:15 · Arrivée — Arrêt Maison"
+      ],
+      "userActions": []
+     }
+    ],
+    "timeline": [
+     {
+      "time": "19:09",
+      "iso": "2027-01-16T18:09:00.000Z",
+      "label": "Début de la préparation",
+      "kind": "prep"
+     },
+     {
+      "time": "19:09",
+      "iso": "2027-01-16T18:09:00.000Z",
+      "label": "Départ — Arrêt Maison",
+      "kind": "transport"
+     },
+     {
+      "time": "20:00",
+      "iso": "2027-01-16T19:00:00.000Z",
+      "label": "Restaurant — Table fictive",
+      "kind": "activity"
+     },
+     {
+      "time": "21:45",
+      "iso": "2027-01-16T20:45:00.000Z",
+      "label": "Fin prévue",
+      "kind": "activity"
+     },
+     {
+      "time": "21:54",
+      "iso": "2027-01-16T20:54:00.000Z",
+      "label": "Départ retour (horaire calculé)",
+      "kind": "return"
+     },
+     {
+      "time": "22:15",
+      "iso": "2027-01-16T21:15:00.000Z",
+      "label": "Arrivée — Arrêt Maison",
+      "kind": "return"
+     }
+    ],
+    "window": {
+     "prepStart": "2027-01-16T18:09:00.000Z",
+     "departure": "2027-01-16T18:09:00.000Z",
+     "start": "2027-01-16T19:00:00.000Z",
+     "end": "2027-01-16T20:45:00.000Z",
+     "homeArrival": "2027-01-16T21:15:00.000Z"
+    },
+    "disclaimers": [
+     "Trajets calculés sur les horaires théoriques réels du réseau TCL (GTFS) : retards, travaux et pannes ne sont pas pris en compte. L’accessibilité du trajet n’est pas confirmée sauf mention contraire.",
+     "La disponibilité des billets et des places PMR n’est pas vérifiée en temps réel : aucune billetterie n’est connectée."
+    ],
+    "generatedAt": "2027-01-14T09:00:00.000Z",
+    "timeZone": "Europe/Paris",
+    "travel": {
+     "method": "calculated",
+     "outbound": {
+      "departure": "2027-01-16T18:09:00.000Z",
+      "arrival": "2027-01-16T18:30:00.000Z",
+      "durationMinutes": 21,
+      "transfers": 0,
+      "legs": [
+       {
+        "kind": "walk",
+        "from": "Arrêt Maison",
+        "to": "Arrêt Maison",
+        "departure": "2027-01-16T18:09:00.000Z",
+        "arrival": "2027-01-16T18:09:00.000Z",
+        "minutes": 0,
+        "distanceM": 0,
+        "estimated": true
+       },
+       {
+        "kind": "ride",
+        "line": "N1",
+        "lineColor": null,
+        "mode": "bus",
+        "headsign": "Direction fictive",
+        "from": {
+         "id": "tcl:A",
+         "name": "Arrêt Maison",
+         "lat": 45.75,
+         "lon": 4.83,
+         "accessibility": "declared_accessible_gtfs",
+         "accessibilitySource": "GTFS TCL",
+         "network": "TCL"
+        },
+        "to": {
+         "id": "tcl:B",
+         "name": "Arrêt Table",
+         "lat": 45.77,
+         "lon": 4.86,
+         "accessibility": "declared_accessible_gtfs",
+         "accessibilitySource": "GTFS TCL",
+         "network": "TCL"
+        },
+        "departure": "2027-01-16T18:15:00.000Z",
+        "arrival": "2027-01-16T18:30:00.000Z",
+        "minutes": 15,
+        "stops": 1,
+        "vehicleAccessibility": "declared_accessible_gtfs"
+       },
+       {
+        "kind": "walk",
+        "from": "Arrêt Table",
+        "to": "Table fictive",
+        "departure": "2027-01-16T18:30:00.000Z",
+        "arrival": "2027-01-16T18:30:00.000Z",
+        "minutes": 0,
+        "distanceM": 0,
+        "estimated": true
+       }
+      ],
+      "accessibility": "confirmed",
+      "accessibilityNotes": [
+       "Horaires théoriques (GTFS) : retards, travaux et pannes d’ascenseur ne sont pas pris en compte.",
+       "Trajets à pied ou en fauteuil estimés depuis la distance à vol d’oiseau (× 1,3)."
+      ],
+      "declaredInaccessible": []
+     },
+     "inbound": {
+      "departure": "2027-01-16T20:54:00.000Z",
+      "arrival": "2027-01-16T21:15:00.000Z",
+      "durationMinutes": 21,
+      "transfers": 0,
+      "legs": [
+       {
+        "kind": "walk",
+        "from": "Table fictive",
+        "to": "Arrêt Table",
+        "departure": "2027-01-16T20:54:00.000Z",
+        "arrival": "2027-01-16T20:54:00.000Z",
+        "minutes": 0,
+        "distanceM": 0,
+        "estimated": true
+       },
+       {
+        "kind": "ride",
+        "line": "N1",
+        "lineColor": null,
+        "mode": "bus",
+        "headsign": "Direction fictive",
+        "from": {
+         "id": "tcl:B",
+         "name": "Arrêt Table",
+         "lat": 45.77,
+         "lon": 4.86,
+         "accessibility": "declared_accessible_gtfs",
+         "accessibilitySource": "GTFS TCL",
+         "network": "TCL"
+        },
+        "to": {
+         "id": "tcl:A",
+         "name": "Arrêt Maison",
+         "lat": 45.75,
+         "lon": 4.83,
+         "accessibility": "declared_accessible_gtfs",
+         "accessibilitySource": "GTFS TCL",
+         "network": "TCL"
+        },
+        "departure": "2027-01-16T21:00:00.000Z",
+        "arrival": "2027-01-16T21:15:00.000Z",
+        "minutes": 15,
+        "stops": 1,
+        "vehicleAccessibility": "declared_accessible_gtfs"
+       },
+       {
+        "kind": "walk",
+        "from": "Arrêt Maison",
+        "to": "Arrêt Maison",
+        "departure": "2027-01-16T21:15:00.000Z",
+        "arrival": "2027-01-16T21:15:00.000Z",
+        "minutes": 0,
+        "distanceM": 0,
+        "estimated": true
+       }
+      ],
+      "accessibility": "confirmed",
+      "accessibilityNotes": [
+       "Horaires théoriques (GTFS) : retards, travaux et pannes d’ascenseur ne sont pas pris en compte.",
+       "Trajets à pied ou en fauteuil estimés depuis la distance à vol d’oiseau (× 1,3)."
+      ],
+      "declaredInaccessible": []
+     },
+     "inboundReason": null,
+     "lastReturn": true,
+     "homeStop": {
+      "id": "tcl:A",
+      "name": "Arrêt Maison"
+     },
+     "source": {
+      "network": "TCL",
+      "name": "Réseau fictif",
+      "agency": "Test",
+      "agencyUrl": "https://exemple.invalid",
+      "agencyPhone": null,
+      "licence": "test",
+      "url": "https://exemple.invalid",
+      "feedVersion": null,
+      "validFrom": "20270101",
+      "validTo": "20270430",
+      "freshness": {
+       "state": "not_started",
+       "daysLeft": 124,
+       "label": "Horaires TCL valables seulement à partir du 01/01/2027."
+      },
+      "stopsWithDeclaredAccessibility": 2,
+      "stopsTotal": 2,
+      "vehiclesWithDeclaredAccessibility": 0
+     },
+     "assumptions": [
+      "Marche ou fauteuil : vitesse prudente supposée de 4,5 km/h, distance à vol d'oiseau × 1,3.",
+      "Marge de correspondance : 6 min.",
+      "Horaires théoriques : vérifiez les perturbations le jour même."
+     ],
+     "alternatives": [
+      {
+       "id": "optibus",
+       "name": "Optibus — transport adapté de l’agglomération lyonnaise",
+       "phone": "04 37 25 24 24",
+       "url": "https://www.optibus.fr/fr/",
+       "details": "Sur inscription, pour un handicap moteur (permanent ou temporaire) nécessitant un fauteuil roulant ou pour un handicap visuel. Délais de réservation à demander au service.",
+       "source": "Site Optibus, SYTRAL Mobilités",
+       "sourceUrl": "https://www.optibus.fr/fr/"
+      },
+      {
+       "id": "tcl_info",
+       "name": "Allô TCL — information voyageurs",
+       "phone": "04 26 10 12 12",
+       "url": "https://www.tcl.fr/",
+       "details": "Tous les jours, de 6 h à 22 h, au prix d’un appel local. Pour vérifier le jour même les perturbations.",
+       "source": "Site TCL, page « Nous contacter »",
+       "sourceUrl": "https://www.tcl.fr/en/help/contact-us-0/2-contact-us-phone"
+      }
+     ],
+     "obstacles": []
+    },
+    "cultureEvent": null,
+    "returnDeadline": null,
+    "conflictKeys": []
+   },
+   "checklist": [
+    {
+     "id": "ebbdf18bd428",
+     "stepId": "tickets",
+     "label": "Réserver une table en précisant vos besoins.",
+     "kind": "action",
+     "done": false
+    },
+    {
+     "id": "eae5eafa8df7",
+     "stepId": "transport",
+     "label": "Garder un numéro de taxi accessible en solution de secours.",
+     "kind": "action",
+     "done": false
+    },
+    {
+     "id": "778114af7c7e",
+     "stepId": "preparation",
+     "label": "Confirmation de réservation",
+     "kind": "prepare",
+     "done": false
+    },
+    {
+     "id": "3fb24e52a1c5",
+     "stepId": "preparation",
+     "label": "Carte mobilité inclusion (CMI) ou justificatif, si vous en avez un et si le lieu le demande pour l'accès PMR",
+     "kind": "prepare",
+     "done": false
+    },
+    {
+     "id": "f88baee78c35",
+     "stepId": "preparation",
+     "label": "Contacts utiles : lieu, transport, personne à prévenir",
+     "kind": "prepare",
+     "done": false
+    },
+    {
+     "id": "47317fde05c6",
+     "stepId": "preparation",
+     "label": "Téléphone chargé et batterie externe",
+     "kind": "prepare",
+     "done": false
+    },
+    {
+     "id": "cff2d755c352",
+     "stepId": "preparation",
+     "label": "Fauteuil ou scooter électrique chargé la veille",
+     "kind": "prepare",
+     "done": false
+    },
+    {
+     "id": "ae883db787f2",
+     "stepId": "preparation",
+     "label": "Vos affaires habituelles, y compris ce dont vous avez besoin au quotidien, selon vos habitudes",
+     "kind": "prepare",
+     "done": false
+    }
+   ]
+  },
+  "friends": 0,
+  "message": {
+   "editId": "ef799266-6704-462f-af8d-40aad9024818",
+   "clientId": "5046de4a-f38f-4f74-9a02-4c9ae22f9345",
+   "text": "Je propose un changement pour « Table fictive » : samedi 16 janvier à 20 h 00, au lieu de 19 h 30. Est-ce que cela vous convient ?",
+   "groups": [
+    {
+     "id": "00000000-0000-4000-8000-000000000029",
+     "name": "Sorties du samedi",
+     "linked": true
+    }
+   ]
+  },
+  "replayed": false
+ },
+ "pending": {
+  "edit": null,
+  "choice": null,
+  "canUndoApplied": true,
+  "pendingMessage": {
+   "editId": "ef799266-6704-462f-af8d-40aad9024818",
+   "clientId": "5046de4a-f38f-4f74-9a02-4c9ae22f9345",
+   "text": "Je propose un changement pour « Table fictive » : samedi 16 janvier à 20 h 00, au lieu de 19 h 30. Est-ce que cela vous convient ?",
+   "groups": [
+    {
+     "id": "00000000-0000-4000-8000-000000000029",
+     "name": "Sorties du samedi",
+     "linked": true
+    }
+   ]
+  },
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "20:00",
+   "leaveAt": "21:45",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [
+    "home"
+   ],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ },
+ "missed": {
+  "edit": {
+   "id": "3ce73358-f8c5-4a54-8806-c698753c7a3d",
+   "planId": "00000000-0000-4000-8000-0000000000f3",
+   "planTitle": "Restaurant — Table fictive · samedi 16 janvier",
+   "planStatus": "DRAFT",
+   "revision": 1,
+   "startedAt": "2026-12-27T09:27:05.565Z",
+   "steps": [
+    "Début : 20 h 30"
+   ],
+   "stale": false,
+   "previewId": "b0267d5ae64a2b10",
+   "verdict": "refused",
+   "actions": [
+    {
+     "ref": "0.0",
+     "type": "move",
+     "label": "Commencer 1 h plus tard",
+     "on": true
+    }
+   ],
+   "effects": [],
+   "repairs": [
+    {
+     "label": "Rester moins longtemps : quitter le lieu à 21 h 50 (1 h 20 sur place)",
+     "ops": [
+      {
+       "type": "leave",
+       "at": "21:50"
+      }
+     ],
+     "off": []
+    },
+    {
+     "label": "Renoncer au changement d’heure",
+     "ops": [],
+     "off": [
+      "0.0"
+     ]
+    }
+   ],
+   "groupMessage": null,
+   "rows": [
+    {
+     "field": "date",
+     "label": "Jour",
+     "before": "samedi 16 janvier",
+     "after": "samedi 16 janvier",
+     "changed": false,
+     "lock": "date",
+     "locked": false
+    },
+    {
+     "field": "time",
+     "label": "Début",
+     "before": "19 h 30",
+     "after": "20 h 30",
+     "changed": true,
+     "lock": "time",
+     "locked": false
+    },
+    {
+     "field": "place",
+     "label": "Lieu",
+     "before": "Table fictive",
+     "after": "Table fictive",
+     "changed": false,
+     "lock": "place",
+     "locked": false
+    },
+    {
+     "field": "friends",
+     "label": "Avec qui",
+     "before": "Non précisé",
+     "after": "Non précisé",
+     "changed": false,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "departure",
+     "label": "Départ",
+     "before": "18 h 39, de votre arrêt",
+     "after": "19 h 39, de votre arrêt",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "end",
+     "label": "Fin sur place",
+     "before": "21 h 30",
+     "after": "22 h 30",
+     "changed": true,
+     "lock": null,
+     "locked": false
+    },
+    {
+     "field": "home",
+     "label": "Retour",
+     "before": "22 h 15, à votre arrêt",
+     "after": "23 h 30, à votre arrêt",
+     "changed": true,
+     "lock": "home",
+     "locked": false
+    },
+    {
+     "field": "transport",
+     "label": "Transport",
+     "before": "Transports en commun, horaires publiés (TCL)",
+     "after": "Transports en commun, horaires publiés (TCL)",
+     "changed": false,
+     "lock": "transport",
+     "locked": false
+    }
+   ],
+   "locks": [],
+   "blocking": [
+    "Ce changement vous ferait manquer le dernier trajet publié pour rentrer à temps."
+   ],
+   "conflicts": [],
+   "uncertain": [
+    {
+     "text": "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "isNew": false
+    },
+    {
+     "text": "Pas de retour en transports en commun trouvé : prévoyez une autre solution.",
+     "isNew": true
+    }
+   ],
+   "friends": 0,
+   "notes": [
+    "Seul votre brouillon changera. Rien n’entre dans votre planning tant que vous ne validez pas le plan."
+   ],
+   "current": {
+    "day": "2027-01-16",
+    "startTime": "20:30",
+    "leaveAt": "22:30",
+    "fixedTime": false,
+    "transport": null,
+    "friends": 0,
+    "locks": [],
+    "place": "Table fictive",
+    "alternatives": [
+     {
+      "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+      "name": "Autre table fictive"
+     }
+    ]
+   },
+   "message": null
+  },
+  "choice": null,
+  "canUndoApplied": false,
+  "pendingMessage": null,
+  "current": {
+   "day": "2027-01-16",
+   "startTime": "20:30",
+   "leaveAt": "22:30",
+   "fixedTime": false,
+   "transport": null,
+   "friends": 0,
+   "locks": [],
+   "place": "Table fictive",
+   "alternatives": [
+    {
+     "placeId": "bda975df-cdb4-44dc-9b1b-b1387811d8e7",
+     "name": "Autre table fictive"
+    }
+   ]
+  }
+ }
+}

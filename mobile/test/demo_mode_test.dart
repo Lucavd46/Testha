@@ -12,6 +12,7 @@ import 'package:unlimited/core/demo/demo_server.dart';
 import 'package:unlimited/core/notifications/reminders.dart';
 import 'package:unlimited/core/notifications/together_alerts.dart';
 import 'package:unlimited/core/offline/offline_cache.dart';
+import 'package:unlimited/core/offline/private_files.dart';
 import 'package:unlimited/core/settings/app_settings.dart';
 import 'package:unlimited/router.dart';
 import 'a11y_audit.dart';
@@ -25,6 +26,7 @@ ProviderContainer _container(SharedPreferences sp, {DateTime? now, MemoryTokenSt
       sharedPrefsProvider.overrideWithValue(sp),
       tokenStorageProvider.overrideWithValue(tokens ?? MemoryTokenStorage()),
       offlineCacheProvider.overrideWithValue(MemoryOfflineCache()),
+      privateFilesProvider.overrideWithValue(MemoryPrivateFiles()),
       reminderSchedulerProvider.overrideWithValue(RecordingReminderScheduler()),
       togetherAlertsProvider.overrideWithValue(RecordingTogetherAlerts()),
       serverWarmupProvider.overrideWith((ref) async => false),

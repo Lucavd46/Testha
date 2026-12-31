@@ -1,10 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Saisie vocale facultative du Copilot (reconnaissance demandée sur l'appareil). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Rappels locaux (Freedom Life) et notifications Together. Pas d'alarme exacte : rappels « inexacts » économes. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Position : demandée par un appui dans « Prévenir un proche », une seule fois, jamais en arrière-plan. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <application
         android:label="UNLIMITED"
         android:allowBackup="false"
@@ -34,6 +38,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Texte d'une annonce partagé par la personne : montré dans un formulaire, jamais enregistré seul. -->
+            <intent-filter android:label="@string/share_home_label">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
         </activity>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
@@ -50,6 +60,16 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/shortcuts_widget_info" />
         </receiver>
+        <!-- Widget « Prochaine étape » : effacé à la déconnexion, discret par défaut. -->
+        <receiver android:name=".NextStepWidgetProvider" android:exported="false" android:label="@string/next_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_step_widget_info" />
+        </receiver>
         <!-- Notifications push : rien n'est enregistré chez Google avant l'accord de la personne (Notifications Together). -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
@@ -60,6 +80,8 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Aucun suivi en arrière-plan : le service du greffon de position est retiré. -->
+        <service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -67,6 +89,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
+        <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="sms"/></intent>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
         <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="geo"/></intent>

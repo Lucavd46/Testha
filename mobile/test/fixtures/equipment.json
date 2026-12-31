@@ -1,0 +1,377 @@
+{
+ "empty": {
+  "version": 0,
+  "currentId": null,
+  "outOfSync": false,
+  "items": [],
+  "kits": [
+   {
+    "type": "short",
+    "label": "Sortie courte",
+    "lines": [
+     "Téléphone chargé",
+     "Titre de transport",
+     "Numéro du prestataire"
+    ],
+    "custom": false
+   },
+   {
+    "type": "evening",
+    "label": "Soirée",
+    "lines": [
+     "Téléphone chargé",
+     "Titre de transport",
+     "Numéro du prestataire",
+     "Éclairage ou réflecteurs",
+     "Vêtement chaud"
+    ],
+    "custom": false
+   },
+   {
+    "type": "trip",
+    "label": "Voyage",
+    "lines": [
+     "Téléphone chargé et chargeur",
+     "Titres de transport",
+     "Numéro du prestataire",
+     "Dimensions et poids de l’équipement",
+     "Documents de l’équipement",
+     "Adaptateur ou rallonge"
+    ],
+    "custom": false
+   }
+  ]
+ },
+ "list": {
+  "version": 3,
+  "currentId": "light",
+  "outOfSync": false,
+  "items": [
+   {
+    "id": "light",
+    "kind": "manual_wheelchair",
+    "name": "Léger fictif",
+    "model": null,
+    "widthCm": 62,
+    "lengthCm": null,
+    "heightCm": null,
+    "weightKg": null,
+    "passageCm": 70,
+    "stepCm": 3,
+    "rangeKm": null,
+    "accessories": [],
+    "charger": null,
+    "documents": [],
+    "provider": null,
+    "dates": [],
+    "kindText": "Fauteuil manuel",
+    "sizeText": "largeur 62 cm"
+   },
+   {
+    "id": "large",
+    "kind": "electric_wheelchair",
+    "name": "Large fictif",
+    "model": "Modèle Fictif 3",
+    "widthCm": 72,
+    "lengthCm": 110,
+    "heightCm": 95,
+    "weightKg": 140,
+    "passageCm": 80,
+    "stepCm": 3,
+    "rangeKm": 12,
+    "accessories": [
+     "Tablette amovible"
+    ],
+    "charger": "Chargeur fictif 24 V",
+    "documents": [],
+    "provider": {
+     "name": "Atelier Fictif",
+     "phone": "+33 1 99 00 00 01",
+     "hours": "En semaine"
+    },
+    "dates": [
+     {
+      "label": "Révision",
+      "on": "2027-01-16",
+      "onText": "samedi 16 janvier",
+      "past": false
+     }
+    ],
+    "kindText": "Fauteuil électrique",
+    "sizeText": "largeur 72 cm, longueur 110 cm, hauteur 95 cm, poids 140 kg"
+   }
+  ],
+  "kits": [
+   {
+    "type": "short",
+    "label": "Sortie courte",
+    "lines": [
+     "Téléphone chargé",
+     "Titre de transport",
+     "Numéro du prestataire"
+    ],
+    "custom": false
+   },
+   {
+    "type": "evening",
+    "label": "Soirée",
+    "lines": [
+     "Téléphone chargé",
+     "Titre de transport",
+     "Numéro du prestataire",
+     "Éclairage ou réflecteurs",
+     "Vêtement chaud"
+    ],
+    "custom": false
+   },
+   {
+    "type": "trip",
+    "label": "Voyage",
+    "lines": [
+     "Téléphone chargé et chargeur",
+     "Titres de transport",
+     "Numéro du prestataire",
+     "Dimensions et poids de l’équipement",
+     "Documents de l’équipement",
+     "Adaptateur ou rallonge"
+    ],
+    "custom": false
+   }
+  ]
+ },
+ "preview": {
+  "version": 3,
+  "item": {
+   "id": "large",
+   "name": "Large fictif",
+   "kindText": "Fauteuil électrique"
+  },
+  "criteria": [
+   {
+    "label": "Largeur de passage",
+    "before": "70 cm",
+    "after": "80 cm",
+    "changed": true,
+    "note": null
+   },
+   {
+    "label": "Marche franchissable",
+    "before": "3 cm",
+    "after": "3 cm",
+    "changed": false,
+    "note": null
+   },
+   {
+    "label": "Façon de se déplacer",
+    "before": "fauteuil manuel",
+    "after": "fauteuil électrique",
+    "changed": true,
+    "note": null
+   }
+  ],
+  "plans": [
+   {
+    "id": "p1",
+    "title": "Concert — Salle Fictive · mercredi 6 janvier",
+    "place": "Salle Fictive",
+    "dateText": "mercredi 6 janvier",
+    "status": "DRAFT",
+    "state": "worse",
+    "lines": [
+     "Porte assez large (≥ 80 cm) : convient aujourd’hui, ne convient pas avec cet équipement"
+    ]
+   },
+   {
+    "id": "p2",
+    "title": "Concert — Salle Fictive · vendredi 8 janvier",
+    "place": "Salle Fictive",
+    "dateText": "vendredi 8 janvier",
+    "status": "CONFIRMED",
+    "state": "worse",
+    "lines": [
+     "Porte assez large (≥ 80 cm) : convient aujourd’hui, ne convient pas avec cet équipement"
+    ]
+   }
+  ],
+  "checked": 2,
+  "note": "Un plan validé n’est pas réécrit : il affichera ce qui ne convient plus. Vos brouillons à venir seront recalculés. Les plans passés ne changent pas.",
+  "token": "58abc5e7042b"
+ },
+ "outing": {
+  "version": 5,
+  "planId": "p1",
+  "title": "Concert — Salle Fictive · mercredi 6 janvier",
+  "placeId": "x",
+  "item": {
+   "id": "large",
+   "name": "Large fictif",
+   "kindText": "Fauteuil électrique",
+   "charger": "Chargeur fictif 24 V"
+  },
+  "kit": {
+   "type": "evening",
+   "label": "Soirée",
+   "types": [
+    {
+     "type": "short",
+     "label": "Sortie courte"
+    },
+    {
+     "type": "evening",
+     "label": "Soirée"
+    },
+    {
+     "type": "trip",
+     "label": "Voyage"
+    }
+   ],
+   "lines": [
+    {
+     "text": "Téléphone chargé",
+     "done": false
+    },
+    {
+     "text": "Titre de transport",
+     "done": false
+    },
+    {
+     "text": "Numéro du prestataire",
+     "done": false
+    },
+    {
+     "text": "Éclairage ou réflecteurs",
+     "done": false
+    },
+    {
+     "text": "Vêtement chaud",
+     "done": false
+    },
+    {
+     "text": "Chargeur : Chargeur fictif 24 V",
+     "done": false
+    },
+    {
+     "text": "Tablette amovible",
+     "done": false
+    }
+   ],
+   "left": 7
+  },
+  "distance": {
+   "state": "unknown",
+   "title": "Distance incomplète : il manque 2 parties",
+   "parts": [
+    {
+     "label": "Trajet aller et retour, hors véhicule",
+     "km": null,
+     "field": "tripKm",
+     "estimated": false
+    },
+    {
+     "label": "Sur place",
+     "km": null,
+     "field": "siteKm",
+     "estimated": false
+    }
+   ],
+   "knownKm": 0,
+   "missing": [
+    "Trajet aller et retour, hors véhicule",
+    "Sur place"
+   ],
+   "marginKm": null,
+   "rangeKm": 12,
+   "note": "Le froid, les pentes et l’âge de la batterie changent la distance réelle. Rien n’est garanti, et un pourcentage de batterie ne dit pas une distance."
+  },
+  "charge": {
+   "state": "unknown",
+   "title": "Aucune recharge documentée sur place",
+   "points": [
+    {
+     "id": "c1",
+     "on": "2026-12-27",
+     "placeId": "x",
+     "label": "Prise du vestiaire",
+     "available": "yes",
+     "compatible": "yes",
+     "source": "guess",
+     "validUntil": null,
+     "note": null,
+     "state": "unknown",
+     "reasons": [
+      "Supposée : personne ne l’a confirmée"
+     ],
+     "sourceText": "Supposition"
+    }
+   ]
+  }
+ },
+ "breakdown": {
+  "item": {
+   "id": "large",
+   "name": "Large fictif",
+   "kindText": "Fauteuil électrique"
+  },
+  "plan": {
+   "id": "p1",
+   "title": "Concert — Salle Fictive · mercredi 6 janvier"
+  },
+  "contacts": [
+   {
+    "name": "Atelier Fictif",
+    "role": "Prestataire de l’équipement",
+    "phone": "+33 1 99 00 00 01",
+    "hours": "En semaine"
+   }
+  ],
+  "card": [
+   {
+    "key": "what",
+    "label": "Ce qui se passe",
+    "text": "Mon équipement est en panne : fauteuil électrique. J’ai besoin d’aide pour me déplacer ou rentrer.",
+    "on": true
+   },
+   {
+    "key": "size",
+    "label": "Dimensions et poids",
+    "text": "Pour le transport : largeur 72 cm, longueur 110 cm, hauteur 95 cm, poids 140 kg.",
+    "on": true
+   },
+   {
+    "key": "model",
+    "label": "Modèle",
+    "text": "Modèle : Modèle Fictif 3.",
+    "on": false
+   },
+   {
+    "key": "place",
+    "label": "Où je suis",
+    "text": "Je suis à Salle Fictive, 1 rue Fictive, Rouleville.",
+    "on": false
+   },
+   {
+    "key": "name",
+    "label": "Mon prénom",
+    "text": "Je m’appelle Testeur 9.",
+    "on": false
+   }
+  ],
+  "returns": [],
+  "services": [
+   {
+    "name": "Optibus — transport adapté de l’agglomération lyonnaise",
+    "phone": "04 37 25 24 24",
+    "details": "Sur inscription, pour un handicap moteur (permanent ou temporaire) nécessitant un fauteuil roulant ou pour un handicap visuel. Délais de réservation à demander au service.",
+    "source": "Site Optibus, SYTRAL Mobilités"
+   },
+   {
+    "name": "Allô TCL — information voyageurs",
+    "phone": "04 26 10 12 12",
+    "details": "Tous les jours, de 6 h à 22 h, au prix d’un appel local. Pour vérifier le jour même les perturbations.",
+    "source": "Site TCL, page « Nous contacter »"
+   }
+  ],
+  "ask": "Avant de réserver un véhicule, demandez s’il peut prendre aussi votre équipement, avec son poids et ses dimensions.",
+  "note": "L’app ne commande pas votre équipement et ne donne pas de consigne de réparation. En danger immédiat, appelez le 112."
+ }
+}

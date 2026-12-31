@@ -15,47 +15,54 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
 }
 
+/// Personne qui vient de s'inscrire : aucun accord donné.
+Future<Harness> _newcomer(WidgetTester tester) async {
+  final h = await pumpApp(tester, location: '/onboarding', repoOverride: FakeRepository()..needsConsent = false);
+  await tester.pumpAndSettle();
+  return h;
+}
+
 void main() {
   group('accueil', () {
     testWidgets('sans accord : ni mobilité, ni besoins, ni routines, et rien n’est envoyé', (tester) async {
-      final h = await pumpApp(tester, location: '/onboarding');
-      await tester.pumpAndSettle();
+      final h = await _newcomer(tester);
       expect(find.text('Étape 1 sur 4'), findsOneWidget);
       expect(find.text('Texte plus grand'), findsOneWidget, reason: 'la lisibilité se règle avant de lire la suite');
-      await _tap(tester, find.text('Suivant'));
       await _tap(tester, find.text('Suivant'));
       expect(_checked(tester), isFalse, reason: 'jamais cochée d’avance');
       await _tap(tester, find.text('Suivant'));
       expect(find.text('Vos envies'), findsOneWidget);
+      await _tap(tester, find.text('Suivant'));
       await _tap(tester, find.text('C’est parti'));
-      expect(h.repo.calls.where((c) => c.startsWith('updateProfile')), ['updateProfile:interests,onboardingCompleted']);
+      expect(h.repo.calls.where((c) => c.startsWith('updateProfile')), ['updateProfile:onboardingCompleted']);
     });
 
     testWidgets('avec accord : les étapes apparaissent et la version acceptée est envoyée', (tester) async {
-      final h = await pumpApp(tester, location: '/onboarding');
-      await tester.pumpAndSettle();
-      await _tap(tester, find.text('Suivant'));
+      final h = await _newcomer(tester);
       await _tap(tester, find.text('Suivant'));
       await _tap(tester, _box);
-      expect(find.text('Étape 3 sur 7'), findsOneWidget);
+      expect(find.text('Étape 2 sur 5'), findsOneWidget);
       await _tap(tester, find.text('Suivant'));
+      expect(h.repo.sent.single, {'needsConsent': fixture('needs_consent')['version']}, reason: 'l’accord part avant tout besoin');
       expect(find.text('Comment vous déplacez-vous ?'), findsOneWidget);
+      await _tap(tester, find.text('Scooter'));
       await _tap(tester, find.text('Passer'));
-      expect(h.repo.calls.singleWhere((c) => c.startsWith('updateProfile')), contains('needsConsent,mobilityModes'));
+      expect(h.repo.calls.where((c) => c.startsWith('updateProfile')).last, 'updateProfile:mobilityModes,onboardingCompleted');
     });
 
     testWidgets('accord décoché ensuite : les choix déjà faits ne partent pas', (tester) async {
-      final h = await pumpApp(tester, location: '/onboarding');
-      await tester.pumpAndSettle();
-      await _tap(tester, find.text('Suivant'));
+      final h = await _newcomer(tester);
       await _tap(tester, find.text('Suivant'));
       await _tap(tester, _box);
       await _tap(tester, find.text('Suivant'));
-      await _tap(tester, find.text('Fauteuil électrique'));
-      await _tap(tester, find.text('Précédent'));
+      await _tap(tester, find.text('Scooter'));
+      await _tap(tester, find.byTooltip('Précédent'));
       await _tap(tester, _box);
+      await _tap(tester, find.text('Retirer et effacer'));
+      expect(h.repo.calls, contains('withdrawNeedsConsent'));
+      expect(_checked(tester), isFalse);
       await _tap(tester, find.text('Passer'));
-      expect(h.repo.calls.singleWhere((c) => c.startsWith('updateProfile')), isNot(contains('mobilityModes')));
+      expect(h.repo.sent.any((p) => p.containsKey('mobilityModes')), isFalse);
     });
   });
 
@@ -96,6 +103,7 @@ void main() {
     expect(find.textContaining('vos soins et aides du planning, vos démarches'), findsOneWidget);
     await _tap(tester, find.text('Retirer et effacer'));
     expect(h.repo.calls, contains('withdrawNeedsConsent'));
+    await tester.scrollUntilVisible(find.text('Lire et donner mon accord'), -60, scrollable: find.byType(Scrollable).first);
     expect(find.text('Lire et donner mon accord'), findsOneWidget);
     await _tap(tester, find.text('Lire et donner mon accord'));
     expect(ambiguousNames(tester), isEmpty);

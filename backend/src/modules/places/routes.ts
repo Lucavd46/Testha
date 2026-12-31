@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { PlaceCategory, ReportType, AccessKey } from '@prisma/client';
+import { appealOwn, createReport, denialSchema, deny, outcomeOf, previewReport, reportSchema, resolveOwn, undeny, withdrawOwn } from './reports';
+import { PlaceCategory, AccessKey } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ah, HttpError } from '../../lib/errors';
 import { uid } from '../../lib/auth';
+import { claimsFor } from '../moderation/claims';
 import { getFullProfile } from '../profile/service';
+import { serial } from '../together/core';
 import { placeDetail, searchPlaces, assertPlaceVisible } from './service';
 
 export const placesRouter = Router();
@@ -44,6 +47,22 @@ placesRouter.get(
   }),
 );
 
+/** Suivi de mes signalements de lieux : reçu, en cours, traité. Ni la décision détaillée, ni qui l'a prise. */
+placesRouter.get(
+  '/reports/mine',
+  ah(async (req, res) => {
+    const userId = uid(req);
+    const rows = await prisma.report.findMany({
+      where: { userId }, orderBy: { createdAt: 'desc' }, take: 50,
+      select: { id: true, type: true, status: true, createdAt: true, moderatedAt: true, expiresAt: true, appealedAt: true, zone: true, observedOn: true, place: { select: { id: true, name: true } } },
+    });
+    const claims = await claimsFor(prisma, 'PLACE_REPORT', rows.filter((r) => r.status === 'OPEN').map((r) => r.id), userId);
+    res.json({ items: rows.map(({ status, moderatedAt, appealedAt, observedOn, ...r }) => ({
+      ...r, observedOn: observedOn.toISOString().slice(0, 10), ...outcomeOf({ status, expiresAt: r.expiresAt, appealedAt }), state: status === 'APPEALED' ? 'IN_PROGRESS' : status !== 'OPEN' ? 'DONE' : claims.get(r.id) ? 'IN_PROGRESS' : 'RECEIVED', closedAt: moderatedAt,
+    })) });
+  }),
+);
+
 placesRouter.get(
   '/:id',
   ah(async (req, res) => {
@@ -65,10 +84,16 @@ placesRouter.put(
     const body = reviewSchema.parse(req.body);
     const userId = uid(req);
     await assertPlaceVisible(placeId);
-    const review = await prisma.review.upsert({
-      where: { placeId_userId: { placeId, userId } },
-      create: { placeId, userId, ...body },
-      update: body,
+    const review = await serial(async (tx) => {
+      const key = { placeId_userId: { placeId, userId } };
+      const previous = await tx.review.findUnique({ where: key, select: { comment: true } });
+      // Un commentaire nouveau ou modifié repasse par la relecture ; changer la note seule n'y change rien.
+      const changed = !previous || (body.comment !== undefined && (body.comment || null) !== previous.comment);
+      const data = {
+        ...body, ...(body.comment === '' ? { comment: null } : {}),
+        ...(changed ? { commentStatus: 'PENDING' as const, commentReason: null, commentModeratedAt: null, commentModeratorId: null } : {}),
+      };
+      return tx.review.upsert({ where: key, create: { placeId, userId, ...data }, update: data });
     });
     res.json(review);
   }),
@@ -83,25 +108,27 @@ placesRouter.delete(
   }),
 );
 
-export const reportSchema = z.object({
-  type: z.nativeEnum(ReportType),
-  description: z.string().trim().max(1000).nullable().optional(),
-});
+placesRouter.post('/:id/reports/preview', ah(async (req, res) => {
+  await assertPlaceVisible(z.string().uuid().parse(req.params.id));
+  res.json(await previewReport(uid(req), reportSchema.parse(req.body)));
+}));
 
 placesRouter.post(
   '/:id/reports',
   ah(async (req, res) => {
     const placeId = z.string().uuid().parse(req.params.id);
     const body = reportSchema.parse(req.body);
-    const userId = uid(req);
     await assertPlaceVisible(placeId);
-    // Anti-abus simple : 10 signalements max par utilisateur et par 24 h.
-    const recent = await prisma.report.count({ where: { userId, createdAt: { gte: new Date(Date.now() - 86400_000) } } });
-    if (recent >= 10) throw new HttpError(429, 'rate_limited', 'Limite de signalements atteinte pour aujourd’hui');
-    const report = await prisma.report.create({ data: { placeId, userId, ...body } });
-    res.status(201).json(report);
+    res.status(201).json(await createReport(uid(req), placeId, body));
   }),
 );
+
+const reportId = (req: { params: Record<string, string> }) => z.string().uuid().parse(req.params.id);
+placesRouter.post('/reports/:id/resolve', ah(async (req, res) => { await resolveOwn(uid(req), reportId(req)); res.status(204).end(); }));
+placesRouter.post('/reports/:id/appeal', ah(async (req, res) => { await appealOwn(uid(req), reportId(req)); res.status(204).end(); }));
+placesRouter.delete('/reports/:id', ah(async (req, res) => { await withdrawOwn(uid(req), reportId(req)); res.status(204).end(); }));
+placesRouter.put('/reports/:id/denial', ah(async (req, res) => { await deny(uid(req), { reportId: reportId(req) }, denialSchema.parse(req.body ?? {}).observedOn); res.status(204).end(); }));
+placesRouter.delete('/reports/:id/denial', ah(async (req, res) => { await undeny(uid(req), { reportId: reportId(req) }); res.status(204).end(); }));
 
 export const contributionSchema = z.object({
   key: z.nativeEnum(AccessKey),

@@ -1,9 +1,12 @@
+import '../say/phrases_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../../core/api/repository.dart';
 import '../../core/notifications/reminders.dart';
 import '../../core/offline/offline_cache.dart';
+import '../../core/offline/private_files.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
@@ -54,12 +57,21 @@ class NeedsConsentForm extends ConsumerWidget {
   }
 }
 
-const _covered = {'accessNeeds', 'essentialNeeds', 'minDoorWidthCm', 'needsCompanion', 'companionNotes', 'routines'};
+/// Texte de l'accord séparé pour l'IA externe (accueil et Consentements).
+const aiConsentText = 'Désactivé, le Copilot fonctionne entièrement sur le serveur UNLIMITED (mode local). '
+    'Activé, et seulement si le serveur est configuré pour cela, les questions générales peuvent être envoyées à un fournisseur d’IA. '
+    'Une conversation qui contient une information de santé ou une autre donnée sensible reste toujours locale.';
+
+const _covered = {'accessNeeds', 'essentialNeeds', 'minDoorWidthCm', 'maxStepCm', 'needsCompanion', 'companionNotes', 'routines', 'prepTimeMinutes', 'homeStopId', 'returnBy'};
 bool _filled(Object? v) => v is List ? v.isNotEmpty : v != null && v != false;
 
 /// Vrai si [patch] enregistre une information couverte par l'accord (même règle que le serveur, qui reste juge).
 bool writesNeeds(Map<String, dynamic> patch) =>
-    _filled(patch['mobilityModes']) || _filled(patch['transportPrefs']) || _covered.any((k) => _filled((patch['sensitive'] as Map?)?[k]));
+    _filled(patch['mobilityModes']) ||
+    _filled(patch['transportPrefs']) ||
+    _covered.any((k) => _filled((patch['sensitive'] as Map?)?[k])) ||
+    // 10 minutes est la valeur d'origine, pas une information sur la personne.
+    ((patch['sensitive'] as Map?)?['maxWalkMinutes'] ?? 10) != 10;
 
 /// Élément de planning ou routine qui révèle un soin ou une aide humaine (même règle que le serveur).
 bool revealsCare(Map<String, dynamic> item) => item['category'] == 'CARE' || item['category'] == 'HUMAN_AID' || item['prescribed'] == true || item['helperId'] != null;
@@ -75,6 +87,32 @@ Future<bool> ensureNeedsConsent(BuildContext context, WidgetRef ref) async {
   if (version == null) return false;
   await repo.updateProfile({'needsConsent': version});
   ref.invalidate(profileProvider);
+  ref.invalidate(phrasesProvider);
+  ref.invalidate(consentHistoryProvider);
+  return true;
+}
+
+/// Comme [ensureNeedsConsent], hors d'un bloc qui traite les erreurs : sans réseau, dit pourquoi et renvoie faux.
+Future<bool> askNeedsConsent(BuildContext context, WidgetRef ref) async {
+  try {
+    return await ensureNeedsConsent(context, ref);
+  } catch (e) {
+    if (context.mounted) showMessage(context, ApiException.from(e).message);
+    return false;
+  }
+}
+
+/// Demande confirmation, retire l'accord et efface tout ce qu'il couvrait. Vrai si c'est fait. Laisse remonter les erreurs réseau.
+Future<bool> withdrawNeeds(BuildContext context, WidgetRef ref) async {
+  final ok = await confirmAction(context,
+      title: 'Retirer votre accord ?',
+      body: 'Seront effacés tout de suite : vos besoins, vos moyens de déplacement, votre marche maximale, votre temps de préparation, votre arrêt habituel, votre heure de retour, votre accompagnement, vos routines du profil, votre Freedom Pass, vos soins et aides du planning, vos démarches et vos pièces, vos équipements, vos fiches de chambres et de logements, les accès et demandes que vous avez notés et vos liens de partage. '
+          'Votre compte et le reste de votre planning sont gardés. La date du retrait reste dans l’historique de vos accords.',
+      action: 'Retirer et effacer',
+      cancel: 'Garder');
+  if (!ok || !context.mounted) return false;
+  await ref.read(repositoryProvider).withdrawNeedsConsent();
+  await needsErased(ref);
   return true;
 }
 
@@ -83,7 +121,10 @@ Future<void> needsErased(WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final scheduler = ref.read(reminderSchedulerProvider);
   await ref.read(offlineCacheProvider).clear();
+  // Un dossier de voyage peut contenir des aides : la copie est à reprendre depuis le serveur.
+  await ref.read(privateFilesProvider).clear();
   ref.invalidate(profileProvider);
+  ref.invalidate(consentHistoryProvider);
   ref.invalidate(homeProvider);
   ref.invalidate(passProvider);
   ref.invalidate(agendaProvider);

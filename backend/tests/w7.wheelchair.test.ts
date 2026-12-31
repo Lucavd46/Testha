@@ -301,7 +301,7 @@ describe('Trajet', () => {
   it('T04 obstacle publié près du trajet, à l’aller comme au retour, même sans itinéraire calculé', async () => {
     const o = await prisma.obstacleReport.create({ data: { userId: u.userId, kind: 'STOP_INACCESSIBLE', lat: 45.77, lon: 4.86, status: 'PUBLISHED', expiresAt: new Date(Date.now() + 400 * 86400_000) } });
     try {
-      expect(why(await at(good))).toMatch(/1 obstacle\(s\) signalé\(s\).*arrêt inaccessible/);
+      expect(why(await at(good))).toMatch(/1 obstacle signalé près du trajet : arrêt inaccessible/);
       const c = await at(good, who({ transportPrefs: ['taxi'] }));
       expect(c.travel).toMatchObject({ method: 'fixed_estimate' });
       expect((c.travel as any).obstacles).toHaveLength(1);
@@ -564,6 +564,9 @@ describe('Parcours émulateur (mobile/integration_test/wheelchair_journey_test.d
     expect(p.content.place.name).toBe('Chez Margot');
     expect(p.content.feasibility).toBe('needs_confirmation');
     expect(p.content.feasibilityReasons.filter((r: string) => r.includes('Durée de trajet forfaitaire (45 min), non calculée'))).toHaveLength(1);
+    // Constats et phrase de tête affichés à la place des raisons (vague 8).
+    expect(p.content.headline).toContain('Information indispensable manquante : transport à réserver');
+    expect(p.content.findings.map((f: any) => f.text)).toContain('Transport adapté : disponibilité non vérifiée.');
     expect(step(p.content, 'accessibility')).toMatchObject({ title: "Vérification de l'accessibilité", status: 'ok' });
     expect(step(p.content, 'accessibility').details.filter((d) => d.includes('Porte assez large (≥ 85 cm)'))).toHaveLength(1);
     expect(step(p.content, 'transport').title).toBe('Organisation du transport');
@@ -575,7 +578,7 @@ describe('Parcours émulateur (mobile/integration_test/wheelchair_journey_test.d
     const report = await v.post(`/api/v1/places/${p.content.place.placeId}/reports`, { type: 'WORKS', description: 'Signalement fictif E2E' });
     expect(report.status).toBe(201);
     try {
-      expect((await v.get(`/api/v1/planner/plans/${p.id}`)).body.alerts).toEqual(['Signalement(s) en cours sur ce lieu, non vérifié(s) : travaux.']);
+      expect((await v.get(`/api/v1/planner/plans/${p.id}`)).body.alerts).toEqual(['Signalement en cours sur ce lieu, non vérifié : travaux.']);
     } finally {
       await prisma.report.delete({ where: { id: report.body.id } });
     }

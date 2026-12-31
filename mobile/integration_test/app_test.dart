@@ -25,7 +25,7 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   final partner = await testApi('POST', '/auth/register', expected: 201, body: {
     'email': 'ami-e2e-${DateTime.now().millisecondsSinceEpoch}@test.invalid',
     'password': 'TestUnlimited2026', 'displayName': 'Ami E2E',
-    'acceptPrivacy': true,
+    'acceptPrivacy': true, 'confirmMinAge': 15,
   });
   final peerToken = partner['accessToken'] as String;
   final demo = await testApi('PUT', '/together/me', token: demoToken, body: {
@@ -83,7 +83,7 @@ Future<void> togetherGroupsJourney(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Actualiser le groupe'));
   await hold(tester, 2);
   await waitFor(tester, find.byType(ListView));
-  await reveal(tester, find.text('Membre accepté'));
+  await reveal(tester, find.text('Participe'));
   step('07i-together-membres');
   await hold(tester, 4);
 
@@ -164,6 +164,9 @@ void main() {
     await hold(tester, 4);
 
     transition();
+    // Le Planner suit « Ensuite » et « À confirmer » : on descend jusqu'au champ.
+    await waitFor(tester, find.text('Ensuite'));
+    await reveal(tester, find.byTooltip('Créer le plan'));
     await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Je veux aller à un concert samedi soir avec mes amis');
     await tester.tap(find.byTooltip('Créer le plan'));
     // « Les 8 étapes » est plus bas dans une liste paresseuse : on attend le titre puis le lieu retenu.
@@ -213,6 +216,8 @@ void main() {
     transition();
     // (Le lecteur d'écran l'annonce « Annuler le plan » ; l'arbre sémantique n'est pas actif dans ce test.)
     await tester.tap(find.text('Annuler'));
+    await waitFor(tester, find.text('Annuler la sortie'));
+    await tester.tap(find.text('Annuler la sortie'));
     await waitFor(tester, find.text('Annulé'));
     await waitFor(tester, find.text('Plan annulé'));
     expect(find.text('Annuler'), findsNothing);
@@ -317,12 +322,12 @@ void main() {
     await hold(tester, 3);
     transition();
     await tester.tap(find.text('Quels concerts à Nancy prochainement ?'));
-    await waitFor(tester, find.textContaining('événement(s) trouvé(s)'), timeout: const Duration(seconds: 45));
+    await waitFor(tester, find.textContaining(RegExp('événements? trouvés?')), timeout: const Duration(seconds: 45));
     await hold(tester, 2);
     step('05j-copilot-sorties');
     await hold(tester, 4);
     transition();
-    await tester.enterText(find.widgetWithText(TextField, 'Écrire un message'), 'Organise-moi une sortie');
+    await tester.enterText(find.widgetWithText(TextField, 'Message'), 'Organise-moi une sortie');
     await tester.tap(find.byTooltip('Envoyer'));
     await waitFor(tester, find.text('Un concert'));
     await hold(tester, 2);
@@ -413,7 +418,7 @@ void main() {
     await waitFor(tester, find.text('Créer ma carte'));
     await tester.tap(find.text('Créer ma carte'));
     await waitFor(tester, find.text('Modifier ma carte'));
-    await tester.enterText(find.widgetWithText(TextField, 'Prénom affiché (facultatif)'), 'Camille');
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom affiché'), 'Camille');
     FocusManager.instance.primaryFocus?.unfocus();
     await hold(tester, 2);
     await reveal(tester, find.text('Une entrée sans marche'));

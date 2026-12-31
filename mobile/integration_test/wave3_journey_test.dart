@@ -45,6 +45,8 @@ void main() {
     step('w03-demarche-aah');
     await hold(tester, 3);
     transition();
+    // La démarche est découpée en trois parties : les sources sont dans « Comprendre ».
+    await tapText(tester, 'Comprendre');
     await reveal(tester, find.text('Sources officielles'));
     step('w03b-sources-officielles');
     await hold(tester, 3);

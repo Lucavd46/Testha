@@ -1,0 +1,2506 @@
+{
+ "empty": {
+  "id": "accc7b0c-52f3-4ac4-8246-4b15a6f561e5",
+  "name": "Hôtel Fictif",
+  "version": 1,
+  "placeId": "x",
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:14:18.137Z",
+  "marginMm": 0,
+  "marginText": "0 cm",
+  "chosenId": null,
+  "review": null,
+  "reviewedAt": null,
+  "rooms": [],
+  "rows": [
+   {
+    "key": "street_path",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "entrance_width",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée",
+    "question": "quelle est la largeur de passage de l’entrée, porte ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "90 cm",
+      "why": null,
+      "factIds": [
+       "place:DOOR_WIDTH_CM"
+      ]
+     }
+    }
+   },
+   {
+    "key": "entrance_sill",
+    "scope": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée",
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "question": "l’ascenseur est-il en service, et va-t-il de la réception aux chambres ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "Oui",
+      "why": null,
+      "factIds": [
+       "place:ELEVATOR"
+      ]
+     }
+    }
+   },
+   {
+    "key": "lift_door",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift_depth",
+    "scope": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "door_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Passage utile de la porte",
+    "question": "quelle est la largeur de passage de la porte, une fois ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cells": {}
+   },
+   {
+    "key": "door_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la porte",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {}
+   },
+   {
+    "key": "turning",
+    "scope": "room",
+    "kind": "min",
+    "label": "Place pour tourner",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {}
+   },
+   {
+    "key": "bed_side",
+    "scope": "room",
+    "kind": "side",
+    "label": "Côté libre du lit",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {}
+   },
+   {
+    "key": "bed_space",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur libre à côté du lit",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {}
+   },
+   {
+    "key": "under_bed",
+    "scope": "room",
+    "kind": "min",
+    "label": "Espace sous le lit",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {}
+   },
+   {
+    "key": "bath_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm",
+    "cells": {}
+   },
+   {
+    "key": "bath_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {}
+   },
+   {
+    "key": "shower",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {}
+   },
+   {
+    "key": "socket",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Prise accessible près du lit",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {}
+   }
+  ],
+  "facts": [
+   {
+    "id": "place:ELEVATOR",
+    "key": "lift",
+    "roomId": null,
+    "value": "yes",
+    "given": null,
+    "source": "place",
+    "by": "Vérifié",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   },
+   {
+    "id": "place:DOOR_WIDTH_CM",
+    "key": "entrance_width",
+    "roomId": null,
+    "value": 900,
+    "given": {
+     "value": 90,
+     "unit": "cm"
+    },
+    "source": "place",
+    "by": "Déclaré",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "90 cm",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   }
+  ],
+  "contact": {
+   "phone": "+33 4 00 00 00 00",
+   "website": null
+  },
+  "isDemo": true,
+  "questions": [
+   {
+    "key": "street_path",
+    "roomId": null,
+    "room": null,
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "state": "unknown"
+   },
+   {
+    "key": "entrance_sill",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_door",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_depth",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "state": "unknown"
+   }
+  ],
+  "message": "Bonjour,\n\nAvant de réserver, pouvez-vous me préciser ces points ?\n\n1. Peut-on aller de la rue à la réception sans aucune marche ?\n2. Quelle est la hauteur du seuil de l’entrée, en cm ?\n3. Quelle est la largeur de passage de la porte de l’ascenseur, en cm ?\n4. Quelle est la profondeur intérieure de l’ascenseur, en cm ?\n\nMerci d’indiquer si la mesure a été prise sur place.",
+  "note": "Fiche privée : ni l’hôtel ni les autres personnes ne la voient. Une information peut être fausse ou avoir changé."
+ },
+ "compare": {
+  "id": "l",
+  "name": "Hôtel Fictif",
+  "version": 10,
+  "placeId": "x",
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:14:18.218Z",
+  "marginMm": 30,
+  "marginText": "3 cm",
+  "chosenId": null,
+  "review": null,
+  "reviewedAt": null,
+  "rooms": [
+   {
+    "id": "r12",
+    "label": "12",
+    "problems": [],
+    "tight": [
+     "Largeur de porte de la salle d’eau"
+    ],
+    "toAsk": [
+     "Chemin sans marche depuis la rue",
+     "Seuil de l’entrée",
+     "Largeur de porte de l’ascenseur",
+     "Profondeur de l’ascenseur",
+     "Seuil de la porte",
+     "Place pour tourner",
+     "Côté libre du lit",
+     "Largeur libre à côté du lit",
+     "Espace sous le lit",
+     "Seuil de la salle d’eau",
+     "Douche sans marche",
+     "Prise accessible près du lit"
+    ]
+   },
+   {
+    "id": "r14",
+    "label": "14",
+    "problems": [
+     "Passage utile de la porte"
+    ],
+    "tight": [],
+    "toAsk": [
+     "Chemin sans marche depuis la rue",
+     "Seuil de l’entrée",
+     "Largeur de porte de l’ascenseur",
+     "Profondeur de l’ascenseur",
+     "Seuil de la porte",
+     "Place pour tourner",
+     "Côté libre du lit",
+     "Largeur libre à côté du lit",
+     "Espace sous le lit",
+     "Largeur de porte de la salle d’eau",
+     "Seuil de la salle d’eau",
+     "Douche sans marche",
+     "Prise accessible près du lit"
+    ]
+   }
+  ],
+  "rows": [
+   {
+    "key": "street_path",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "entrance_width",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée",
+    "question": "quelle est la largeur de passage de l’entrée, porte ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "90 cm",
+      "why": null,
+      "factIds": [
+       "place:DOOR_WIDTH_CM"
+      ]
+     }
+    }
+   },
+   {
+    "key": "entrance_sill",
+    "scope": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée",
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "question": "l’ascenseur est-il en service, et va-t-il de la réception aux chambres ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "Oui",
+      "why": null,
+      "factIds": [
+       "place:ELEVATOR"
+      ]
+     }
+    }
+   },
+   {
+    "key": "lift_door",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift_depth",
+    "scope": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "door_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Passage utile de la porte",
+    "question": "quelle est la largeur de passage de la porte, une fois ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "r12": {
+      "state": "ok",
+      "text": "850 mm (85 cm)",
+      "why": null,
+      "factIds": [
+       "bc59cce8-0434-4942-95c5-29d2308e8a32"
+      ]
+     },
+     "r14": {
+      "state": "no",
+      "text": "78 cm",
+      "why": "Il manque 2 cm.",
+      "factIds": [
+       "2be5d1ba-b820-4827-891a-bce5d69b50eb"
+      ]
+     }
+    }
+   },
+   {
+    "key": "door_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la porte",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "turning",
+    "scope": "room",
+    "kind": "min",
+    "label": "Place pour tourner",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bed_side",
+    "scope": "room",
+    "kind": "side",
+    "label": "Côté libre du lit",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bed_space",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur libre à côté du lit",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "under_bed",
+    "scope": "room",
+    "kind": "min",
+    "label": "Espace sous le lit",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bath_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "r12": {
+      "state": "tight",
+      "text": "82 cm",
+      "why": "Passe avec 2 cm, moins que votre marge.",
+      "factIds": [
+       "0c5b97d1-06bd-433f-8d43-73402203adea"
+      ]
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bath_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "r12": {
+      "state": "opposed",
+      "text": "1 cm ou 4 cm",
+      "why": "Les informations se contredisent : redemandez, ou écartez celle qui est fausse.",
+      "factIds": [
+       "d1632065-4f8b-4134-935e-c6082f86fa62",
+       "dc88d73a-e5b4-43c2-84e9-dee44b075c7d"
+      ]
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "shower",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "photo",
+      "text": "Oui",
+      "why": "Vu en photo seulement : à confirmer.",
+      "factIds": [
+       "f06dcf5e-c044-4fe3-a044-99ffd7b7668a"
+      ]
+     }
+    }
+   },
+   {
+    "key": "socket",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Prise accessible près du lit",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   }
+  ],
+  "facts": [
+   {
+    "id": "0c5b97d1-06bd-433f-8d43-73402203adea",
+    "key": "bath_width",
+    "roomId": "r12",
+    "value": 820,
+    "given": {
+     "value": 82,
+     "unit": "cm"
+    },
+    "source": "phone",
+    "by": "Accueil fictif",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "82 cm",
+    "sourceText": "Hôtel, par téléphone",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "bc59cce8-0434-4942-95c5-29d2308e8a32",
+    "key": "door_width",
+    "roomId": "r12",
+    "value": 850,
+    "given": {
+     "value": 850,
+     "unit": "mm"
+    },
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "850 mm (85 cm)",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "2be5d1ba-b820-4827-891a-bce5d69b50eb",
+    "key": "door_width",
+    "roomId": "r14",
+    "value": 780,
+    "given": {
+     "value": 78,
+     "unit": "cm"
+    },
+    "source": "website",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "78 cm",
+    "sourceText": "Site de l’hôtel",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "f06dcf5e-c044-4fe3-a044-99ffd7b7668a",
+    "key": "shower",
+    "roomId": "r14",
+    "value": "yes",
+    "given": null,
+    "source": "photo",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Photo seule",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "d1632065-4f8b-4134-935e-c6082f86fa62",
+    "key": "bath_sill",
+    "roomId": "r12",
+    "value": 10,
+    "given": {
+     "value": 1,
+     "unit": "cm"
+    },
+    "source": "phone",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "1 cm",
+    "sourceText": "Hôtel, par téléphone",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "dc88d73a-e5b4-43c2-84e9-dee44b075c7d",
+    "key": "bath_sill",
+    "roomId": "r12",
+    "value": 40,
+    "given": {
+     "value": 4,
+     "unit": "cm"
+    },
+    "source": "review",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "4 cm",
+    "sourceText": "Avis d’un client",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "place:ELEVATOR",
+    "key": "lift",
+    "roomId": null,
+    "value": "yes",
+    "given": null,
+    "source": "place",
+    "by": "Vérifié",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   },
+   {
+    "id": "place:DOOR_WIDTH_CM",
+    "key": "entrance_width",
+    "roomId": null,
+    "value": 900,
+    "given": {
+     "value": 90,
+     "unit": "cm"
+    },
+    "source": "place",
+    "by": "Déclaré",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "90 cm",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   }
+  ],
+  "contact": {
+   "phone": "+33 4 00 00 00 00",
+   "website": null
+  },
+  "isDemo": true,
+  "questions": [
+   {
+    "key": "street_path",
+    "roomId": null,
+    "room": null,
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "state": "unknown"
+   },
+   {
+    "key": "entrance_sill",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_door",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_depth",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "door_sill",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "door_sill",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "turning",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "turning",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_side",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_side",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_space",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_space",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "under_bed",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "under_bed",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bath_width",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bath_sill",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "state": "opposed"
+   },
+   {
+    "key": "bath_sill",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "shower",
+    "roomId": "r12",
+    "room": "12",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "state": "unknown"
+   },
+   {
+    "key": "shower",
+    "roomId": "r14",
+    "room": "14",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "state": "photo"
+   },
+   {
+    "key": "socket",
+    "roomId": "r12",
+    "room": "12",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "state": "unknown"
+   },
+   {
+    "key": "socket",
+    "roomId": "r14",
+    "room": "14",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "state": "unknown"
+   }
+  ],
+  "message": "Bonjour,\n\nAvant de réserver, pouvez-vous me préciser ces points ?\n\n1. Peut-on aller de la rue à la réception sans aucune marche ?\n2. Quelle est la hauteur du seuil de l’entrée, en cm ?\n3. Quelle est la largeur de passage de la porte de l’ascenseur, en cm ?\n4. Quelle est la profondeur intérieure de l’ascenseur, en cm ?\n5. Chambre 12 : quelle est la hauteur du seuil de la porte, en cm ?\n6. Chambre 14 : quelle est la hauteur du seuil de la porte, en cm ?\n7. Chambre 12 : quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?\n8. Chambre 14 : quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?\n9. Chambre 12 : quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?\n10. Chambre 14 : quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?\n11. Chambre 12 : quelle largeur est libre à côté du lit, en cm ?\n12. Chambre 14 : quelle largeur est libre à côté du lit, en cm ?\n13. Chambre 12 : quelle est la hauteur libre sous le lit, en cm ?\n14. Chambre 14 : quelle est la hauteur libre sous le lit, en cm ?\n15. Chambre 14 : quelle est la largeur de passage de la porte de la salle d’eau, en cm ?\n16. Chambre 12 : quelle est la hauteur du seuil de la salle d’eau, en cm ?\n17. Chambre 14 : quelle est la hauteur du seuil de la salle d’eau, en cm ?\n18. Chambre 12 : la douche est-elle de plain-pied, sans marche ni rebord ?\n19. Chambre 14 : la douche est-elle de plain-pied, sans marche ni rebord ?\n20. Chambre 12 : y a-t-il une prise libre et atteignable depuis le lit ?\n21. Chambre 14 : y a-t-il une prise libre et atteignable depuis le lit ?\n\nMerci d’indiquer si la mesure a été prise sur place.",
+  "note": "Fiche privée : ni l’hôtel ni les autres personnes ne la voient. Une information peut être fausse ou avoir changé."
+ },
+ "chosen": {
+  "id": "l",
+  "name": "Hôtel Fictif",
+  "version": 12,
+  "placeId": "x",
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:14:18.234Z",
+  "marginMm": 30,
+  "marginText": "3 cm",
+  "chosenId": "r12",
+  "review": "done",
+  "reviewedAt": "2026-12-27T07:14:18.233Z",
+  "rooms": [
+   {
+    "id": "r12",
+    "label": "12",
+    "problems": [],
+    "tight": [
+     "Largeur de porte de la salle d’eau"
+    ],
+    "toAsk": [
+     "Chemin sans marche depuis la rue",
+     "Seuil de l’entrée",
+     "Largeur de porte de l’ascenseur",
+     "Profondeur de l’ascenseur",
+     "Seuil de la porte",
+     "Place pour tourner",
+     "Côté libre du lit",
+     "Largeur libre à côté du lit",
+     "Espace sous le lit",
+     "Seuil de la salle d’eau",
+     "Douche sans marche",
+     "Prise accessible près du lit"
+    ]
+   },
+   {
+    "id": "r14",
+    "label": "14",
+    "problems": [
+     "Passage utile de la porte"
+    ],
+    "tight": [],
+    "toAsk": [
+     "Chemin sans marche depuis la rue",
+     "Seuil de l’entrée",
+     "Largeur de porte de l’ascenseur",
+     "Profondeur de l’ascenseur",
+     "Seuil de la porte",
+     "Place pour tourner",
+     "Côté libre du lit",
+     "Largeur libre à côté du lit",
+     "Espace sous le lit",
+     "Largeur de porte de la salle d’eau",
+     "Seuil de la salle d’eau",
+     "Douche sans marche",
+     "Prise accessible près du lit"
+    ]
+   }
+  ],
+  "rows": [
+   {
+    "key": "street_path",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "entrance_width",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée",
+    "question": "quelle est la largeur de passage de l’entrée, porte ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "90 cm",
+      "why": null,
+      "factIds": [
+       "place:DOOR_WIDTH_CM"
+      ]
+     }
+    }
+   },
+   {
+    "key": "entrance_sill",
+    "scope": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée",
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "question": "l’ascenseur est-il en service, et va-t-il de la réception aux chambres ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "Oui",
+      "why": null,
+      "factIds": [
+       "place:ELEVATOR"
+      ]
+     }
+    }
+   },
+   {
+    "key": "lift_door",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift_depth",
+    "scope": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "door_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Passage utile de la porte",
+    "question": "quelle est la largeur de passage de la porte, une fois ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "r12": {
+      "state": "ok",
+      "text": "850 mm (85 cm)",
+      "why": null,
+      "factIds": [
+       "bc59cce8-0434-4942-95c5-29d2308e8a32"
+      ]
+     },
+     "r14": {
+      "state": "no",
+      "text": "78 cm",
+      "why": "Il manque 2 cm.",
+      "factIds": [
+       "2be5d1ba-b820-4827-891a-bce5d69b50eb"
+      ]
+     }
+    }
+   },
+   {
+    "key": "door_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la porte",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "turning",
+    "scope": "room",
+    "kind": "min",
+    "label": "Place pour tourner",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bed_side",
+    "scope": "room",
+    "kind": "side",
+    "label": "Côté libre du lit",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bed_space",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur libre à côté du lit",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "under_bed",
+    "scope": "room",
+    "kind": "min",
+    "label": "Espace sous le lit",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bath_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "r12": {
+      "state": "tight",
+      "text": "82 cm",
+      "why": "Passe avec 2 cm, moins que votre marge.",
+      "factIds": [
+       "0c5b97d1-06bd-433f-8d43-73402203adea"
+      ]
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bath_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "r12": {
+      "state": "opposed",
+      "text": "1 cm ou 4 cm",
+      "why": "Les informations se contredisent : redemandez, ou écartez celle qui est fausse.",
+      "factIds": [
+       "d1632065-4f8b-4134-935e-c6082f86fa62",
+       "dc88d73a-e5b4-43c2-84e9-dee44b075c7d"
+      ]
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "shower",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "photo",
+      "text": "Oui",
+      "why": "Vu en photo seulement : à confirmer.",
+      "factIds": [
+       "f06dcf5e-c044-4fe3-a044-99ffd7b7668a"
+      ]
+     }
+    }
+   },
+   {
+    "key": "socket",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Prise accessible près du lit",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   }
+  ],
+  "facts": [
+   {
+    "id": "0c5b97d1-06bd-433f-8d43-73402203adea",
+    "key": "bath_width",
+    "roomId": "r12",
+    "value": 820,
+    "given": {
+     "value": 82,
+     "unit": "cm"
+    },
+    "source": "phone",
+    "by": "Accueil fictif",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "82 cm",
+    "sourceText": "Hôtel, par téléphone",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "bc59cce8-0434-4942-95c5-29d2308e8a32",
+    "key": "door_width",
+    "roomId": "r12",
+    "value": 850,
+    "given": {
+     "value": 850,
+     "unit": "mm"
+    },
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "850 mm (85 cm)",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "2be5d1ba-b820-4827-891a-bce5d69b50eb",
+    "key": "door_width",
+    "roomId": "r14",
+    "value": 780,
+    "given": {
+     "value": 78,
+     "unit": "cm"
+    },
+    "source": "website",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "78 cm",
+    "sourceText": "Site de l’hôtel",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "f06dcf5e-c044-4fe3-a044-99ffd7b7668a",
+    "key": "shower",
+    "roomId": "r14",
+    "value": "yes",
+    "given": null,
+    "source": "photo",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Photo seule",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "d1632065-4f8b-4134-935e-c6082f86fa62",
+    "key": "bath_sill",
+    "roomId": "r12",
+    "value": 10,
+    "given": {
+     "value": 1,
+     "unit": "cm"
+    },
+    "source": "phone",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "1 cm",
+    "sourceText": "Hôtel, par téléphone",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "dc88d73a-e5b4-43c2-84e9-dee44b075c7d",
+    "key": "bath_sill",
+    "roomId": "r12",
+    "value": 40,
+    "given": {
+     "value": 4,
+     "unit": "cm"
+    },
+    "source": "review",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "4 cm",
+    "sourceText": "Avis d’un client",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "place:ELEVATOR",
+    "key": "lift",
+    "roomId": null,
+    "value": "yes",
+    "given": null,
+    "source": "place",
+    "by": "Vérifié",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   },
+   {
+    "id": "place:DOOR_WIDTH_CM",
+    "key": "entrance_width",
+    "roomId": null,
+    "value": 900,
+    "given": {
+     "value": 90,
+     "unit": "cm"
+    },
+    "source": "place",
+    "by": "Déclaré",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "90 cm",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   }
+  ],
+  "contact": {
+   "phone": "+33 4 00 00 00 00",
+   "website": null
+  },
+  "isDemo": true,
+  "questions": [
+   {
+    "key": "street_path",
+    "roomId": null,
+    "room": null,
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "state": "unknown"
+   },
+   {
+    "key": "entrance_sill",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_door",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_depth",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "door_sill",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "turning",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_side",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_space",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "under_bed",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bath_sill",
+    "roomId": "r12",
+    "room": "12",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "state": "opposed"
+   },
+   {
+    "key": "shower",
+    "roomId": "r12",
+    "room": "12",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "state": "unknown"
+   },
+   {
+    "key": "socket",
+    "roomId": "r12",
+    "room": "12",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "state": "unknown"
+   }
+  ],
+  "message": "Bonjour,\n\nAvant de réserver, pouvez-vous me préciser ces points ?\n\n1. Peut-on aller de la rue à la réception sans aucune marche ?\n2. Quelle est la hauteur du seuil de l’entrée, en cm ?\n3. Quelle est la largeur de passage de la porte de l’ascenseur, en cm ?\n4. Quelle est la profondeur intérieure de l’ascenseur, en cm ?\n5. Chambre 12 : quelle est la hauteur du seuil de la porte, en cm ?\n6. Chambre 12 : quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?\n7. Chambre 12 : quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?\n8. Chambre 12 : quelle largeur est libre à côté du lit, en cm ?\n9. Chambre 12 : quelle est la hauteur libre sous le lit, en cm ?\n10. Chambre 12 : quelle est la hauteur du seuil de la salle d’eau, en cm ?\n11. Chambre 12 : la douche est-elle de plain-pied, sans marche ni rebord ?\n12. Chambre 12 : y a-t-il une prise libre et atteignable depuis le lit ?\n\nMerci d’indiquer si la mesure a été prise sur place.",
+  "note": "Fiche privée : ni l’hôtel ni les autres personnes ne la voient. Une information peut être fausse ou avoir changé."
+ },
+ "swapped": {
+  "id": "l",
+  "name": "Hôtel Fictif",
+  "version": 13,
+  "placeId": "x",
+  "tripId": null,
+  "itemId": null,
+  "updatedAt": "2026-12-27T07:14:18.242Z",
+  "marginMm": 30,
+  "marginText": "3 cm",
+  "chosenId": "r14",
+  "review": "to_do",
+  "reviewedAt": null,
+  "rooms": [
+   {
+    "id": "r12",
+    "label": "12",
+    "problems": [],
+    "tight": [
+     "Largeur de porte de la salle d’eau"
+    ],
+    "toAsk": [
+     "Chemin sans marche depuis la rue",
+     "Seuil de l’entrée",
+     "Largeur de porte de l’ascenseur",
+     "Profondeur de l’ascenseur",
+     "Seuil de la porte",
+     "Place pour tourner",
+     "Côté libre du lit",
+     "Largeur libre à côté du lit",
+     "Espace sous le lit",
+     "Seuil de la salle d’eau",
+     "Douche sans marche",
+     "Prise accessible près du lit"
+    ]
+   },
+   {
+    "id": "r14",
+    "label": "14",
+    "problems": [
+     "Passage utile de la porte"
+    ],
+    "tight": [],
+    "toAsk": [
+     "Chemin sans marche depuis la rue",
+     "Seuil de l’entrée",
+     "Largeur de porte de l’ascenseur",
+     "Profondeur de l’ascenseur",
+     "Seuil de la porte",
+     "Place pour tourner",
+     "Côté libre du lit",
+     "Largeur libre à côté du lit",
+     "Espace sous le lit",
+     "Largeur de porte de la salle d’eau",
+     "Seuil de la salle d’eau",
+     "Douche sans marche",
+     "Prise accessible près du lit"
+    ]
+   }
+  ],
+  "rows": [
+   {
+    "key": "street_path",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Chemin sans marche depuis la rue",
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "entrance_width",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de l’entrée",
+    "question": "quelle est la largeur de passage de l’entrée, porte ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "90 cm",
+      "why": null,
+      "factIds": [
+       "place:DOOR_WIDTH_CM"
+      ]
+     }
+    }
+   },
+   {
+    "key": "entrance_sill",
+    "scope": "building",
+    "kind": "max",
+    "label": "Seuil de l’entrée",
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift",
+    "scope": "building",
+    "kind": "yes",
+    "label": "Ascenseur utilisable",
+    "question": "l’ascenseur est-il en service, et va-t-il de la réception aux chambres ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "ok",
+      "text": "Oui",
+      "why": null,
+      "factIds": [
+       "place:ELEVATOR"
+      ]
+     }
+    }
+   },
+   {
+    "key": "lift_door",
+    "scope": "building",
+    "kind": "min",
+    "label": "Largeur de porte de l’ascenseur",
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "lift_depth",
+    "scope": "building",
+    "kind": "min",
+    "label": "Profondeur de l’ascenseur",
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "building": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "door_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Passage utile de la porte",
+    "question": "quelle est la largeur de passage de la porte, une fois ouverte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "r12": {
+      "state": "ok",
+      "text": "850 mm (85 cm)",
+      "why": null,
+      "factIds": [
+       "bc59cce8-0434-4942-95c5-29d2308e8a32"
+      ]
+     },
+     "r14": {
+      "state": "no",
+      "text": "78 cm",
+      "why": "Il manque 2 cm.",
+      "factIds": [
+       "2be5d1ba-b820-4827-891a-bce5d69b50eb"
+      ]
+     }
+    }
+   },
+   {
+    "key": "door_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la porte",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "turning",
+    "scope": "room",
+    "kind": "min",
+    "label": "Place pour tourner",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bed_side",
+    "scope": "room",
+    "kind": "side",
+    "label": "Côté libre du lit",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bed_space",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur libre à côté du lit",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "under_bed",
+    "scope": "room",
+    "kind": "min",
+    "label": "Espace sous le lit",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bath_width",
+    "scope": "room",
+    "kind": "min",
+    "label": "Largeur de porte de la salle d’eau",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 800,
+    "wantText": "Au moins 80 cm, plus 3 cm de marge",
+    "cells": {
+     "r12": {
+      "state": "tight",
+      "text": "82 cm",
+      "why": "Passe avec 2 cm, moins que votre marge.",
+      "factIds": [
+       "0c5b97d1-06bd-433f-8d43-73402203adea"
+      ]
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "bath_sill",
+    "scope": "room",
+    "kind": "max",
+    "label": "Seuil de la salle d’eau",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "custom": false,
+    "ignored": false,
+    "want": 20,
+    "wantText": "Au plus 2 cm",
+    "cells": {
+     "r12": {
+      "state": "opposed",
+      "text": "1 cm ou 4 cm",
+      "why": "Les informations se contredisent : redemandez, ou écartez celle qui est fausse.",
+      "factIds": [
+       "d1632065-4f8b-4134-935e-c6082f86fa62",
+       "dc88d73a-e5b4-43c2-84e9-dee44b075c7d"
+      ]
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   },
+   {
+    "key": "shower",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Douche sans marche",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "photo",
+      "text": "Oui",
+      "why": "Vu en photo seulement : à confirmer.",
+      "factIds": [
+       "f06dcf5e-c044-4fe3-a044-99ffd7b7668a"
+      ]
+     }
+    }
+   },
+   {
+    "key": "socket",
+    "scope": "room",
+    "kind": "yes",
+    "label": "Prise accessible près du lit",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "custom": false,
+    "ignored": false,
+    "want": null,
+    "wantText": null,
+    "cells": {
+     "r12": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     },
+     "r14": {
+      "state": "unknown",
+      "text": "Inconnu",
+      "why": null,
+      "factIds": []
+     }
+    }
+   }
+  ],
+  "facts": [
+   {
+    "id": "0c5b97d1-06bd-433f-8d43-73402203adea",
+    "key": "bath_width",
+    "roomId": "r12",
+    "value": 820,
+    "given": {
+     "value": 82,
+     "unit": "cm"
+    },
+    "source": "phone",
+    "by": "Accueil fictif",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "82 cm",
+    "sourceText": "Hôtel, par téléphone",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "bc59cce8-0434-4942-95c5-29d2308e8a32",
+    "key": "door_width",
+    "roomId": "r12",
+    "value": 850,
+    "given": {
+     "value": 850,
+     "unit": "mm"
+    },
+    "source": "measured",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "850 mm (85 cm)",
+    "sourceText": "Mesuré par vous",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "2be5d1ba-b820-4827-891a-bce5d69b50eb",
+    "key": "door_width",
+    "roomId": "r14",
+    "value": 780,
+    "given": {
+     "value": 78,
+     "unit": "cm"
+    },
+    "source": "website",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "78 cm",
+    "sourceText": "Site de l’hôtel",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "f06dcf5e-c044-4fe3-a044-99ffd7b7668a",
+    "key": "shower",
+    "roomId": "r14",
+    "value": "yes",
+    "given": null,
+    "source": "photo",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Photo seule",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "d1632065-4f8b-4134-935e-c6082f86fa62",
+    "key": "bath_sill",
+    "roomId": "r12",
+    "value": 10,
+    "given": {
+     "value": 1,
+     "unit": "cm"
+    },
+    "source": "phone",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "1 cm",
+    "sourceText": "Hôtel, par téléphone",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "dc88d73a-e5b4-43c2-84e9-dee44b075c7d",
+    "key": "bath_sill",
+    "roomId": "r12",
+    "value": 40,
+    "given": {
+     "value": 4,
+     "unit": "cm"
+    },
+    "source": "review",
+    "by": null,
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "4 cm",
+    "sourceText": "Avis d’un client",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": false
+   },
+   {
+    "id": "place:ELEVATOR",
+    "key": "lift",
+    "roomId": null,
+    "value": "yes",
+    "given": null,
+    "source": "place",
+    "by": "Vérifié",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "Oui",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   },
+   {
+    "id": "place:DOOR_WIDTH_CM",
+    "key": "entrance_width",
+    "roomId": null,
+    "value": 900,
+    "given": {
+     "value": 90,
+     "unit": "cm"
+    },
+    "source": "place",
+    "by": "Déclaré",
+    "note": null,
+    "on": "2026-12-27",
+    "aside": false,
+    "text": "90 cm",
+    "sourceText": "Fiche Explorer",
+    "dayText": "dimanche 27 décembre",
+    "old": false,
+    "readOnly": true
+   }
+  ],
+  "contact": {
+   "phone": "+33 4 00 00 00 00",
+   "website": null
+  },
+  "isDemo": true,
+  "questions": [
+   {
+    "key": "street_path",
+    "roomId": null,
+    "room": null,
+    "question": "peut-on aller de la rue à la réception sans aucune marche ?",
+    "state": "unknown"
+   },
+   {
+    "key": "entrance_sill",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la hauteur du seuil de l’entrée, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_door",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la largeur de passage de la porte de l’ascenseur, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "lift_depth",
+    "roomId": null,
+    "room": null,
+    "question": "quelle est la profondeur intérieure de l’ascenseur, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "door_sill",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la hauteur du seuil de la porte, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "turning",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_side",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bed_space",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle largeur est libre à côté du lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "under_bed",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la hauteur libre sous le lit, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bath_width",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la largeur de passage de la porte de la salle d’eau, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "bath_sill",
+    "roomId": "r14",
+    "room": "14",
+    "question": "quelle est la hauteur du seuil de la salle d’eau, en cm ?",
+    "state": "unknown"
+   },
+   {
+    "key": "shower",
+    "roomId": "r14",
+    "room": "14",
+    "question": "la douche est-elle de plain-pied, sans marche ni rebord ?",
+    "state": "photo"
+   },
+   {
+    "key": "socket",
+    "roomId": "r14",
+    "room": "14",
+    "question": "y a-t-il une prise libre et atteignable depuis le lit ?",
+    "state": "unknown"
+   }
+  ],
+  "message": "Bonjour,\n\nAvant de réserver, pouvez-vous me préciser ces points ?\n\n1. Peut-on aller de la rue à la réception sans aucune marche ?\n2. Quelle est la hauteur du seuil de l’entrée, en cm ?\n3. Quelle est la largeur de passage de la porte de l’ascenseur, en cm ?\n4. Quelle est la profondeur intérieure de l’ascenseur, en cm ?\n5. Chambre 14 : quelle est la hauteur du seuil de la porte, en cm ?\n6. Chambre 14 : quel est le diamètre libre au sol, sans déplacer de meuble, en cm ?\n7. Chambre 14 : quel côté du lit est libre quand on y est allongé sur le dos : gauche, droit, ou les deux ?\n8. Chambre 14 : quelle largeur est libre à côté du lit, en cm ?\n9. Chambre 14 : quelle est la hauteur libre sous le lit, en cm ?\n10. Chambre 14 : quelle est la largeur de passage de la porte de la salle d’eau, en cm ?\n11. Chambre 14 : quelle est la hauteur du seuil de la salle d’eau, en cm ?\n12. Chambre 14 : la douche est-elle de plain-pied, sans marche ni rebord ?\n13. Chambre 14 : y a-t-il une prise libre et atteignable depuis le lit ?\n\nMerci d’indiquer si la mesure a été prise sur place.",
+  "note": "Fiche privée : ni l’hôtel ni les autres personnes ne la voient. Une information peut être fausse ou avoir changé."
+ },
+ "list": [
+  {
+   "id": "l",
+   "name": "Hôtel Fictif",
+   "placeId": "x",
+   "tripId": null,
+   "itemId": null,
+   "rooms": 2,
+   "chosen": "14",
+   "review": "to_do",
+   "problems": [
+    "Passage utile de la porte"
+   ],
+   "toAsk": [
+    "Chemin sans marche depuis la rue",
+    "Seuil de l’entrée",
+    "Largeur de porte de l’ascenseur",
+    "Profondeur de l’ascenseur",
+    "Seuil de la porte",
+    "Place pour tourner",
+    "Côté libre du lit",
+    "Largeur libre à côté du lit",
+    "Espace sous le lit",
+    "Largeur de porte de la salle d’eau",
+    "Seuil de la salle d’eau",
+    "Douche sans marche",
+    "Prise accessible près du lit"
+   ]
+  }
+ ]
+}

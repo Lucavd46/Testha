@@ -130,10 +130,10 @@ describe('Vague 4 — sanctions graduées', () => {
     expect(JSON.stringify(item)).not.toContain(b.userId);
     const url = `${mod}/together/${item.id}/decision`;
     expect((await plain.post(url, { decision: 'warn' })).status).toBe(403);
-    expect((await m.post(url, { decision: 'suspend' })).status).toBe(400);
-    expect((await m.post(url, { decision: 'warn', days: 3 })).status).toBe(400);
+    expect((await m.post(url, { decision: 'suspend', explanation: why })).status).toBe(400);
+    expect((await m.post(url, { decision: 'warn', days: 3, explanation: why })).status).toBe(400);
     expect((await m.post(url, { decision: 'reject', explanation: why })).status).toBe(400);
-    const both = await Promise.all([m.post(url, { decision: 'restrict', days: 1 }), m2.post(url, { decision: 'suspend', days: 1 })]);
+    const both = await Promise.all([m.post(url, { decision: 'restrict', days: 1, explanation: why }), m2.post(url, { decision: 'suspend', days: 1, explanation: why })]);
     expect(both.map((r) => r.status).sort()).toEqual([204, 409]);
     expect(await prisma.togetherSanction.count({ where: { userId: b.userId } })).toBe(2);
   });

@@ -28,6 +28,15 @@ export const moderators = async (tx: Tx) => (await tx.user.findMany({ where: { r
 export const canReview = (team: string[], me: string, s: { moderatorId: string | null; userId: string; report?: { reporterId: string } | null }) =>
   s.moderatorId !== me || !team.some((id) => ![me, s.userId, s.report?.reporterId].includes(id));
 
+/**
+ * Le rôle peut être retiré pendant qu'une décision s'écrit. Relu ici, ligne verrouillée jusqu'à la fin de la transaction :
+ * soit la décision passe avant le retrait, soit elle est refusée.
+ */
+export async function assertModerator(tx: Tx, me: string) {
+  const rows = await tx.$queryRaw<{ role: string }[]>`SELECT "role"::text AS role FROM "User" WHERE "id" = ${me} FOR SHARE`;
+  if (rows[0]?.role !== 'MODERATOR') throw new HttpError(403, 'forbidden', 'Réservé à la modération');
+}
+
 /** « Vous » ou « une autre personne » : jamais de nom, d'e-mail ni d'identifiant. Nul si son compte n'existe plus. */
 export const author = (id: string | null, me: string) => (id === null ? null : id === me ? 'ME' as const : 'OTHER' as const);
 

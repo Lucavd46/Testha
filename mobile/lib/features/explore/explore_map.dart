@@ -198,7 +198,7 @@ class _ExploreMapState extends State<ExploreMap> {
   Widget build(BuildContext context) {
     final first = widget.places.isNotEmpty ? widget.places.first : null;
     final style = mapStyleFor(Theme.of(context).brightness);
-    return Semantics(
+    final map = Semantics(
       label: 'Carte de ${widget.places.length} lieux. La vue liste offre les mêmes informations.',
       child: MapLibreMap(
         key: ValueKey(style),
@@ -231,5 +231,28 @@ class _ExploreMapState extends State<ExploreMap> {
         attributionButtonPosition: AttributionButtonPosition.bottomLeft,
       ),
     );
+    void zoom(double by) => _c?.animateCamera(CameraUpdate.zoomBy(by));
+    // Zoomer d'un appui : pincer demande deux doigts (WCAG 2.5.1).
+    final side = context.hand == Hand.left;
+    return Stack(children: [
+      Positioned.fill(child: map),
+      Positioned(
+        left: side ? Space.m : null,
+        right: side ? null : Space.m,
+        top: 72,
+        child: Column(children: [
+          for (final (icon, name, by) in const [(Icons.add_rounded, 'Zoomer', 1.0), (Icons.remove_rounded, 'Dézoomer', -1.0)])
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: IconButton.outlined(
+                tooltip: name,
+                style: IconButton.styleFrom(backgroundColor: context.palette.surface, foregroundColor: context.palette.onSurface),
+                onPressed: () => zoom(by),
+                icon: Icon(icon),
+              ),
+            ),
+        ]),
+      ),
+    ]);
   }
 }

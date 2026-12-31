@@ -3,7 +3,7 @@ import { findStop } from '../move/transit';
 import { isValidTimeZone } from '../../lib/tz';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
-import { consentRequired, NEEDS_CONSENT_VERSION, writesNeeds } from './consentText';
+import { AI_CONSENT_VERSION, consentRequired, NEEDS_CONSENT_VERSION, writesNeeds } from './consentText';
 import { decryptJson, encryptJson } from '../../lib/crypto';
 
 /** Besoins d'accessibilité fonctionnels (jamais de diagnostic). */
@@ -62,6 +62,8 @@ export const sensitiveSchema = z.object({
   /** Besoins indispensables (sous-ensemble). null = tous les besoins déclarés sont indispensables. */
   essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable().default(null),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable().default(null),
+  /** Hauteur de marche ou de seuil franchissable, en cm. 0 : aucune. */
+  maxStepCm: z.number().int().min(0).max(30).nullable().default(null),
   needsCompanion: z.boolean().default(false),
   companionNotes: z.string().max(500).nullable().default(null),
   routines: z.array(routineSchema).max(30).default([]),
@@ -85,6 +87,7 @@ const sensitivePatchSchema = z.object({
   accessNeeds: z.array(z.enum(ACCESS_NEEDS)),
   essentialNeeds: z.array(z.enum(ACCESS_NEEDS)).nullable(),
   minDoorWidthCm: z.number().int().min(50).max(150).nullable(),
+  maxStepCm: z.number().int().min(0).max(30).nullable(),
   needsCompanion: z.boolean(),
   companionNotes: z.string().max(500).nullable(),
   routines: z.array(routineSchema).max(30),
@@ -132,6 +135,8 @@ export async function getFullProfile(userId: string) {
     email: user.email,
     role: user.role,
     privacyAcceptedAt: user.privacyAcceptedAt,
+    privacyVersion: user.privacyVersion,
+    ageDeclaration: user.ageDeclaredAt ? { version: user.ageVersion, threshold: user.ageThreshold, declaredAt: user.ageDeclaredAt } : null,
     city: p.city,
     timeZone: p.timeZone,
     mobilityModes: p.mobilityModes,
@@ -147,12 +152,12 @@ export async function getFullProfile(userId: string) {
 export type FullProfile = Awaited<ReturnType<typeof getFullProfile>>;
 
 export async function updateProfile(userId: string, input: z.infer<typeof profileUpdateSchema>) {
+  const current = await getFullProfile(userId);
+  if (!input.needsConsent && !current.needsConsent.granted && writesNeeds(input)) throw consentRequired();
   const stopId = input.sensitive?.homeStopId;
   if (stopId) {
     if (!findStop(stopId)) throw new HttpError(400, 'unknown_stop', 'Arrêt inconnu');
   }
-  const current = await getFullProfile(userId);
-  if (!input.needsConsent && !current.needsConsent.granted && writesNeeds(input)) throw consentRequired();
   let sensitive = input.sensitive
     ? sensitiveSchema.parse({ ...current.sensitive, ...input.sensitive, life: { ...current.sensitive.life, ...(input.sensitive.life ?? {}) } })
     : undefined;
@@ -163,9 +168,22 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
   const interaction = input.interactionPrefs
     ? interactionSchema.parse({ ...current.interactionPrefs, ...input.interactionPrefs })
     : undefined;
-  await prisma.$transaction([
-    ...(input.displayName ? [prisma.user.update({ where: { id: userId }, data: { displayName: input.displayName } })] : []),
-    prisma.profile.update({
+  await prisma.$transaction(async (tx) => {
+    if (input.displayName) await tx.user.update({ where: { id: userId }, data: { displayName: input.displayName } });
+    const now = new Date();
+    // Accord et trace ensemble. La condition est dans l'UPDATE : un double appui n'écrit qu'une ligne, et la date d'origine est gardée.
+    if (input.needsConsent) {
+      const given = await tx.profile.updateMany({
+        where: { userId, OR: [{ needsConsentVersion: null }, { needsConsentVersion: { not: input.needsConsent } }] },
+        data: { needsConsentVersion: input.needsConsent, needsConsentAt: now, needsConsentWithdrawnAt: null },
+      });
+      if (given.count) await tx.consentRecord.create({ data: { userId, type: 'NEEDS', version: input.needsConsent, granted: true, createdAt: now } });
+    }
+    if (input.aiExternalConsent !== undefined) {
+      const changed = await tx.profile.updateMany({ where: { userId, aiExternalConsent: !input.aiExternalConsent }, data: { aiExternalConsent: input.aiExternalConsent } });
+      if (changed.count) await tx.consentRecord.create({ data: { userId, type: 'AI_EXTERNAL', version: AI_CONSENT_VERSION, granted: input.aiExternalConsent, createdAt: now } });
+    }
+    await tx.profile.update({
       where: { userId },
       data: {
         city: input.city,
@@ -176,11 +194,8 @@ export async function updateProfile(userId: string, input: z.infer<typeof profil
         interactionPrefs: interaction,
         sensitiveEnc: sensitive ? encryptJson(sensitive) : undefined,
         onboardingCompleted: input.onboardingCompleted,
-        aiExternalConsent: input.aiExternalConsent,
-        // Un accord déjà donné garde sa date d'origine.
-        ...(input.needsConsent && !current.needsConsent.granted ? { needsConsentVersion: input.needsConsent, needsConsentAt: new Date(), needsConsentWithdrawnAt: null } : {}),
       },
-    }),
-  ]);
+    });
+  });
   return getFullProfile(userId);
 }

@@ -11,7 +11,7 @@ String _key(Range r) => 'agenda:${r.from.toIso8601String()}|${r.to.toIso8601Stri
 const _packKey = 'agenda:pack';
 
 /// Serveur injoignable, trop lent ou en veille : dans tous les cas, les dernières données reçues valent mieux qu'une erreur.
-bool _isOffline(Object e) => e is ApiException && const {'offline', 'timeout', 'unavailable'}.contains(e.code);
+bool isOfflineError(Object e) => e is ApiException && const {'offline', 'timeout', 'unavailable'}.contains(e.code);
 
 /// Agenda Freedom Life avec consultation hors ligne :
 /// la réponse est mise en cache (chiffré) ; sans réseau, on sert la même période ou, à défaut,
@@ -25,7 +25,7 @@ final agendaProvider = FutureProvider.autoDispose.family<Agenda, Range>((ref, r)
     await cache.put(_key(r), j, session: session);
     return Agenda.fromJson(j);
   } catch (e) {
-    if (!_isOffline(e)) rethrow;
+    if (!isOfflineError(e)) rethrow;
     final exact = await cache.get(_key(r));
     if (exact != null) return Agenda.fromJson((exact.json as Map).cast<String, dynamic>(), cachedAt: exact.at);
     final pack = await cache.get(_packKey);
@@ -90,7 +90,7 @@ final daySummaryProvider = FutureProvider.autoDispose.family<DaySummary, String?
     await cache.put(key, j, session: session);
     return DaySummary.fromJson(j);
   } catch (e) {
-    if (!_isOffline(e)) rethrow;
+    if (!isOfflineError(e)) rethrow;
     final c = await cache.get(key);
     if (c == null) rethrow;
     return DaySummary.fromJson((c.json as Map).cast<String, dynamic>(), cachedAt: c.at);
@@ -111,7 +111,7 @@ final passProvider = FutureProvider.autoDispose<PassData>((ref) async {
     await cache.put('pass', {'content': p.content.toJson(), 'updatedAt': p.updatedAt?.toUtc().toIso8601String(), 'warnings': const []}, session: session);
     return p;
   } catch (e) {
-    if (!_isOffline(e)) rethrow;
+    if (!isOfflineError(e)) rethrow;
     final c = await cache.get('pass');
     if (c == null) rethrow;
     return PassData.fromJson((c.json as Map).cast<String, dynamic>());

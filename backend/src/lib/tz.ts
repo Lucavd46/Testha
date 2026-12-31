@@ -113,6 +113,14 @@ export function fmtHm(d: Date, tz = DEFAULT_TZ) {
   return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
 }
 
+/** Même instant, écrit à l'heure du fuseau (« 2027-01-17T00:24:00+01:00 ») : l'app affiche cette heure, quel que soit le réglage du téléphone. */
+export function isoInZone(iso: string, tz = DEFAULT_TZ) {
+  const d = new Date(iso);
+  const offset = Math.round(offsetAt(d.getTime(), tz) / 60_000);
+  const abs = Math.abs(offset);
+  return `${new Date(d.getTime() + offset * 60_000).toISOString().slice(0, 19)}${offset < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+}
+
 export const fmtDayFr = (d: Date, tz = DEFAULT_TZ) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz });
 
 /** Date locale AAAA-MM-JJ de l'instant dans le fuseau. */
@@ -135,3 +143,14 @@ export function daysBetween(a: string, b: string) {
 }
 
 export const LOCAL_DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+/**
+ * « Aujourd'hui » dit par le téléphone. En voyage, il peut être déjà demain par rapport au fuseau du profil :
+ * ce jour-là est ramené à aujourd'hui. Rend null pour une vraie date future.
+ */
+export function pastDay(day: string, now: Date, tz: string): string | null {
+  const today = localDateStr(now, tz);
+  if (day <= today) return day;
+  // Le fuseau le plus en avance du monde : après lui, personne n'est encore à cette date.
+  return day <= localDateStr(now, 'Etc/GMT-14') ? today : null;
+}

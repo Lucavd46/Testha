@@ -30,6 +30,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
   bool _busy = false;
 
   Future<void> _create(String kind) async {
+    if (_busy) return;
     if (_cats.isEmpty) return showMessage(context, 'Choisissez au moins une catégorie à partager.');
     setState(() => _busy = true);
     try {
@@ -66,25 +67,17 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
     try {
       final dry = await repo.importIcs(text, dryRun: true);
       if (!mounted) return;
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Importer ce calendrier ?'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${plural(dry['toImport'] as num, 'événement')} à importer.'),
-            if ((dry['alreadyImported'] as num) > 0) Text('${plural(dry['alreadyImported'] as num, 'événement déjà importé, ignoré', 'événements déjà importés, ignorés')}.'),
-            if ((dry['skippedRecurring'] as num) > 0) Text('${plural(dry['skippedRecurring'] as num, 'événement répété non importé', 'événements répétés non importés')} : à créer comme routine.'),
-            if ((dry['invalid'] as num) > 0) Text('${plural(dry['invalid'] as num, 'événement illisible', 'événements illisibles')}.'),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: (dry['toImport'] as num) > 0 ? () => Navigator.pop(ctx, true) : null, child: const Text('Importer')),
-          ],
-        ),
-      );
-      if (ok != true) return;
+      final toImport = dry['toImport'] as num;
+      final notes = [
+        '${plural(toImport, 'événement')} à importer.',
+        if ((dry['alreadyImported'] as num) > 0) '${plural(dry['alreadyImported'] as num, 'événement déjà importé, ignoré', 'événements déjà importés, ignorés')}.',
+        if ((dry['skippedRecurring'] as num) > 0) '${plural(dry['skippedRecurring'] as num, 'événement répété non importé', 'événements répétés non importés')} : à créer comme routine.',
+        if ((dry['invalid'] as num) > 0) '${plural(dry['invalid'] as num, 'événement illisible', 'événements illisibles')}.',
+      ];
+      if (toImport == 0) return showMessage(context, 'Rien à importer. ${notes.skip(1).join(' ')}');
+      if (!await confirmAction(context, title: 'Importer ce calendrier ?', body: notes.join('\n'), action: 'Importer', danger: false)) return;
       final r = await repo.importIcs(text, dryRun: false);
-      if (mounted) showMessage(context, plural(r['toImport'] as num, 'événement importé', 'événements importés'));
+      if (mounted) showDone(context, plural(r['toImport'] as num, 'événement importé', 'événements importés'));
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);
     }
@@ -96,12 +89,12 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
     final p = context.palette;
     final cats = {...eventCategoryLabels}..remove('ROUTINE');
     return Scaffold(
-      appBar: AppBar(title: const Text('Partager et synchroniser')),
+      appBar: AppBar(title: const BarTitle('Partager et synchroniser')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
         const SectionHeader('Partager mon planning'),
-        Text('Vous choisissez ce qui est visible. Le lien expire automatiquement et peut être révoqué à tout moment. Notes, aides humaines et détails ne sont jamais partagés.', style: TextStyle(color: p.muted)),
+        Text('Vous choisissez ce qui est visible. Le lien expire automatiquement et peut être révoqué à tout moment. Révoquer n’efface pas ce qui a déjà été lu ou copié. Notes, aides humaines et détails ne sont jamais partagés.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
-        TextField(controller: _label, decoration: const InputDecoration(labelText: 'Pour qui ? (facultatif, ex. « Pour maman »)')),
+        TextField(controller: _label, decoration: const InputDecoration(labelText: 'Pour qui ?', helperText: 'Facultatif. Exemple : pour maman')),
         const SizedBox(height: Space.s),
         Text('Catégories visibles', style: Theme.of(context).textTheme.titleSmall),
         Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
@@ -147,6 +140,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
         ]),
         const SizedBox(height: Space.s),
         FilledButton.icon(icon: const Icon(Icons.link_rounded), label: const Text('Créer le lien de partage'), onPressed: _busy ? null : () => _create('SCHEDULE')),
+        MoreContent(about: 'autre calendrier, import, export', children: [
         const SectionHeader('Synchroniser avec un autre calendrier'),
         Text('Abonnement (Google Agenda, Outlook…) : ce service lira les catégories choisies ci-dessus pendant 90 jours, au niveau de détail choisi. Révocable à tout moment.', style: TextStyle(color: p.muted)),
         const SizedBox(height: Space.s),
@@ -155,9 +149,11 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
         OutlinedButton.icon(icon: const Icon(Icons.file_download_rounded), label: const Text('Exporter un fichier .ics (31 jours)'), onPressed: _export),
         const SizedBox(height: Space.s),
         OutlinedButton.icon(icon: const Icon(Icons.file_upload_rounded), label: const Text('Importer un fichier .ics'), onPressed: _import),
+        ]),
         const SectionHeader('Mes partages'),
         AsyncView<List<ShareInfo>>(
           value: shares,
+          skeleton: SkeletonKind.line,
           onRetry: () => ref.invalidate(lifeSharesProvider),
           builder: (items) => Column(children: [
             if (items.isEmpty) Text('Aucun partage.', style: TextStyle(color: p.muted)),
@@ -168,7 +164,7 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
                 onRevoke: () async {
                   await ref.read(repositoryProvider).revokeLifeShare(s.id);
                   ref.invalidate(lifeSharesProvider);
-                  if (context.mounted) showMessage(context, 'Partage révoqué : le lien ne fonctionne plus.');
+                  if (context.mounted) await showRevoked(context);
                 },
               ),
           ]),
@@ -177,6 +173,21 @@ class _ShareScheduleScreenState extends ConsumerState<ShareScheduleScreen> {
     );
   }
 }
+
+/// Limite dite au moment où elle compte : révoquer ferme l'accès au serveur, pas ce qui en est déjà sorti.
+const copiesRemain = 'Ce qui a déjà été lu, copié, imprimé ou enregistré reste chez les personnes qui avaient le lien : UNLIMITED ne peut pas l’effacer.';
+
+/// Confirme la révocation et rappelle sa limite. Reste à l'écran jusqu'à ce que la personne ferme.
+Future<void> showRevoked(BuildContext context) => showDialog<void>(
+      context: context,
+      animationStyle: context.motionStyle,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Accès retiré'),
+        content: const Text('Le lien ne fonctionne plus.\n\n$copiesRemain'),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Compris'))],
+      ),
+    );
 
 /// Une ligne de partage (planning, abonnement, Freedom Pass) avec révocation immédiate.
 class ShareTile extends StatelessWidget {
@@ -244,7 +255,7 @@ class ShareLinkDialog extends StatelessWidget {
           TextButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: url));
-              if (context.mounted) showMessage(context, 'Lien copié');
+              if (context.mounted) showDone(context, 'Lien copié');
             },
             child: const Text('Copier'),
           ),

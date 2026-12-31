@@ -1,0 +1,838 @@
+{
+ "ok": {
+  "title": "Salle Sans Info",
+  "place": {
+   "id": "60ea5d94-3030-4821-b7ea-67a385894a29",
+   "name": "Salle Sans Info",
+   "city": "Rentreville",
+   "accessLevel": "unknown",
+   "isDemo": false,
+   "virtualVenue": false
+  },
+  "eventId": null,
+  "cultureEventId": null,
+  "planId": null,
+  "planStatus": null,
+  "date": "2027-01-16",
+  "startsAt": "2027-01-16T19:00:00.000Z",
+  "startTime": "20:00",
+  "fixedTime": false,
+  "timeZone": "Europe/Paris",
+  "settings": {
+   "leaveAt": "23:45",
+   "homeToStopMinutes": 12,
+   "stopToHomeMinutes": 12,
+   "tripMinutes": null,
+   "settleMinutes": 15,
+   "connectionMinutes": 3,
+   "comfortMinutes": null,
+   "arriveBy": null,
+   "returnBy": "00:30",
+   "returnByFromProfile": true,
+   "reused": false,
+   "defaultSettleMinutes": 30,
+   "assumedLeaveAt": null
+  },
+  "questions": [],
+  "proposals": [
+   {
+    "id": "f2a6fa9ad51c",
+    "title": "En transports en commun",
+    "mode": "public_transport",
+    "verdict": "to_confirm",
+    "returnText": "Arrivée chez vous à 00 h 24 : 6 min de marge avant 00 h 30.",
+    "door": {
+     "segments": [
+      {
+       "kind": "home_stop",
+       "way": "outbound",
+       "label": "De chez vous à Domicile fictif",
+       "minutes": 12,
+       "basis": "declared",
+       "from": "2027-01-16T18:45:00+01:00",
+       "to": "2027-01-16T18:57:00+01:00"
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Domicile fictif",
+       "from": "2027-01-16T18:57:00+01:00",
+       "to": "2027-01-16T19:00:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Domicile fictif à Salle fictive",
+       "from": "2027-01-16T19:00:00+01:00",
+       "to": "2027-01-16T19:14:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 14
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle fictive à Salle Sans Info",
+       "from": "2027-01-16T19:14:00+01:00",
+       "to": "2027-01-16T19:24:00+01:00",
+       "basis": "estimated",
+       "way": "outbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "way": "stay",
+       "label": "Avance sur place",
+       "minutes": 21,
+       "basis": "estimated",
+       "from": "2027-01-16T19:24:00+01:00",
+       "to": "2027-01-16T19:45:00+01:00"
+      },
+      {
+       "kind": "settle",
+       "way": "stay",
+       "label": "Entrer et s’installer",
+       "minutes": 15,
+       "basis": "declared",
+       "from": "2027-01-16T19:45:00+01:00",
+       "to": "2027-01-16T20:00:00+01:00"
+      },
+      {
+       "kind": "activity",
+       "way": "stay",
+       "label": "Concert",
+       "minutes": 225,
+       "basis": "declared",
+       "from": "2027-01-16T20:00:00+01:00",
+       "to": "2027-01-16T23:45:00+01:00"
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle Sans Info à Salle fictive",
+       "from": "2027-01-16T23:45:00+01:00",
+       "to": "2027-01-16T23:55:00+01:00",
+       "basis": "estimated",
+       "way": "inbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Salle fictive",
+       "from": "2027-01-16T23:55:00+01:00",
+       "to": "2027-01-16T23:58:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Salle fictive à Domicile fictif",
+       "from": "2027-01-16T23:58:00+01:00",
+       "to": "2027-01-17T00:12:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 14
+      },
+      {
+       "kind": "stop_home",
+       "way": "inbound",
+       "label": "De Domicile fictif à chez vous",
+       "minutes": 12,
+       "basis": "declared",
+       "from": "2027-01-17T00:12:00+01:00",
+       "to": "2027-01-17T00:24:00+01:00"
+      }
+     ],
+     "leaveHome": "2027-01-16T18:45:00+01:00",
+     "leaveStop": "2027-01-16T18:57:00+01:00",
+     "arriveVenue": "2027-01-16T19:24:00+01:00",
+     "leaveVenue": "2027-01-16T23:45:00+01:00",
+     "latestExit": "2027-01-16T23:45:00+01:00",
+     "backAtStop": "2027-01-17T00:12:00+01:00",
+     "home": "2027-01-17T00:24:00+01:00",
+     "deadline": "2027-01-17T00:30:00+01:00",
+     "marginMinutes": 6,
+     "comfortMinutes": null,
+     "missingMinutes": null,
+     "overrunMinutes": null,
+     "state": "ok"
+    },
+    "issues": [],
+    "toConfirm": [
+     "Un besoin indispensable n’est pas confirmé : à vérifier avant de partir.",
+     "1 information d'accessibilité à confirmer.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.",
+     "Dernier retour utilisable : départ à 23:45. S’il est manqué, prévoyez un taxi accessible."
+    ],
+    "cost": {
+     "known": null,
+     "missing": "Prix de l’entrée et du trajet : non connus d’UNLIMITED."
+    }
+   }
+  ],
+  "noTransit": null,
+  "headline": "Information indispensable manquante : entrée sans marche. Ne partez pas sans l’avoir vérifiée.",
+  "access": [
+   {
+    "topic": "Entrée sans marche",
+    "state": "missing",
+    "text": "Aucune information.",
+    "source": null,
+    "action": {
+     "label": "Voir la fiche du lieu",
+     "route": "/places/60ea5d94-3030-4821-b7ea-67a385894a29"
+    }
+   }
+  ],
+  "note": "Rien n’est enregistré ni réservé. Vos routines, vos soins et vos aides ne sont jamais déplacés."
+ },
+ "short": {
+  "title": "Salle Fictive",
+  "place": {
+   "id": "846ad24b-9b2f-46eb-b458-6e59faf18424",
+   "name": "Salle Fictive",
+   "city": "Rentreville",
+   "accessLevel": "partial",
+   "isDemo": false,
+   "virtualVenue": false
+  },
+  "eventId": null,
+  "cultureEventId": null,
+  "planId": null,
+  "planStatus": null,
+  "date": "2027-01-16",
+  "startsAt": "2027-01-16T19:00:00.000Z",
+  "startTime": "20:00",
+  "fixedTime": false,
+  "timeZone": "Europe/Paris",
+  "settings": {
+   "leaveAt": "23:45",
+   "homeToStopMinutes": 12,
+   "stopToHomeMinutes": 12,
+   "tripMinutes": null,
+   "settleMinutes": 15,
+   "connectionMinutes": 3,
+   "comfortMinutes": 10,
+   "arriveBy": null,
+   "returnBy": "00:30",
+   "returnByFromProfile": true,
+   "reused": false,
+   "defaultSettleMinutes": 30,
+   "assumedLeaveAt": null
+  },
+  "questions": [],
+  "proposals": [
+   {
+    "id": "22179a074ce5",
+    "title": "En transports en commun",
+    "mode": "public_transport",
+    "verdict": "to_confirm",
+    "returnText": "Arrivée chez vous à 00 h 24 : 6 min de marge, il en manque 4 sur les 10 souhaitées.",
+    "door": {
+     "segments": [
+      {
+       "kind": "home_stop",
+       "way": "outbound",
+       "label": "De chez vous à Domicile fictif",
+       "minutes": 12,
+       "basis": "declared",
+       "from": "2027-01-16T18:45:00+01:00",
+       "to": "2027-01-16T18:57:00+01:00"
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Domicile fictif",
+       "from": "2027-01-16T18:57:00+01:00",
+       "to": "2027-01-16T19:00:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Domicile fictif à Salle fictive",
+       "from": "2027-01-16T19:00:00+01:00",
+       "to": "2027-01-16T19:14:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 14
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle fictive à Salle Fictive",
+       "from": "2027-01-16T19:14:00+01:00",
+       "to": "2027-01-16T19:24:00+01:00",
+       "basis": "estimated",
+       "way": "outbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "way": "stay",
+       "label": "Avance sur place",
+       "minutes": 21,
+       "basis": "estimated",
+       "from": "2027-01-16T19:24:00+01:00",
+       "to": "2027-01-16T19:45:00+01:00"
+      },
+      {
+       "kind": "settle",
+       "way": "stay",
+       "label": "Entrer et s’installer",
+       "minutes": 15,
+       "basis": "declared",
+       "from": "2027-01-16T19:45:00+01:00",
+       "to": "2027-01-16T20:00:00+01:00"
+      },
+      {
+       "kind": "activity",
+       "way": "stay",
+       "label": "Concert",
+       "minutes": 225,
+       "basis": "declared",
+       "from": "2027-01-16T20:00:00+01:00",
+       "to": "2027-01-16T23:45:00+01:00"
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle Fictive à Salle fictive",
+       "from": "2027-01-16T23:45:00+01:00",
+       "to": "2027-01-16T23:55:00+01:00",
+       "basis": "estimated",
+       "way": "inbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Salle fictive",
+       "from": "2027-01-16T23:55:00+01:00",
+       "to": "2027-01-16T23:58:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Salle fictive à Domicile fictif",
+       "from": "2027-01-16T23:58:00+01:00",
+       "to": "2027-01-17T00:12:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 14
+      },
+      {
+       "kind": "stop_home",
+       "way": "inbound",
+       "label": "De Domicile fictif à chez vous",
+       "minutes": 12,
+       "basis": "declared",
+       "from": "2027-01-17T00:12:00+01:00",
+       "to": "2027-01-17T00:24:00+01:00"
+      }
+     ],
+     "leaveHome": "2027-01-16T18:45:00+01:00",
+     "leaveStop": "2027-01-16T18:57:00+01:00",
+     "arriveVenue": "2027-01-16T19:24:00+01:00",
+     "leaveVenue": "2027-01-16T23:45:00+01:00",
+     "latestExit": "2027-01-16T23:25:00+01:00",
+     "backAtStop": "2027-01-17T00:12:00+01:00",
+     "home": "2027-01-17T00:24:00+01:00",
+     "deadline": "2027-01-17T00:30:00+01:00",
+     "marginMinutes": 6,
+     "comfortMinutes": 10,
+     "missingMinutes": 4,
+     "overrunMinutes": null,
+     "state": "short"
+    },
+    "issues": [
+     {
+      "level": "warning",
+      "text": "Arrivée chez vous à 00 h 24 : 6 min de marge, il en manque 4 sur les 10 souhaitées.",
+      "change": {
+       "label": "Voir en sortant à 23 h 25",
+       "door": {
+        "leaveAt": "23:25",
+        "homeToStopMinutes": 12,
+        "stopToHomeMinutes": 12,
+        "connectionMinutes": 3,
+        "settleMinutes": 15,
+        "comfortMinutes": 10
+       }
+      }
+     }
+    ],
+    "toConfirm": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.",
+     "Dernier retour utilisable : départ à 23:45. S’il est manqué, prévoyez un taxi accessible."
+    ],
+    "cost": {
+     "known": null,
+     "missing": "Prix de l’entrée et du trajet : non connus d’UNLIMITED."
+    }
+   }
+  ],
+  "noTransit": null,
+  "headline": null,
+  "access": [],
+  "note": "Rien n’est enregistré ni réservé. Vos routines, vos soins et vos aides ne sont jamais déplacés."
+ },
+ "late": {
+  "title": "Salle Fictive",
+  "place": {
+   "id": "846ad24b-9b2f-46eb-b458-6e59faf18424",
+   "name": "Salle Fictive",
+   "city": "Rentreville",
+   "accessLevel": "partial",
+   "isDemo": false,
+   "virtualVenue": false
+  },
+  "eventId": null,
+  "cultureEventId": null,
+  "planId": null,
+  "planStatus": null,
+  "date": "2027-01-16",
+  "startsAt": "2027-01-16T19:00:00.000Z",
+  "startTime": "20:00",
+  "fixedTime": false,
+  "timeZone": "Europe/Paris",
+  "settings": {
+   "leaveAt": "23:45",
+   "homeToStopMinutes": 12,
+   "stopToHomeMinutes": 20,
+   "tripMinutes": null,
+   "settleMinutes": 15,
+   "connectionMinutes": 3,
+   "comfortMinutes": null,
+   "arriveBy": null,
+   "returnBy": "00:30",
+   "returnByFromProfile": true,
+   "reused": false,
+   "defaultSettleMinutes": 30,
+   "assumedLeaveAt": null
+  },
+  "questions": [
+   {
+    "field": "tripMinutes",
+    "text": "Combien de temps dure le trajet, de porte à porte ?",
+    "route": null
+   }
+  ],
+  "proposals": [
+   {
+    "id": "946674b03e04",
+    "title": "En taxi accessible",
+    "mode": "taxi",
+    "verdict": "to_confirm",
+    "returnText": "Heure d’arrivée chez vous inconnue : la durée du trajet n’est pas connue.",
+    "door": {
+     "segments": [
+      {
+       "kind": "trip",
+       "way": "outbound",
+       "label": "Trajet porte à porte",
+       "minutes": null,
+       "basis": "unknown",
+       "from": null,
+       "to": null
+      },
+      {
+       "kind": "settle",
+       "way": "stay",
+       "label": "Entrer et s’installer",
+       "minutes": 15,
+       "basis": "declared",
+       "from": "2027-01-16T19:45:00+01:00",
+       "to": "2027-01-16T20:00:00+01:00"
+      },
+      {
+       "kind": "activity",
+       "way": "stay",
+       "label": "Concert",
+       "minutes": 225,
+       "basis": "declared",
+       "from": "2027-01-16T20:00:00+01:00",
+       "to": "2027-01-16T23:45:00+01:00"
+      },
+      {
+       "kind": "trip",
+       "way": "inbound",
+       "label": "Trajet porte à porte",
+       "minutes": null,
+       "basis": "unknown",
+       "from": null,
+       "to": null
+      }
+     ],
+     "leaveHome": null,
+     "leaveStop": null,
+     "arriveVenue": "2027-01-16T19:45:00+01:00",
+     "leaveVenue": "2027-01-16T23:45:00+01:00",
+     "latestExit": null,
+     "backAtStop": null,
+     "home": null,
+     "deadline": "2027-01-17T00:30:00+01:00",
+     "marginMinutes": null,
+     "comfortMinutes": null,
+     "missingMinutes": null,
+     "overrunMinutes": null,
+     "state": "unknown"
+    },
+    "issues": [
+     {
+      "level": "missing",
+      "text": "Taxi accessible : disponibilité non vérifiée.",
+      "change": null
+     }
+    ],
+    "toConfirm": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.",
+     "Durée de trajet forfaitaire (45 min), non calculée : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée."
+    ],
+    "cost": {
+     "known": null,
+     "missing": "Prix de l’entrée et du trajet : non connus d’UNLIMITED."
+    }
+   },
+   {
+    "id": "253fea05a7dc",
+    "title": "En transports en commun",
+    "mode": "public_transport",
+    "verdict": "refused",
+    "returnText": "Arrivée chez vous à 00 h 32 : 2 min après votre heure limite (00 h 30).",
+    "door": {
+     "segments": [
+      {
+       "kind": "home_stop",
+       "way": "outbound",
+       "label": "De chez vous à Domicile fictif",
+       "minutes": 12,
+       "basis": "declared",
+       "from": "2027-01-16T18:45:00+01:00",
+       "to": "2027-01-16T18:57:00+01:00"
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Domicile fictif",
+       "from": "2027-01-16T18:57:00+01:00",
+       "to": "2027-01-16T19:00:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Domicile fictif à Salle fictive",
+       "from": "2027-01-16T19:00:00+01:00",
+       "to": "2027-01-16T19:14:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 14
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle fictive à Salle Fictive",
+       "from": "2027-01-16T19:14:00+01:00",
+       "to": "2027-01-16T19:24:00+01:00",
+       "basis": "estimated",
+       "way": "outbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "way": "stay",
+       "label": "Avance sur place",
+       "minutes": 21,
+       "basis": "estimated",
+       "from": "2027-01-16T19:24:00+01:00",
+       "to": "2027-01-16T19:45:00+01:00"
+      },
+      {
+       "kind": "settle",
+       "way": "stay",
+       "label": "Entrer et s’installer",
+       "minutes": 15,
+       "basis": "declared",
+       "from": "2027-01-16T19:45:00+01:00",
+       "to": "2027-01-16T20:00:00+01:00"
+      },
+      {
+       "kind": "activity",
+       "way": "stay",
+       "label": "Concert",
+       "minutes": 225,
+       "basis": "declared",
+       "from": "2027-01-16T20:00:00+01:00",
+       "to": "2027-01-16T23:45:00+01:00"
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle Fictive à Salle fictive",
+       "from": "2027-01-16T23:45:00+01:00",
+       "to": "2027-01-16T23:55:00+01:00",
+       "basis": "estimated",
+       "way": "inbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Salle fictive",
+       "from": "2027-01-16T23:55:00+01:00",
+       "to": "2027-01-16T23:58:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Salle fictive à Domicile fictif",
+       "from": "2027-01-16T23:58:00+01:00",
+       "to": "2027-01-17T00:12:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 14
+      },
+      {
+       "kind": "stop_home",
+       "way": "inbound",
+       "label": "De Domicile fictif à chez vous",
+       "minutes": 20,
+       "basis": "declared",
+       "from": "2027-01-17T00:12:00+01:00",
+       "to": "2027-01-17T00:32:00+01:00"
+      }
+     ],
+     "leaveHome": "2027-01-16T18:45:00+01:00",
+     "leaveStop": "2027-01-16T18:57:00+01:00",
+     "arriveVenue": "2027-01-16T19:24:00+01:00",
+     "leaveVenue": "2027-01-16T23:45:00+01:00",
+     "latestExit": "2027-01-16T23:25:00+01:00",
+     "backAtStop": "2027-01-17T00:12:00+01:00",
+     "home": "2027-01-17T00:32:00+01:00",
+     "deadline": "2027-01-17T00:30:00+01:00",
+     "marginMinutes": -2,
+     "comfortMinutes": null,
+     "missingMinutes": null,
+     "overrunMinutes": 2,
+     "state": "late"
+    },
+    "issues": [
+     {
+      "level": "blocking",
+      "text": "Arrivée chez vous à 00 h 32 : 2 min après votre heure limite (00 h 30).",
+      "change": {
+       "label": "Voir en sortant à 23 h 25",
+       "door": {
+        "leaveAt": "23:25",
+        "homeToStopMinutes": 12,
+        "stopToHomeMinutes": 20,
+        "connectionMinutes": 3,
+        "settleMinutes": 15,
+        "tripMinutes": null
+       }
+      }
+     }
+    ],
+    "toConfirm": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier."
+    ],
+    "cost": {
+     "known": null,
+     "missing": "Prix de l’entrée et du trajet : non connus d’UNLIMITED."
+    }
+   }
+  ],
+  "noTransit": null,
+  "headline": null,
+  "access": [],
+  "note": "Rien n’est enregistré ni réservé. Vos routines, vos soins et vos aides ne sont jamais déplacés."
+ },
+ "unknown": {
+  "title": "Salle Fictive",
+  "place": {
+   "id": "846ad24b-9b2f-46eb-b458-6e59faf18424",
+   "name": "Salle Fictive",
+   "city": "Rentreville",
+   "accessLevel": "partial",
+   "isDemo": false,
+   "virtualVenue": false
+  },
+  "eventId": null,
+  "cultureEventId": null,
+  "planId": null,
+  "planStatus": null,
+  "date": "2027-01-16",
+  "startsAt": "2027-01-16T19:00:00.000Z",
+  "startTime": "20:00",
+  "fixedTime": false,
+  "timeZone": "Europe/Paris",
+  "settings": {
+   "leaveAt": "23:45",
+   "homeToStopMinutes": null,
+   "stopToHomeMinutes": null,
+   "tripMinutes": null,
+   "settleMinutes": null,
+   "connectionMinutes": 3,
+   "comfortMinutes": null,
+   "arriveBy": null,
+   "returnBy": "00:30",
+   "returnByFromProfile": true,
+   "reused": false,
+   "defaultSettleMinutes": 30,
+   "assumedLeaveAt": null
+  },
+  "questions": [
+   {
+    "field": "homeToStopMinutes",
+    "text": "Combien de temps faut-il de chez vous à votre arrêt ?",
+    "route": null
+   },
+   {
+    "field": "stopToHomeMinutes",
+    "text": "Combien de temps faut-il de votre arrêt à chez vous ?",
+    "route": null
+   }
+  ],
+  "proposals": [
+   {
+    "id": "2655a51c9188",
+    "title": "En transports en commun",
+    "mode": "public_transport",
+    "verdict": "to_confirm",
+    "returnText": "Retour à l’arrêt à 00 h 12. Heure d’arrivée chez vous inconnue : il manque le temps entre l’arrêt et chez vous.",
+    "door": {
+     "segments": [
+      {
+       "kind": "home_stop",
+       "way": "outbound",
+       "label": "De chez vous à Domicile fictif",
+       "minutes": null,
+       "basis": "unknown",
+       "from": null,
+       "to": null
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Domicile fictif",
+       "from": "2027-01-16T18:57:00+01:00",
+       "to": "2027-01-16T19:00:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Domicile fictif à Salle fictive",
+       "from": "2027-01-16T19:00:00+01:00",
+       "to": "2027-01-16T19:14:00+01:00",
+       "basis": "published",
+       "way": "outbound",
+       "minutes": 14
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle fictive à Salle Fictive",
+       "from": "2027-01-16T19:14:00+01:00",
+       "to": "2027-01-16T19:24:00+01:00",
+       "basis": "estimated",
+       "way": "outbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "way": "stay",
+       "label": "Avance sur place",
+       "minutes": 6,
+       "basis": "estimated",
+       "from": "2027-01-16T19:24:00+01:00",
+       "to": "2027-01-16T19:30:00+01:00"
+      },
+      {
+       "kind": "settle",
+       "way": "stay",
+       "label": "Entrer et s’installer",
+       "minutes": 30,
+       "basis": "default",
+       "from": "2027-01-16T19:30:00+01:00",
+       "to": "2027-01-16T20:00:00+01:00"
+      },
+      {
+       "kind": "activity",
+       "way": "stay",
+       "label": "Concert",
+       "minutes": 225,
+       "basis": "declared",
+       "from": "2027-01-16T20:00:00+01:00",
+       "to": "2027-01-16T23:45:00+01:00"
+      },
+      {
+       "kind": "walk",
+       "label": "De Salle Fictive à Salle fictive",
+       "from": "2027-01-16T23:45:00+01:00",
+       "to": "2027-01-16T23:55:00+01:00",
+       "basis": "estimated",
+       "way": "inbound",
+       "minutes": 10
+      },
+      {
+       "kind": "wait",
+       "label": "Attente à Salle fictive",
+       "from": "2027-01-16T23:55:00+01:00",
+       "to": "2027-01-16T23:58:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 3
+      },
+      {
+       "kind": "ride",
+       "label": "Ligne N1, de Salle fictive à Domicile fictif",
+       "from": "2027-01-16T23:58:00+01:00",
+       "to": "2027-01-17T00:12:00+01:00",
+       "basis": "published",
+       "way": "inbound",
+       "minutes": 14
+      },
+      {
+       "kind": "stop_home",
+       "way": "inbound",
+       "label": "De Domicile fictif à chez vous",
+       "minutes": null,
+       "basis": "unknown",
+       "from": null,
+       "to": null
+      }
+     ],
+     "leaveHome": null,
+     "leaveStop": "2027-01-16T18:57:00+01:00",
+     "arriveVenue": "2027-01-16T19:24:00+01:00",
+     "leaveVenue": "2027-01-16T23:45:00+01:00",
+     "latestExit": "2027-01-16T23:45:00+01:00",
+     "backAtStop": "2027-01-17T00:12:00+01:00",
+     "home": null,
+     "deadline": "2027-01-17T00:30:00+01:00",
+     "marginMinutes": null,
+     "comfortMinutes": null,
+     "missingMinutes": null,
+     "overrunMinutes": null,
+     "state": "unknown"
+    },
+    "issues": [],
+    "toConfirm": [
+     "Accessibilité partielle ou incomplète : à confirmer auprès du lieu.",
+     "Aucun événement connu dans ce lieu ce jour-là : programme et horaire à vérifier.",
+     "Dernier retour utilisable : départ à 23:45. S’il est manqué, prévoyez un taxi accessible."
+    ],
+    "cost": {
+     "known": null,
+     "missing": "Prix de l’entrée et du trajet : non connus d’UNLIMITED."
+    }
+   }
+  ],
+  "noTransit": null,
+  "headline": null,
+  "access": [],
+  "note": "Rien n’est enregistré ni réservé. Vos routines, vos soins et vos aides ne sont jamais déplacés."
+ }
+}

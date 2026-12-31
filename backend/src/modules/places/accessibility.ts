@@ -24,7 +24,7 @@ export const ACCESS_KEY_LABELS: Record<AccessKey, string> = {
 };
 
 export type Reliability = 'verified' | 'declared' | 'unknown';
-export type UnknownReason = 'missing' | 'contested' | 'outdated' | 'reported_issue' | null;
+export type UnknownReason = 'missing' | 'contested' | 'outdated' | 'reported_issue' | 'opposed' | 'partial' | null;
 
 export interface Effective {
   status: Reliability;
@@ -106,6 +106,8 @@ export type NeedCheck = {
   status: InfoStatus | null;
   essential: boolean;
   reason: UnknownReason;
+  /** Réponse privée notée par la personne (planner/answers.ts) : jamais une donnée publique ni « vérifiée ». */
+  note?: { text: string; conditions: string | null; access: string | null };
 };
 
 export const NEED_LABELS: Record<string, string> = {
@@ -118,6 +120,7 @@ export const NEED_LABELS: Record<string, string> = {
   companion_allowed: 'Accompagnement possible',
   quiet_space: 'Espace calme',
   rest_seating: 'Assises de repos',
+  max_step: 'Marche ou seuil',
 };
 
 export const NEED_KEY: Record<string, AccessKey> = {
@@ -139,7 +142,7 @@ export function essentialSet(sensitive: Pick<Sensitive, 'accessNeeds'> & { essen
 /** Confronte les besoins déclarés par l'utilisateur aux informations du lieu. */
 export function checkNeeds(
   attrs: Attr[],
-  sensitive: Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'> & { essentialNeeds?: string[] | null },
+  sensitive: Pick<Sensitive, 'accessNeeds' | 'minDoorWidthCm'> & { essentialNeeds?: string[] | null; maxStepCm?: number | null },
   now = new Date(),
   openReports: ReportType[] = [],
 ): NeedCheck[] {
@@ -149,6 +152,10 @@ export function checkNeeds(
   if (sensitive.minDoorWidthCm != null && !needs.includes('wide_door')) {
     needs.push('wide_door');
     essential.add('wide_door');
+  }
+  if (sensitive.maxStepCm != null) {
+    needs.push('max_step');
+    essential.add('max_step');
   }
   return needs.map((need): NeedCheck => {
     const base = { need, label: NEED_LABELS[need] ?? need, essential: essential.has(need) };
@@ -163,6 +170,12 @@ export function checkNeeds(
         status: toInfo(e),
         reason: Number.isFinite(width) ? null : e.reason ?? 'missing',
       };
+    }
+    if (need === 'max_step') {
+      // Aucune source publique ne donne une hauteur : seule une entrée de plain-pied suffit, le reste se demande.
+      const e = effectiveOf(attrs, 'ENTRANCE_STEP_FREE', now, openReports);
+      const flat = e.status !== 'unknown' && e.value === 'yes';
+      return { ...base, label: `${NEED_LABELS[need]} (≤ ${sensitive.maxStepCm} cm)`, result: flat ? 'met' : 'unknown', status: flat ? toInfo(e) : null, reason: flat ? null : e.reason ?? 'missing' };
     }
     const key = NEED_KEY[need];
     if (!key) return { ...base, result: 'unknown', status: null, reason: 'missing' }; // non couvert : jamais supposé
@@ -195,6 +208,8 @@ const REASON_LABEL: Record<Exclude<UnknownReason, null>, string> = {
   contested: 'information contredite, à revérifier',
   outdated: 'information trop ancienne',
   reported_issue: 'problème signalé récemment',
+  opposed: 'deux informations opposées, à revérifier',
+  partial: 'réponse partielle, à préciser',
 };
 export const reasonLabel = (r: UnknownReason) => (r ? REASON_LABEL[r] : null);
 

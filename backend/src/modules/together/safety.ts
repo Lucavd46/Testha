@@ -160,7 +160,7 @@ const uuid = '[0-9a-fA-F-]{36}';
 const re = (s: string) => new RegExp(`^${s}/?$`);
 /** Toujours ouvert : comprendre sa situation, la contester, effacer ses données, débloquer. */
 const ALWAYS: [string, RegExp][] = [
-  ['GET', re('')], ['GET', re('/rules')], ['GET', re('/sanctions')],
+  ['GET', re('')], ['GET', re('/rules')], ['GET', re('/sanctions')], ['GET', re('/reports')],
   ['POST', re(`/sanctions/${uuid}/(acknowledge|appeal)`)],
   ['DELETE', re('/me')], ['DELETE', re(`/blocks/${uuid}`)],
 ];
@@ -168,20 +168,24 @@ const ALWAYS: [string, RegExp][] = [
 const QUIET: [string, RegExp][] = [
   ['PUT', re('/blocks')], ['POST', re('/reports')], ['POST', re('/.+/report')], ['POST', re('/.+/read')],
   ['PUT', re('/notifications')], ['PUT', re('/groups/[^/]+/preferences')], ['PUT', re('/groups/[^/]+/outings/[^/]+/rsvp')],
+  // Dire si je viens, sans texte libre ; calculs pour moi seul ; fermer un lien.
+  ['PUT', re('/groups/[^/]+/meets/[^/]+/answer')], ['POST', re('/groups/[^/]+/meets/[^/]+/(feasibility|alternatives|cancel)')],
+  ['PUT', re('/groups/[^/]+/consults/[^/]+/answer')], ['DELETE', re('/groups/[^/]+/consults/[^/]+/answer')], ['POST', re('/groups/[^/]+/consults/[^/]+/cancel')],
   ['POST', re('/groups/[^/]+/outings/[^/]+/cancel')], ['POST', re('/connections/[^/]+/outings/[^/]+/decision')],
 ];
 const matches = (list: [string, RegExp][], req: Request) => list.some(([m, r]) => m === req.method && r.test(req.path === '/' ? '' : req.path));
+
+/** Refus commun d'un accès suspendu ou retiré. */
+export const lockedError = (kind: TogetherSanctionKind) => (kind === 'EXCLUSION'
+  ? new HttpError(403, 'together_excluded', 'Votre accès à Together a été retiré par la modération. Vous pouvez demander un réexamen.')
+  : new HttpError(403, 'together_suspended', 'Votre accès à Together est suspendu. Ouvrez Together pour voir le motif et la date de fin.'));
 
 export async function safetyGuard(req: Request, _res: Response, next: NextFunction) {
   try {
     if (matches(ALWAYS, req)) return next();
     const userId = uid(req);
     const active = await activeSanction(prisma, userId);
-    if (active && LOCKING.includes(active.kind)) {
-      throw active.kind === 'EXCLUSION'
-        ? new HttpError(403, 'together_excluded', 'Votre accès à Together a été retiré par la modération. Vous pouvez demander un réexamen.')
-        : new HttpError(403, 'together_suspended', 'Votre accès à Together est suspendu. Ouvrez Together pour voir le motif et la date de fin.');
-    }
+    if (active && LOCKING.includes(active.kind)) throw lockedError(active.kind);
     if (req.method === 'PUT' && req.path === '/me') {
       if (active) throw restricted();
       return next();

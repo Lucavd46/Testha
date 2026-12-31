@@ -26,7 +26,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('Créer mon compte'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('Créer mon compte'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('politique de confidentialité pour continuer'), findsOneWidget);
+      expect(find.textContaining('Lisez « Vos données »'), findsOneWidget);
     });
   });
 
@@ -57,10 +57,10 @@ void main() {
       final h = await pumpApp(tester);
       await tester.tap(find.byTooltip('Personnaliser l’accueil'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Descendre Freedom Planner'));
+      await tester.tap(find.byTooltip('Descendre Ensuite'));
       await tester.pumpAndSettle();
-      expect(h.container.read(settingsProviderForTest).homeOrder.first, 'today');
-      await tester.tap(find.bySemanticsLabel('Afficher Rappels'));
+      expect(h.container.read(settingsProviderForTest).homeOrder.first, 'reminders');
+      await tester.tap(find.bySemanticsLabel('Afficher À confirmer avant de partir'));
       await tester.pumpAndSettle();
       expect(h.container.read(settingsProviderForTest).hiddenSections, contains('reminders'));
     });
@@ -97,6 +97,8 @@ void main() {
       final h = await pumpApp(tester, location: '/explore');
       expect(h.repo.calls.last, contains('dataset: real'));
       expect(find.textContaining('réels'), findsWidgets);
+      await tester.tap(find.byKey(const Key('filters')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Démo'));
       await tester.pumpAndSettle();
       expect(h.repo.calls.last, contains('dataset: demo'));
@@ -196,5 +198,17 @@ void main() {
       await expectAccessibleScreen(tester);
       handle.dispose();
     });
+  });
+
+  testWidgets('double appui rapide : un seul plan construit', (tester) async {
+    final h = await pumpApp(tester, location: '/planner');
+    await tester.enterText(find.widgetWithText(TextField, 'Votre envie'), 'Un restaurant dans 6 jours');
+    await tester.pump();
+    final at = tester.getCenter(find.text('Construire mon plan'));
+    // Deux appuis avant que l'écran ait eu le temps de se redessiner.
+    await tester.tapAt(at);
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(h.repo.calls.where((c) => c.startsWith('createPlan')), hasLength(1));
   });
 }

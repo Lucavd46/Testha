@@ -37,7 +37,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   int _total = 0;
   bool _loading = true;
   bool _loadingMore = false;
-  String? _error;
+  Object? _error;
   ({double s, double w, double n, double e})? _bounds;
   ({double s, double w, double n, double e})? _visible;
   int _reqId = 0;
@@ -72,7 +72,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       if (more) {
         showMessage(context, ApiException.from(e).message);
       } else {
-        setState(() => _error = ApiException.from(e).message);
+        setState(() => _error = e);
       }
     } finally {
       if (mounted && id == _reqId) setState(() => (_loading = false, _loadingMore = false));
@@ -108,7 +108,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Explorer'),
+          title: const BarTitle('Explorer'),
           actions: [
             IconButton(tooltip: 'Mes favoris', icon: const Icon(Icons.favorite_rounded), onPressed: () => context.push('/favorites')),
           ],
@@ -122,93 +122,129 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
-  Widget _placesTab() {
-    final p = context.palette;
-    return Column(children: [
-        const SizedBox(height: Space.s),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-          child: TextField(
-            controller: _search,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (v) => _refilter(() => _q = v.trim()),
-            decoration: InputDecoration(
-              labelText: 'Rechercher un lieu',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: IconButton(tooltip: 'Lancer la recherche', icon: const Icon(Icons.arrow_forward_rounded), onPressed: () => _refilter(() => _q = _search.text.trim())),
+  int get _activeFilters => (_category == null ? 0 : 1) + (_matchNeeds ? 1 : 0) + (_bounds == null ? 0 : 1);
+
+  void _clearFilters() => _refilter(() {
+        _category = null;
+        _matchNeeds = false;
+        _bounds = null;
+      });
+
+  Future<void> _filters() => showFilterSheet(
+        context,
+        canClear: () => _activeFilters > 0,
+        onClear: _clearFilters,
+        groups: (refresh) => [
+          if (context.simplified) ...[
+            FilterGroup<bool>(title: 'Affichage', options: const [(false, 'Liste'), (true, 'Carte')], selected: _map, onChanged: (v) => refresh(() => _setMap(v ?? _map))),
+            FilterGroup<bool>(title: 'Compatibilité', options: const [(true, 'Selon mes besoins')], selected: _matchNeeds ? true : null, onChanged: (v) => refresh(() => _refilter(() => _matchNeeds = v ?? false))),
+          ],
+          FilterGroup<String>(
+            title: 'Type de lieu',
+            options: [for (final c in _quickCategories) (c, categoryLabels[c]!)],
+            selected: _category,
+            onChanged: (v) => refresh(() => _refilter(() => _category = v)),
+          ),
+          FilterGroup<String>(
+            title: 'Données',
+            options: const [('real', 'Réels'), ('demo', 'Démo')],
+            selected: _dataset,
+            onChanged: (v) => refresh(() => _refilter(() {
+                  _dataset = v ?? _dataset;
+                  _bounds = null;
+                })),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s),
+            child: Text(
+              _dataset == 'real' ? 'Lieux réels : Acceslibre et OpenStreetMap, à Nancy et Vandœuvre-lès-Nancy.' : 'Lieux fictifs, pour essayer l’application.',
+              style: TextStyle(color: context.palette.muted),
             ),
           ),
+        ],
+      );
+
+  Widget _header() {
+    final p = context.palette;
+    final simple = context.simplified;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.xs),
+        child: TextField(
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (v) => _refilter(() => _q = v.trim()),
+          decoration: InputDecoration(
+            labelText: 'Rechercher un lieu',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: IconButton(tooltip: 'Lancer la recherche', icon: const Icon(Icons.arrow_forward_rounded), onPressed: () => _refilter(() => _q = _search.text.trim())),
+          ),
         ),
+      ),
+      if (!simple)
         Padding(
-          padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-          child: Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'real', tooltip: 'Lieux réels (Acceslibre, OpenStreetMap)', label: Text('Réels')),
-                ButtonSegment(value: 'demo', tooltip: 'Lieux fictifs de démonstration', label: Text('Démo')),
-              ],
-              selected: {_dataset},
-              onSelectionChanged: (v) => _refilter(() {
-                _dataset = v.first;
-                _bounds = null;
-              }),
-            ),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, tooltip: 'Vue liste', label: Text('Liste')),
-                ButtonSegment(value: true, tooltip: 'Vue carte', label: Text('Carte')),
-              ],
-              selected: {_map},
-              onSelectionChanged: (v) => _setMap(v.first),
-            ),
-          ]),
-        ),
-        SizedBox(
-          height: context.u.minTap + 8,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: Space.m),
-            children: [
+          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(spacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              FilterButton(active: _activeFilters, onPressed: _filters),
               FilterChip(
                 avatar: Icon(Icons.accessibility_new_rounded, size: 18, color: _matchNeeds ? p.onPrimary : p.primary),
+                showCheckmark: false,
                 label: const Text('Selon mes besoins'),
+                labelStyle: TextStyle(color: _matchNeeds ? p.onPrimary : p.onSurface),
                 selected: _matchNeeds,
                 onSelected: (v) => _refilter(() => _matchNeeds = v),
               ),
-              const SizedBox(width: Space.s),
-              for (final c in _quickCategories) ...[
-                ChoiceChip(
-                  label: Text(categoryLabels[c]!),
-                  selected: _category == c,
-                  onSelected: (v) => _refilter(() => _category = v ? c : null),
+              if (_bounds != null)
+                InputChip(
+                  avatar: const Icon(Icons.crop_free_rounded, size: 18),
+                  label: const Text('Zone de la carte'),
+                  onDeleted: () => _refilter(() => _bounds = null),
+                  deleteButtonTooltipMessage: 'Retirer la limite de zone',
                 ),
-                const SizedBox(width: Space.s),
-              ],
-            ],
+            ]),
           ),
         ),
-        if (_bounds != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-            child: InputChip(
-              avatar: const Icon(Icons.crop_free_rounded, size: 18),
-              label: const Text('Limité à la zone choisie sur la carte'),
-              onDeleted: () => _refilter(() => _bounds = null),
-              deleteButtonTooltipMessage: 'Retirer la limite de zone',
-            ),
-          ),
-        Expanded(child: _results()),
-      ]);
+    ]);
   }
 
-  Widget _results() {
+  Widget _placesTab() {
+    final simple = context.simplified;
+    return Column(children: [
+      Expanded(
+        child: _map
+            // Carte : l'en-tête garde au plus la moitié de la hauteur (texte 200 %, petit écran).
+            ? LayoutBuilder(
+                builder: (context, c) => Column(children: [
+                  ConstrainedBox(constraints: BoxConstraints(maxHeight: c.maxHeight / 2), child: SingleChildScrollView(child: _header())),
+                  Expanded(child: _results()),
+                ]),
+              )
+            // Liste : l'en-tête défile avec les lieux et leur laisse toute la place.
+            : _list(_items),
+      ),
+      // À portée de pouce : le choix le plus fréquent, ou en affichage simplifié l'unique grand bouton.
+      Padding(
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
+        child: simple
+            ? PrimaryAction(icon: Icons.tune_rounded, label: 'Choisir les filtres', onPressed: _filters)
+            : SizedBox(
+                width: double.infinity,
+                child: SegmentChoice<bool>(options: const [(false, 'Liste'), (true, 'Carte')], selected: _map, onChanged: _setMap),
+              ),
+      ),
+    ]);
+  }
+
+  /// Ce qui remplace la liste : attente, échec, rien à montrer. Null s'il y a des lieux.
+  Widget? _state() {
     if (_loading && _items.isEmpty) {
-      return Center(child: Semantics(label: 'Recherche des lieux', liveRegion: true, child: const CircularProgressIndicator()));
+      return const Skeleton(label: 'Recherche des lieux');
     }
-    if (_error != null) return ErrorPanel(message: _error!, onRetry: _load);
+    if (_error != null) return ErrorPanel.from(_error!, onRetry: _load);
     if (_items.isEmpty && !_map) {
-      return SingleChildScrollView(
-        child: EmptyState(
+      return EmptyState(
           icon: Icons.search_off_rounded,
           title: 'Aucun lieu trouvé',
           body: _bounds != null
@@ -216,11 +252,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               : _dataset == 'real'
                   ? 'Les données réelles couvrent pour l’instant Nancy et Vandœuvre-lès-Nancy. Essayez une autre catégorie ou désactivez « Selon mes besoins ».'
                   : 'Essayez une autre catégorie ou désactivez le filtre « Selon mes besoins ».',
-        ),
+          action: _activeFilters == 0 ? null : FilledButton.icon(onPressed: _clearFilters, icon: const Icon(Icons.filter_alt_off_rounded), label: const Text('Effacer les filtres')),
       );
     }
-    return _map ? _immersiveMap(_items) : _list(_items);
+    return null;
   }
+
+  Widget _results() => switch (_state()) { final w? => SingleChildScrollView(child: w), null => _immersiveMap(_items) };
 
   /// Nombre affiché / total réel côté serveur : on ne laisse pas croire que la liste est complète.
   String _countLabel(int n) {
@@ -231,34 +269,47 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   Widget _list(List<PlaceSummary> items) {
     final p = context.palette;
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl),
-      itemCount: items.length + 2,
-      separatorBuilder: (_, _) => const SizedBox(height: Space.s),
+    final state = _state();
+    final more = items.length < _total;
+    return ListView.builder(
+      key: const PageStorageKey('places-list'),
+      padding: const EdgeInsets.only(bottom: Space.m),
+      itemCount: state != null ? 2 : items.length + 2 + (more ? 1 : 0),
       itemBuilder: (context, i) {
-        if (i == items.length + 1) {
-          if (items.length >= _total) return const SizedBox.shrink();
+        if (i == 0) return _header();
+        if (state != null) return state;
+        const side = EdgeInsets.symmetric(horizontal: Space.m);
+        if (i == 1) {
           return Padding(
-            padding: const EdgeInsets.only(top: Space.s),
+            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                '${_countLabel(items.length)}${_category == null ? '' : ' · ${categoryLabels[_category]}'}${_matchNeeds ? ', compatibles avec vos besoins connus' : ''}',
+                style: TextStyle(color: p.muted),
+              ),
+            ),
+          );
+        }
+        if (i == items.length + 2) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
             child: OutlinedButton.icon(
               key: const Key('places-more'),
               onPressed: _loadingMore ? null : () => _load(more: true),
               icon: _loadingMore ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.expand_more_rounded),
-              label: Text(_loadingMore ? 'Chargement…' : 'Afficher plus (${_total - items.length} restants)'),
+              label: Text(_loadingMore ? 'Chargement…' : 'Afficher plus (${plural(_total - items.length, 'restant')})'),
             ),
           );
         }
-        if (i == 0) {
-          return Semantics(
-            liveRegion: true,
-            child: Text(
-              '${_countLabel(items.length)}${_matchNeeds ? ', compatibles avec vos besoins connus' : ''}',
-              style: TextStyle(color: p.muted),
-            ),
-          );
-        }
-        final pl = items[i - 1];
-        return PlaceCard(place: pl, onTap: () => context.push('/places/${pl.id}'));
+        final pl = items[i - 2];
+        return Padding(
+          padding: side,
+          child: Column(children: [
+            if (i > 2) const Divider(),
+            PlaceCard(place: pl, flat: true, onTap: () => context.push('/places/${pl.id}')),
+          ]),
+        );
       },
     );
   }

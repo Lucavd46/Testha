@@ -170,7 +170,7 @@ class _TogetherAppealScreenState extends ConsumerState<TogetherAppealScreen> wit
       const Text('Une personne de la modération relira la décision, et ce sera une autre personne si l’équipe le permet. Une seule demande est possible. La mesure continue pendant le réexamen.'),
       const SizedBox(height: Space.m),
       TextField(controller: _text, enabled: !busy, minLines: 4, maxLines: 10, maxLength: 1000, onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(labelText: 'Votre message', helperText: 'Quelques mots suffisent. N’indiquez pas d’information médicale.', helperMaxLines: 4)),
+        decoration: const InputDecoration(labelText: 'Votre message', helperText: 'Quelques mots suffisent. N’indiquez pas d’information médicale.', helperMaxLines: 8)),
       if (_error != null) InlineError(_error!),
     ]),
     bottomNavigationBar: BottomAction(icon: Icons.send_rounded, label: busy ? 'Envoi…' : 'Envoyer la demande', onPressed: busy || _text.text.trim().length < 10 ? null : _send),

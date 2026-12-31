@@ -3,11 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
+import '../../core/api/outing_check.dart';
 import '../../core/api/repository.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../outing/outing_screen.dart' show StartOutingButton;
+import '../../core/api/trips.dart' show dayKey;
+import '../life/life_providers.dart' show agendaProvider;
+import '../together/widgets.dart' show ActionTile;
+import '../help/help_form.dart' show HelpDraft;
+import '../together/meet_form.dart' show MeetDraft;
+import 'findings_view.dart';
+import 'outing_check_screen.dart';
 import 'travel_card.dart';
 
 const _examples = [
@@ -40,6 +49,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   }
 
   Future<void> _create(String intent, {String? placeId}) async {
+    if (_busy) return;
     if (intent.trim().length < 3) {
       setState(() => _error = 'Décrivez votre envie en quelques mots.');
       return;
@@ -95,6 +105,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           Wrap(spacing: Space.s, runSpacing: Space.s, children: [
             for (final e in _examples) ActionChip(label: Text(e), onPressed: _busy ? null : () => setState(() => _c.text = e)),
           ]),
+          const SizedBox(height: Space.m),
+          ActionTile(key: const Key('trips'), icon: Icons.luggage_rounded, title: 'Mes voyages', subtitle: 'Plusieurs jours, dans une autre ville', onTap: () => context.push('/trips')),
+          const SizedBox(height: Space.s),
+          ActionTile(key: const Key('requests'), icon: Icons.support_agent_rounded, title: 'Mes demandes', subtitle: 'Place PMR, assistance, transport adapté', onTap: () => context.push('/requests')),
+          const SizedBox(height: Space.s),
+          ActionTile(key: const Key('templates'), icon: Icons.bookmark_rounded, title: 'Mes modèles', subtitle: 'Refaire une sortie que vous aimez', onTap: () => context.push('/modeles')),
+          const SizedBox(height: Space.s),
+          ActionTile(key: const Key('reviews'), icon: Icons.rate_review_rounded, title: 'Mes bilans', subtitle: 'Vos notes privées et votre marge de trajet', onTap: () => context.push('/bilans')),
           const SectionHeader('Mes plans'),
           AsyncView<List<Plan>>(
             value: plans,
@@ -166,7 +184,33 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
     }
   }
 
+  /// Annuler la sortie n'annule jamais une aide humaine à la place de la personne : on lui dit ce qui reste prévu.
+  Future<void> _cancel() async {
+    // Un appui de trop ne doit pas vider le planning. Un brouillon, lui, n'y est pas encore.
+    if (ref.read(planProvider(widget.id)).value?.status == 'CONFIRMED' &&
+        !await confirmAction(context, title: 'Annuler cette sortie ?', body: 'Elle quitte votre planning et son rappel s’arrête. Aucune réservation n’est annulée à votre place.', action: 'Annuler la sortie', cancel: 'Garder la sortie')) {
+      return;
+    }
+    if (!mounted) return;
+    Plan? cancelled;
+    await _act(() async => cancelled = await ref.read(repositoryProvider).cancelPlan(widget.id), 'Plan annulé');
+    final left = cancelled?.helpLeft ?? const [];
+    if (left.isEmpty || !mounted) return;
+    ref.invalidate(agendaProvider);
+    final h = left.first;
+    final see = await confirmAction(
+      context,
+      title: left.length == 1 ? 'Une aide reste prévue' : '${left.length} aides restent prévues',
+      danger: false,
+      action: left.length == 1 ? 'Voir cette aide' : 'Voir mes aides',
+      cancel: 'Plus tard',
+      body: '${[for (final x in left) '${x.title}, ${dayLabel(x.startAt)} à ${hm(x.startAt)}${x.who != null ? ', avec ${x.who}' : x.waiting ? ', réponse attendue' : ''}'].join('\n')}\n\nLa sortie est annulée, pas l’aide. Personne n’a été prévenu.',
+    );
+    if (see && mounted) await context.push(left.length == 1 ? '/life/help/${h.needId}' : '/life/help');
+  }
+
   Future<void> _act(Future<Plan> Function() f, String done) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await f();
@@ -183,6 +227,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
 
   /// Un plan « à confirmer » n'est validé qu'après lecture explicite des points ouverts.
   Future<void> _confirm(Plan pl) async {
+    if (_busy) return;
     var ack = false;
     if (pl.feasibility == 'needs_confirmation') {
       ack = await showDialog<bool>(
@@ -246,7 +291,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
                 child: Row(children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _busy ? null : () => _act(() => repo.cancelPlan(widget.id), 'Plan annulé'),
+                      onPressed: _busy ? null : _cancel,
                       // Libellé court : « Annuler le plan » se coupait en plein mot sur écran étroit (vu sur émulateur).
                       child: const Text('Annuler', semanticsLabel: 'Annuler le plan'),
                     ),
@@ -305,10 +350,24 @@ class _PlanBodyState extends State<_PlanBody> {
       'needs_confirmation' => ('Quelques points à confirmer', p.declared, Icons.pending_rounded),
       _ => ('Plan incomplet', p.danger, Icons.block_rounded),
     };
+    final open = plan.place != null && plan.status != 'CANCELLED' && plan.date.isAfter(DateTime.now()), real = plan.place != null && !plan.place!.virtualVenue;
+    void go(String path, {Object? extra}) => context.push(path, extra: extra);
+    final around = <({String key, IconData icon, String label, String? spoken, VoidCallback go})>[
+      if (open) (key: 'plan-fallback', icon: Icons.alt_route_rounded, label: 'Un imprévu ?', spoken: 'Un imprévu ? Chercher une solution de repli', go: () => go('/plans/${plan.id}/imprevu')),
+      if (open) (key: 'venue-questions', icon: Icons.contact_support_rounded, label: 'Que demander au lieu ?', spoken: null, go: () => go('/plans/${plan.id}/questions')),
+      if (open) (key: 'plan-help', icon: Icons.volunteer_activism_rounded, label: 'Prévoir une aide', spoken: null, go: () => go('/life/help/new', extra: HelpDraft.fromPlan(plan))),
+      if (open) (key: 'plan-group', icon: Icons.group_add_rounded, label: 'Y aller à plusieurs', spoken: null, go: () => go('/together/meet', extra: MeetDraft.fromPlan(plan))),
+      if (open && real && plan.place!.placeId.isNotEmpty) (key: 'plan-access', icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre, aller et retour', spoken: null, go: () => go('/accesses/${plan.place!.placeId}?planId=${plan.id}')),
+      if (open && real) (key: 'plan-equipment', icon: Icons.accessible_forward_rounded, label: 'Préparer mon équipement', spoken: null, go: () => go('/equipment/outings/${plan.id}')),
+      if (open && real) (key: 'plan-request', icon: Icons.support_agent_rounded, label: 'Suivre une demande de place ou d’assistance', spoken: null, go: () => go(Uri(path: '/requests', queryParameters: {'planId': plan.id, 'title': plan.title, 'date': dayKey(plan.date), 'kind': 'concert'}).toString())),
+      if (open && real) (key: 'plan-trip', icon: Icons.luggage_rounded, label: 'Commencer un voyage avec ce plan', spoken: null, go: () => go(Uri(path: '/trips/new', queryParameters: {'planId': plan.id, 'title': plan.title, 'from': dayKey(plan.date)}).toString())),
+      if (real) (key: 'plan-redo', icon: Icons.replay_rounded, label: 'Refaire cette sortie', spoken: null, go: () => go('/plans/${plan.id}/refaire')),
+    ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
       children: [
-        Semantics(header: true, child: Text(plan.title, style: t.headlineSmall)),
+        // Le nom du lieu est écrit juste dessous, dans sa carte.
+        Semantics(header: true, child: Text(plan.place == null ? plan.title : plan.title.replaceFirst(' — ${plan.place!.name}', ''), style: t.headlineSmall)),
         const SizedBox(height: 4),
         Text('« ${plan.intent} »', style: TextStyle(color: p.muted, fontStyle: FontStyle.italic)),
         const SizedBox(height: Space.m),
@@ -331,16 +390,39 @@ class _PlanBodyState extends State<_PlanBody> {
           ),
           const SizedBox(height: Space.m),
         ],
+        if (plan.replacesId != null && plan.status == 'DRAFT') ...[
+          GlassCard(
+            key: const Key('plan-replaces'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Solution de repli', style: t.titleMedium),
+              const Text('Votre plan d’origine ne change pas tant que vous ne validez pas celui-ci. En le validant, il remplace l’autre dans votre planning.'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(onPressed: () => context.push('/plans/${plan.replacesId}'), child: const Text('Voir le plan d’origine')),
+              ),
+            ]),
+          ),
+          const SizedBox(height: Space.m),
+        ],
         GlassCard(
           tint: fColor.withValues(alpha: 0.10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(fIcon, color: fColor),
               const SizedBox(width: Space.s),
-              Expanded(child: Text(fLabel, style: t.titleMedium?.copyWith(color: fColor))),
-              Text(_statusLabel(plan.status), style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+              // L'un sous l'autre dès que la place manque (grands textes, petit écran).
+              Expanded(
+                child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: Space.s, children: [
+                  Text(fLabel, style: t.titleMedium?.copyWith(color: fColor)),
+                  Text(_statusLabel(plan.status), style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                ]),
+              ),
             ]),
-            for (final r in plan.feasibilityReasons) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $r')),
+            // Information indispensable non sûre : dite avant tout le reste.
+            if (plan.headline != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(plan.headline!, key: const Key('plan-headline'), style: const TextStyle(fontWeight: FontWeight.w700))),
+            // Les constats, plus bas, disent la même chose avec leur source. Plan plus ancien : les raisons d'origine.
+            if (plan.findings.isEmpty)
+              for (final r in plan.feasibilityReasons) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $r')),
           ]),
         ),
         if (plan.place != null) ...[
@@ -348,10 +430,9 @@ class _PlanBodyState extends State<_PlanBody> {
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Semantics(container: true, child: Text(plan.place!.eventTitle ?? plan.place!.name, style: t.titleLarge))),
+                Expanded(child: Semantics(container: true, child: Text(plan.place!.name, style: t.titleLarge))),
                 if (plan.place!.isDemo) const DemoBadge(),
               ]),
-              if (plan.place!.eventTitle != null) Text(plan.place!.name, style: t.titleSmall),
               Text(plan.place!.address, style: TextStyle(color: p.muted)),
               const SizedBox(height: Space.s),
               AccessBadge(level: plan.place!.accessLevel),
@@ -359,6 +440,56 @@ class _PlanBodyState extends State<_PlanBody> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(onPressed: () => context.push('/places/${plan.place!.placeId}'), child: const Text('Voir la fiche du lieu')),
+                ),
+            ]),
+          ),
+        ],
+        if (plan.place != null && plan.status != 'CANCELLED' && plan.date.isAfter(DateTime.now())) ...[
+          const SizedBox(height: Space.m),
+          // Le jour J seulement : avant, il n'y a rien à suivre.
+          if (plan.status == 'CONFIRMED' && DateUtils.isSameDay(plan.date, DateTime.now())) ...[StartOutingButton(planId: plan.id), const SizedBox(height: Space.s)],
+          if (plan.door != null)
+            GlassCard(
+              key: const Key('plan-door'),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Semantics(header: true, child: Text('De chez vous à chez vous', style: t.titleMedium)),
+                DoorFacts(plan.door!),
+                MoreContent(always: true, about: 'le trajet, étape par étape', children: [DoorTimeline(plan.door!)]),
+              ]),
+            ),
+          FilledButton.tonalIcon(
+            key: const Key('plan-edit'),
+            onPressed: busy ? null : () => context.push('/plans/${plan.id}/edit'),
+            icon: const Icon(Icons.edit_calendar_rounded),
+            label: const Text('Modifier ce plan'),
+          ),
+          const SizedBox(height: Space.s),
+          FilledButton.tonalIcon(
+            key: const Key('check-outing'),
+            onPressed: busy ? null : () => context.push(OutingSubject.route(planId: plan.id)),
+            icon: const Icon(Icons.fact_check_rounded),
+            label: Text(plan.door == null ? 'Vérifier ma sortie' : 'Revoir l’aller et le retour'),
+          ),
+        ],
+        if (plan.place != null && plan.status == 'CONFIRMED' && plan.date.isBefore(DateTime.now())) ...[
+          const SizedBox(height: Space.m),
+          FilledButton.tonalIcon(key: const Key('plan-review'), onPressed: () => context.push('/plans/${plan.id}/bilan'), icon: const Icon(Icons.rate_review_rounded), label: const Text('Faire le bilan')),
+        ],
+        if (plan.findings.isNotEmpty) FindingsView(findings: plan.findings),
+        if (around.isNotEmpty) ...[
+          const SectionHeader('Autour de cette sortie'),
+          // Une seule liste, à la place d'une pile de boutons de même poids : les deux actions principales restent en haut.
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: Space.xs),
+            child: Column(children: [
+              for (final x in around)
+                ListTile(
+                  key: Key(x.key),
+                  minTileHeight: 56,
+                  leading: Icon(x.icon, color: p.primary),
+                  title: Text(x.label, semanticsLabel: x.spoken),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: busy ? null : x.go,
                 ),
             ]),
           ),
@@ -562,8 +693,8 @@ class _StepNode extends StatelessWidget {
                   subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const SizedBox(height: 4),
                     Wrap(spacing: 10, runSpacing: 4, children: [
-                      Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700))]),
-                      if (items.isNotEmpty) Text('$doneCount/${items.length} coché(s)', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                      Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 16, color: c), const SizedBox(width: 4), Flexible(child: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700)))]),
+                      if (items.isNotEmpty) Text('${plural(doneCount, 'cochée')} sur ${items.length}', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
                     ]),
                     const SizedBox(height: 4),
                     Text(step.summary),

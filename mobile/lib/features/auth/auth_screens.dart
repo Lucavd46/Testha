@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
+import '../../core/api/repository.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/settings/app_settings.dart';
 import '../../design/theme.dart';
@@ -39,11 +40,12 @@ class _Logo extends StatelessWidget {
   }
 }
 
-class _AuthScaffold extends StatelessWidget {
+/// Mise en page commune des écrans d'avant connexion.
+class AuthScaffold extends StatelessWidget {
   final String title;
   final String subtitle;
   final List<Widget> children;
-  const _AuthScaffold({required this.title, required this.subtitle, required this.children});
+  const AuthScaffold({super.key, required this.title, required this.subtitle, required this.children});
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -75,8 +77,8 @@ class _AuthScaffold extends StatelessWidget {
 }
 
 /// État du serveur, vérifié à l'ouverture des écrans de connexion (et réveil d'un serveur en veille).
-class _ServerStatus extends ConsumerWidget {
-  const _ServerStatus();
+class ServerStatus extends ConsumerWidget {
+  const ServerStatus({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(serverWarmupProvider);
@@ -145,11 +147,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return _AuthScaffold(
+    return AuthScaffold(
       title: 'Connexion',
       subtitle: 'Ravi de vous revoir.',
       children: [
-        const _ServerStatus(),
+        const ServerStatus(),
         TextField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
@@ -183,6 +185,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: Space.s),
         OutlinedButton(onPressed: _busy ? null : () => context.go('/register'), child: const Text('Créer un compte')),
+        const SizedBox(height: Space.s),
+        TextButton(onPressed: _busy ? null : () => context.push('/forgot-password'), child: const Text('Mot de passe oublié')),
+        TextButton(onPressed: _busy ? null : () => context.push('/welcome'), child: const Text('Découvrir UNLIMITED')),
         const SizedBox(height: Space.l),
         if (EnvPolicy.current.allowsServerOverride) ...[
           OutlinedButton.icon(
@@ -250,6 +255,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   final _invite = TextEditingController();
   bool _accept = false;
+  /// Seuil d'âge déclaré, ou null : si le serveur change de seuil, la case se décoche d'elle-même.
+  int? _age;
   bool _busy = false;
   bool _obscure = true;
   String? _error;
@@ -266,8 +273,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _submit() async {
     if (_busy) return;
-    if (!_accept) {
-      setState(() => _error = 'Merci d’accepter la politique de confidentialité pour continuer.');
+    final minAge = ref.read(authConfigProvider).value?.minAge ?? 15;
+    if (!_accept || _age != minAge) {
+      setState(() => _error = !_accept ? 'Lisez « Vos données », puis cochez la première case pour continuer.' : 'Cochez la case sur votre âge pour continuer.');
       return;
     }
     setState(() {
@@ -281,6 +289,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         email: _email.text.trim(),
         password: _password.text,
         displayName: _name.text.trim(),
+        minAge: minAge,
+        privacyVersion: ref.read(privacyTextProvider).value?.version,
         inviteCode: _invite.text,
       );
     } catch (e) {
@@ -289,9 +299,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       setState(() {
         _error = ex.message;
         _fields = {...ex.fields, if (ex.code == 'invite_required' || ex.code == 'invite_invalid') 'inviteCode': ex.message};
+        // Le texte a changé : ce qui a été lu n'est plus à jour.
+        if (ex.code == 'privacy_changed') _accept = false;
+        if (ex.code == 'min_age_required') _age = null;
       });
-      // Le serveur exige un code que l'écran n'affichait pas encore (réglage modifié entre-temps).
-      if (ex.code == 'invite_required') ref.invalidate(authConfigProvider);
+      // Réglage modifié entre-temps : code exigé, âge minimal ou nouveau texte.
+      if (ex.code == 'invite_required' || ex.code == 'min_age_required') ref.invalidate(authConfigProvider);
+      if (ex.code == 'privacy_changed') ref.invalidate(privacyTextProvider);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -301,12 +315,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     // Champ affiché si le serveur l'exige, ou si sa réponse est inconnue (hors ligne) : il reste facultatif.
-    final inviteRequired = ref.watch(authConfigProvider).value;
-    return _AuthScaffold(
+    final config = ref.watch(authConfigProvider).value;
+    final inviteRequired = config?.inviteRequired;
+    final minAge = config?.minAge ?? 15;
+    // Gardé chargé : la version lue part avec l'inscription.
+    ref.watch(privacyTextProvider);
+    return AuthScaffold(
       title: 'Créer un compte',
       subtitle: 'Aucune information médicale ne vous sera demandée.',
       children: [
-        const _ServerStatus(),
+        const ServerStatus(),
         if (inviteRequired != false) ...[
           TextField(
             controller: _invite,
@@ -363,12 +381,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
         const SizedBox(height: Space.m),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : () => context.push('/your-data'),
+          icon: const Icon(Icons.shield_rounded),
+          label: const Text('Lire « Vos données »'),
+        ),
+        const SizedBox(height: Space.s),
         CheckboxListTile(
+          key: const Key('accept-privacy'),
           value: _accept,
           onChanged: _busy ? null : (v) => setState(() => _accept = v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: EdgeInsets.zero,
-          title: const Text('J’accepte la politique de confidentialité : mes données ne sont jamais vendues ni utilisées pour de la publicité ciblée.'),
+          title: const Text('J’ai lu « Vos données »'),
+          subtitle: const Text('Ce que l’application utilise, pourquoi, et vos droits.'),
+        ),
+        CheckboxListTile(
+          key: const Key('confirm-age'),
+          value: _age == minAge,
+          onChanged: _busy ? null : (v) => setState(() => _age = v == true ? minAge : null),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          title: Text('J’ai au moins $minAge ans'),
+          subtitle: const Text('Votre âge n’est pas demandé ni enregistré.'),
         ),
         if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: p.danger, fontWeight: FontWeight.w600))),
         const SizedBox(height: Space.l),

@@ -4,6 +4,7 @@ import { addLocalDays, atLocalTime, fmtHm, localDateStr, localParts, startOfLoca
 import { getFullProfile, type FullProfile, type LifeSettings } from '../profile/service';
 import { ALWAYS_FIXED, expandRoutines, overlaps } from '../calendar/conflicts';
 import { expandLifeRoutines, type Occurrence } from './recurrence';
+import { helpTitle, needInclude, slotsBetween } from '../help/coverage';
 
 /**
  * Freedom Life : agenda unifié d'une période.
@@ -16,7 +17,7 @@ import { expandLifeRoutines, type Occurrence } from './recurrence';
  *  - propositions de résolution qui ne déplacent JAMAIS un soin prescrit, un soin, une aide humaine
  *    ou un élément marqué non déplaçable. Rien n'est appliqué sans action explicite de l'utilisateur.
  */
-export type ItemKind = 'event' | 'occurrence' | 'profile_routine' | 'prep';
+export type ItemKind = 'event' | 'occurrence' | 'profile_routine' | 'prep' | 'help';
 
 export interface AgendaItem {
   id: string;
@@ -39,6 +40,11 @@ export interface AgendaItem {
   moved?: boolean;
   /** Bloc de préparation : élément auquel il se rattache */
   parentId?: string;
+  /** Aide humaine (F16) : besoin d'origine, et sortie qu'elle accompagne */
+  needId?: string;
+  forPlanId?: string | null;
+  /** Aide pas encore trouvée : signalée, jamais comptée comme un engagement. */
+  toCover?: 'TO_COVER' | 'PENDING' | 'PROPOSED';
 }
 
 export type Target = { type: 'event'; id: string } | { type: 'occurrence'; routineId: string; date: string };
@@ -52,7 +58,7 @@ export interface LifeConflict {
 }
 
 export interface LifeIssue {
-  kind: 'helper_unavailable' | 'helper_absent' | 'outside_hours' | 'short_break' | 'too_many_activities';
+  kind: 'helper_unavailable' | 'helper_absent' | 'outside_hours' | 'short_break' | 'too_many_activities' | 'help_to_cover';
   itemId: string | null;
   date: string;
   message: string;
@@ -86,7 +92,21 @@ export async function loadHelpers(userId: string): Promise<HelperInfo[]> {
   }));
 }
 
-export async function loadAgendaItems(userId: string, from: Date, to: Date, profile?: FullProfile, helpers?: HelperInfo[]) {
+/** Aides humaines (F16). Par défaut, seulement celles qui sont couvertes : un créneau à couvrir n'est pas un engagement. */
+export async function helpItems(userId: string, from: Date, to: Date, tz: string, { reminders = [], open = false, now = new Date() }: { reminders?: number[]; open?: boolean; now?: Date } = {}): Promise<AgendaItem[]> {
+  const needs = await prisma.helpNeed.findMany({ where: { userId }, include: needInclude });
+  return needs.flatMap((n) => slotsBetween(n, from, to, tz, now)
+    .filter((s) => s.state === 'COVERED' || (open && s.state !== 'SKIPPED'))
+    .map((s) => ({
+      id: `help:${n.id}:${s.date}`, kind: 'help' as const, title: helpTitle(n), category: 'HUMAN_AID' as const, startAt: s.startAt, endAt: s.endAt, isFixed: true, prescribed: false,
+      helperId: s.who ? s.who.helperId ?? `member:${s.who.profileId}` : null, helperName: s.who?.name ?? null,
+      prepMinutes: 0, reminderMinutes: s.state === 'COVERED' ? reminders : [], location: null, notes: n.note, planId: null,
+      needId: n.id, forPlanId: n.planId, occurrenceDate: s.date, moved: s.moved,
+      ...(s.state === 'COVERED' || s.state === 'SKIPPED' ? {} : { toCover: s.state }),
+    })));
+}
+
+export async function loadAgendaItems(userId: string, from: Date, to: Date, profile?: FullProfile, helpers?: HelperInfo[], openHelp = false, now = new Date()) {
   const [prof, events, routines, hs] = await Promise.all([
     profile ?? getFullProfile(userId),
     prisma.calendarEvent.findMany({ where: { userId, startAt: { lt: to }, endAt: { gt: from } }, orderBy: { startAt: 'asc' } }),
@@ -95,6 +115,7 @@ export async function loadAgendaItems(userId: string, from: Date, to: Date, prof
   ]);
   const tz = prof.timeZone;
   const helperName = new Map(hs.map((h) => [h.id, h.name]));
+  const help = await helpItems(userId, from, to, tz, { reminders: prof.sensitive.life.defaultReminderMinutes, open: openHelp, now });
   const items: AgendaItem[] = [
     ...events.map((e) => ({
       id: e.id,
@@ -150,6 +171,7 @@ export async function loadAgendaItems(userId: string, from: Date, to: Date, prof
       notes: null,
       planId: null,
     })),
+    ...help,
   ];
   // Blocs de préparation : temps personnel avant l'élément (jamais déplacé seul).
   const preps: AgendaItem[] = items
@@ -191,7 +213,7 @@ export function findFreeSlotFor(target: AgendaItem, all: AgendaItem[], settings:
   const dayEnd = dayEndLocal > dayStart ? dayEndLocal : addLocalDays(atLocalTime(target.startAt, settings.dayEnd, tz), 1, tz).getTime();
   const gap = settings.minBreakMinutes * 60_000;
   // Seuls les éléments de cette journée (préparation et pause comprises) peuvent gêner.
-  const others = all.filter((s) => s.id !== target.id && s.parentId !== target.id && s.startAt.getTime() < dayEnd + gap && s.endAt.getTime() > dayStart - gap);
+  const others = all.filter((s) => !s.toCover && s.id !== target.id && s.parentId !== target.id && s.startAt.getTime() < dayEnd + gap && s.endAt.getTime() > dayStart - gap);
   const step = 15 * 60_000;
   const earliest = Math.max(dayStart + prep, now ? Math.ceil((now.getTime() + prep) / step) * step : -Infinity);
   const candidates: number[] = [];
@@ -247,6 +269,8 @@ export function analyzeAgenda(items: AgendaItem[], helpers: HelperInfo[], settin
       const a = sorted[i];
       const b = sorted[j];
       if (!overlaps(a, b)) continue;
+      // Un créneau à couvrir ne gêne rien ; une aide prévue pour une sortie l'accompagne.
+      if (a.toCover || b.toCover || (a.forPlanId && a.forPlanId === b.planId) || (b.forPlanId && b.forPlanId === a.planId)) continue;
       // Une préparation et son propre élément ne sont pas en conflit.
       if (a.parentId === b.id || b.parentId === a.id) continue;
       if (a.kind === 'prep' && b.kind === 'prep') continue;
@@ -296,6 +320,11 @@ export function analyzeAgenda(items: AgendaItem[], helpers: HelperInfo[], settin
     else if (r === 'unavailable') issues.push({ kind: 'helper_unavailable', itemId: it.id, date: localDateStr(it.startAt, tz), message: `« ${it.title} » (${fmt(it.startAt)}–${fmt(it.endAt)}) tombe en dehors des disponibilités déclarées de ${h.name}.` });
   }
 
+  const waiting = { TO_COVER: 'personne pour le moment', PENDING: 'réponse attendue', PROPOSED: 'un autre horaire vous est proposé' };
+  for (const it of sorted) {
+    if (it.toCover) issues.push({ kind: 'help_to_cover', itemId: it.id, date: localDateStr(it.startAt, tz), message: `« ${it.title} » (${fmt(it.startAt)}) reste à couvrir : ${waiting[it.toCover]}.` });
+  }
+
   // Contraintes horaires personnelles (soins, aides et routines non concernés : ils ne sont pas choisis).
   const activities = sorted.filter((i) => i.kind !== 'prep' && !NOT_ACTIVITY.has(i.category));
   for (const it of activities) {
@@ -307,7 +336,7 @@ export function analyzeAgenda(items: AgendaItem[], helpers: HelperInfo[], settin
     }
   }
   if (settings.minBreakMinutes > 0) {
-    const busy = sorted.filter((i) => i.kind !== 'prep' && i.category !== 'ROUTINE');
+    const busy = sorted.filter((i) => i.kind !== 'prep' && i.category !== 'ROUTINE' && !i.toCover);
     for (let k = 1; k < busy.length; k++) {
       const prev = busy[k - 1];
       const cur = busy[k];
@@ -334,7 +363,7 @@ export function freeWindows(day: Date, items: AgendaItem[], settings: LifeSettin
   if (end <= start) end = addLocalDays(end, 1, tz);
   let cursor = notBefore && notBefore > start ? notBefore : start;
   const out: { startAt: Date; endAt: Date }[] = [];
-  const busy = items.filter((i) => overlaps(i, { startAt: start, endAt: end })).sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+  const busy = items.filter((i) => !i.toCover && overlaps(i, { startAt: start, endAt: end })).sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
   for (const b of busy) {
     if (b.startAt > cursor && (b.startAt.getTime() - cursor.getTime()) / 60_000 >= minMinutes) out.push({ startAt: cursor, endAt: b.startAt < end ? b.startAt : end });
     if (b.endAt > cursor) cursor = b.endAt;
@@ -349,7 +378,7 @@ export async function agendaFor(userId: string, from: Date, to: Date, now = new 
   // Analyse sur des journées entières : un conflit à cheval sur la borne reste visible.
   const wideFrom = startOfLocalDay(from, tz);
   const wideTo = addLocalDays(startOfLocalDay(new Date(to.getTime() - 1), tz), 1, tz);
-  const { items, helpers } = await loadAgendaItems(userId, wideFrom, wideTo, profile);
+  const { items, helpers } = await loadAgendaItems(userId, wideFrom, wideTo, profile, undefined, true, now);
   const settings = profile.sensitive.life;
   const { conflicts, issues } = analyzeAgenda(items, helpers, settings, tz, now);
   const inRange = (i: { startAt: Date; endAt: Date }) => overlaps(i, { startAt: from, endAt: to });

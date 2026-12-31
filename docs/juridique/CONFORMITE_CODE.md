@@ -32,7 +32,29 @@
 | E11 | Contenu des partages expirés effacé chaque heure | `src/modules/share/service.ts` (`purgeExpiredShares`), même test |
 | E17 | Le Copilot dit qu'il est un programme automatique et qu'il peut se tromper | `app/features/assistant/assistant_screen.dart` |
 
-E4, E5, E6 et E8, à corriger avant le premier testeur, attendent une décision de luca ou du juriste.
+E4, E5, E6 et E8, à corriger avant le premier testeur, attendaient une décision de luca ou du juriste. La vague 8 en traite une partie, ci-dessous.
+
+## Corrigé pendant la vague 8 (26/12/2026)
+
+Corrections techniques. Aucun texte n'a été relu par un juriste, et ce tableau ne dit pas que l'application est conforme.
+
+| N° | Correction | Ce qui reste | Preuve |
+|---|---|---|---|
+| E4 | Écran « Vos données » avant la case et dans Profil, avec un bandeau « Texte provisoire, pas encore relu par un juriste ». Case « J'ai lu ». Version enregistrée ; un texte changé entre-temps est refusé | Responsable, contact, hébergeur, transferts et durée après la bêta : affichés « à compléter » | `src/modules/auth/privacyText.ts`, `app/features/auth/your_data_screen.dart`, `backend/tests/w8.accounts.test.ts`, `mobile/test/wave8_account_test.dart` |
+| E5 | Déclaration « J'ai au moins N ans » exigée par le serveur (`BETA_MIN_AGE`, 15 par défaut, 15 à 18). Seuls la version, la date et le seuil sont gardés | Le seuil est à choisir. L'âge n'est pas vérifié. Les comptes créés avant n'ont pas de déclaration | `src/modules/auth/routes.ts`, `src/config.ts`, mêmes tests |
+| E6 | Table `ConsentRecord` : type, version, donné ou retiré, date. Couvre besoins, IA externe et lecture de « Vos données ». Conservée au retrait, visible dans Consentements, exportée, effacée avec le compte | Durée à fixer avec le juriste. Règles de Together : dernière acceptation seulement. Accords donnés avant la vague 8 : la migration reprend le dernier état connu, pas les retraits antérieurs | `src/modules/profile/consent.ts` (`consentHistory`), migration `20261227010000_wave8_comptes` |
+| E7 | Marche maximale, préparation, arrêt habituel et heure de retour sont sous l'accord et effacés au retrait. Nouvelle version du texte : `2026-12-27` | Un accord donné sur l'ancien texte est redemandé | `src/modules/profile/consentText.ts`, `backend/tests/w5.needs-consent.test.ts` |
+| E8 (en partie) | L'accord « santé » et l'accord « IA externe » sont deux choix séparés dès le premier lancement | Responsable et contact manquants ; plusieurs finalités dans le même accord | `app/features/onboarding/onboarding_screen.dart` |
+| E12 (en partie) | Purge quotidienne : sessions et liens terminés depuis plus de 30 jours, invitations de même, codes de réinitialisation après un jour, retours de bêta (90 jours après traitement, un an au plus) | Comptes inactifs, sanctions, signalements et obstacles expirés. Durées à confirmer | `src/modules/auth/retention.ts`, `w8.accounts`, `w8.feedback` |
+| E13 (en partie) | Changement de mot de passe, et mot de passe oublié avec un code à usage unique donné par l'équipe | Pas de changement d'e-mail. L'équipe doit s'assurer de l'identité avant de donner un code | `src/modules/auth/reset.ts`, `src/scripts/resetCode.ts` |
+| E14 (en partie) | Export dans un fichier temporaire partagé puis effacé, au lieu du presse-papiers. Identifiant du modérateur et identifiants internes d'autres personnes retirés | Signalements reçus et contexte du Copilot toujours absents de l'export. Android garde une copie de partage, effacée à la prochaine ouverture de l'écran ou à la déconnexion : non vérifié sur un téléphone | `src/modules/profile/export.ts`, `app/core/export/export_file.dart` |
+| E20 (en partie) | Écran « Mentions et licences » : sources, licences des données et des logiciels | Mentions légales affichées « à compléter ». L'offre de base ODbL reste à décider | `app/features/profile/legal_screen.dart` |
+
+Aussi dans cette vague :
+
+- **Journaux.** Relecture des appels au journal : ni e-mail, ni code, ni jeton. Une erreur de la base pouvait recopier les valeurs envoyées : corrigé (`src/lib/prisma.ts`, `src/lib/errors.ts`) et testé.
+- **Secrets.** Recherche de clés connues (AWS, GitHub, Google, clés privées) dans les fichiers et dans l'historique local : rien trouvé. Une recherche par motifs ne prouve pas l'absence de secret.
+- **Restauration.** Exercice relancé en local sur la base de test : voir [PRIVACY_BETA.md](../PRIVACY_BETA.md).
 
 ## Écarts
 

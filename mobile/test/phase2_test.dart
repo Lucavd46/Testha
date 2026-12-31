@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unlimited/core/api/models.dart';
+import 'package:unlimited/design/theme.dart';
 import 'package:unlimited/features/explore/map_cluster.dart';
+import 'package:unlimited/features/night/night_screens.dart';
 import 'helpers.dart';
 
 PlaceSummary _place(String id, double lat, double lon, String level) => PlaceSummary.fromJson({
@@ -71,6 +73,19 @@ void main() {
       await expectAccessibleScreen(tester);
       handle.dispose();
     });
+  });
+
+  group('Freedom Night : lecteur d’écran', () {
+    for (final (demo, favorite) in [(true, true), (false, false)]) {
+      testWidgets('carte d’événement : fictif $demo et favori $favorite dits comme à l’écran', (tester) async {
+        final handle = tester.ensureSemantics();
+        final e = EventSummary.fromJson({...(fixture('events')['items'] as List).first as Map<String, dynamic>, 'isDemo': demo, 'favorite': favorite});
+        await tester.pumpWidget(MaterialApp(theme: buildTheme(brightness: Brightness.light, highContrast: false, reduceMotion: false), home: Scaffold(body: EventCard(event: e, onTap: () {}))));
+        expect(find.bySemanticsLabel(RegExp('Nancy Jazz Dinner Club.*Donnée de démonstration, fictive')), demo ? findsOneWidget : findsNothing);
+        expect(find.bySemanticsLabel(RegExp('Nancy Jazz Dinner Club.*Favori')), favorite ? findsOneWidget : findsNothing);
+        handle.dispose();
+      });
+    }
   });
 
   group('Freedom Night : fiche événement', () {
@@ -154,9 +169,6 @@ void main() {
     testWidgets('profil à compléter, sorties, déplacements et suggestions non tronquées', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester, size: const Size(360, 1600));
-      expect(find.text('Pour des plans plus justes'), findsOneWidget);
-      expect(find.text('Besoins indispensables'), findsOneWidget);
-      expect(find.text('Sorties à venir'), findsOneWidget);
       // Chaque suggestion est affichée en entier (le texte passe à la ligne).
       for (final s in (fixture('home')['suggestions'] as List).take(4).cast<String>()) {
         final f = find.text(s);
@@ -165,7 +177,12 @@ void main() {
         expect(para.didExceedMaxLines, isFalse);
       }
       await expectAccessibleScreen(tester);
-      await tester.scrollUntilVisible(find.text('Choisir mon arrêt de départ'), 200, scrollable: find.byType(Scrollable).first);
+      // Ordre de la vague 8 : sorties, déplacements, puis profil à compléter en dernier.
+      for (final s in ['Sorties à venir', 'Choisir mon arrêt de départ', 'Pour des plans plus justes', 'Besoins indispensables']) {
+        await tester.scrollUntilVisible(find.text(s), 200, scrollable: find.byType(Scrollable).first);
+        expect(find.text(s), findsOneWidget);
+      }
+      await expectAccessibleScreen(tester);
       handle.dispose();
     });
   });

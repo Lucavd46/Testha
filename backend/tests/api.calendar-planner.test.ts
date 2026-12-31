@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { consentingUser as newUser, withWheelchairProfile, needsConsent } from './helpers';
 
-const nextSaturday = () => {
+const nextWeekday = (day: number) => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + (((6 - d.getDay() + 7) % 7) || 7));
+  d.setDate(d.getDate() + (((day - d.getDay() + 7) % 7) || 7));
   return d;
 };
+const nextSaturday = () => nextWeekday(6);
 const on = (base: Date, h: number, m = 0) => {
   const d = new Date(base);
   d.setHours(h, m, 0, 0);
@@ -31,9 +32,11 @@ describe('Planning', () => {
   it('détecte les conflits, y compris avec les routines du profil', async () => {
     const u = await newUser();
     await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { routines: [{ label: 'Aide humaine', startTime: '08:00', endTime: '09:00', days: [1] }] } });
-    // Lundi 4 janvier 2027
-    await u.post('/api/v1/calendar', { title: 'Cours', category: 'STUDY', startAt: '2027-01-04T07:30:00Z', endAt: '2027-01-04T09:00:00Z' });
-    const r = await u.get('/api/v1/calendar?from=2027-01-04T00:00:00Z&to=2027-01-05T00:00:00Z');
+    // Lundi prochain : un créneau n'est proposé que dans le futur.
+    const monday = nextWeekday(1);
+    const day = `/api/v1/calendar?from=${on(monday, 1)}&to=${on(monday, 23, 59)}`;
+    await u.post('/api/v1/calendar', { title: 'Cours', category: 'STUDY', startAt: on(monday, 8, 30), endAt: on(monday, 10) });
+    const r = await u.get(day);
     expect(r.status).toBe(200);
     expect(r.body.routines).toHaveLength(1);
     expect(r.body.conflicts).toHaveLength(1);
@@ -41,7 +44,7 @@ describe('Planning', () => {
     // Appliquer la proposition résout le conflit
     const p = r.body.conflicts[0].proposedSlot;
     expect((await u.post(`/api/v1/calendar/${p.eventId}/apply-slot`, { startAt: p.startAt, endAt: p.endAt })).status).toBe(200);
-    const after = await u.get('/api/v1/calendar?from=2027-01-04T00:00:00Z&to=2027-01-05T00:00:00Z');
+    const after = await u.get(day);
     expect(after.body.conflicts).toHaveLength(0);
   });
   it('ne voit pas les événements des autres', async () => {

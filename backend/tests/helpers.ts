@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { NEEDS_CONSENT_VERSION } from '../src/modules/profile/consentText';
@@ -14,11 +15,11 @@ export const needsConsent = { needsConsent: NEEDS_CONSENT_VERSION };
 let n = 0;
 export async function newUser(overrides: Record<string, unknown> = {}) {
   n += 1;
-  const email = `user${Date.now()}${n}@test.invalid`;
+  const email = `user-${randomUUID()}@test.invalid`;
   const password = 'motdepasse123';
   const res = await request(app)
     .post('/api/v1/auth/register')
-    .send({ email, password, displayName: `Testeur ${n}`, acceptPrivacy: true, ...overrides });
+    .send({ email, password, displayName: `Testeur ${n}`, acceptPrivacy: true, confirmMinAge: 15, ...overrides });
   if (res.status !== 201) throw new Error(`register failed ${res.status} ${JSON.stringify(res.body)}`);
   const token = res.body.accessToken as string;
   const auth = (r: request.Test) => r.set('authorization', `Bearer ${token}`);

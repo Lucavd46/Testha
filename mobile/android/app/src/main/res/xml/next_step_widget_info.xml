@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- category : écran d'accueil seulement, jamais l'écran verrouillé. Aucune mise à jour périodique : l'application et une alarme inexacte s'en chargent. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/next_step_widget"
+    android:previewLayout="@layout/next_step_widget"
+    android:description="@string/next_description"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

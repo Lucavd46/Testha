@@ -17,6 +17,12 @@ model User {
   passwordHash      String
   displayName       String
   privacyAcceptedAt DateTime
+  /// Version du texte « Vos données » présentée à l'inscription (null : compte antérieur à la vague 8).
+  privacyVersion    String?
+  /// Déclaration d'âge minimal à l'inscription : version, date et seuil seulement, jamais une date de naissance.
+  ageVersion        String?
+  ageDeclaredAt     DateTime?
+  ageThreshold      Int?
   role              UserRole @default(USER)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -28,6 +34,22 @@ model User {
   favorites          Favorite[]
   events             CalendarEvent[]
   plans              Plan[]
+  trips              Trip[]
+  lodgings Lodging[]
+  requestFiles RequestFile[]
+  accessMaps AccessMap[]
+  equipmentSet EquipmentSet?
+  homeSearch HomeSearch?
+  homeListings HomeListing[]
+  phraseBoard PhraseBoard?
+  venueAnswers       VenueAnswer[]
+  outingSessions OutingSession[]
+  ideaNotes IdeaNote[]
+  planEdits  PlanEdit[]
+  reportDenials            ReportDenial[]
+  outingReviews            OutingReview[]
+  outingTemplates          OutingTemplate[]
+  outingSettings           OutingSettings?
   conversations      Conversation[]
   aiUsage            AiUsage[]
   contributions      Contribution[]   @relation("contributor")
@@ -37,6 +59,7 @@ model User {
   obstaclesModerated ObstacleReport[] @relation("obstacleModerator")
   lifeRoutines       LifeRoutine[]
   helpers            Helper[]
+  helpNeeds          HelpNeed[]
   shareLinks         ShareLink[]
   freedomPass        FreedomPass?
   togetherProfile    TogetherProfile?
@@ -52,9 +75,18 @@ model User {
   togetherReportsClaimed TogetherReport[] @relation("togetherReportClaim")
   togetherSanctionsLifted TogetherSanction[] @relation("togetherSanctionLift")
   adminCases        AdminCase[]
+  adminPieces AdminPiece[]
   copilotSettings   CopilotSettings?
   copilotMemories   CopilotMemory[]
   pushDevices       PushDevice[]
+  // Vague 8 : comptes, accords, retours de bêta
+  consentRecords    ConsentRecord[]
+  passwordResets    PasswordResetCode[]
+  betaFeedback      BetaFeedback[]
+  // Vague 8 : textes de lieux relus et prises en charge.
+  reviewTextsModerated Review[] @relation("reviewTextModerator")
+  reportTextsModerated Report[] @relation("reportTextModerator")
+  moderationClaims     ModerationClaim[]
 }
 
 enum UserRole {
@@ -165,6 +197,8 @@ model Place {
   importedAt      DateTime?
   sourceUrl       String?
   photoUrls       String[]
+  /// Horaires tels que publiés par la source (syntaxe OpenStreetMap « opening_hours »), sinon null. Jamais déduits.
+  openingHours    String?
   /// Crédit de la photo principale : { url, pageUrl, license, author, source } (photos sous licence libre uniquement)
   photoCredit     Json?
   createdAt       DateTime      @default(now())
@@ -180,6 +214,7 @@ model Place {
   attributeChanges AttributeChange[]
   togetherOutings     TogetherGroupOuting[]
   togetherPollOptions TogetherPollOption[]
+  togetherMeetOptions TogetherMeetOption[]
 
   @@unique([sourceName, externalId])
   @@index([city, category])
@@ -259,7 +294,15 @@ model Review {
   place               Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  /// Vague 8 : le commentaire n'est montré aux autres qu'après relecture. Motif de refus chiffré, lu par l'auteur.
+  commentStatus      PlaceTextStatus @default(PENDING)
+  commentReason      String?
+  commentModeratedAt DateTime?
+  commentModeratorId String?
+  commentModerator   User?           @relation("reviewTextModerator", fields: [commentModeratorId], references: [id], onDelete: SetNull)
+
   @@unique([placeId, userId])
+  @@index([commentStatus, createdAt])
 }
 
 enum ReportType {
@@ -275,6 +318,17 @@ enum ReportStatus {
   OPEN
   RESOLVED
   REJECTED
+  /// F14 : refusé, puis contesté par son auteur. Sans effet tant qu'une autre personne ne l'a pas relu.
+  APPEALED
+}
+
+/// F14 : partie du lieu concernée. Jamais une position ni une adresse personnelle.
+enum ReportZone {
+  ENTRANCE
+  INSIDE
+  TOILET
+  PARKING
+  SURROUNDINGS
 }
 
 model Report {
@@ -291,7 +345,42 @@ model Report {
   place          Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  /// Vague 8 : la description n'est montrée aux autres qu'après relecture ; le type reste visible tout de suite.
+  descriptionStatus      PlaceTextStatus @default(PENDING)
+  descriptionReason      String?
+  descriptionModeratedAt DateTime?
+  descriptionModeratorId String?
+  descriptionModerator   User?           @relation("reportTextModerator", fields: [descriptionModeratorId], references: [id], onDelete: SetNull)
+
+  /// F14 : partie du lieu, jour d'observation (sans heure), caractère temporaire et fin automatique.
+  zone       ReportZone?
+  observedOn DateTime       @default(now()) @db.Date
+  temporary  Boolean        @default(true)
+  expiresAt  DateTime       @default(dbgenerated("(now() + '30 days'::interval)"))
+  /// Une seule contestation par signalement refusé.
+  appealedAt DateTime?
+  denials    ReportDenial[]
+
   @@index([placeId, status])
+  @@index([descriptionStatus, createdAt])
+}
+
+/// F14 : « Je n'ai pas vu ce problème ». Un avis contraire crée un doute, jamais une garantie.
+model ReportDenial {
+  id         String          @id @default(uuid())
+  userId     String
+  reportId   String?
+  obstacleId String?
+  observedOn DateTime        @db.Date
+  createdAt  DateTime        @default(now())
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  report     Report?         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  obstacle   ObstacleReport? @relation(fields: [obstacleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, reportId])
+  @@unique([userId, obstacleId])
+  @@index([reportId])
+  @@index([obstacleId])
 }
 
 model Favorite {
@@ -373,8 +462,85 @@ model Plan {
   updatedAt DateTime        @updatedAt
   user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   events    CalendarEvent[]
+  /// Vague 8 : ce brouillon est une solution de repli ; le plan d'origine n'est annulé qu'à sa validation.
+  replacesId String?
+  replaces   Plan?   @relation("PlanFallback", fields: [replacesId], references: [id], onDelete: SetNull)
+  fallbacks  Plan[]  @relation("PlanFallback")
+  outingSession OutingSession?
+  outingReview  OutingReview?
+  togetherMeets TogetherMeet[]
+  /// F13 : ce que la personne ne veut pas voir changer (date, time, place, transport).
+  locks      String[]        @default([])
+  edits      PlanEdit[]
+  helpNeeds  HelpNeed[]
 
   @@index([userId, date])
+  @@index([replacesId])
+}
+
+enum PlanEditStatus {
+  OPEN
+  APPLIED
+}
+
+/// F13 : modifications d'un plan en préparation (OPEN) ou appliquées. Le plan ne change qu'à l'application.
+model PlanEdit {
+  id            String         @id @default(uuid())
+  userId        String
+  planId        String
+  status        PlanEditStatus @default(OPEN)
+  /// Augmente à chaque étape : une demande répétée ou croisée est refusée.
+  revision      Int            @default(1)
+  /// Empreinte du plan au moment de l'aperçu.
+  baseVersion   String
+  /// Étapes, et état d'avant une fois appliquées : chiffrés ({ enc }).
+  content       Json
+  resultPlanId  String?
+  resultVersion String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan          Plan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([planId])
+  @@index([resultPlanId])
+}
+
+enum VenueAnswerState {
+  ASKED
+  ANSWERED
+}
+
+enum VenueAnswerScope {
+  /// Vaut pour un seul jour, dans un seul lieu.
+  OUTING
+  /// Vaut pour le lieu, jusqu'à une date.
+  PLACE
+}
+
+/// F9 : ce que la personne a demandé à un lieu, et ce qu'on lui a répondu. Strictement privé, jamais publié ni partagé.
+model VenueAnswer {
+  id         String           @id @default(uuid())
+  userId     String
+  /// Lieu UNLIMITED, ou « event-venue:… » pour un lieu d'événement non référencé.
+  placeKey   String
+  scope      VenueAnswerScope @default(OUTING)
+  /// Jour local de la sortie (AAAA-MM-JJ), pour la portée OUTING.
+  outingDay  String?
+  state      VenueAnswerState @default(ANSWERED)
+  /// Sujet, réponse, conditions, note, source, nom du lieu : chiffrés ({ enc }).
+  content    Json
+  /// Jour où la réponse a été donnée (AAAA-MM-JJ).
+  answeredOn String?
+  validUntil DateTime?
+  /// Rappel facultatif, programmé sur l'appareil.
+  remindAt   DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, placeKey])
 }
 
 model Conversation {
@@ -557,6 +723,9 @@ model ObstacleReport {
   moderatedAt    DateTime?
   /// Un obstacle temporaire disparaît automatiquement à cette date
   expiresAt      DateTime
+  /// F14 : jour d'observation, sans heure.
+  observedOn     DateTime       @default(now()) @db.Date
+  denials        ReportDenial[]
   createdAt      DateTime       @default(now())
   user           User           @relation("obstacleAuthor", fields: [userId], references: [id], onDelete: Cascade)
   moderator      User?          @relation("obstacleModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
@@ -656,6 +825,8 @@ model Helper {
   absences       HelperAbsence[]
   events         CalendarEvent[]
   routines       LifeRoutine[]
+  helpNeeds      HelpNeed[]
+  helpDays       HelpDay[]
 
   @@index([userId])
 }
@@ -745,6 +916,7 @@ model TogetherProfile {
   ownedGroups  TogetherGroup[]
   groupMembers TogetherGroupMember[]
   notificationPrefs TogetherNotificationPrefs?
+  helpAsks     HelpAsk[]
 
   @@index([discoverable, alias, id])
 }
@@ -764,6 +936,7 @@ model TogetherConnection {
   high        TogetherProfile @relation("togetherHigh", fields: [highId], references: [id], onDelete: Cascade)
   messages    TogetherMessage[]
   outings     TogetherOuting[]
+  helpAsks    HelpAsk[]
 
   @@unique([lowId, highId])
   @@index([highId])
@@ -950,6 +1123,9 @@ model TogetherGroup {
   members   TogetherGroupMember[]
   outings   TogetherGroupOuting[]
   polls             TogetherPoll[]
+  meets             TogetherMeet[]
+  consults          TogetherConsult[]
+  links             TogetherGroupLink[]
 
   @@unique([ownerId, clientId])
 }
@@ -975,6 +1151,16 @@ model TogetherGroupMember {
   rideRequests   TogetherRideRequest[]
   shares         TogetherShareItem[]
   outingsCreated TogetherGroupOuting[]
+  /// Accord explicite, pour ce groupe : montrer mon pseudo parmi les personnes qui viennent.
+  showRsvp Boolean @default(false)
+  /// Rôle dans le groupe ; l'organisateur est `group.ownerId`. Un lecteur lit, sans voter, écrire ni s'engager.
+  role         TogetherRole         @default(PARTICIPANT)
+  meets        TogetherMeet[]
+  meetAnswers  TogetherMeetAnswer[]
+  meetChoices  TogetherMeetChoice[]
+  consults       TogetherConsult[]
+  consultAnswers TogetherConsultAnswer[]
+  costPrivates   TogetherCostPrivate[]
 
   @@unique([groupId, profileId])
   @@unique([id, groupId])
@@ -1000,6 +1186,12 @@ model TogetherGroupOuting {
   rsvps       TogetherGroupRsvp[]
   tasks       TogetherOutingTask[]
   rides       TogetherRide[]
+  /// Point de rendez-vous choisi par l'organisateur (chiffré).
+  meetingPoint String?
+  meet         TogetherMeet?
+  consult      TogetherConsult?
+  ledger       TogetherLedger?
+  costPrivates TogetherCostPrivate[]
 
   @@unique([groupId, clientId])
   @@unique([id, groupId])
@@ -1011,6 +1203,13 @@ model TogetherGroupOuting {
 enum TogetherGroupDecision {
   GOING
   NOT_GOING
+  /// Était d'accord avant un changement important : ne compte plus comme présent tant que la personne n'a pas répondu.
+  TO_RECONFIRM
+}
+
+enum TogetherRole {
+  PARTICIPANT
+  READER
 }
 
 /// Les deux clés étrangères composites empêchent une réponse d'un autre groupe.
@@ -1107,6 +1306,8 @@ model TogetherOutingTask {
   clientId   String
   label      String
   doneAt     DateTime?
+  /// Quelqu'un s'en était chargé : libre à nouveau, elle est « à réattribuer ».
+  wasTaken   Boolean              @default(false)
   createdAt  DateTime             @default(now())
   outing     TogetherGroupOuting  @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
   creator    TogetherGroupMember? @relation("togetherTaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
@@ -1116,6 +1317,142 @@ model TogetherOutingTask {
   @@index([outingId, createdAt])
   @@index([creatorId])
   @@index([assigneeId])
+}
+
+enum TogetherMeetStatus {
+  OPEN
+  CHOSEN
+  CANCELLED
+}
+
+/// Trouver un créneau à plusieurs, à partir du plan de l'organisateur. Le plan reste privé : son identifiant n'est rendu qu'à son auteur.
+model TogetherMeet {
+  id             String               @id @default(uuid())
+  groupId        String
+  creatorId      String?
+  planId         String?
+  clientId       String
+  title          String
+  status         TogetherMeetStatus   @default(OPEN)
+  chosenOptionId String?
+  outingId       String?              @unique
+  createdAt      DateTime             @default(now())
+  group          TogetherGroup        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator        TogetherGroupMember? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  plan           Plan?                @relation(fields: [planId], references: [id], onDelete: SetNull)
+  outing         TogetherGroupOuting? @relation(fields: [outingId], references: [id], onDelete: SetNull)
+  options        TogetherMeetOption[]
+  answers        TogetherMeetAnswer[]
+
+  @@unique([groupId, clientId])
+  @@unique([id, groupId])
+  @@index([groupId, createdAt])
+  @@index([creatorId])
+  @@index([planId])
+}
+
+model TogetherMeetOption {
+  id        String               @id @default(uuid())
+  meetId    String
+  position  Int
+  label     String
+  startAt   DateTime
+  endAt     DateTime?
+  placeId   String?
+  suggested Boolean              @default(false)
+  meet      TogetherMeet         @relation(fields: [meetId], references: [id], onDelete: Cascade)
+  place     Place?               @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  choices   TogetherMeetChoice[]
+
+  @@unique([meetId, position])
+  @@index([placeId])
+}
+
+/// Réponse d'une personne. Aucun motif n'est demandé ni enregistré ; la faisabilité calculée ne l'est pas non plus.
+model TogetherMeetAnswer {
+  meetId       String
+  memberId     String
+  groupId      String
+  /// Ne vient pas : ne bloque plus le choix des autres.
+  declined     Boolean             @default(false)
+  /// Accord explicite : montrer mon pseudo sur les créneaux où je suis disponible.
+  share        Boolean             @default(false)
+  meetingPoint String?
+  updatedAt    DateTime            @updatedAt
+  meet         TogetherMeet        @relation(fields: [meetId, groupId], references: [id, groupId], onDelete: Cascade)
+  member       TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@id([meetId, memberId])
+  @@index([memberId, groupId])
+}
+
+model TogetherMeetChoice {
+  optionId String
+  memberId String
+  ok       Boolean
+  option   TogetherMeetOption  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  member   TogetherGroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, memberId])
+  @@index([memberId])
+}
+
+/// F17 : « Quand est-ce qu'on peut tous sortir ? ». Chacun donne ses plages ; le groupe ne lit que les créneaux communs calculés.
+model TogetherConsult {
+  id          String              @id @default(uuid())
+  groupId     String
+  creatorId   String?
+  clientId    String
+  title       String
+  status      TogetherMeetStatus  @default(OPEN)
+  /// Jours proposés, AAAA-MM-JJ, dans ce fuseau.
+  fromDay     String
+  toDay       String
+  timeZone    String
+  durationMin Int
+  /// Identifiants des membres facultatifs. Toute autre personne du groupe est indispensable.
+  optionalIds String[]
+  outingId    String?             @unique
+  createdAt   DateTime            @default(now())
+  group       TogetherGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator     TogetherGroupMember? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  outing      TogetherGroupOuting? @relation(fields: [outingId], references: [id], onDelete: SetNull)
+  answers     TogetherConsultAnswer[]
+
+  @@unique([groupId, clientId])
+  @@unique([id, groupId])
+  @@index([groupId, createdAt])
+  @@index([creatorId])
+}
+
+/// Mes plages, ma limite de trajet et les dates où ma réponse vaut (chiffrées). Lues par moi seul ; effacées dès que la consultation se termine.
+model TogetherConsultAnswer {
+  consultId String
+  memberId  String
+  groupId   String
+  declined  Boolean             @default(false)
+  content   Json?
+  updatedAt DateTime            @updatedAt
+  consult   TogetherConsult     @relation(fields: [consultId, groupId], references: [id, groupId], onDelete: Cascade)
+  member    TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@id([consultId, memberId])
+  @@index([memberId, groupId])
+}
+
+/// Lien d'invitation limité dans le temps et révocable. Le code n'est montré qu'une fois ; seule son empreinte est gardée.
+model TogetherGroupLink {
+  id        String        @id @default(uuid())
+  groupId   String
+  codeHash  String        @unique
+  role      TogetherRole  @default(PARTICIPANT)
+  expiresAt DateTime
+  revokedAt DateTime?
+  uses      Int           @default(0)
+  createdAt DateTime      @default(now())
+  group     TogetherGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
 }
 
 enum TogetherRideKind {
@@ -1181,6 +1518,32 @@ model TogetherShareItem {
   @@id([memberId, key])
 }
 
+/// F27 : comptes partagés d'une sortie (chiffrés). Aucun nom n'y est gardé : une personne partie laisse ses montants, pas son pseudo.
+model TogetherLedger {
+  outingId  String              @id
+  groupId   String
+  content   Json
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  outing    TogetherGroupOuting @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@unique([outingId, groupId])
+  @@index([groupId])
+}
+
+/// F27 : plafond et frais personnels d'un membre pour une sortie (chiffrés). Lus par leur auteur seul.
+model TogetherCostPrivate {
+  outingId String
+  memberId String
+  groupId  String
+  content  Json
+  outing   TogetherGroupOuting @relation(fields: [outingId, groupId], references: [id, groupId], onDelete: Cascade)
+  member   TogetherGroupMember @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade)
+
+  @@id([outingId, memberId])
+  @@index([memberId, groupId])
+}
+
 /// Préférences de notification Together (heures calmes au format HH:mm, heure de la personne).
 model TogetherNotificationPrefs {
   profileId     String          @id
@@ -1242,6 +1605,9 @@ model AdminCase {
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   deadlines   AdminDeadline[]
   history     AdminHistory[]
+  items       AdminCaseItem[]
+  pieces      AdminCasePiece[]
+  deposits    AdminDeposit[]
 
   @@index([userId])
 }
@@ -1263,6 +1629,81 @@ model AdminDeadline {
 
   @@unique([caseId, autoKey])
   @@index([dueOn])
+}
+
+/// F25 : pièce réutilisable d'un dossier à l'autre. Le contenu du fichier n'est JAMAIS reçu : il reste sur le téléphone.
+model AdminPiece {
+  id        String              @id @default(uuid())
+  userId    String
+  /// chiffré
+  name      String
+  category  String
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions  AdminPieceVersion[]
+  uses      AdminCasePiece[]
+
+  @@index([userId])
+}
+
+model AdminPieceVersion {
+  /// Choisi par le téléphone, où il nomme aussi la copie locale.
+  id            String     @id
+  pieceId       String
+  number        Int
+  /// Dates locales AAAA-MM-JJ, confirmées par la personne ; vides = non renseignées
+  issuedOn      String?
+  validUntil    String?
+  /// Nom du fichier d'origine (chiffré), sans son contenu
+  name          String?
+  mime          String?
+  size          Int?
+  copyRemovedAt DateTime?
+  createdAt     DateTime   @default(now())
+  piece         AdminPiece @relation(fields: [pieceId], references: [id], onDelete: Cascade)
+
+  @@unique([pieceId, number])
+}
+
+/// Pièce choisie pour une ligne d'un dossier : clé de la liste officielle, ou identifiant d'une ligne personnelle.
+model AdminCasePiece {
+  id      String     @id @default(uuid())
+  caseId  String
+  slot    String
+  pieceId String
+  case    AdminCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  piece   AdminPiece @relation(fields: [pieceId], references: [id], onDelete: Cascade)
+
+  @@unique([caseId, slot])
+  @@index([pieceId])
+}
+
+/// Liste personnelle d'un dossier : pièce demandée en plus, ou étape à faire.
+model AdminCaseItem {
+  id        String    @id @default(uuid())
+  caseId    String
+  kind      String
+  /// chiffré
+  label     String
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+  case      AdminCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+/// Dépôt noté par la personne. `content` fige les versions remises : rien ne le modifie ensuite.
+model AdminDeposit {
+  id        String    @id
+  caseId    String
+  on        String
+  how       String
+  content   Json
+  createdAt DateTime  @default(now())
+  case      AdminCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
 }
 
 model AdminHistory {
@@ -1300,4 +1741,463 @@ model CopilotMemory {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Vague 8 — Comptes, accords et bêta privée
+// ---------------------------------------------------------------------------
+
+/// Invitation personnelle à la bêta. Le code n'est affiché qu'à la création : seule son empreinte est gardée.
+/// Aucun lien vers le compte créé : on ne sait pas qui a utilisé quel code.
+model Invitation {
+  id        String    @id @default(uuid())
+  codeHash  String    @unique
+  /// Repère pour l'équipe (« groupe 1 »), sans donnée personnelle
+  label     String?
+  maxUses   Int       @default(1)
+  uses      Int       @default(0)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+/// Code de réinitialisation du mot de passe, créé par l'équipe et transmis de vive voix ou par message.
+model PasswordResetCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum ConsentType {
+  /// Besoins, soins, aides et démarches (RGPD, article 9)
+  NEEDS
+  /// IA externe du Copilot
+  AI_EXTERNAL
+  /// Information « Vos données » lue à l'inscription
+  PRIVACY
+}
+
+/// Historique des accords : une ligne par accord donné ou retiré, jamais modifiée. Effacé avec le compte.
+model ConsentRecord {
+  id        String      @id @default(uuid())
+  userId    String
+  type      ConsentType
+  version   String
+  granted   Boolean
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum BetaFeedbackKind {
+  BUG
+  IDEA
+  ACCESSIBILITY
+}
+
+enum BetaFeedbackStatus {
+  RECEIVED
+  IN_PROGRESS
+  DONE
+}
+
+/// Retour d'une personne qui teste la bêta. Rien n'est ajouté automatiquement.
+model BetaFeedback {
+  id             String             @id @default(uuid())
+  userId         String
+  kind           BetaFeedbackKind
+  /// chiffré
+  message        String
+  /// Écran choisi dans une liste, facultatif
+  screen         String?
+  /// Informations techniques envoyées seulement si la personne coche la case
+  appVersion     String?
+  androidVersion String?
+  status         BetaFeedbackStatus @default(RECEIVED)
+  statusAt       DateTime?
+  createdAt      DateTime           @default(now())
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Vague 8 : relecture des textes libres sur les lieux.
+enum PlaceTextStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ModerationQueue {
+  APPEAL
+  CONTRIBUTION
+  PLACE_REPORT
+  OBSTACLE
+  PLACE_TEXT
+}
+
+/// Prise en charge d'un dossier de modération pendant 30 minutes (les signalements Together ont la leur).
+model ModerationClaim {
+  queue     ModerationQueue
+  targetId  String
+  userId    String
+  claimedAt DateTime        @default(now())
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([queue, targetId])
+  @@index([userId])
+}
+
+enum OutingState {
+  ACTIVE
+  ENDED
+}
+
+/// F10 : sortie en cours. Une seule active par personne (index partiel dans la migration).
+/// F12 : idée écartée ou prix notés par la personne, et ses réglages de recherche (ref « settings »).
+model IdeaNote {
+  id        String   @id @default(uuid())
+  userId    String
+  /// « place:… », « event:… », « culture:… » ou « settings ».
+  ref       String
+  /// Raison, prix en centimes, réglages : chiffrés ({ enc }).
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ref])
+}
+
+model OutingSession {
+  id          String           @id @default(uuid())
+  userId      String
+  planId      String           @unique
+  state       OutingState      @default(ACTIVE)
+  /// Étape actuelle : avancée par la personne, jamais par une position GPS.
+  step        Int              @default(0)
+  /// Change à chaque nouveau déroulé validé : deux appuis ne créent qu'une révision.
+  version     Int              @default(1)
+  remindersOn Boolean          @default(false)
+  /// Déroulé en cours (chiffré).
+  content     Json
+  /// Propositions calculées, en attente d'un choix (chiffré).
+  pending     Json?
+  startedAt   DateTime         @default(now())
+  endedAt     DateTime?
+  updatedAt   DateTime         @updatedAt
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan        Plan             @relation(fields: [planId], references: [id], onDelete: Cascade)
+  revisions   OutingRevision[]
+
+  @@index([userId, state])
+}
+
+/// Déroulé remplacé, gardé pour y revenir pendant la sortie. Effacé à la fin.
+model OutingRevision {
+  id         String        @id @default(uuid())
+  sessionId  String
+  number     Int
+  proposalId String
+  content    Json
+  createdAt  DateTime      @default(now())
+  session    OutingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, number])
+}
+
+// ─────────────────────────── F14 : bilans privés et sorties réutilisables ───────────────────────────
+
+enum OutingReviewState {
+  DONE
+  SKIPPED
+}
+
+/// Bilan privé d'une sortie : jamais publié, jamais montré à un groupe.
+model OutingReview {
+  id        String            @id @default(uuid())
+  userId    String
+  planId    String            @unique
+  state     OutingReviewState @default(DONE)
+  /// Ce qui a marché, obstacle, minutes en plus, note : chiffrés ({ enc }).
+  content   Json
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan              @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model OutingSettings {
+  userId          String    @id
+  /// « Ne plus demander » le met à faux.
+  askReview       Boolean   @default(true)
+  /// Accord pour calculer une marge à partir des bilans.
+  marginConsentAt DateTime?
+  /// Marge acceptée par la personne ; null : aucune.
+  marginMinutes   Int?
+  /// Seuls les bilans gardés après cette date comptent.
+  marginResetAt   DateTime?
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Modèle personnel : des préférences, jamais des horaires de bus, des prix ou des confirmations.
+model OutingTemplate {
+  id        String   @id @default(uuid())
+  userId    String
+  /// Nom, lieu, heure, durées, transport : chiffrés ({ enc }).
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+}
+
+// ── F16 : aide humaine ──
+enum HelpMode {
+  /// Déjà convenue avec une personne de « Aides » : simple note, personne n'est contacté.
+  NOTED
+  /// À demander à un membre inscrit, une personne à la fois.
+  ASKED
+}
+
+enum HelpAskState {
+  PENDING
+  ACCEPTED
+  DECLINED
+  PROPOSED
+  /// Avait accepté, ne peut plus.
+  QUIT
+  /// Quelqu'un d'autre a répondu avant.
+  TAKEN
+}
+
+/// Besoin d'aide ponctuel (sans fréquence) ou récurrent. Un besoin n'est couvert que par une réponse, jamais par une demande.
+model HelpNeed {
+  id              String          @id @default(uuid())
+  userId          String
+  clientId        String
+  mode            HelpMode
+  /// Tâche facultative : lue par la personne sollicitée, après aperçu.
+  title           String?
+  /// Note personnelle, jamais partagée.
+  note            String?
+  helperId        String?
+  /// Sortie liée : sert à signaler une aide qui finirait après le départ. Le plan n'est jamais modifié d'ici.
+  planId          String?
+  freq            RecurrenceFreq?
+  interval        Int             @default(1)
+  byWeekday       Int[]           @default([])
+  byMonthDay      Int?
+  startsOn        String
+  endsOn          String?
+  /// Plage possible, heure locale. Une fin avant le début passe minuit.
+  windowStart     String
+  windowEnd       String
+  durationMinutes Int
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  helper          Helper?         @relation(fields: [helperId], references: [id], onDelete: SetNull)
+  plan            Plan?           @relation(fields: [planId], references: [id], onDelete: SetNull)
+  days            HelpDay[]
+  asks            HelpAsk[]
+
+  @@unique([userId, clientId])
+}
+
+/// Exception d'une série pour une seule date ; les autres semaines ne changent pas.
+model HelpDay {
+  id       String    @id @default(uuid())
+  needId   String
+  /// Date locale d'origine (AAAA-MM-JJ)
+  date     String
+  skipped  Boolean   @default(false)
+  startAt  DateTime?
+  endAt    DateTime?
+  /// La personne de la série ne couvre pas cette date (horaire déplacé à reconfirmer, ou désistement).
+  released Boolean   @default(false)
+  /// Désistement : seule la personne peut revenir dessus.
+  quit     Boolean   @default(false)
+  /// Pour ce jour seulement, déjà convenu avec une autre personne de « Aides ».
+  helperId String?
+  helper   Helper?   @relation(fields: [helperId], references: [id], onDelete: SetNull)
+  need     HelpNeed  @relation(fields: [needId], references: [id], onDelete: Cascade)
+
+  @@unique([needId, date])
+}
+
+/// Demande adressée à une seule personne. Retirer le contact, le bloquer ou supprimer un compte l'efface.
+/// En base, une seule demande acceptée par place (index unique partiel, voir la migration).
+model HelpAsk {
+  id           String             @id @default(uuid())
+  needId       String
+  connectionId String
+  profileId    String
+  /// Vide : toute la série.
+  date         String?
+  state        HelpAskState       @default(PENDING)
+  replyBy      DateTime
+  /// Heure retenue ou proposée : locale pour une série, exacte pour une date.
+  startTime    String?
+  startAt      DateTime?
+  sentAt       DateTime           @default(now())
+  answeredAt   DateTime?
+  ownerSeenAt  DateTime?
+  /// Changement décidé par la personne aidée après l'accord (date annulée ou rétablie).
+  changedAt    DateTime?
+  helperSeenAt DateTime?
+  need         HelpNeed           @relation(fields: [needId], references: [id], onDelete: Cascade)
+  connection   TogetherConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  profile      TogetherProfile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([needId])
+  @@index([profileId, state])
+  @@index([connectionId])
+}
+
+/// F19 : voyage de plusieurs jours. Étapes, nuits et trajets chiffrés dans `content` ; une version par changement appliqué.
+model Trip {
+  id        String         @id @default(uuid())
+  userId    String
+  clientId  String
+  title     String
+  content   Json
+  version   Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents TripDocument[]
+
+  @@unique([userId, clientId])
+}
+
+/// Billet ou justificatif ajouté volontairement. Nom et contenu chiffrés, jamais lus ni analysés.
+model TripDocument {
+  id        String   @id @default(uuid())
+  tripId    String
+  /// Étape concernée, si la personne l'a choisie.
+  itemId    String?
+  name      String
+  mime      String
+  size      Int
+  data      String
+  createdAt DateTime @default(now())
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+}
+
+/// F20 : chambres d'un hébergement vérifiées avant de réserver. Strictement privé ; repères personnels chiffrés avec le reste.
+model Lodging {
+  id        String   @id @default(uuid())
+  userId    String
+  clientId  String
+  /// Lieu d'Explorer, facultatif : ses informations sont relues, jamais recopiées.
+  placeId   String?
+  /// Nuit d'un voyage, facultative. Sans clé étrangère : retirer le voyage garde la fiche.
+  tripId    String?
+  itemId    String?
+  name      String
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+}
+
+/// F21 : suivi privé d'une demande de place PMR ou d'assistance. Réponses collées par la personne, chiffrées avec le reste.
+model RequestFile {
+  id         String   @id @default(uuid())
+  userId     String
+  clientId   String
+  /// Sortie ou étape de voyage, facultative. Sans clé étrangère : la retirer garde le suivi.
+  planId     String?
+  tripId     String?
+  itemId     String?
+  title      String
+  content    Json
+  /// Jour de relance choisi (AAAA-MM-JJ), pour le rappel local.
+  followUpOn String?
+  version    Int      @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([userId, followUpOn])
+}
+
+/// F22 : portes d'un lieu et chemins depuis l'arrêt, notés par une personne. Strictement privé, chiffré.
+model AccessMap {
+  id        String   @id @default(uuid())
+  userId    String
+  placeId   String
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, placeId])
+}
+
+/// F23 : équipements d'une personne, listes de préparation, distances et prises notées. Strictement privé, chiffré.
+model EquipmentSet {
+  userId    String   @id
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// F26 : critères de recherche de logement (budget, indispensables, destinations). Strictement privé, chiffré.
+model HomeSearch {
+  userId    String   @id
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// F26 : un logement envisagé. L'annonce collée, les réponses et les notes sont chiffrées ; les photos restent sur le téléphone.
+model HomeListing {
+  id        String   @id @default(uuid())
+  userId    String
+  clientId  String
+  /// chiffré
+  name      String
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+}
+
+/// F24 : phrases à montrer, dans l'ordre choisi. Sauvegarde de la copie du téléphone, chiffrée.
+model PhraseBoard {
+  userId    String   @id
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

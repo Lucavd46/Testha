@@ -2,6 +2,48 @@
 
 Exécutions réelles des 19 et 20 décembre 2026 dans l'environnement de développement (Linux, Node.js 22.23, PostgreSQL 16.15, Flutter 3.38.5 / Dart 3.10.4). Rien n'est extrapolé : ce qui n'a pas été testé est listé à la fin.
 
+
+## Corrections de l'audit de la PR 16 (27/12/2026)
+
+| Contrôle | Résultat |
+|---|---|
+| Serveur, PostgreSQL réel | 826 réussis, 14 ignorés, 0 échec ; typecheck sans erreur |
+| Serveur, horloge simulée à +25 et +100 jours | 826 réussis à chaque fois, 0 échec |
+| Application | 1 691 réussis, analyse sans remarque |
+| TalkBack réel | **jamais essayé** : seul le libellé transmis au lecteur d'écran est testé |
+
+- Tests aux dates écrites en dur : horloge fixée au 28 décembre 2026 (`backend/tests/clock.ts`), ou date relative. Un nouveau scénario daté doit importer `./clock` en premier.
+- Réponse « en partie » d'un lieu : le besoin redevient à confirmer, même si la fiche dit « oui ».
+- Information retirée par Acceslibre, OpenStreetMap ou la Ville de Lyon : redevient inconnue au prochain import.
+- Carte d'événement : « Donnée de démonstration, fictive » et « Favori » dits au lecteur d'écran.
+
+## Bêta privée et F8 à F30 (27/12/2026, commit `eb0b0a0`)
+
+| Contrôle | Résultat |
+|---|---|
+| Serveur, PostgreSQL réel | 823 réussis, 14 ignorés (outils qui régénèrent les réponses d'exemple) |
+| Application | 1 689 réussis, analyse sans remarque |
+| Émulateur Android 14, vraie API | huit lots réussis : `app`, `together`, `duo` (deux émulateurs), `vagues`, `vagues2`, `vagues3`, `recette`, `recits` |
+| Mise à niveau et retour en arrière | joués en local |
+| Téléphone réel, TalkBack, contacteur, iPhone, Google, TCL | **jamais essayés** |
+
+Preuve par exigence : [docs/MATRICE_F30.md](docs/MATRICE_F30.md).
+
+## Bêta privée et F8 à F15 (27 décembre 2026)
+
+| Suite | Résultat |
+|---|---|
+| Backend (vitest + PostgreSQL 16) | **640 réussis**, 6 ignorés (générateurs d'exemples, lancés avec `FIXTURES=1`) ; typecheck sans erreur |
+| Flutter | **1 040/1 040** ; analyse sans problème |
+| Mise à niveau depuis `40e4fb7`, puis retour | 11 + 6 contrôles réussis (`tools/upgrade/exercise.sh`) |
+| Performances | [PERFORMANCES_V8.md](docs/PERFORMANCES_V8.md) : égalité, aucun gain annoncé |
+| Émulateurs Android 14 | État exact par vague, commit et captures : [CONTINUITE.md](docs/CONTINUITE.md) |
+| APK ARM64 de test | Construit, 36,4 Mo, même signature que la version précédente. **Jamais installé sur un téléphone** |
+
+Défauts trouvés et verdict : [VAGUE8_BETA_PRIVEE.md](docs/VAGUE8_BETA_PRIVEE.md).
+
+Non testé : TalkBack, contacteur, téléphone réel, iOS, vraie notification du serveur, vraies données TCL, terrain.
+
 ## Vague 7 : audit, fauteuil, modération, performances (26 décembre 2026)
 
 | Suite | Résultat |

@@ -1,3 +1,5 @@
+import 'outing_check.dart';
+
 // Modèles de données échangés avec l'API UNLIMITED.
 
 DateTime _d(Object? v) => DateTime.parse(v as String).toLocal();
@@ -147,6 +149,8 @@ class Review {
   final String author;
   final DateTime createdAt;
   final bool mine;
+  /// Pour mon avis seulement : PENDING | APPROVED | REJECTED, et le motif d'un refus.
+  final String? textStatus, textReason;
   Review.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
         rating = j['rating'] as int,
@@ -154,6 +158,8 @@ class Review {
         comment = j['comment'] as String?,
         author = j['author'] as String,
         createdAt = _d(j['createdAt']),
+        textStatus = j['textStatus'] as String?,
+        textReason = j['textReason'] as String?,
         mine = j['mine'] as bool? ?? false;
 }
 
@@ -336,6 +342,54 @@ class PlanPlace {
         virtualVenue = j['virtualVenue'] as bool? ?? false;
 }
 
+/// Constat d'un plan : vérifié, incertain, manquant ou obstacle (jamais « accessible » dans l'ensemble).
+class PlanFinding {
+  final String state; // verified | uncertain | missing | obstacle
+  final String topic;
+  final String text;
+  final String? source;
+  final bool essential;
+  final ({String label, String? route, String? phone})? action;
+  PlanFinding.fromJson(Map<String, dynamic> j)
+      : state = j['state'] as String,
+        topic = j['topic'] as String,
+        text = j['text'] as String,
+        source = j['source'] as String?,
+        essential = j['essential'] as bool? ?? false,
+        action = j['action'] == null
+            ? null
+            : (label: (j['action'] as Map)['label'] as String, route: (j['action'] as Map)['route'] as String?, phone: (j['action'] as Map)['phone'] as String?);
+}
+
+/// Solution de repli proposée après un imprévu. Rien n'est appliqué sans choix explicite.
+class PlanFallback {
+  final String id;
+  final String kind;
+  final String title;
+  final List<String> changes;
+  final List<String> toConfirm;
+  final List<({String name, String phone, String source})> contacts;
+  PlanFallback.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        kind = j['kind'] as String,
+        title = j['title'] as String,
+        changes = _sl(j['changes']),
+        toConfirm = _sl(j['toConfirm']),
+        contacts = (j['contacts'] as List? ?? const []).map((e) => (name: (e as Map)['name'] as String, phone: e['phone'] as String, source: e['source'] as String)).toList();
+}
+
+class PlanFallbacks {
+  final List<PlanFallback> solutions;
+  final List<String> excluded;
+  final String note;
+  final bool placeGone;
+  PlanFallbacks.fromJson(Map<String, dynamic> j)
+      : solutions = (j['solutions'] as List).map((e) => PlanFallback.fromJson(e as Map<String, dynamic>)).toList(),
+        excluded = _sl(j['excluded']),
+        note = j['note'] as String,
+        placeGone = j['placeGone'] as bool? ?? false;
+}
+
 class Plan {
   final String id;
   final String intent;
@@ -357,14 +411,28 @@ class Plan {
   final DateTime? returnDeadline;
   /// Plan validé : ce qui s'est dégradé depuis la validation (vide sinon).
   final List<String> alerts;
+  /// Vide pour un plan enregistré avant la vague 8 : l'écran montre alors les raisons d'origine.
+  final List<PlanFinding> findings;
+  final String? headline;
+  /// Plan d'origine que ce brouillon remplacera s'il est validé.
+  final String? replacesId;
+  /// Chronologie porte à porte, si la sortie a été vérifiée.
+  final DoorToDoor? door;
+  /// Seulement en réponse à une annulation : aides encore prévues pour cette sortie.
+  final List<({String needId, String title, DateTime startAt, String? who, bool waiting})> helpLeft;
 
   Plan.fromJson(Map<String, dynamic> j)
-      : id = j['id'] as String,
+      : helpLeft = [for (final h in (j['helpLeft'] as List? ?? const []).cast<Map>()) (needId: h['needId'] as String, title: h['title'] as String, startAt: _d(h['startAt']), who: h['who'] as String?, waiting: h['waiting'] as bool? ?? false)],
+        id = j['id'] as String,
         intent = j['intent'] as String,
         status = j['status'] as String,
         title = j['title'] as String,
         date = _d(j['date']),
         alerts = _sl(j['alerts']),
+        findings = ((j['content'] as Map)['findings'] as List? ?? const []).map((e) => PlanFinding.fromJson(e as Map<String, dynamic>)).toList(),
+        headline = (j['content'] as Map)['headline'] as String?,
+        replacesId = j['replacesId'] as String?,
+        door = (j['content'] as Map)['door'] == null ? null : DoorToDoor.fromJson(((j['content'] as Map)['door'] as Map).cast()),
         feasibility = (j['content'] as Map)['feasibility'] as String,
         feasibilityReasons = _sl((j['content'] as Map)['feasibilityReasons']),
         place = (j['content'] as Map)['place'] == null ? null : PlanPlace.fromJson((j['content'] as Map)['place'] as Map<String, dynamic>),
@@ -406,6 +474,7 @@ class Profile {
   final Map<String, dynamic> interactionPrefs;
   final List<String> accessNeeds;
   final int? minDoorWidthCm;
+  final int? maxStepCm;
   final bool needsCompanion;
   final String? companionNotes;
   final List<Routine> routines;
@@ -414,6 +483,10 @@ class Profile {
   /// USER | MODERATOR (le rôle est attribué hors application).
   final String role;
   final DateTime? privacyAcceptedAt;
+  /// Version de « Vos données » lue à l'inscription ; null pour un compte plus ancien.
+  final String? privacyVersion;
+  /// Seuil d'âge déclaré à l'inscription (jamais l'âge) ; null pour un compte plus ancien.
+  final int? ageThreshold;
   final String timeZone;
   /// null = tous les besoins déclarés sont indispensables.
   final List<String>? essentialNeeds;
@@ -432,6 +505,8 @@ class Profile {
   Profile.fromJson(Map<String, dynamic> j)
       : role = j['role'] as String? ?? 'USER',
         privacyAcceptedAt = j['privacyAcceptedAt'] == null ? null : _d(j['privacyAcceptedAt']),
+        privacyVersion = j['privacyVersion'] as String?,
+        ageThreshold = (j['ageDeclaration'] as Map?)?['threshold'] as int?,
         timeZone = j['timeZone'] as String? ?? 'Europe/Paris',
         essentialNeeds = (j['sensitive'] as Map)['essentialNeeds'] == null ? null : _sl((j['sensitive'] as Map)['essentialNeeds']),
         aiExternalConsent = j['aiExternalConsent'] as bool? ?? false,
@@ -450,6 +525,7 @@ class Profile {
         interactionPrefs = (j['interactionPrefs'] as Map?)?.cast<String, dynamic>() ?? {},
         accessNeeds = _sl((j['sensitive'] as Map)['accessNeeds']),
         minDoorWidthCm = (j['sensitive'] as Map)['minDoorWidthCm'] as int?,
+        maxStepCm = (j['sensitive'] as Map)['maxStepCm'] as int?,
         needsCompanion = (j['sensitive'] as Map)['needsCompanion'] as bool? ?? false,
         companionNotes = (j['sensitive'] as Map)['companionNotes'] as String?,
         routines = ((j['sensitive'] as Map)['routines'] as List? ?? const []).map((e) => Routine.fromJson(e as Map<String, dynamic>)).toList(),
@@ -472,7 +548,41 @@ class NeedsConsentText {
         checkbox = j['checkbox'] as String;
 }
 
+/// « Ensuite » : la prochaine chose qui compte.
+class NextUp {
+  final String title;
+  final String category;
+  final DateTime startAt;
+  final DateTime endAt;
+  final bool ongoing;
+  final DateTime? prepAt;
+  final DateTime? departAt;
+  final String? location;
+  final String? planId;
+  final String route;
+  NextUp.fromJson(Map<String, dynamic> j)
+      : title = j['title'] as String,
+        category = j['category'] as String,
+        startAt = _d(j['startAt']),
+        endAt = _d(j['endAt']),
+        ongoing = j['ongoing'] as bool? ?? false,
+        prepAt = j['prepAt'] == null ? null : _d(j['prepAt']),
+        departAt = j['departAt'] == null ? null : _d(j['departAt']),
+        location = j['location'] as String?,
+        planId = j['planId'] as String?,
+        route = j['route'] as String;
+}
+
 class HomeData {
+  final NextUp? next;
+  /// À confirmer avant de partir : points ouverts, conflits, aides, brouillons, changements.
+  final List<({String kind, String text, String? detail, String route})> toConfirm;
+  /// Horaires de transport : à jour, bientôt périmés, périmés ou absents.
+  final ({String state, String label})? transit;
+  /// Sortie en cours, ou sortie du jour à lancer.
+  final ({String planId, String place, bool active})? outing;
+  /// Sortie récente dont on peut faire le bilan.
+  final ({String planId, String place, String day})? review;
   final String greeting;
   final List<CalendarEvent> today;
   final List<({String id, String title, DateTime date, String status})> upcomingPlans;
@@ -485,7 +595,17 @@ class HomeData {
   final String? returnBy;
 
   HomeData.fromJson(Map<String, dynamic> j)
-      : upcomingEvents = (j['upcomingEvents'] as List? ?? const []).map((e) => EventSummary.fromJson(e as Map<String, dynamic>)).toList(),
+      : next = j['next'] == null ? null : NextUp.fromJson((j['next'] as Map).cast<String, dynamic>()),
+        toConfirm = j['toConfirm'] == null
+            // Serveur plus ancien : les rappels d'origine.
+            ? (j['reminders'] as List)
+                .map((e) => (kind: (e as Map)['kind'] as String, text: e['text'] as String, detail: null as String?, route: switch (e['kind']) { 'conflict' => '/calendar', 'profile' => '/profile/needs', _ => '/planner' }))
+                .toList()
+            : (j['toConfirm'] as List).map((e) => (kind: (e as Map)['kind'] as String, text: e['text'] as String, detail: e['detail'] as String?, route: e['route'] as String)).toList(),
+        outing = j['outing'] == null ? null : (planId: (j['outing'] as Map)['planId'] as String, place: (j['outing'] as Map)['place'] as String, active: (j['outing'] as Map)['active'] as bool),
+        review = j['review'] == null ? null : (planId: (j['review'] as Map)['planId'] as String, place: (j['review'] as Map)['place'] as String, day: (j['review'] as Map)['day'] as String),
+        transit = j['transit'] == null ? null : (state: (j['transit'] as Map)['state'] as String, label: (j['transit'] as Map)['label'] as String),
+        upcomingEvents = (j['upcomingEvents'] as List? ?? const []).map((e) => EventSummary.fromJson(e as Map<String, dynamic>)).toList(),
         setup = (j['setup'] as List? ?? const [])
             .map((e) => (id: (e as Map)['id'] as String, label: e['label'] as String, done: e['done'] as bool, route: e['route'] as String))
             .toList(),

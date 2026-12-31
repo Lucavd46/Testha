@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import { plural } from '../../lib/plural';
 import { addLocalDays, localDateStr as localDate, startOfLocalDay } from '../../lib/tz';
 import { knownCities } from '../places/service';
 import { parseIntent } from '../planner/intent';
@@ -8,7 +9,6 @@ import {
   daySummaryTool,
   explainScoreTool,
   organizeAroundWishTool,
-  modifyPlanDraftTool,
   planJourneyTool,
   proposeScenariosTool,
   searchEventsTool,
@@ -17,6 +17,7 @@ import {
   type ToolContext,
   type ToolResult,
 } from './tools';
+import { planEditTurn, proposeChange, type EditMemory } from './planEdits';
 import { getSettings } from '../copilot/service';
 import { saysWheelchair, usesWheelchair } from '../places/accessibility';
 import { upcomingDeadlines } from '../admin/routes';
@@ -35,6 +36,8 @@ export interface DialogContext {
   last?: ToolResult['refs'] & { kind?: 'places' | 'events' | 'scenarios' | 'plan' | 'organization'; request?: string };
   /** Conversation contenant une donnée sensible : plus aucun envoi externe, même des messages suivants. */
   sensitive?: boolean;
+  /** Modification de plan en cours : question posée, aperçu montré (planEdits.ts). */
+  edit?: EditMemory;
   /** « Je suis en fauteuil » dit dans cette conversation : pris en compte ensuite, jamais écrit dans le profil. */
   wheelchair?: boolean;
 }
@@ -120,7 +123,7 @@ async function eventSearchInput(message: string, ctx: ToolContext) {
 }
 
 function withRefs(ctx: DialogContext, r: ToolResult, kind: NonNullable<DialogContext['last']>['kind'], request?: string): DialogContext {
-  return { ...ctx, pending: undefined, last: { ...(r.refs ?? {}), kind, request: request ?? ctx.last?.request } };
+  return { ...ctx, pending: undefined, edit: undefined, last: { ...(r.refs ?? {}), kind, request: request ?? ctx.last?.request } };
 }
 
 function question(text: string, quickReplies: string[], context: DialogContext): TurnResult {
@@ -193,6 +196,10 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
     dctx = { ...dctx, pending: undefined };
   }
 
+  // 1 bis. Modifier un plan : « même sortie vendredi », « garde la salle », « annule juste ce changement ».
+  const edited = await planEditTurn(ctx, message, dctx);
+  if (edited) return edited;
+
   const idx = ordinal(t);
 
   // 2. Référence à un résultat précédent.
@@ -230,8 +237,8 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
       return { text: r.text, payload: r.payload, context: withRefs(dctx, r, 'plan'), tool: createPlanDraftTool.name };
     }
     if (last.kind === 'plan' && last.planId && last.places?.[idx] && (MODIFY.test(t) || YES.test(t) || /\b(prends|choisis|plutot)\b/.test(t))) {
-      const r = await modifyPlanDraftTool.run(ctx, { planId: last.planId, placeId: last.places[idx].id });
-      return { text: r.text, payload: r.payload, context: withRefs(dctx, r, 'plan'), tool: modifyPlanDraftTool.name };
+      const r = await proposeChange(ctx, last.planId, [{ type: 'place', placeId: last.places[idx].id }]);
+      return { text: r.text, payload: r.payload, context: { ...dctx, edit: r.memory }, tool: 'propose_plan_change' };
     }
     if (last.places?.[idx]) {
       if (PLAN_VERB.test(t) || YES.test(t)) {
@@ -241,19 +248,6 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
       const p = last.places[idx];
       return question(`${p.name} : que voulez-vous faire ?`, [`Organiser une sortie au ${idx + 1}`, `Pourquoi ce score pour le ${idx + 1} ?`, `Trajet pour le ${idx + 1}`], dctx);
     }
-  }
-
-  // 3. Modifier le brouillon actif (« plutôt dimanche », « un autre lieu », « plutôt à 21h »).
-  if (last?.planId && (MODIFY.test(t) || /^\s*et (pour )?(demain|apres-demain|ce soir|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/.test(t))) {
-    const anotherPlace = /\b(un autre lieu|autre endroit|ailleurs|pas ce lieu|autre restaurant|autre bar|autre salle)\b/.test(t);
-    if (anotherPlace) {
-      const alt = last.places?.[0];
-      if (!alt) return { text: "Je n'ai pas d'autre lieu compatible avec vos besoins connus pour ce plan.", payload: null, context: dctx };
-      const r = await modifyPlanDraftTool.run(ctx, { planId: last.planId, placeId: alt.id });
-      return { text: r.text, payload: r.payload, context: withRefs(dctx, r, 'plan'), tool: modifyPlanDraftTool.name };
-    }
-    const r = await modifyPlanDraftTool.run(ctx, { planId: last.planId, newRequest: message.replace(/plut[oô]t|et pour|et/gi, ' ').trim() });
-    return { text: r.text, payload: r.payload, context: withRefs(dctx, r, 'plan'), tool: modifyPlanDraftTool.name };
   }
 
   // 4. Explication / trajet sur le dernier élément sans ordinal (« pourquoi ? », « comment y aller ? »).
@@ -352,7 +346,7 @@ async function startPlan(ctx: ToolContext, text: string, dctx: DialogContext, go
     const n = await prisma.cultureEvent.count({
       where: { AND: [eventVisibility(ctx.now), { startDate: { gte: intent.date, lt: addLocalDays(intent.date, 1, ctx.profile.timeZone) } }] },
     });
-    if (n) eventsNote = `\nIl y a aussi ${n} événement(s) réel(s) ce jour-là dans l'agenda ouvert (DATAtourisme) : demandez « quels concerts ${intent.dateLabel} ? » pour les voir.`;
+    if (n) eventsNote = `\nIl y a aussi ${plural(n, 'événement réel', 'événements réels')} ce jour-là dans l'agenda ouvert (DATAtourisme) : demandez « quels concerts ${intent.dateLabel} ? » pour les voir.`;
   }
   if (goal === 'scenarios') {
     const r = await proposeScenariosTool.run(ctx, { request: text });

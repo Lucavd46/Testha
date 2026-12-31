@@ -29,7 +29,7 @@ const at = (day, h, m = 0) => new Date(monday.getFullYear(), monday.getMonth(), 
 const iso = (d) => d.toISOString();
 
 async function account(name) {
-  const r = await call(null, 'POST', '/auth/register', { email: `essai-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName: name, acceptPrivacy: true });
+  const r = await call(null, 'POST', '/auth/register', { email: `essai-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName: name, acceptPrivacy: true, confirmMinAge: 15 });
   return user(r.accessToken);
 }
 
@@ -53,6 +53,31 @@ for (let w = 0; w < 5; w++) {
 
 // Sortie préparée par Freedom Planner.
 const draft = await me.post('/planner/plans', { intent: 'Je veux aller à un concert samedi prochain soir avec mes amis' });
+
+// « Un imprévu ? » : les solutions réelles pour chaque imprévu seul, et le brouillon que chacune crée.
+const fallbacks = {};
+for (const issue of ['transport', 'companion', 'place']) {
+  const path = `/planner/plans/${draft.id}/fallbacks`;
+  const answer = await me.post(path, { issues: [issue] });
+  const plans = {};
+  for (const s of answer.solutions) {
+    const p = await me.post(`${path}/apply`, { issues: [issue], solutionId: s.id });
+    plans[s.id] = { ...p, alerts: [] };
+    await me.post(`/planner/plans/${p.id}/cancel`);
+  }
+  fallbacks[issue] = { answer, plans };
+}
+
+// « Vérifier ma sortie » : le plan d'essai et chaque lieu fictif, avec les mêmes réponses.
+const outingChecks = {};
+const door = { leaveAt: '22:15', tripMinutes: 25, comfortMinutes: 15, returnBy: '23:30' };
+outingChecks[draft.id] = await me.post('/planner/outing-checks', { planId: draft.id, door: { tripMinutes: 25, comfortMinutes: 15, returnBy: '23:30' } });
+for (const p of (await me.get('/places?dataset=demo&limit=100')).items) outingChecks[p.id] = await me.post('/planner/outing-checks', { placeId: p.id, date: localDate(at(12, 12)), startTime: '19:30', door });
+
+// Idées du week-end suivant la capture : lieux fictifs seulement, mêmes calculs que pour les vraies sorties.
+await me.put('/ideas/settings', { budgetCents: 4500, reserveCents: null, maxTripMinutes: null, costs: { outbound: 400, inbound: 800, companion: 600, fees: 0 } });
+const ideas = await me.post('/ideas/search', { window: 'weekend', dataset: 'demo' });
+if (ideas.ideas.some((i) => !i.isDemo)) throw new Error('Une idée réelle est présente dans le mode essai.');
 
 // Freedom Pass, démarche, Copilot.
 await me.put('/pass', { identity: { firstName: 'Alex' }, mobility: { modes: ['electric_wheelchair'], details: null }, access: { needs: ['step_free_entrance', 'accessible_toilet'], details: null }, support: { needs: ['help_with_doors'], details: null }, communication: { prefs: ['speak_to_me_directly', 'ask_before_helping'], languages: ['Français'], details: null }, practical: { items: [] } });
@@ -85,7 +110,7 @@ await sam.post(`${outing}/tasks`, { clientId: randomUUID(), label: 'Réserver le
 // ── Lecture : chaque réponse GET est enregistrée par chemin ──
 const get = {};
 const record = async (path) => (get[path] = await me.get(path));
-for (const p of ['/me/profile', '/me/consents/needs', '/me/sessions', '/home', '/favorites', '/planner/plans', `/planner/plans/${draft.id}`, '/events/facets', '/events/favorites', '/move/source', '/move/obstacles', '/life/routines', '/life/helpers', '/life/shares', '/pass', '/pass/shares', '/pass/suggestions', '/admin/guide', '/admin/cases', `/admin/cases/${adminCase.id}`, '/copilot/settings', '/copilot/memory', '/copilot/briefing', '/together', '/together/rules', '/together/sanctions', '/together/discover', '/together/groups', group, `${group}/messages`, `${group}/polls`, outing, `/together/connections/${friend.id}/thread`, '/together/notifications', '/together/activity']) await record(p);
+for (const p of ['/me/profile', '/me/consents/needs', '/auth/privacy', '/me/sessions', '/home', '/favorites', '/planner/plans', `/planner/plans/${draft.id}`, `/planner/plans/${draft.id}/questions`, '/events/facets', '/events/favorites', '/move/source', '/move/obstacles', '/life/routines', '/life/helpers', '/life/shares', '/pass', '/pass/shares', '/pass/suggestions', '/admin/guide', '/admin/cases', `/admin/cases/${adminCase.id}`, '/copilot/settings', '/copilot/memory', '/copilot/briefing', '/together', '/together/rules', '/together/sanctions', '/together/discover', '/together/groups', group, `${group}/messages`, `${group}/polls`, outing, `/together/connections/${friend.id}/thread`, '/together/notifications', '/together/activity']) await record(p);
 get['/places'] = await me.get('/places?dataset=demo&limit=100');
 for (const p of get['/places'].items) await record(`/places/${p.id}`);
 get['/events'] = { ...(await me.get('/events')), items: [], total: 0 };
@@ -122,5 +147,5 @@ today.lines = today.lines.map((l) => l.replace(/^Aujourd’hui/, cap(dayText(now
 
 const out = new URL('../../mobile/assets/demo/snapshot.json', import.meta.url);
 mkdirSync(new URL('.', out), { recursive: true });
-writeFileSync(out, JSON.stringify(plain({ monday: localDate(monday), capturedAt: now.toISOString(), get, agenda, days, reminders, chat })) + '\n');
+writeFileSync(out, JSON.stringify(plain({ monday: localDate(monday), capturedAt: now.toISOString(), get, agenda, days, reminders, chat, fallbacks, outingChecks, ideas })) + '\n');
 console.log(`Enregistré : ${Object.keys(get).length} chemins, ${agenda.items.length} éléments de planning, ${reminders.reminders.length} rappels.`);

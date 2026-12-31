@@ -4,6 +4,7 @@ import '../auth/token_storage.dart';
 import '../demo/demo_server.dart';
 import '../settings/app_settings.dart';
 import '../settings/env_config.dart';
+import 'account_models.dart';
 
 export '../settings/env_config.dart' show EnvPolicy;
 
@@ -123,11 +124,8 @@ final serverWarmupProvider = FutureProvider<bool>((ref) async {
   }
 });
 
-/// Réglages publics de l'inscription (code d'invitation exigé pendant la bêta privée).
-final authConfigProvider = FutureProvider<bool>((ref) async {
-  final r = await ref.watch(apiProvider).get('/auth/config');
-  return (r as Map)['inviteRequired'] == true;
-});
+/// Réglages publics de l'inscription : code d'invitation exigé pendant la bêta privée, âge minimal.
+final authConfigProvider = FutureProvider<AuthConfig>((ref) async => AuthConfig.fromJson((await ref.watch(apiProvider).get('/auth/config') as Map).cast()));
 
 final demoServerProvider = Provider<DemoServer>((ref) => DemoServer());
 

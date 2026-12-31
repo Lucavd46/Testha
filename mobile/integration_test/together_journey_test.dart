@@ -23,14 +23,15 @@ void main() {
     await waitFor(tester, find.text('Se connecter'));
     await shot(tester, 't01-connexion');
     await tapText(tester, 'Créer un compte');
-    await waitFor(tester, find.text('Créer mon compte'));
+    await waitFor(tester, find.text('Prénom ou pseudo'));
     await fill(tester, 'Prénom ou pseudo', 'Camille');
     await fill(tester, 'Adresse e-mail', email);
     await fill(tester, 'Mot de passe', password);
-    await Scrollable.ensureVisible(tester.element(find.byType(CheckboxListTile)), alignment: 0.5);
-    await hold(tester, 1);
-    await tester.tap(find.byType(Checkbox));
-    await hold(tester, 1);
+    for (final key in const [Key('accept-privacy'), Key('confirm-age')]) {
+      await reveal(tester, find.byKey(key));
+      await tester.tap(find.descendant(of: find.byKey(key), matching: find.byType(Checkbox)));
+      await hold(tester, 1);
+    }
     await shot(tester, 't01b-inscription');
     await tapText(tester, 'Créer mon compte');
     await waitFor(tester, find.text('Étape 1 sur 4'));
@@ -75,8 +76,8 @@ void main() {
     // 3. Invitations : Camille invite Samir depuis l'annuaire, Lina invite Camille.
     await reveal(tester, find.text('Découvrir des membres'));
     await tester.tap(find.text('Découvrir des membres'));
-    await waitFor(tester, find.text('Rechercher un pseudo'));
-    await fill(tester, 'Rechercher un pseudo', 'Samir');
+    await waitFor(tester, find.text('Pseudo'));
+    await fill(tester, 'Pseudo', 'Samir');
     await tapText(tester, 'Rechercher');
     await waitFor(tester, find.text('Inviter'));
     await shot(tester, 't03-annuaire');

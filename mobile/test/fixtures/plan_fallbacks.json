@@ -1,0 +1,52 @@
+{
+ "issues": [
+  "transport"
+ ],
+ "placeGone": false,
+ "excluded": [],
+ "note": "Rien n’est changé pour l’instant. Votre choix crée un brouillon à relire ; votre plan et votre planning ne changent que si vous le validez.",
+ "solutions": [
+  {
+   "id": "2835f481c6d7",
+   "kind": "transport",
+   "title": "Prendre un taxi accessible",
+   "changes": [
+    "Transport : taxi accessible."
+   ],
+   "toConfirm": [
+    "Durée de trajet forfaitaire (45 min), non calculée : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée."
+   ],
+   "contacts": [],
+   "window": {
+    "prepStart": "2027-01-02T17:30:00.000Z",
+    "departure": "2027-01-02T18:15:00.000Z",
+    "start": "2027-01-02T19:30:00.000Z",
+    "end": "2027-01-02T22:30:00.000Z",
+    "homeArrival": "2027-01-02T23:30:00.000Z"
+   }
+  },
+  {
+   "id": "ff051eb0e46a",
+   "kind": "place",
+   "title": "Autre lieu : Le Hangar Sonore : « Rap Sans Frontières (démo) »",
+   "changes": [
+    "Lieu : Le Hangar Sonore, 48 quai Imaginaire, 75019 Paris.",
+    "Départ : 19:45 (estimation), au lieu de 19:15.",
+    "Début : 21:00, au lieu de 20:30.",
+    "Retour chez vous : 01:30 (estimation), au lieu de 00:30."
+   ],
+   "toConfirm": [
+    "1 information d'accessibilité à confirmer.",
+    "Durée de trajet forfaitaire (45 min), non calculée : transport adapté ou taxi accessible à réserver, disponibilité non vérifiée."
+   ],
+   "contacts": [],
+   "window": {
+    "prepStart": "2027-01-02T18:00:00.000Z",
+    "departure": "2027-01-02T18:45:00.000Z",
+    "start": "2027-01-02T20:00:00.000Z",
+    "end": "2027-01-02T23:30:00.000Z",
+    "homeArrival": "2027-01-03T00:30:00.000Z"
+   }
+  }
+ ]
+}

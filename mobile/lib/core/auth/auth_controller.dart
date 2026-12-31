@@ -1,16 +1,20 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
+import '../launch/app_info.dart';
+import '../launch/next_step.dart';
 import '../notifications/reminders.dart';
 import '../offline/offline_cache.dart';
+import '../offline/private_files.dart';
 import '../settings/app_settings.dart';
+import 'onboarding_progress.dart';
 
 enum AuthStatus { unknown, signedOut, signedIn }
 
 class AuthState {
   final AuthStatus status;
   final String? displayName;
-  /// Vrai juste après l'inscription : l'app ouvre l'onboarding.
+  /// Vrai après l'inscription, jusqu'à la fin de l'accueil (y compris si l'app a été fermée entre-temps).
   final bool needsOnboarding;
   const AuthState(this.status, {this.displayName, this.needsOnboarding = false});
 }
@@ -35,10 +39,12 @@ class AuthController extends Notifier<AuthState> {
       // Clé du téléphone perdue (sauvegarde restaurée, mise à jour) : se reconnecter vaut mieux qu'un écran de démarrage sans fin.
     }
     if (!ref.mounted || state.status != AuthStatus.unknown) return;
-    state = AuthState(t.refresh != null ? AuthStatus.signedIn : AuthStatus.signedOut);
+    final signedIn = t.refresh != null;
+    state = AuthState(signedIn ? AuthStatus.signedIn : AuthStatus.signedOut, needsOnboarding: signedIn && ref.read(onboardingProgressProvider).step != null);
   }
 
   Future<void> _save(Map<String, dynamic> r, {bool isNew = false}) async {
+    if (isNew) await ref.read(onboardingProgressProvider).save('start');
     await ref.read(tokenStorageProvider).write(access: r['accessToken'] as String, refresh: r['refreshToken'] as String);
     state = AuthState(AuthStatus.signedIn, displayName: (r['user'] as Map?)?['displayName'] as String?, needsOnboarding: isNew);
   }
@@ -62,12 +68,21 @@ class AuthController extends Notifier<AuthState> {
     if (s.demo) await ref.read(settingsProvider.notifier).update(s.copyWith(demo: false));
   }
 
-  Future<void> register({required String email, required String password, required String displayName, String? inviteCode}) async {
+  /// Accueil terminé ou passé : il ne se rouvrira pas de lui-même.
+  Future<void> onboardingDone() async {
+    await ref.read(onboardingProgressProvider).clear();
+    if (state.needsOnboarding) state = AuthState(state.status, displayName: state.displayName);
+  }
+
+  /// [minAge] : âge minimal que la personne vient de déclarer ; [privacyVersion] : version de « Vos données » qu'elle a lue.
+  Future<void> register({required String email, required String password, required String displayName, required int minAge, String? privacyVersion, String? inviteCode}) async {
     final r = await ref.read(apiProvider).post('/auth/register', {
       'email': email,
       'password': password,
       'displayName': displayName,
       'acceptPrivacy': true,
+      'confirmMinAge': minAge,
+      'privacyVersion': ?privacyVersion,
       if (inviteCode != null && inviteCode.trim().isNotEmpty) 'inviteCode': inviteCode.trim(),
     });
     await _save(r as Map<String, dynamic>, isNew: true);
@@ -90,7 +105,10 @@ class AuthController extends Notifier<AuthState> {
   /// Données personnelles locales (cache hors ligne, rappels programmés) : effacées à la déconnexion.
   Future<void> _wipeLocal() async {
     // Séparément : un échec sur l'un ne doit pas laisser l'autre en place.
-    final steps = [ref.read(offlineCacheProvider).clear, ref.read(reminderSchedulerProvider).cancelAll];
+    final steps = [ref.read(offlineCacheProvider).clear, ref.read(privateFilesProvider).clear, ref.read(reminderSchedulerProvider).cancelAll, ref.read(onboardingProgressProvider).clear];
+    // Sans attendre : la réponse du téléphone ne doit jamais retenir la déconnexion.
+    unawaited(clearSharedCopies());
+    unawaited(clearNextStep());
     for (final step in steps) {
       try {
         await step();

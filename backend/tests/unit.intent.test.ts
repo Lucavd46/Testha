@@ -28,6 +28,15 @@ describe('parseIntent', () => {
     expect(i.date.getMonth()).toBe(0);
     expect(i.categories).toEqual(['CINEMA']);
   });
+  it.each([['dans 6 jours', 6], ['dans deux jours', 2], ['dans huit jours', 7], ['dans quinze jours', 14], ['dans une semaine', 7], ['dans 3 semaines', 21], ['dans 1 jour', 1]])('« %s » : jamais compris comme aujourd’hui', (words, days) => {
+    const i = parseIntent(`un restaurant ${words} à 19h30`, NOW);
+    expect(Math.round((i.date.getTime() - parseIntent('un restaurant ce soir à 19h30', NOW).date.getTime()) / 86_400_000)).toBe(days);
+    expect(i.startTime).toBe('19:30');
+  });
+  it('« samedi en huit » : le samedi d’après', () => {
+    const at = (t: string) => parseIntent(t, NOW).date.getTime();
+    expect(at('un ciné samedi en huit') - at('un ciné samedi')).toBe(7 * 86_400_000);
+  });
   it('ville connue détectée', () => expect(parseIntent('un bar à Lyon ce soir', NOW, ['Paris', 'Lyon']).city).toBe('Lyon'));
   it('envie non reconnue → aucune catégorie, pas d’invention', () => {
     const i = parseIntent('je m’ennuie', NOW);

@@ -1,0 +1,411 @@
+{
+ "fresh": {
+  "id": "9eb67825-88cf-47ef-b19e-25972a8305cc",
+  "title": "Un verre ensemble",
+  "status": "OPEN",
+  "createdAt": "2026-12-27T06:01:26.040Z",
+  "fromDay": "2027-01-01",
+  "toDay": "2027-01-05",
+  "myTimeZone": "Europe/Paris",
+  "durationMin": 120,
+  "author": {
+   "id": "eb032e74-fe91-41c3-9f70-17d55eec3f38",
+   "alias": "Ana"
+  },
+  "canManage": false,
+  "canAnswer": true,
+  "required": true,
+  "people": 3,
+  "waiting": 3,
+  "declined": 0,
+  "state": "WAITING",
+  "proposals": [],
+  "mine": null,
+  "guests": null,
+  "outingId": null,
+  "groupName": "Sorties du samedi"
+ },
+ "waiting": {
+  "id": "9eb67825-88cf-47ef-b19e-25972a8305cc",
+  "title": "Un verre ensemble",
+  "status": "OPEN",
+  "createdAt": "2026-12-27T06:01:26.040Z",
+  "fromDay": "2027-01-01",
+  "toDay": "2027-01-05",
+  "myTimeZone": "Europe/Paris",
+  "durationMin": 120,
+  "author": null,
+  "canManage": true,
+  "canAnswer": true,
+  "required": true,
+  "people": 3,
+  "waiting": 1,
+  "declined": 0,
+  "state": "WAITING",
+  "proposals": [
+   {
+    "startAt": "2027-01-01T19:30:00+01:00",
+    "endAt": "2027-01-01T21:30:00+01:00",
+    "until": "2027-01-01T22:30:00+01:00",
+    "kind": "WAITING",
+    "yes": 2,
+    "total": 3,
+    "tradeOff": "1 réponse indispensable attendue",
+    "canConfirm": false
+   },
+   {
+    "startAt": "2027-01-02T22:00:00+01:00",
+    "endAt": "2027-01-03T00:00:00+01:00",
+    "until": "2027-01-03T02:00:00+01:00",
+    "kind": "WAITING",
+    "yes": 2,
+    "total": 3,
+    "tradeOff": "1 réponse indispensable attendue",
+    "canConfirm": false
+   }
+  ],
+  "mine": {
+   "declined": false,
+   "ranges": [
+    {
+     "date": "2027-01-01",
+     "from": "19:00",
+     "to": "23:00"
+    },
+    {
+     "date": "2027-01-02",
+     "from": "22:00",
+     "to": "02:00"
+    },
+    {
+     "date": "2027-01-04",
+     "from": "19:00",
+     "to": "23:00"
+    }
+   ],
+   "travelMin": null,
+   "validFrom": "2027-01-01",
+   "validTo": "2027-01-05"
+  },
+  "guests": [
+   {
+    "memberId": "68edf19e-7db0-494a-94b0-4fe905b653e4",
+    "alias": "Ana",
+    "me": true,
+    "required": true,
+    "state": "ANSWERED"
+   },
+   {
+    "memberId": "f1c23dbc-b384-4f29-89c7-ad2065d3e457",
+    "alias": "Ben",
+    "me": false,
+    "required": true,
+    "state": "ANSWERED"
+   },
+   {
+    "memberId": "b8f34331-caef-4f16-848f-417e72f897db",
+    "alias": "Cleo",
+    "me": false,
+    "required": true,
+    "state": "WAITING"
+   }
+  ],
+  "outingId": null,
+  "groupName": "Sorties du samedi"
+ },
+ "answered": {
+  "id": "9eb67825-88cf-47ef-b19e-25972a8305cc",
+  "title": "Un verre ensemble",
+  "status": "OPEN",
+  "createdAt": "2026-12-27T06:01:26.040Z",
+  "fromDay": "2027-01-01",
+  "toDay": "2027-01-05",
+  "myTimeZone": "Europe/Paris",
+  "durationMin": 120,
+  "author": {
+   "id": "eb032e74-fe91-41c3-9f70-17d55eec3f38",
+   "alias": "Ana"
+  },
+  "canManage": false,
+  "canAnswer": true,
+  "required": true,
+  "people": 3,
+  "waiting": 1,
+  "declined": 0,
+  "state": "WAITING",
+  "proposals": [
+   {
+    "startAt": "2027-01-01T19:30:00+01:00",
+    "endAt": "2027-01-01T21:30:00+01:00",
+    "until": "2027-01-01T22:30:00+01:00",
+    "kind": "WAITING",
+    "yes": 2,
+    "total": 3,
+    "tradeOff": "1 réponse indispensable attendue",
+    "canConfirm": false
+   },
+   {
+    "startAt": "2027-01-02T22:00:00+01:00",
+    "endAt": "2027-01-03T00:00:00+01:00",
+    "until": "2027-01-03T02:00:00+01:00",
+    "kind": "WAITING",
+    "yes": 2,
+    "total": 3,
+    "tradeOff": "1 réponse indispensable attendue",
+    "canConfirm": false
+   }
+  ],
+  "mine": {
+   "declined": false,
+   "ranges": [
+    {
+     "date": "2027-01-01",
+     "from": "19:00",
+     "to": "23:00"
+    },
+    {
+     "date": "2027-01-02",
+     "from": "20:00",
+     "to": "03:00"
+    }
+   ],
+   "travelMin": 30,
+   "validFrom": "2027-01-01",
+   "validTo": "2027-01-05"
+  },
+  "guests": null,
+  "outingId": null,
+  "groupName": "Sorties du samedi"
+ },
+ "none": {
+  "id": "9eb67825-88cf-47ef-b19e-25972a8305cc",
+  "title": "Un verre ensemble",
+  "status": "OPEN",
+  "createdAt": "2026-12-27T06:01:26.040Z",
+  "fromDay": "2027-01-01",
+  "toDay": "2027-01-05",
+  "myTimeZone": "Europe/Paris",
+  "durationMin": 120,
+  "author": null,
+  "canManage": true,
+  "canAnswer": true,
+  "required": true,
+  "people": 3,
+  "waiting": 0,
+  "declined": 1,
+  "state": "NO_COMMON",
+  "proposals": [
+   {
+    "startAt": "2027-01-01T19:30:00+01:00",
+    "endAt": "2027-01-01T21:30:00+01:00",
+    "until": "2027-01-01T22:30:00+01:00",
+    "kind": "PARTIAL",
+    "yes": 2,
+    "total": 3,
+    "tradeOff": "1 personne indispensable ne peut pas",
+    "canConfirm": false
+   },
+   {
+    "startAt": "2027-01-02T22:00:00+01:00",
+    "endAt": "2027-01-03T00:00:00+01:00",
+    "until": "2027-01-03T02:00:00+01:00",
+    "kind": "PARTIAL",
+    "yes": 2,
+    "total": 3,
+    "tradeOff": "1 personne indispensable ne peut pas",
+    "canConfirm": false
+   },
+   {
+    "startAt": "2027-01-04T19:00:00+01:00",
+    "endAt": "2027-01-04T21:00:00+01:00",
+    "until": "2027-01-04T23:00:00+01:00",
+    "kind": "PARTIAL",
+    "yes": 1,
+    "total": 3,
+    "tradeOff": "2 personnes indispensables ne peuvent pas",
+    "canConfirm": false
+   }
+  ],
+  "mine": {
+   "declined": false,
+   "ranges": [
+    {
+     "date": "2027-01-01",
+     "from": "19:00",
+     "to": "23:00"
+    },
+    {
+     "date": "2027-01-02",
+     "from": "22:00",
+     "to": "02:00"
+    },
+    {
+     "date": "2027-01-04",
+     "from": "19:00",
+     "to": "23:00"
+    }
+   ],
+   "travelMin": null,
+   "validFrom": "2027-01-01",
+   "validTo": "2027-01-05"
+  },
+  "guests": [
+   {
+    "memberId": "68edf19e-7db0-494a-94b0-4fe905b653e4",
+    "alias": "Ana",
+    "me": true,
+    "required": true,
+    "state": "ANSWERED"
+   },
+   {
+    "memberId": "f1c23dbc-b384-4f29-89c7-ad2065d3e457",
+    "alias": "Ben",
+    "me": false,
+    "required": true,
+    "state": "ANSWERED"
+   },
+   {
+    "memberId": "b8f34331-caef-4f16-848f-417e72f897db",
+    "alias": "Cleo",
+    "me": false,
+    "required": true,
+    "state": "DECLINED"
+   }
+  ],
+  "outingId": null,
+  "groupName": "Sorties du samedi"
+ },
+ "ready": {
+  "id": "9eb67825-88cf-47ef-b19e-25972a8305cc",
+  "title": "Un verre ensemble",
+  "status": "OPEN",
+  "createdAt": "2026-12-27T06:01:26.040Z",
+  "fromDay": "2027-01-01",
+  "toDay": "2027-01-05",
+  "myTimeZone": "Europe/Paris",
+  "durationMin": 120,
+  "author": null,
+  "canManage": true,
+  "canAnswer": true,
+  "required": true,
+  "people": 3,
+  "waiting": 0,
+  "declined": 1,
+  "state": "ALL_ANSWERED",
+  "proposals": [
+   {
+    "startAt": "2027-01-01T19:30:00+01:00",
+    "endAt": "2027-01-01T21:30:00+01:00",
+    "until": "2027-01-01T22:30:00+01:00",
+    "kind": "ALL",
+    "yes": 2,
+    "total": 2,
+    "tradeOff": "Tout le monde peut",
+    "canConfirm": true
+   },
+   {
+    "startAt": "2027-01-02T22:00:00+01:00",
+    "endAt": "2027-01-03T00:00:00+01:00",
+    "until": "2027-01-03T02:00:00+01:00",
+    "kind": "ALL",
+    "yes": 2,
+    "total": 2,
+    "tradeOff": "Tout le monde peut",
+    "canConfirm": true
+   }
+  ],
+  "mine": {
+   "declined": false,
+   "ranges": [
+    {
+     "date": "2027-01-01",
+     "from": "19:00",
+     "to": "23:00"
+    },
+    {
+     "date": "2027-01-02",
+     "from": "22:00",
+     "to": "02:00"
+    },
+    {
+     "date": "2027-01-04",
+     "from": "19:00",
+     "to": "23:00"
+    }
+   ],
+   "travelMin": null,
+   "validFrom": "2027-01-01",
+   "validTo": "2027-01-05"
+  },
+  "guests": [
+   {
+    "memberId": "68edf19e-7db0-494a-94b0-4fe905b653e4",
+    "alias": "Ana",
+    "me": true,
+    "required": true,
+    "state": "ANSWERED"
+   },
+   {
+    "memberId": "f1c23dbc-b384-4f29-89c7-ad2065d3e457",
+    "alias": "Ben",
+    "me": false,
+    "required": true,
+    "state": "ANSWERED"
+   },
+   {
+    "memberId": "b8f34331-caef-4f16-848f-417e72f897db",
+    "alias": "Cleo",
+    "me": false,
+    "required": false,
+    "state": "DECLINED"
+   }
+  ],
+  "outingId": null,
+  "groupName": "Sorties du samedi"
+ },
+ "chosen": {
+  "id": "9eb67825-88cf-47ef-b19e-25972a8305cc",
+  "title": "Un verre ensemble",
+  "status": "CHOSEN",
+  "createdAt": "2026-12-27T06:01:26.040Z",
+  "fromDay": "2027-01-01",
+  "toDay": "2027-01-05",
+  "myTimeZone": "Europe/Paris",
+  "durationMin": 120,
+  "author": null,
+  "canManage": true,
+  "canAnswer": false,
+  "required": true,
+  "people": 3,
+  "waiting": 3,
+  "declined": 0,
+  "state": null,
+  "proposals": [],
+  "mine": null,
+  "guests": [
+   {
+    "memberId": "68edf19e-7db0-494a-94b0-4fe905b653e4",
+    "alias": "Ana",
+    "me": true,
+    "required": true,
+    "state": "WAITING"
+   },
+   {
+    "memberId": "f1c23dbc-b384-4f29-89c7-ad2065d3e457",
+    "alias": "Ben",
+    "me": false,
+    "required": true,
+    "state": "WAITING"
+   },
+   {
+    "memberId": "b8f34331-caef-4f16-848f-417e72f897db",
+    "alias": "Cleo",
+    "me": false,
+    "required": false,
+    "state": "WAITING"
+   }
+  ],
+  "outingId": "336ced5d-239d-4210-a170-e4a945a6ac40",
+  "groupName": "Sorties du samedi"
+ }
+}

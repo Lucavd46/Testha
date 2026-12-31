@@ -68,8 +68,8 @@ describe('Moteur d’itinéraires (GTFS STAN)', () => {
 describe('Profil de mobilité et Freedom Planner', () => {
   it('arrêt habituel vérifié et chiffré', async () => {
     const u = await newUser();
-    expect((await u.patch('/api/v1/me/profile', { sensitive: { homeStopId: 'NEXISTEPAS' } })).status).toBe(400);
-    const ok = await u.patch('/api/v1/me/profile', { sensitive: { homeStopId: gare.id, maxWalkMinutes: 8, returnBy: '23:30' } });
+    expect((await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { homeStopId: 'NEXISTEPAS' } })).status).toBe(400);
+    const ok = await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { homeStopId: gare.id, maxWalkMinutes: 8, returnBy: '23:30' } });
     expect(ok.status).toBe(200);
     expect(ok.body.sensitive.homeStopId).toBe(gare.id);
     const row = await prisma.profile.findUniqueOrThrow({ where: { userId: u.userId } });

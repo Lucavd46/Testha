@@ -10,7 +10,8 @@ import { ah, HttpError, notFound } from '../../lib/errors';
 import { logger } from '../../lib/logger';
 import { serial } from '../together/core';
 import { APPEAL_DAYS } from '../together/safety';
-import { assertNotClaimed, canReview, moderators, openAppeals, openReports, reportDto, reportSelect, urgentReports } from './access';
+import { assertModerator, assertNotClaimed, canReview, moderators, openAppeals, openReports, reportDto, reportSelect, urgentReports } from './access';
+import { assertFree, claimsFor, dropClaim, purgeClaims } from './claims';
 
 const DAY = 86400_000;
 export const togetherModerationRouter = Router();
@@ -21,7 +22,7 @@ export const togetherDecisionSchema = z.object({
   decision: z.enum(['warn', 'restrict', 'suspend', 'remove', 'reject']),
   /** Durée en jours : obligatoire pour « restrict » et « suspend » seulement. */
   days: z.number().int().min(1).max(365).optional(),
-  /** Lue par la personne concernée. Ne doit pas permettre d'identifier l'auteur du signalement. */
+  /** Lue par la personne concernée, obligatoire pour toute mesure. Ne doit pas permettre d'identifier l'auteur du signalement. */
   explanation: z.string().trim().min(10).max(1000).optional(),
   /** Interne : jamais transmise. */
   note: z.string().trim().max(500).optional(),
@@ -29,6 +30,7 @@ export const togetherDecisionSchema = z.object({
   const timed = d.decision === 'restrict' || d.decision === 'suspend';
   if (timed && !d.days) ctx.addIssue({ code: 'custom', path: ['days'], message: 'Choisissez une durée' });
   if (!timed && d.days) ctx.addIssue({ code: 'custom', path: ['days'], message: 'Cette décision n’a pas de durée' });
+  if (d.decision !== 'reject' && !d.explanation) ctx.addIssue({ code: 'custom', path: ['explanation'], message: 'Expliquez la mesure à la personne concernée' });
   if (d.decision === 'reject' && d.explanation) ctx.addIssue({ code: 'custom', path: ['explanation'], message: 'Un refus n’envoie rien à la personne signalée' });
 });
 
@@ -49,6 +51,7 @@ togetherModerationRouter.post('/together/:id/decision', ah(async (req, res) => {
   const { decision, days, explanation, note } = togetherDecisionSchema.parse(req.body);
   const moderatorId = uid(req);
   await serial(async (tx) => {
+    await assertModerator(tx, moderatorId);
     const report = await tx.togetherReport.findUnique({ where: { id }, include: { claimedBy: { select: { role: true } } } });
     if (!report) throw notFound('Signalement');
     if ([report.reporterId, report.reportedId].includes(moderatorId)) throw new HttpError(403, 'self_moderation', 'Impossible de modérer son propre signalement');
@@ -85,12 +88,13 @@ togetherModerationRouter.get('/appeals', ah(async (req, res) => {
     include: { sanction: { include: { report: { select: { reportedAlias: true, evidenceEnc: true, moderationNote: true, reporterId: true } } } } },
   });
   const team = await moderators(prisma);
+  const claims = await claimsFor(prisma, 'APPEAL', rows.map((a) => a.id), me);
   const items = [];
   for (const { sanction: s, ...a } of rows) {
     items.push({
       id: a.id, createdAt: a.createdAt, message: decryptText(a.messageEnc), kind: s.kind, reason: s.reason, decidedAt: s.createdAt, endsAt: s.endsAt,
       explanation: decryptText(s.explanationEnc), reportedAlias: s.report?.reportedAlias ?? null, evidence: decryptText(s.report?.evidenceEnc), note: decryptText(s.report?.moderationNote),
-      mine: s.moderatorId === me, canDecide: canReview(team, me, s),
+      mine: s.moderatorId === me, canDecide: canReview(team, me, s), claim: claims.get(a.id) ?? null,
     });
   }
   res.json({ items });
@@ -101,6 +105,7 @@ togetherModerationRouter.post('/appeals/:id/decision', ah(async (req, res) => {
   const { decision, reply } = appealDecisionSchema.parse(req.body);
   const moderatorId = uid(req);
   await serial(async (tx) => {
+    await assertModerator(tx, moderatorId);
     const appeal = await tx.togetherAppeal.findUnique({ where: { id }, include: { sanction: { include: { report: { select: { reporterId: true } } } } } });
     if (!appeal) throw notFound('Recours');
     // Ni la personne concernée, ni celle qui l'avait signalée.
@@ -108,11 +113,13 @@ togetherModerationRouter.post('/appeals/:id/decision', ah(async (req, res) => {
     if (!canReview(await moderators(tx), moderatorId, appeal.sanction)) {
       throw new HttpError(403, 'same_moderator', 'Une autre personne de la modération doit réexaminer cette mesure');
     }
+    if (appeal.status === 'OPEN') await assertFree(tx, 'APPEAL', id, moderatorId);
     const now = new Date();
     const changed = await tx.togetherAppeal.updateMany({
       where: { id, status: 'OPEN' }, data: { status: decision === 'overturn' ? 'OVERTURNED' : 'UPHELD', replyEnc: encryptText(reply), moderatorId, decidedAt: now },
     });
     if (!changed.count) throw new HttpError(409, 'already_moderated', 'Ce recours a déjà été traité');
+    await dropClaim(tx, 'APPEAL', id);
     // La réponse doit être vue : la mesure redevient « à lire ».
     await tx.togetherSanction.update({ where: { id: appeal.sanctionId }, data: { acknowledgedAt: null, ...(decision === 'overturn' ? { liftedAt: now } : {}) } });
   });
@@ -133,7 +140,7 @@ export async function purgeEvidence(now = new Date()) {
 }
 
 export function scheduleEvidenceRetention() {
-  const run = () => purgeEvidence().catch((err) => logger.warn({ err: (err as Error).message }, 'effacement des extraits signalés échoué'));
+  const run = () => Promise.all([purgeEvidence(), purgeClaims()]).catch((err) => logger.warn({ err: (err as Error).message }, 'effacement des extraits signalés échoué'));
   void run();
   setInterval(run, DAY).unref();
 }

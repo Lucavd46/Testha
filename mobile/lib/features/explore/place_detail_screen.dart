@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'report_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
+import '../../core/api/outing_check.dart';
 import '../../core/api/repository.dart';
 import '../../design/labels.dart';
 import '../../design/theme.dart';
@@ -21,7 +23,7 @@ class PlaceDetailScreen extends ConsumerWidget {
     final detail = ref.watch(placeDetailProvider(id));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fiche du lieu'),
+        title: const BarTitle('Fiche du lieu'),
         actions: [
           if (detail.hasValue)
             IconButton(
@@ -32,7 +34,7 @@ class PlaceDetailScreen extends ConsumerWidget {
                   await ref.read(repositoryProvider).setFavorite(id, !detail.value!.isFavorite);
                   ref.invalidate(placeDetailProvider(id));
                   ref.invalidate(favoritesProvider);
-                  if (context.mounted) showMessage(context, detail.value!.isFavorite ? 'Retiré des favoris' : 'Ajouté aux favoris');
+                  if (context.mounted) showDone(context, detail.value!.isFavorite ? 'Retiré des favoris' : 'Ajouté aux favoris');
                 } catch (e) {
                   if (context.mounted) showMessage(context, ApiException.from(e).message);
                 }
@@ -40,8 +42,25 @@ class PlaceDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
+      bottomNavigationBar: detail.value == null
+          ? null
+          : BottomActionBar(children: [
+              PrimaryAction(
+                key: const Key('check-outing'),
+                icon: Icons.fact_check_rounded,
+                label: 'Vérifier ma sortie',
+                onPressed: () => context.push(OutingSubject.route(placeId: detail.value!.summary.id)),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.auto_awesome_rounded),
+                label: const Text('Planifier une sortie ici'),
+                onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[detail.value!.summary.category] ?? 'sortie'} samedi soir')}&placeId=${detail.value!.summary.id}'),
+              ),
+            ]),
       body: AsyncView<PlaceDetail>(
         value: detail,
+        skeleton: SkeletonKind.detail,
+        loadingLabel: 'Chargement de la fiche',
         onRetry: () => ref.invalidate(placeDetailProvider(id)),
         builder: (d) => _Body(d: d, refresh: () => ref.invalidate(placeDetailProvider(id))),
       ),
@@ -86,12 +105,6 @@ class _Body extends ConsumerWidget {
         ],
         if (d.description != null) ...[const SizedBox(height: Space.m), Text(d.description!, style: t.bodyLarge)],
         const SizedBox(height: Space.m),
-        FilledButton.icon(
-          icon: const Icon(Icons.auto_awesome_rounded),
-          label: const Text('Planifier une sortie ici'),
-          onPressed: () => context.push('/planner?q=${Uri.encodeQueryComponent('${categoryLabels[s.category] ?? 'sortie'} samedi soir')}&placeId=${s.id}'),
-        ),
-        const SizedBox(height: Space.s),
         // Actions rapides : grandes zones tactiles, libellées (jamais une icône seule).
         Wrap(spacing: Space.s, runSpacing: Space.s, children: [
           if (d.phone != null)
@@ -101,6 +114,13 @@ class _Body extends ConsumerWidget {
             label: 'Itinéraire',
             onTap: () => launchUrl(Uri.parse('geo:${s.latitude},${s.longitude}?q=${s.latitude},${s.longitude}(${Uri.encodeComponent(s.name)})'), mode: LaunchMode.externalApplication),
           ),
+          _QuickAction(icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre', onTap: () => context.push('/accesses/${s.id}')),
+          if (s.category == 'HOTEL')
+            _QuickAction(
+              icon: Icons.bed_rounded,
+              label: 'Vérifier une chambre',
+              onTap: () => context.push(Uri(path: '/rooms', queryParameters: {'placeId': s.id, 'name': s.name}).toString()),
+            ),
           _QuickAction(
             icon: Icons.chat_bubble_rounded,
             label: 'Demander au Copilot',
@@ -114,18 +134,7 @@ class _Body extends ConsumerWidget {
         ]),
         if (d.openReports.isNotEmpty) ...[
           const SectionHeader('Signalements récents'),
-          for (final r in d.openReports)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s),
-              child: GlassCard(
-                tint: p.declared.withValues(alpha: 0.10),
-                child: Row(children: [
-                  Icon(Icons.report_rounded, color: p.declared),
-                  const SizedBox(width: Space.s),
-                  Expanded(child: Text('${reportTypeLabels[r['type']] ?? r['type']}${r['description'] != null ? ' — ${r['description']}' : ''}')),
-                ]),
-              ),
-            ),
+          for (final r in d.openReports) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: _ReportCard(r, onDeny: () => _deny(context, ref, r))),
         ],
         if (s.needs.isNotEmpty) ...[
           const SectionHeader('Pour vous'),
@@ -145,7 +154,8 @@ class _Body extends ConsumerWidget {
             ]),
           ),
         ],
-        SectionHeader('Accessibilité en détail', trailing: TextButton(onPressed: () => _report(context, ref), child: const Text('Signaler'))),
+        MoreContent(about: 'tous les détails d’accessibilité', children: [
+        SectionHeader('Accessibilité en détail', trailing: TextButton(onPressed: () => _report(context), child: const Text('Signaler'))),
         GlassCard(
           padding: const EdgeInsets.symmetric(vertical: Space.s),
           child: Column(children: [
@@ -170,6 +180,7 @@ class _Body extends ConsumerWidget {
             ]),
           ),
         ],
+        ]),
         if (d.upcomingEvents.isNotEmpty) ...[
           const SectionHeader('Événements à venir'),
           for (final e in d.upcomingEvents)
@@ -181,6 +192,11 @@ class _Body extends ConsumerWidget {
                   Text('${dayLabel(DateTime.parse(e['startsAt'] as String).toLocal())} · ${hm(DateTime.parse(e['startsAt'] as String).toLocal())}', style: TextStyle(color: p.muted)),
                   if (e['pmrInfo'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('PMR : ${e['pmrInfo']}')),
                   if (e['organizerContact'] != null) Text('Contact : ${e['organizerContact']}', style: TextStyle(color: p.muted)),
+                  TextButton.icon(
+                    onPressed: () => context.push(OutingSubject.route(placeId: s.id, eventId: e['id'] as String)),
+                    icon: const Icon(Icons.fact_check_rounded),
+                    label: Text('Vérifier cette sortie', semanticsLabel: 'Vérifier ma sortie : ${e['title']}'),
+                  ),
                 ]),
               ),
             ),
@@ -202,7 +218,7 @@ class _Body extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s),
               child: GlassCard(
-                semanticLabel: 'Avis de ${r.author}, ${r.rating} sur 5${r.accessibilityRating != null ? ', accessibilité ${r.accessibilityRating} sur 5' : ''}. ${r.comment ?? ''}',
+                semanticLabel: 'Avis de ${r.author}, ${r.rating} sur 5${r.accessibilityRating != null ? ', accessibilité ${r.accessibilityRating} sur 5' : ''}. ${r.comment ?? ''}${_textState(r.textStatus, r.textReason) == null ? '' : '. ${_textState(r.textStatus, r.textReason)}'}',
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text(r.mine ? '${r.author} (vous)' : r.author, style: t.titleSmall)),
@@ -210,6 +226,7 @@ class _Body extends ConsumerWidget {
                   ]),
                   if (r.accessibilityRating != null) Text('Accessibilité : ${r.accessibilityRating}/5', style: TextStyle(color: p.muted)),
                   if (r.comment != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(r.comment!)),
+                  if (_textState(r.textStatus, r.textReason) case final state?) Text(state, style: TextStyle(color: p.muted)),
                 ]),
               ),
             ),
@@ -222,12 +239,26 @@ class _Body extends ConsumerWidget {
     if (ok == true) refresh();
   }
 
-  Future<void> _report(BuildContext context, WidgetRef ref) async {
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _ReportSheet(placeId: d.summary.id));
-    if (ok == true) refresh();
+  Future<void> _report(BuildContext context) => context.push(reportRoute(d.summary.id, d.summary.name));
+
+  Future<void> _deny(BuildContext context, WidgetRef ref, Map<String, dynamic> r) async {
+    final denied = r['deniedByMe'] != true;
+    try {
+      await ref.read(repositoryProvider).denyReport(r['id'] as String, denied: denied);
+      if (context.mounted) showDone(context, denied ? 'Merci. Les deux avis sont montrés, à vérifier.' : 'Votre avis est retiré.');
+      refresh();
+    } catch (e) {
+      if (context.mounted) showMessage(context, ApiException.from(e).message);
+    }
   }
 }
 
+/// État de mon propre texte ; rien pour un texte publié ou celui d'une autre personne.
+String? _textState(String? status, String? reason) => switch (status) {
+  'PENDING' => 'Votre texte est en attente de relecture. Les autres ne le voient pas encore.',
+  'REJECTED' => 'Votre texte n’est pas publié${reason == null ? '' : ' : $reason'}',
+  _ => null,
+};
 String _v(String v) => switch (v) { 'yes' => 'oui', 'no' => 'non', 'partial' => 'partiel', _ => v };
 String _cause(String c) => c.startsWith('import:') ? 'import ${c.substring(7) == 'acceslibre' ? 'Acceslibre' : 'OpenStreetMap'}' : c == 'moderation' ? 'contribution modérée' : c;
 
@@ -246,7 +277,7 @@ class _FreedomScoreCard extends StatelessWidget {
       _ => (p.muted, Icons.tune_rounded, 'Besoins non renseignés'),
     };
     return GlassCard(
-      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${score.summary}',
+      semanticLabel: 'Freedom Score. $l${score.compatibilityScore != null ? ', ${score.compatibilityScore} sur 100' : ''}. Confiance dans les données : ${score.confidenceLabel}, ${score.confidence} sur 100. ${accord(score.summary)}',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Freedom Score', style: t.titleMedium),
         const SizedBox(height: Space.s),
@@ -266,7 +297,7 @@ class _FreedomScoreCard extends StatelessWidget {
           child: LinearProgressIndicator(value: score.confidence / 100, minHeight: 8, color: p.primary, backgroundColor: p.surfaceHigh),
         ),
         const SizedBox(height: Space.s),
-        Text(score.summary, style: TextStyle(color: p.muted)),
+        Text(accord(score.summary), style: TextStyle(color: p.muted)),
       ]),
     );
   }
@@ -413,7 +444,7 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
           const SizedBox(height: Space.m),
           _scale('Accessibilité vécue (facultatif)', _access, (v) => setState(() => _access = v)),
           const SizedBox(height: Space.m),
-          TextField(controller: _comment, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Commentaire (facultatif)')),
+          TextField(controller: _comment, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Commentaire (facultatif)', helperText: 'Votre nom et vos notes sont visibles tout de suite. Le commentaire, après relecture.', helperMaxLines: 4)),
           FilledButton(
             onPressed: _busy || _rating == 0
                 ? null
@@ -436,55 +467,6 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
   }
 }
 
-class _ReportSheet extends ConsumerStatefulWidget {
-  final String placeId;
-  const _ReportSheet({required this.placeId});
-  @override
-  ConsumerState<_ReportSheet> createState() => _ReportSheetState();
-}
-
-class _ReportSheetState extends ConsumerState<_ReportSheet> {
-  String? _type;
-  final _desc = TextEditingController();
-  bool _busy = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, MediaQuery.viewInsetsOf(context).bottom + Space.m),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text('Signaler un problème', style: Theme.of(context).textTheme.titleLarge)),
-          RadioGroup<String>(
-            groupValue: _type,
-            onChanged: (v) => setState(() => _type = v),
-            child: Column(children: [for (final e in reportTypeLabels.entries) RadioListTile<String>(value: e.key, title: Text(e.value))]),
-          ),
-          TextField(controller: _desc, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
-          FilledButton(
-            onPressed: _busy || _type == null
-                ? null
-                : () async {
-                    setState(() => _busy = true);
-                    try {
-                      await ref.read(repositoryProvider).report(widget.placeId, _type!, _desc.text.trim().isEmpty ? null : _desc.text.trim());
-                      if (context.mounted) {
-                        showMessage(context, 'Merci, votre signalement aide toute la communauté.');
-                        Navigator.pop(context, true);
-                      }
-                    } catch (e) {
-                      if (context.mounted) showMessage(context, ApiException.from(e).message);
-                      if (mounted) setState(() => _busy = false);
-                    }
-                  },
-            child: const Text('Envoyer le signalement'),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
 class _QuickAction extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -497,4 +479,47 @@ class _QuickAction extends StatelessWidget {
         label: Text(label),
         onPressed: onTap,
       );
+}
+
+/// Un témoignage daté, avec sa fin prévue. Jamais présenté comme vérifié.
+class _ReportCard extends StatelessWidget {
+  final Map<String, dynamic> r;
+  final VoidCallback onDeny;
+  const _ReportCard(this.r, {required this.onDeny});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final type = reportTypeLabels[r['type']] ?? '${r['type']}';
+    final zone = reportZoneLabels[r['zone']];
+    final people = r['people'] as int? ?? 1;
+    final contested = r['contested'] == true;
+    final state = _textState(r['textStatus'] as String?, r['textReason'] as String?);
+    return GlassCard(
+      tint: p.declared.withValues(alpha: 0.10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        MergeSemantics(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(contested ? Icons.compare_arrows_rounded : Icons.report_rounded, color: p.declared),
+            const SizedBox(width: Space.s),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text([type, ?zone].join(', '), style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (r['description'] != null) Text('${r['description']}'),
+              if (r['observedOn'] != null)
+                Text('Vu ${observedLabel(r['observedOn'] as String)}${people > 1 ? ', signalé par $people personnes' : ', par une seule personne'}. Non vérifié.', style: TextStyle(color: p.muted)),
+              if (contested) const Text('Une autre personne ne l’a pas vu depuis : à vérifier avant de partir.', style: TextStyle(fontWeight: FontWeight.w600)),
+              if (state != null) Text(state),
+            ])),
+          ]),
+        ),
+        // Le mien se règle ou se retire dans « Mes signalements ».
+        if (r['observedOn'] != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: r['mine'] == true
+                ? TextButton.icon(onPressed: () => context.push('/together/reports'), icon: const Icon(Icons.edit_note_rounded), label: Text('C’est le mien : régler ou retirer', semanticsLabel: 'C’est le mien, régler ou retirer : $type'))
+                : TextButton.icon(key: Key('deny-${r['id']}'), onPressed: onDeny, icon: Icon(r['deniedByMe'] == true ? Icons.undo_rounded : Icons.visibility_off_rounded), label: Text(r['deniedByMe'] == true ? 'Retirer mon avis contraire' : 'Je n’ai pas vu ce problème', semanticsLabel: r['deniedByMe'] == true ? 'Retirer mon avis contraire : $type' : 'Je n’ai pas vu ce problème : $type')),
+          ),
+      ]),
+    );
+  }
 }

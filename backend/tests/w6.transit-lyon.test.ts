@@ -126,7 +126,7 @@ describe('Deux réseaux côte à côte', () => {
   it('un arrêt déclaré non accessible est annoncé comme tel', () => {
     const j = earliestArrival(lyon, { lat: 45.75, lon: 4.83, label: 'A' }, { lat: 45.77, lon: 4.86, label: 'B' }, new Date('2027-01-11T14:00:00+01:00'), opts)!;
     expect(j.accessibility).not.toBe('confirmed');
-    expect(j.accessibilityNotes[0]).toContain('non accessible(s) : Fictif Parc');
+    expect(j.accessibilityNotes[0]).toContain('Arrêt déclaré non accessible : Fictif Parc');
   });
 
   it('après minuit : les courses de la veille au soir sont trouvées', () => {
@@ -138,7 +138,7 @@ describe('Deux réseaux côte à côte', () => {
     const u = await newUser();
     const stops = (await u.get('/api/v1/move/stops?q=par')).body.items;
     expect(new Set(stops.map((s: any) => s.network))).toEqual(new Set(['STAN', 'TCL']));
-    expect((await u.patch('/api/v1/me/profile', { sensitive: { homeStopId: 'tcl:F1' } })).status).toBe(200);
+    expect((await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { homeStopId: 'tcl:F1' } })).status).toBe(200);
     const src = (await u.get('/api/v1/move/source')).body;
     expect(src.transit.network).toBe('TCL');
     expect(src.networks.map((n: any) => n.network)).toEqual(['STAN', 'TCL']);

@@ -43,6 +43,7 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await ref.read(repositoryProvider).updateProfile({'sensitive': {'life': _s!.toJson()}});
@@ -63,7 +64,7 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
     final data = ref.watch(lifeSettingsProvider);
     final p = context.palette;
     return Scaffold(
-      appBar: AppBar(title: const Text('Horaires et rappels')),
+      appBar: AppBar(title: const BarTitle('Horaires et rappels')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(Space.m),
@@ -92,7 +93,7 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
             DropdownButtonFormField<int>(
               isExpanded: true,
               initialValue: [0, 15, 30, 45, 60, 90, 120].contains(s.minBreakMinutes) ? s.minBreakMinutes : 0,
-              decoration: const InputDecoration(labelText: 'Pause minimale entre deux activités'),
+              decoration: const InputDecoration(labelText: 'Pause minimale', helperText: 'Entre deux activités'),
               items: [for (final m in [0, 15, 30, 45, 60, 90, 120]) DropdownMenuItem(value: m, child: Text(m == 0 ? 'Aucune' : minutesLabel(m)))],
               onChanged: (v) => setState(() => _s = _copy(minBreak: v ?? 0)),
             ),
@@ -100,7 +101,7 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
             DropdownButtonFormField<int?>(
               isExpanded: true,
               initialValue: s.maxActivitiesPerDay,
-              decoration: const InputDecoration(labelText: 'Activités par jour au maximum'),
+              decoration: const InputDecoration(labelText: 'Activités par jour', helperText: 'Au maximum'),
               items: [const DropdownMenuItem<int?>(value: null, child: Text('Pas de limite')), for (final n in [1, 2, 3, 4, 5, 6]) DropdownMenuItem<int?>(value: n, child: Text('$n'))],
               onChanged: (v) => setState(() => _s = v == null ? _copy(clearMax: true) : _copy(maxAct: v)),
             ),

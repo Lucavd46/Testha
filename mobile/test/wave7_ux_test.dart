@@ -16,7 +16,7 @@ class _Repo extends FakeRepository {
   bool failChat = false, failRevoke = false;
 
   @override
-  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId, String? planId}) async {
     if (failChat) {
       calls.add('chat-échec:$message');
       throw ApiException(null, 'offline', 'Impossible de joindre le serveur.');
@@ -129,7 +129,7 @@ void main() {
       await pumpApp(tester, location: '/assistant', prefs: {'autonomy': true, 'touchSize': 80}, size: const Size(360, 740));
       expect(tester.getSize(find.byTooltip('Réglages du Copilot')).shortestSide, greaterThanOrEqualTo(64));
       expect(tester.getSize(find.byTooltip('Envoyer')).shortestSide, greaterThanOrEqualTo(64));
-      expect(tester.getSize(find.byType(SuggestionChip).first).height, greaterThanOrEqualTo(80));
+      expect(tester.getSize(find.ancestor(of: find.text('Trouve-moi un restaurant accessible'), matching: find.byType(InkWell)).first).height, greaterThanOrEqualTo(80));
       expect(tester.takeException(), isNull);
     });
 
@@ -138,6 +138,7 @@ void main() {
       expect(tester.getSize(find.byType(SegmentedButton<LifeView>)).height, greaterThanOrEqualTo(80));
       h.router.go('/explore');
       await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const Key('filters')));
       expect(tester.getSize(find.widgetWithText(ChoiceChip, 'Restaurant')).height, greaterThanOrEqualTo(76));
       expect(tester.takeException(), isNull);
     });
@@ -218,7 +219,7 @@ void main() {
     });
 
     testWidgets('bienvenue : le retour du téléphone revient à l’étape précédente', (tester) async {
-      await pumpApp(tester, location: '/onboarding');
+      await pumpApp(tester, location: '/onboarding', repoOverride: FakeRepository()..needsConsent = false);
       await _tap(tester, find.text('Suivant'));
       expect(find.text('Étape 2 sur 4'), findsOneWidget);
       await _back(tester);

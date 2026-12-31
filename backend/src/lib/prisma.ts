@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
 
 /**
@@ -6,6 +6,8 @@ import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
  *  - CalendarEvent : title, notes, location
  *  - Conversation  : title
  *  - ChatMessage   : content, payload (JSON)
+ *  - VenueAnswer   : content (JSON)
+ *  - OutingSession : content, pending ; OutingRevision : content (JSON)
  *  - Plan          : intent, title, content (JSON stocké sous la forme { enc: "v1..." })
  *  - Phase 3       : LifeRoutine (title, notes, location), Helper (name, phone, notes),
  *                    HelperAbsence (note), ShareLink (label)
@@ -23,11 +25,17 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   lifeRoutine: ['title', 'notes', 'location'],
   helper: ['name', 'phone', 'notes'],
   helperAbsence: ['note'],
+  helpNeed: ['title', 'note'],
   shareLink: ['label'],
   togetherMessage: ['content'],
   togetherOuting: ['title', 'location'],
   togetherGroup: ['name'],
-  togetherGroupOuting: ['title', 'location'],
+  togetherGroupOuting: ['title', 'location', 'meetingPoint'],
+  // F11 : trouver un créneau à plusieurs
+  togetherMeet: ['title'],
+  togetherConsult: ['title'],
+  togetherMeetOption: ['label'],
+  togetherMeetAnswer: ['meetingPoint'],
   // Together V4
   togetherGroupMessage: ['content'],
   togetherPoll: ['title'],
@@ -39,12 +47,27 @@ const TEXT_FIELDS: Record<string, readonly string[]> = {
   adminCase: ['title', 'organism', 'reference', 'notes'],
   adminDeadline: ['label'],
   adminHistory: ['note'],
+  // F25 : pièces réutilisables. Le nom d'un fichier peut dire un diagnostic.
+  adminPiece: ['name'],
+  adminPieceVersion: ['name'],
+  adminCaseItem: ['label'],
   copilotMemory: ['content'],
+  // Vague 8 : retours de bêta
+  betaFeedback: ['message'],
+  // F19 : voyages. Le fichier d'un billet (`data`) est chiffré et déchiffré par sa route.
+  trip: ['title'],
+  tripDocument: ['name'],
+  lodging: ['name'],
+  homeListing: ['name'],
+  requestFile: ['title'],
+  // Vague 8 : motif de refus d'un texte de lieu
+  review: ['commentReason'],
+  report: ['descriptionReason'],
 };
-const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'] };
-const READ_JSON = new Set(['content', 'payload']);
+const JSON_FIELDS: Record<string, readonly string[]> = { plan: ['content'], chatMessage: ['payload'], venueAnswer: ['content'], outingSession: ['content', 'pending'], outingRevision: ['content'], ideaNote: ['content'], planEdit: ['content'], outingReview: ['content'], outingTemplate: ['content'], togetherConsultAnswer: ['content'], trip: ['content'], lodging: ['content'], homeSearch: ['content'], homeListing: ['content'], togetherLedger: ['content'], togetherCostPrivate: ['content'], requestFile: ['content'], accessMap: ['content'], equipmentSet: ['content'], phraseBoard: ['content'], adminDeposit: ['content'] };
+const READ_JSON = new Set(['content', 'payload', 'pending']);
 /** Champs déchiffrés dans les résultats, y compris dans les relations incluses. */
-const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference']);
+const READ_TEXT = new Set(['title', 'notes', 'location', 'content', 'intent', 'name', 'phone', 'note', 'label', 'organism', 'reference', 'message', 'commentReason', 'descriptionReason', 'meetingPoint']);
 const ENC_RE = /^v1\.[\w-]+\.[\w-]+\.[\w-]*$/;
 
 type Data = Record<string, unknown>;
@@ -59,7 +82,7 @@ function encryptData(model: string, data: unknown): unknown {
     else if (v && typeof v === 'object' && typeof (v as Data).set === 'string') out[f] = { set: encryptText((v as Data).set as string) };
   }
   for (const f of JSON_FIELDS[model] ?? []) {
-    if (out[f] !== undefined && out[f] !== null) out[f] = { enc: encryptJson(out[f]) };
+    if (out[f] !== undefined && out[f] !== null && out[f] !== Prisma.DbNull) out[f] = { enc: encryptJson(out[f]) };
   }
   return out;
 }
@@ -78,7 +101,9 @@ export function decryptResult(value: unknown, key?: string): unknown {
 const WRITE_OPS = new Set(['create', 'createMany', 'createManyAndReturn', 'update', 'updateMany', 'updateManyAndReturn']);
 
 function createClient() {
-  return new PrismaClient().$extends({
+  // Erreurs courtes : le format par défaut recopie les valeurs envoyées (e-mail, textes) dans le message.
+  // L'identité de la personne qui a relu un texte n'est jamais lue par défaut, y compris dans l'export.
+  return new PrismaClient({ errorFormat: 'minimal', omit: { review: { commentModeratorId: true }, report: { descriptionModeratorId: true } } }).$extends({
     name: 'field-encryption',
     query: {
       $allModels: {

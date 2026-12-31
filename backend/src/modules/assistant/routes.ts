@@ -61,6 +61,8 @@ assistantRouter.delete(
 export const messageSchema = z.object({
   conversationId: z.string().uuid().optional(),
   message: z.string().trim().min(1).max(2000),
+  /** Plan ouvert à l'écran : « même sortie vendredi » parle de celui-ci. */
+  planId: z.string().uuid().optional(),
 });
 
 assistantRouter.post(
@@ -74,6 +76,12 @@ assistantRouter.post(
     if (!conv) throw notFound('Conversation');
     const history = conv.messages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
     const context = decryptJson<DialogContext>(conv.contextEnc, {});
+    if (body.planId && body.planId !== context.last?.planId) {
+      if (!(await prisma.plan.count({ where: { id: body.planId, userId } }))) throw notFound('Plan');
+      context.last = { planId: body.planId, kind: 'plan' };
+      context.edit = undefined;
+      context.pending = undefined;
+    }
     const reply = await respond(userId, body.message, history, context);
     const [userMsg, botMsg] = await prisma.$transaction([
       prisma.chatMessage.create({ data: { conversationId: conv.id, role: 'user', content: body.message } }),

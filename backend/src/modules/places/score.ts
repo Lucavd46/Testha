@@ -1,4 +1,5 @@
 import type { ReportType } from '@prisma/client';
+import { plural } from '../../lib/plural';
 import { effectiveOf, NEED_KEY, reasonLabel, type Attr, type NeedCheck } from './accessibility';
 
 /**
@@ -89,7 +90,7 @@ export function freedomScore(attrs: Attr[], checks: NeedCheck[], now = new Date(
       ? factors.some((f) => f.result === 'unmet')
         ? 'Compatible avec vos besoins indispensables ; un besoin secondaire n’est pas satisfait.'
         : 'Compatible avec tous vos besoins déclarés.'
-      : `${unknown.length} besoin(s) à confirmer avant de partir.`;
+      : `${plural(unknown.length, 'besoin')} à confirmer avant de partir.`;
   return { compatibility, compatibilityScore: score, confidence, confidenceLabel, summary, factors };
 }
 

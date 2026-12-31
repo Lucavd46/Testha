@@ -1,0 +1,185 @@
+{
+ "context": {
+  "place": "Musée Fictif des Retours",
+  "day": "2026-12-26",
+  "planId": "4f16a5d8-6a2f-44fd-82f2-e411be28db0a",
+  "placeId": "552270f4-93ba-4361-82c1-ef056b8b4b69",
+  "review": null,
+  "measuredMinutes": null,
+  "stops": []
+ },
+ "reviews": [
+  {
+   "planId": "9fae8006-8f4b-4003-a620-1b8a10697689",
+   "createdAt": "2026-12-27T04:08:18.169Z",
+   "place": "Musée Fictif des Retours",
+   "day": "2026-12-24",
+   "worked": [
+    "place"
+   ],
+   "obstacle": "none",
+   "extraMinutes": 8,
+   "note": null
+  },
+  {
+   "planId": "628c6da5-18d9-4dd2-97ea-e1cb8cf9b504",
+   "createdAt": "2026-12-27T04:08:18.164Z",
+   "place": "Musée Fictif des Retours",
+   "day": "2026-12-25",
+   "worked": [
+    "place"
+   ],
+   "obstacle": "none",
+   "extraMinutes": 12,
+   "note": null
+  },
+  {
+   "planId": "4f16a5d8-6a2f-44fd-82f2-e411be28db0a",
+   "createdAt": "2026-12-27T04:08:18.160Z",
+   "place": "Musée Fictif des Retours",
+   "day": "2026-12-26",
+   "worked": [
+    "place"
+   ],
+   "obstacle": "none",
+   "extraMinutes": 10,
+   "note": null
+  }
+ ],
+ "preview": {
+  "type": "WORKS",
+  "zone": "ENTRANCE",
+  "description": "Rampe fermée.",
+  "removed": [
+   "une phrase sur votre domicile, vos soins ou vos habitudes"
+  ],
+  "observedOn": "2026-12-27",
+  "temporary": true,
+  "expiresAt": "2027-01-26T04:08:18.155Z",
+  "visibleNow": "Le type de problème, la partie du lieu et le jour, sans votre nom.",
+  "visibleLater": "Votre texte, seulement après relecture par la modération."
+ },
+ "settings": {
+  "off": {
+   "askReview": true,
+   "marginConsent": false,
+   "marginMinutes": null,
+   "suggestion": null,
+   "basis": [],
+   "missing": null,
+   "explanation": "Aucun calcul sans votre accord."
+  },
+  "on": {
+   "askReview": true,
+   "marginConsent": true,
+   "marginMinutes": null,
+   "suggestion": 15,
+   "basis": [
+    8,
+    12,
+    10
+   ],
+   "missing": 0,
+   "explanation": "15 min de plus auraient suffi pour 3 de vos 3 dernières sorties."
+  },
+  "accepted": {
+   "askReview": true,
+   "marginConsent": true,
+   "marginMinutes": 15,
+   "suggestion": null,
+   "basis": [
+    8,
+    12,
+    10
+   ],
+   "missing": 0,
+   "explanation": "Votre marge correspond à vos dernières sorties."
+  }
+ },
+ "reuse": {
+  "name": "Musée Fictif des Retours",
+  "placeId": "552270f4-93ba-4361-82c1-ef056b8b4b69",
+  "placeName": "Musée Fictif des Retours",
+  "activity": "musée",
+  "startTime": "14:30",
+  "door": {
+   "tripMinutes": 20,
+   "settleMinutes": 10,
+   "comfortMinutes": 15,
+   "leaveAt": "16:30"
+  },
+  "transport": "taxi",
+  "available": true,
+  "notCopied": [
+   "Réservations et confirmations",
+   "Horaires de transport, prix et accessibilité : tout est vérifié de nouveau",
+   "Votes, invitations et liens partagés",
+   "Réponses du lieu données pour l’ancienne date"
+  ],
+  "notes": []
+ },
+ "templates": {
+  "items": [
+   {
+    "id": "d5acaf1e-1683-4c31-808b-e3ebbeaaa694",
+    "name": "Mon musée du samedi",
+    "placeId": "552270f4-93ba-4361-82c1-ef056b8b4b69",
+    "placeName": "Musée Fictif des Retours",
+    "activity": "musée",
+    "startTime": "14:30",
+    "door": {
+     "tripMinutes": 20,
+     "settleMinutes": 10,
+     "comfortMinutes": 15,
+     "leaveAt": "16:30"
+    },
+    "transport": "taxi",
+    "available": true,
+    "notCopied": [
+     "Réservations et confirmations",
+     "Horaires de transport, prix et accessibilité : tout est vérifié de nouveau",
+     "Votes, invitations et liens partagés",
+     "Réponses du lieu données pour l’ancienne date"
+    ],
+    "notes": []
+   }
+  ]
+ },
+ "mine": {
+  "items": [
+   {
+    "id": "5b1c69bb-1c51-48f8-85cd-92170335f35b",
+    "type": "ELEVATOR_OUT_OF_ORDER",
+    "createdAt": "2026-12-27T04:08:18.147Z",
+    "expiresAt": "2027-01-10T04:08:18.144Z",
+    "zone": "INSIDE",
+    "place": {
+     "id": "552270f4-93ba-4361-82c1-ef056b8b4b69",
+     "name": "Musée Fictif des Retours"
+    },
+    "observedOn": "2026-12-26",
+    "outcome": "VISIBLE",
+    "canResolve": true,
+    "canAppeal": false,
+    "state": "RECEIVED",
+    "closedAt": null
+   }
+  ]
+ },
+ "openReports": [
+  {
+   "id": "5b1c69bb-1c51-48f8-85cd-92170335f35b",
+   "type": "ELEVATOR_OUT_OF_ORDER",
+   "description": null,
+   "mine": false,
+   "createdAt": "2026-12-27T04:08:18.147Z",
+   "zone": "INSIDE",
+   "observedOn": "2026-12-26",
+   "temporary": true,
+   "expiresAt": "2027-01-10T04:08:18.144Z",
+   "people": 1,
+   "contested": true,
+   "deniedByMe": false
+  }
+ ]
+}

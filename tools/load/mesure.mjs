@@ -14,7 +14,7 @@ async function call(token, method, path, body) {
   if (!res.ok) throw new Error(`${method} ${path} : ${res.status} ${text.slice(0, 200)}`);
   return { json: text ? JSON.parse(text) : null, bytes: Buffer.byteLength(text) };
 }
-const register = async (displayName) => (await call(null, 'POST', '/auth/register', { email: `mesure-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName, acceptPrivacy: true })).json.accessToken;
+const register = async (displayName) => (await call(null, 'POST', '/auth/register', { email: `mesure-${randomUUID()}@test.invalid`, password: 'EssaiUnlimited2026', displayName, acceptPrivacy: true, confirmMinAge: 15 })).json.accessToken;
 
 // Une personne à Lyon, en fauteuil, avec un planning ordinaire.
 const me = await register('Mesure');
@@ -43,9 +43,19 @@ for (let i = 0; i < 12; i++) {
   if (i < 6) for (let k = 0; k < PER_GROUP; k++) await call(friend, 'POST', `/together/groups/${g.id}/messages`, { clientId: randomUUID(), content: `Message ${k}` });
 }
 
+// Trois sorties validées dans les prochains jours : l'accueil doit les relire et dire ce qui reste à confirmer.
+for (const d of [2, 4, 6]) {
+  const plan = (await call(me, 'POST', '/planner/plans', { intent: `restaurant le ${new Date(Date.now() + d * 86400_000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à 20h` })).json;
+  if (plan.content.window) await call(me, 'POST', `/planner/plans/${plan.id}/confirm`, { acknowledgeWarnings: true });
+}
+const alone = await register('Mesure sans sortie');
+await call(alone, 'PATCH', '/me/profile', { city: 'Lyon', interests: ['restaurants', 'culture'], needsConsent: consent.current?.version ?? consent.version, sensitive: { accessNeeds: ['step_free_entrance', 'accessible_toilet'] } });
+
 const range = (days) => `from=${new Date().toISOString()}&to=${new Date(Date.now() + days * 86400_000).toISOString()}`;
 const gestures = [
-  ['accueil', '/home'],
+  ['accueil, sans sortie', '/home', { who: alone }],
+  ['accueil, 3 sorties', '/home'],
+  ['création de plan', '/planner/plans', { method: 'POST', body: { intent: 'restaurant demain à 20h' } }],
   ['lieux, Lyon', '/places?city=Lyon&limit=100'],
   ['lieux, sans ville', '/places?limit=100'],
   ['lieux, autour (2 km)', '/places?lat=45.7578&lng=4.832&radiusKm=2&limit=100'],
@@ -62,12 +72,12 @@ const gestures = [
 ];
 const pct = (xs, p) => xs[Math.min(xs.length - 1, Math.floor(xs.length * p))].toFixed(1).padStart(8);
 console.log(`${n} requêtes par geste, une à la fois\n${'geste'.padEnd(24)}  méd. ms   p95 ms       ko`);
-for (const [name, path] of gestures) {
+for (const [name, path, { who = me, method = 'GET', body } = {}] of gestures) {
   const ms = [];
   let bytes = 0;
   for (let i = -3; i < n; i++) { // trois tours de chauffe, non comptés
     const t0 = performance.now();
-    ({ bytes } = await call(me, 'GET', path));
+    ({ bytes } = await call(who, method, path, body));
     if (i >= 0) ms.push(performance.now() - t0);
   }
   ms.sort((x, y) => x - y);

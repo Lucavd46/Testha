@@ -1,9 +1,14 @@
 name: CI
 
+# Une branche de travail est vérifiée par sa pull request : la lancer aussi au push doublait chaque exécution.
 on:
   push:
-    branches: [main, master, 'claude/**']
+    branches: [main, master, claude/project-thread-80xkfd]
   pull_request:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   backend:
@@ -50,7 +55,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
+      - run: PDFIUM_PATH=$(bash tool/pdfium_host.sh) flutter test
 
   apk:
     needs: mobile
@@ -92,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [app, together]
+        suite: [app, together, duo, vagues, vagues2, vagues3, recette, recits]
     services:
       postgres:
         image: postgres:16
@@ -133,11 +138,11 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3000/health && break; sleep 1; done
       # Compte jetable de la base éphémère : le rôle est attribué hors application, comme en réel.
       - name: Compte de modération pour le parcours E2E
-        if: matrix.suite == 'together'
+        if: matrix.suite != 'app'
         working-directory: backend
         run: |
           curl -sf -o /dev/null -X POST http://localhost:3000/api/v1/auth/register -H 'content-type: application/json' \
-            -d '{"email":"moderation-e2e@test.invalid","password":"TestUnlimited2026","displayName":"Moderation E2E","acceptPrivacy":true}'
+            -d '{"email":"moderation-e2e@test.invalid","password":"TestUnlimited2026","displayName":"Moderation E2E","acceptPrivacy":true,"confirmMinAge":15}'
           node dist/src/scripts/setRole.js moderation-e2e@test.invalid MODERATOR
       - uses: actions/setup-java@v4
         with:
@@ -160,6 +165,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: flutter pub get
         working-directory: mobile
+      - name: Montage de la vidéo à deux téléphones
+        if: matrix.suite == 'duo'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Émulateur Android 14 (x86_64) + parcours E2E
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -168,11 +176,11 @@ jobs:
           target: google_apis
           # Écran proche du Samsung Galaxy A56 (1080 × 2340) : profil Pixel 7 (1080 × 2400, 420 dpi).
           profile: pixel_7
-          ram-size: 4096M
+          ram-size: ${{ matrix.suite == 'duo' && '3072M' || '4096M' }}
           disk-size: 6000M
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: bash mobile/tool/e2e_android.sh ${{ matrix.suite }}
+          script: bash mobile/tool/${{ matrix.suite == 'recits' && 'e2e_recette.sh recits' || contains(fromJSON('["duo", "recette"]'), matrix.suite) && format('e2e_{0}.sh', matrix.suite) || format('e2e_android.sh {0}', matrix.suite) }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -180,8 +188,10 @@ jobs:
           path: |
             mobile/build/e2e/steps
             mobile/build/e2e/frames
-            mobile/build/e2e/flutter-test.log
-            mobile/build/e2e/logcat.txt
+            mobile/build/e2e/*.log
+            mobile/build/e2e/*.mp4
+            mobile/build/e2e/result-*.txt
+            mobile/build/e2e/logcat*.txt
             api.log
           retention-days: 14
 

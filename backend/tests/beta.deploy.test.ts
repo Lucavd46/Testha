@@ -8,7 +8,7 @@ const body = (extra: Record<string, unknown> = {}) => ({
   email: `beta${Date.now()}${Math.random().toString(36).slice(2, 6)}@test.invalid`,
   password: 'motdepasse123',
   displayName: 'Testeur bêta',
-  acceptPrivacy: true,
+  acceptPrivacy: true, confirmMinAge: 15,
   ...extra,
 });
 
@@ -18,13 +18,13 @@ describe('Déploiement bêta — code d’invitation', () => {
   });
 
   it('sans code configuré : inscription libre, /auth/config l’indique', async () => {
-    expect((await request(app).get('/api/v1/auth/config')).body).toEqual({ inviteRequired: false });
+    expect((await request(app).get('/api/v1/auth/config')).body).toEqual({ inviteRequired: false, minAge: 15 });
     expect((await request(app).post('/api/v1/auth/register').send(body())).status).toBe(201);
   });
 
   it('avec code : refuse sans code ou avec un mauvais code, accepte le bon', async () => {
     config.BETA_INVITE_CODE = CODE;
-    expect((await request(app).get('/api/v1/auth/config')).body).toEqual({ inviteRequired: true });
+    expect((await request(app).get('/api/v1/auth/config')).body).toEqual({ inviteRequired: true, minAge: 15 });
     const none = await request(app).post('/api/v1/auth/register').send(body());
     expect(none.status).toBe(403);
     expect(none.body.error.code).toBe('invite_required');

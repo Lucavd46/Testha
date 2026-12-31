@@ -10,6 +10,7 @@ import { revealsCare } from '../profile/consentText';
 import { addLocalDays, startOfLocalDay } from '../../lib/tz';
 import { ALWAYS_FIXED, detectConflicts, expandRoutines, overlaps, type Slot } from './conflicts';
 import { expandLifeRoutines } from '../life/recurrence';
+import { helpItems } from '../life/agenda';
 
 /** Soins et aide humaine sont toujours non déplaçables, quoi qu'envoie le client. */
 const fixedFor = (category: EventCategory, requested?: boolean) => ALWAYS_FIXED.includes(category) || (requested ?? false);
@@ -32,10 +33,13 @@ export async function loadSlots(userId: string, from: Date, to: Date) {
   const routines = expandRoutines(profile.sensitive.routines, from, to, tz);
   // Phase 3 : les routines Freedom Life (soins prescrits, aides…) sont respectées par le Planner et le Copilot.
   const occurrences = expandLifeRoutines(lifeRoutines, from, to, tz);
+  // Aides trouvées (F16) : respectées aussi. Celle prévue pour une sortie ne gêne pas cette sortie.
+  const help = (await helpItems(userId, from, to, tz)).filter((h) => !h.forPlanId);
   const slots: Slot[] = [
     ...events.map((e) => ({ id: e.id, title: e.title, category: e.category, startAt: e.startAt, endAt: e.endAt, isFixed: e.isFixed || e.prescribed })),
     ...routines,
     ...occurrences.map((o) => ({ id: o.id, title: o.title, category: o.category, startAt: o.startAt, endAt: o.endAt, isFixed: o.isFixed, virtual: true })),
+    ...help.map((h) => ({ id: h.id, title: h.title, category: 'HUMAN_AID' as const, startAt: h.startAt, endAt: h.endAt, isFixed: true, virtual: true })),
   ];
   return { events, routines, occurrences, slots, tz };
 }

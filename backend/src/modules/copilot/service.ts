@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { accord, plural } from '../../lib/plural';
 import type { EventCategory } from '@prisma/client';
 import { isLocked } from '../together/safety';
 import { prisma } from '../../lib/prisma';
@@ -111,7 +112,7 @@ export async function briefing(userId: string, date: string | undefined, now = n
     used.push('life');
     const d = await daySummary(userId, day, now);
     for (const l of d.lines) lines.push({ module: 'life', text: l });
-    lifeItems = d.items.filter((i) => i.kind !== 'prep').map((i) => ({ title: i.title, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed }));
+    lifeItems = d.items.filter((i) => i.kind !== 'prep' && !i.toCover).map((i) => ({ title: i.title, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed }));
     freeSlots = d.freeWindows;
     for (const c of d.conflicts) {
       // L'agenda ne propose de créneau que pour un élément déplaçable : ni soin, ni aide humaine, ni élément fixe.
@@ -182,7 +183,7 @@ export async function briefing(userId: string, date: string | undefined, now = n
         }
       }
       const pending = await prisma.togetherConnection.count({ where: { acceptedAt: null, requestedBy: { not: me.id }, OR: [{ lowId: me.id }, { highId: me.id }] } });
-      if (pending) suggestions.push({ module: 'together', kind: 'together', priority: 2, text: `${pending} invitation(s) attendent votre réponse.`, actions: [{ label: 'Ouvrir Together', route: '/together' }] });
+      if (pending) suggestions.push({ module: 'together', kind: 'together', priority: 2, text: `${plural(pending, 'invitation')} ${accord(pending, 'attend', 'attendent')} votre réponse.`, actions: [{ label: 'Ouvrir Together', route: '/together' }] });
     }
   }
 
@@ -191,7 +192,7 @@ export async function briefing(userId: string, date: string | undefined, now = n
     const dl = await upcomingDeadlines(userId, 30, now, tz);
     if (dl.length) {
       const overdue = dl.filter((d) => d.overdue);
-      lines.push({ module: 'admin', text: `Démarches : ${dl.length} échéance(s) dans les 30 jours${overdue.length ? `, dont ${overdue.length} dépassée(s)` : ''}. Prochaine : ${dl[0].case.title} — ${frDate(dl[0].dueOn)}.` });
+      lines.push({ module: 'admin', text: `Démarches : ${plural(dl.length, 'échéance')} dans les 30 jours${overdue.length ? `, dont ${plural(overdue.length, 'dépassée')}` : ''}. Prochaine : ${dl[0].case.title} — ${frDate(dl[0].dueOn)}.` });
       // Une demi-heure dans le premier moment libre du jour, pour l'échéance la plus proche. Titre neutre :
       // un planning peut être partagé, la nature de la démarche n'y est pas écrite.
       const free = freeSlots[0];
@@ -208,7 +209,7 @@ export async function briefing(userId: string, date: string | undefined, now = n
   if (permissions.pass) {
     used.push('pass');
     const active = await prisma.shareLink.count({ where: { userId, kind: 'PASS', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } });
-    if (active) lines.push({ module: 'pass', text: `${active} partage(s) de votre Freedom Pass encore actif(s).` });
+    if (active) lines.push({ module: 'pass', text: `${plural(active, 'partage')} de votre Freedom Pass encore ${accord(active, 'actif')}.` });
   }
 
   if (memoryOn) {

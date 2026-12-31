@@ -12,6 +12,7 @@ import 'package:unlimited/core/auth/auth_controller.dart';
 import 'package:unlimited/core/auth/token_storage.dart';
 import 'package:unlimited/core/notifications/reminders.dart';
 import 'package:unlimited/core/offline/offline_cache.dart';
+import 'package:unlimited/core/offline/private_files.dart';
 import 'package:unlimited/core/settings/app_settings.dart';
 import 'package:unlimited/design/theme.dart';
 import 'package:unlimited/design/widgets/place_visuals.dart';
@@ -59,7 +60,7 @@ class SlowRepository extends FakeRepository {
   }
 
   @override
-  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId}) async {
+  Future<({String conversationId, ChatMessage reply, String engine, bool localOnly})> sendMessage(String message, {String? conversationId, String? planId}) async {
     await _wait();
     return super.sendMessage(message, conversationId: conversationId);
   }
@@ -88,6 +89,7 @@ Future<ProviderContainer> containerWith({FakeRepository? repo, TokenStorage? tok
     sharedPrefsProvider.overrideWithValue(prefs),
     tokenStorageProvider.overrideWithValue(tokens ?? (MemoryTokenStorage()..access = 'a'..refresh = 'r')),
     offlineCacheProvider.overrideWithValue(cache ?? MemoryOfflineCache()),
+    privateFilesProvider.overrideWithValue(MemoryPrivateFiles()),
     reminderSchedulerProvider.overrideWithValue(reminders ?? RecordingReminderScheduler()),
     if (repo != null) repositoryProvider.overrideWithValue(repo),
   ]);

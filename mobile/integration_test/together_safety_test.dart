@@ -18,7 +18,7 @@ void main() {
     await const FlutterSecureStorage().deleteAll();
     final email = 'mesure-${DateTime.now().millisecondsSinceEpoch}@test.invalid';
     final token = (await testApi('POST', '/auth/register', expected: 201, body: {
-      'email': email, 'password': 'TestUnlimited2026', 'displayName': 'Camille', 'acceptPrivacy': true,
+      'email': email, 'password': 'TestUnlimited2026', 'displayName': 'Camille', 'acceptPrivacy': true, 'confirmMinAge': 15,
     }))['accessToken'] as String;
     await testApi('PATCH', '/me/profile', token: token, body: {'onboardingCompleted': true});
     final alias = 'Camille ${DateTime.now().millisecondsSinceEpoch % 100000}';

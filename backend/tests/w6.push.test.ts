@@ -1,10 +1,13 @@
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/lib/prisma';
 import { parseServiceAccount, pushEnabled, setServiceAccount } from '../src/modules/push/fcm';
-import { isQuiet, purgePushDevices, pushIdle } from '../src/modules/push/service';
+import { isQuiet, notifyUser, purgePushDevices, pushIdle } from '../src/modules/push/service';
+import { launch } from '../src/modules/together/launch';
 import { adultConsent, app, newUser, type TestUser } from './helpers';
 
 /** Google est simulé : aucun appel réseau ne sort de ces tests, et la clé est fabriquée pour l'occasion. */
@@ -49,6 +52,8 @@ async function join(alias: string, push = true): Promise<M> {
 }
 async function friends(a: M, b: M) {
   await a.post(root + '/invitations', { profileId: b.pid });
+  // L'envoi part après la réponse : sans cette attente, une acceptation immédiate pouvait passer avant lui sur une machine chargée.
+  await pushIdle();
   const c = (await b.get(root)).body.connections.find((x: any) => x.profile.id === a.pid);
   await b.post(`${root}/connections/${c.id}/accept`);
   await pushIdle();
@@ -246,6 +251,154 @@ describe('Envoi', () => {
     answer = () => new Response('{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}', { status: 404 });
     await write(a, c);
     expect(await prisma.pushDevice.count({ where: { userId: b.userId } })).toBe(0);
+  });
+});
+
+/**
+ * Fournisseur simulé sur un vrai serveur HTTP local : les deux adresses de Google y sont redirigées, avec le vrai `fetch`
+ * (délais, coupures et corps de réponse réels). Aucun appel ne sort de la machine.
+ */
+describe('Fournisseur simulé par un serveur HTTP local', () => {
+  type Reply = { status: number; body?: string; delay?: number; cut?: boolean };
+  let server: Server;
+  let received: { path: string; fid?: string }[] = [];
+  let onToken: () => Promise<Reply> | Reply;
+  let onSend: () => Promise<Reply> | Reply;
+  let stubbed: typeof fetch;
+  const good = { status: 200, body: '{"name":"projects/projet-fictif/messages/1"}' };
+  const goodToken = { status: 200, body: '{"access_token":"jeton-local","expires_in":3600}' };
+  const sends = () => received.filter((r) => r.path.endsWith('messages:send'));
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (d) => { raw += d; });
+      req.on('end', async () => {
+        const isToken = req.url === '/token';
+        received.push({ path: req.url!, ...(isToken ? {} : { fid: JSON.parse(raw).message.fid }) });
+        const r = await (isToken ? onToken() : onSend());
+        if (r.cut) return void req.socket.destroy();
+        setTimeout(() => { res.writeHead(r.status, { 'content-type': 'application/json' }); res.end(r.body ?? '{}'); }, r.delay ?? 0);
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const local = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    stubbed = globalThis.fetch;
+    vi.unstubAllGlobals();
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      const u = new URL(url);
+      if (!['oauth2.googleapis.com', 'fcm.googleapis.com'].includes(u.host)) throw new Error(`adresse imprévue : ${u.host}`);
+      return real(local + u.pathname, init);
+    });
+  });
+  beforeEach(() => { received = []; onToken = () => goodToken; onSend = () => good; });
+  afterAll(async () => {
+    vi.stubGlobal('fetch', stubbed);
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  });
+  const device = (u: M) => prisma.pushDevice.findFirst({ where: { userId: u.userId } });
+  /** Deux contacts, prêts à recevoir une nouvelle notification, jeton d'accès oublié. */
+  async function ready(name: string, delay?: number) {
+    const [a, b] = [await join(`${name} A`, false), await join(`${name} B`)];
+    const c = await friends(a, b);
+    // Dernière annonce il y a deux minutes : la règle « une par minute en rafale » ne masque pas les reprises.
+    await prisma.pushDevice.updateMany({ where: { userId: b.userId }, data: { notifiedAt: new Date(Date.now() - 120_000) } });
+    received = [];
+    setServiceAccount(key, delay);
+    return { a, b, c };
+  }
+
+  it('succès : un jeton, un envoi, au bon appareil', async () => {
+    const { a, b, c } = await ready('Local');
+    await write(a, c);
+    expect(received).toEqual([{ path: '/token' }, { path: '/v1/projects/projet-fictif/messages:send', fid: b.fid }]);
+  });
+
+  it('jeton d’appareil périmé : oublié, et le message reste bien envoyé dans l’application', async () => {
+    const { a, b, c } = await ready('Perime');
+    onSend = () => ({ status: 404, body: '{"error":{"details":[{"errorCode":"UNREGISTERED"}]}}' });
+    await write(a, c);
+    expect(await device(b)).toBeNull();
+    expect((await b.get(`${root}/connections/${c}/thread`)).body.messages).toHaveLength(1);
+  });
+
+  it('clé refusée, puis accès expiré : appareil gardé, nouvelle demande de jeton, reprise ensuite', async () => {
+    const { a, b, c } = await ready('Cle');
+    const before = (await device(b))!.notifiedAt;
+    onToken = () => ({ status: 400, body: '{"error":"invalid_grant"}' });
+    await write(a, c, 'Un');
+    expect(sends()).toEqual([]);
+    onToken = () => goodToken;
+    onSend = () => ({ status: 401 });
+    await write(a, c, 'Deux');
+    expect((await device(b))!.notifiedAt).toEqual(before);
+    onSend = () => good;
+    received = [];
+    await write(a, c, 'Trois');
+    expect(received.map((r) => r.path)).toEqual(['/token', '/v1/projects/projet-fictif/messages:send']);
+  });
+
+  it('panne et coupure : l’action de la personne réussit, la nouveauté suivante est annoncée', async () => {
+    const { a, b, c } = await ready('Coupure');
+    const before = (await device(b))!.notifiedAt;
+    for (const r of [{ status: 500 }, { status: 503 }, { status: 200, cut: true }]) {
+      onSend = () => r;
+      await write(a, c);
+      expect((await device(b))!.notifiedAt).toEqual(before);
+    }
+    expect(sends()).toHaveLength(3);
+    onSend = () => good;
+    received = [];
+    await write(a, c);
+    expect(sends()).toHaveLength(1);
+  });
+
+  it('lenteur : la réponse à la personne n’attend pas Google, et l’envoi est abandonné après le délai', async () => {
+    const { a, b, c } = await ready('Lenteur', 300);
+    const before = (await device(b))!.notifiedAt;
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    onSend = async () => { await held; return good; };
+    // Google ne répond jamais avant `release` : cette réponse prouve que l'action ne l'attend pas.
+    expect((await a.post(`${root}/connections/${c}/messages`, { clientId: randomUUID(), content: 'Bonjour' })).status).toBe(200);
+    await pushIdle();
+    release();
+    expect(sends()).toHaveLength(1);
+    expect((await device(b))!.notifiedAt).toEqual(before);
+  });
+
+  it('doublon : le même message renvoyé (réseau instable) n’annonce rien de plus', async () => {
+    const { a, c } = await ready('Doublon');
+    const body = { clientId: randomUUID(), content: 'Une seule fois' };
+    await Promise.all([1, 2, 3].map(() => a.post(`${root}/connections/${c}/messages`, body)));
+    await pushIdle();
+    expect((await a.post(`${root}/connections/${c}/messages`, body)).status).toBe(200);
+    await pushIdle();
+    expect(sends()).toHaveLength(1);
+  });
+
+  it.each([
+    ['blocage', async (b: M, a: M) => { expect((await b.put(root + '/blocks', { profileId: a.pid })).status).toBe(204); }],
+    ['déconnexion', async (b: M) => { await request(app).post('/api/v1/auth/logout').send({ refreshToken: b.refreshToken }); }],
+    ['suspension', async (b: M) => { await prisma.togetherSanction.create({ data: { userId: b.userId, kind: 'SUSPENSION', reason: 'SPAM', endsAt: new Date(Date.now() + 86400_000) } }); }],
+  ])('%s pendant la préparation de l’envoi : rien ne part', async (_name, act) => {
+    const { a, b, c } = await ready('File');
+    // Google répond au jeton seulement après l'action : la notification est alors déjà en file.
+    onToken = async () => { await act(b, a); return goodToken; };
+    await write(a, c);
+    expect(received.map((r) => r.path)).toEqual(['/token']);
+  });
+
+  it('interrupteur fermé : rien ne part', async () => {
+    const { a, b, c } = await ready('Interrupteur');
+    await prisma.togetherMessage.create({ data: { connectionId: c, senderId: a.pid, clientId: randomUUID(), content: 'En attente' } });
+    launch.enabled = false;
+    try { await notifyUser(b.userId); } finally { launch.enabled = true; }
+    expect(received).toEqual([]);
+    await notifyUser(b.userId);
+    expect(sends()).toHaveLength(1);
   });
 });
 

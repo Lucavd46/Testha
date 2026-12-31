@@ -7,7 +7,9 @@ import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
 import 'chat_pane.dart' show newTogetherClientId;
 import 'group_screens.dart' show RsvpPanel;
+import 'outing_change.dart';
 import 'outing_form.dart';
+import 'safety_actions.dart';
 import 'widgets.dart';
 
 /// Tout pour préparer une sortie de groupe : réponse, accessibilité du lieu, tâches et trajets volontaires.
@@ -19,7 +21,7 @@ class TogetherGroupOutingScreen extends ConsumerStatefulWidget {
   ConsumerState<TogetherGroupOutingScreen> createState() => _TogetherGroupOutingState();
 }
 
-class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen> with BusyAction {
+class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen> with BusyAction, SafetyActions {
   static const _taskIdeas = ['Vérifier l’accès avec le lieu', 'Réserver les places', 'Choisir un point de rendez-vous', 'Prévoir le retour'];
   final _task = TextEditingController();
   String? _taskKey;
@@ -46,6 +48,17 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
     if (mounted) await _live.reload(quiet: true);
     return ok;
   }
+
+  /// Signaler ou bloquer depuis la sortie ou un trajet. Après un blocage, l'accès au groupe a pu changer.
+  Future<void> _person(TogetherProfile person) async {
+    if (!await personSafety(person) || !mounted) return;
+    context.canPop() ? context.pop(true) : context.go('/together/groups');
+  }
+
+  Widget _personButton(String? profileId, String alias, String where) => profileId == null ? const SizedBox.shrink() : IconButton(
+    tooltip: 'Options pour $alias, $where', icon: const Icon(Icons.more_vert_rounded),
+    onPressed: busy ? null : () => _person(TogetherProfile(id: profileId, alias: alias, interests: const [])),
+  );
 
   Future<void> _addTask(String label) async {
     if (label.trim().length < 2) return;
@@ -111,7 +124,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
           const SizedBox(width: Space.s),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(t.done ? 'Fait${free ? '' : t.mine ? ' par vous' : ' par ${t.assignee}'}' : free ? 'Personne pour l’instant' : t.mine ? 'Vous vous en occupez' : '${t.assignee} s’en occupe', style: TextStyle(color: p.muted)),
+            Text(t.done ? 'Fait${free ? '' : t.mine ? ' par vous' : ' par ${t.assignee}'}' : free ? (t.toReassign ? 'À réattribuer : la personne s’est retirée' : 'Personne pour l’instant') : t.mine ? 'Vous vous en occupez' : '${t.assignee} s’en occupe', style: TextStyle(color: p.muted)),
           ])),
           if (t.canDelete) IconButton(tooltip: 'Supprimer la tâche ${t.label}', icon: const Icon(Icons.delete_outline_rounded), onPressed: busy ? null : () async {
             if (await confirmTogether(context, 'Supprimer cette tâche ?', 'Elle disparaîtra pour tout le groupe.') && mounted) await _act((r) => r.deleteTogetherTask(_g, _o, t.id), 'Tâche supprimée');
@@ -172,6 +185,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
             if (r.kind == 'OFFER') Text('${r.seatsLeft} place${r.seatsLeft > 1 ? 's' : ''} encore libre${r.seatsLeft > 1 ? 's' : ''}', style: TextStyle(color: p.muted)),
             if (r.note != null) Text(r.note!),
           ])),
+          if (!r.mine) _personButton(r.profileId, r.alias, 'trajet'),
         ]),
         if (!r.mine) switch (r.myRequest) {
           'PENDING' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -189,7 +203,10 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
               child: FilledButton(onPressed: busy ? null : () => _act((x) => x.requestTogetherRide(_g, _o, r.id), 'Demande envoyée'), child: actionLabel(ask, r.alias))),
         },
         for (final q in r.requests) Padding(padding: const EdgeInsets.only(top: Space.m), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${q.alias} : ${switch (q.state) { 'ACCEPTED' => 'accepté', 'DECLINED' => 'refusé', _ => 'en attente de votre réponse' }}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Row(children: [
+            Expanded(child: Text('${q.alias} : ${switch (q.state) { 'ACCEPTED' => 'accepté', 'DECLINED' => 'refusé', _ => 'en attente de votre réponse' }}', style: const TextStyle(fontWeight: FontWeight.w700))),
+            _personButton(q.profileId, q.alias, 'demande de trajet'),
+          ]),
           if (open && q.state == 'PENDING') ...[
             const SizedBox(height: Space.xs),
             FilledButton(onPressed: busy ? null : () => _act((x) => x.answerTogetherRide(_g, _o, r.id, q.id, true), 'Demande acceptée'), child: Text('Accepter ${q.alias}')),
@@ -215,6 +232,17 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
 
   List<Widget> _manage(TogetherGroupOuting o) => [
     const SizedBox(height: Space.l),
+    if (o.open) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: OutlinedButton.icon(
+      key: const Key('change-outing'), icon: const Icon(Icons.edit_calendar_rounded), label: const Text('Changer la date ou le rendez-vous'),
+      onPressed: busy ? null : () async {
+        final change = await askOutingChange(context, o);
+        if (change == null || !mounted) return;
+        var asked = 0;
+        if (await _act((r) async => asked = await r.changeGroupOuting(_g, _o, change), null) && mounted) {
+          showMessage(context, asked == 0 ? 'Sortie modifiée' : 'Sortie modifiée. ${plural(asked, 'personne')} à qui la question est reposée.');
+        }
+      },
+    )),
     if (o.open) OutlinedButton(onPressed: busy ? null : () async {
       if (await confirmTogether(context, 'Annuler cette sortie ?', 'Le groupe verra que la sortie est annulée. Aucune réservation ne sera modifiée.') && mounted) {
         await _act((r) => r.cancelTogetherGroupOuting(_g, _o), 'Sortie annulée');
@@ -233,6 +261,10 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Organiser la sortie'), actions: [
       IconButton(tooltip: 'Actualiser la sortie', onPressed: busy ? null : _live.reload, icon: const Icon(Icons.refresh_rounded)),
+      ListenableBuilder(listenable: _live, builder: (context, _) {
+        final author = _live.data?.outing.author;
+        return author == null ? const SizedBox.shrink() : _personButton(author.id, author.alias, 'sortie');
+      }),
     ]),
     body: LiveView<TogetherOutingDetail>(live: _live, loadingLabel: 'Chargement de la sortie', builder: (context, d) {
       final o = d.outing;
@@ -244,6 +276,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
             Semantics(header: true, child: Text(o.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: ink))),
             Text(togetherDate(o.startAt)),
             Text(o.location),
+            if (o.author != null) Text('Proposée par ${o.author!.alias}'),
             if (!o.open) Text(o.status == 'CANCELLED' ? 'Sortie annulée' : 'Sortie passée', style: const TextStyle(fontWeight: FontWeight.w800)),
           ])),
           const SizedBox(height: Space.m),
@@ -251,6 +284,19 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
           ..._place(d),
           ..._tasks(d),
           ..._rides(d),
+          const SectionHeader('Frais'),
+          GlassCard(
+            key: const Key('open-costs'), onTap: busy ? null : () => context.push('/together/groups/$_g/outings/$_o/costs'),
+            child: const Row(children: [
+              Icon(Icons.receipt_long_rounded),
+              SizedBox(width: Space.m),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Partager les frais', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text('Qui a payé, la part de chacun, et mon budget que personne d’autre ne voit.'),
+              ])),
+              Icon(Icons.chevron_right_rounded),
+            ]),
+          ),
           if (o.canManage) ..._manage(o),
         ])),
       ]);

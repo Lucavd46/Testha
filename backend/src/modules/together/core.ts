@@ -6,6 +6,10 @@ import { prisma, type Tx } from '../../lib/prisma';
 import { encryptText } from '../../lib/crypto';
 import { HttpError, notFound } from '../../lib/errors';
 
+// Seules ces propriétés sont autorisées à sortir de l'API sociale. Aucun lien explicite
+// avec User, Profile, Freedom Pass, adresse, besoins, planning ou email.
+export const publicSelect = { id: true, alias: true, interests: true } as const;
+
 export const pair = (a: string, b: string) => a < b ? { lowId: a, highId: b } : { lowId: b, highId: a };
 export const participant = (id: string) => ({ OR: [{ lowId: id }, { highId: id }] });
 export const unavailable = () => notFound('Profil ou relation');
@@ -93,6 +97,17 @@ export async function groupAccess(tx: Tx, userId: string, id: string, active = t
   return access;
 }
 
+/** Accès pour écrire, voter ou s'engager : refusé à un lecteur. */
+export async function groupWrite(tx: Tx, userId: string, id: string) {
+  const a = await groupAccess(tx, userId, id);
+  assertParticipant(a);
+  return a;
+}
+export function assertParticipant(a: { own: { role: string } }) {
+  if (a.own.role === 'READER') throw new HttpError(403, 'reader_only', 'Vous suivez ce groupe en lecture. Demandez à l’organisateur de changer votre rôle.');
+}
+export const roleOf = (g: { ownerId: string }, m: { profileId: string; role: string }) => (m.profileId === g.ownerId ? 'ORGANIZER' : m.role);
+
 /** Tous les groupes (et invitations) accessibles, en une seule lecture ; mêmes règles que `groupAccess`. */
 export async function groupAccesses(tx: Tx, me: { id: string; userId: string }) {
   const [owns, excluded] = [
@@ -104,7 +119,7 @@ export async function groupAccesses(tx: Tx, me: { id: string; userId: string }) 
 
 const accessInclude = { group: { include: {
   owner: { select: { id: true, alias: true } },
-  members: { select: { id: true, profileId: true, joinedAt: true, profile: { select: { id: true, alias: true, userId: true } } } },
+  members: { select: { id: true, profileId: true, joinedAt: true, role: true, profile: { select: { id: true, alias: true, userId: true } } } },
 } } } satisfies Prisma.TogetherGroupMemberInclude;
 
 function accessFrom(me: { id: string; userId: string }, own: Prisma.TogetherGroupMemberGetPayload<{ include: typeof accessInclude }>, excluded: string[]) {

@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Pour ouvrir les copies de vos pièces, si vous avez choisi de les protéger.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Pour ajouter votre position à un message, une seule fois et à votre demande.</string>
 </dict>
 </plist>

@@ -10,6 +10,7 @@ import '../../core/api/repository.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets/common.dart';
+import '../planner/plan_edit_screen.dart' show BeforeAfter;
 import 'voice_input.dart';
 
 const _starters = [
@@ -20,9 +21,19 @@ const _starters = [
   (Icons.description_rounded, 'Aide-moi à préparer mon dossier MDPH'),
 ];
 
+/// Mêmes demandes que les boutons de « Modifier ce plan ».
+const _planStarters = [
+  (Icons.event_repeat_rounded, 'Même sortie vendredi'),
+  (Icons.lock_rounded, 'Garde la salle'),
+  (Icons.group_add_rounded, 'Ajoute deux amis'),
+  (Icons.schedule_rounded, 'Et si je pars 20 minutes plus tôt ?'),
+];
+
 class AssistantScreen extends ConsumerStatefulWidget {
   final String? initialMessage;
-  const AssistantScreen({super.key, this.initialMessage});
+  /// Plan dont on parle : « même sortie vendredi » vise celui-ci.
+  final String? planId;
+  const AssistantScreen({super.key, this.initialMessage, this.planId});
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
 }
@@ -43,6 +54,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _conversationId;
   bool _sending = false;
   bool _localOnly = false;
+  late String? _planId = widget.planId;
 
   @override
   void initState() {
@@ -54,6 +66,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void didUpdateWidget(covariant AssistantScreen old) {
     super.didUpdateWidget(old);
+    // Un autre plan ouvre une autre conversation : les demandes ne se mélangent pas.
+    if (widget.planId != null && widget.planId != old.planId) {
+      _reset();
+      _planId = widget.planId;
+    }
     final m = widget.initialMessage;
     if (m != null && m != old.initialMessage && m.trim().isNotEmpty) _send(m);
   }
@@ -74,14 +91,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _toBottom();
     final thread = _thread;
     try {
-      final r = await ref.read(repositoryProvider).sendMessage(msg, conversationId: _conversationId);
+      final r = await ref.read(repositoryProvider).sendMessage(msg, conversationId: _conversationId, planId: _conversationId == null ? _planId : null);
       if (!mounted) return;
       // Autre conversation ouverte entre-temps : la réponse reste dans la sienne (historique).
       if (thread != _thread) return ref.invalidate(conversationsProvider);
       _conversationId = r.conversationId;
       setState(() {
         _localOnly = r.localOnly;
-        _messages.add(_Msg('assistant', r.reply.content, r.reply.payload, r.engine == 'local'));
+        _messages.add(_Msg('assistant', accord(r.reply.content), r.reply.payload, r.engine == 'local'));
       });
       ref.invalidate(conversationsProvider);
       if (r.reply.payload?['type'] == 'plan') {
@@ -89,7 +106,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ref.invalidate(homeProvider);
       }
       // Annonce de la réponse aux lecteurs d'écran.
-      if (mounted) SemanticsService.sendAnnouncement(View.of(context), 'Réponse du Copilot : ${r.reply.content}', TextDirection.ltr);
+      if (mounted) SemanticsService.sendAnnouncement(View.of(context), 'Réponse du Copilot : ${accord(r.reply.content)}', TextDirection.ltr);
     } catch (e) {
       if (mounted && thread == _thread) setState(() => _messages.add(_Msg('error', ApiException.from(e).message)));
     } finally {
@@ -107,10 +124,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _thread++;
         _sending = false;
         _conversationId = c.id;
+        _planId = null;
         _localOnly = false;
         _messages
           ..clear()
-          ..addAll(msgs.map((m) => _Msg(m.role, m.content, m.payload)));
+          ..addAll(msgs.map((m) => _Msg(m.role, m.role == 'user' ? m.content : accord(m.content), m.payload)));
       });
       _toBottom();
     } catch (e) {
@@ -122,9 +140,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _thread++;
         _sending = false;
         _messages.clear();
+        _planId = null;
         _conversationId = null;
         _localOnly = false;
       });
+
+  /// Affichage simplifié : les actions secondaires tiennent dans un seul bouton.
+  Future<void> _more() async {
+    final a = await showActionSheet<String>(context, title: 'Plus d’actions', actions: const [
+      (Icons.wb_sunny_rounded, 'Résumé de ma journée', null, 'briefing'),
+      (Icons.history_rounded, 'Historique des conversations', null, 'history'),
+      (Icons.tune_rounded, 'Réglages du Copilot', 'Ce qu’il peut lire et retenir', 'settings'),
+    ]);
+    if (!mounted || a == null) return;
+    a == 'history' ? _scaffold.currentState?.openEndDrawer() : context.push('/assistant/$a');
+  }
 
   void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -137,17 +167,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     });
   }
 
+  Widget _field() => TextField(
+        controller: _input,
+        minLines: 1,
+        maxLines: 4,
+        textInputAction: TextInputAction.send,
+        onSubmitted: _send,
+        decoration: const InputDecoration(labelText: 'Message'),
+      );
+
+  Widget _mic() => VoiceInputButton(onText: (t) => setState(() => _input.text = t));
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     return Scaffold(
       key: _scaffold,
       appBar: AppBar(
-        title: const Text('Copilot'),
+        title: const BarTitle('Copilot'),
         actions: [
+          if (context.simplified) IconButton(key: const Key('copilot-more'), tooltip: 'Plus d’actions', icon: const Icon(Icons.more_horiz_rounded), onPressed: _more) else ...[
           IconButton(tooltip: 'Résumé de ma journée', icon: const Icon(Icons.wb_sunny_rounded), onPressed: () => context.push('/assistant/briefing')),
           IconButton(tooltip: 'Réglages du Copilot', icon: const Icon(Icons.tune_rounded), onPressed: () => context.push('/assistant/settings')),
           IconButton(tooltip: 'Historique des conversations', icon: const Icon(Icons.history_rounded), onPressed: () => _scaffold.currentState?.openEndDrawer()),
+          ],
           if (_messages.isNotEmpty) IconButton(tooltip: 'Nouvelle conversation', icon: const Icon(Icons.add_comment_rounded), onPressed: _reset),
         ],
       ),
@@ -167,28 +210,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ]),
             ),
           ),
+        if (_planId != null) _AboutPlan(_planId!, onClose: _reset),
         Expanded(
           child: _messages.isEmpty
-              ? ListView(padding: const EdgeInsets.all(Space.m), children: [
-                  const SizedBox(height: Space.s),
-                  Center(
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [p.primary, p.accent])),
-                      child: Icon(Icons.auto_awesome_rounded, size: 38, color: p.onPrimary),
-                    ),
-                  ),
-                  const SizedBox(height: Space.m),
-                  Text('Freedom Copilot', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
-                  const SizedBox(height: Space.xs),
-                  Text('Je suis un programme automatique, pas une personne, et je peux me tromper. Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets. '
-                      'Je ne prends aucune décision médicale et ne réserve rien à votre place.',
-                      textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
-                  const SizedBox(height: Space.l),
-                  for (final (icon, s) in _starters)
-                    Padding(padding: const EdgeInsets.only(bottom: Space.s), child: SuggestionChip(icon: icon, label: s, onTap: () => _send(s))),
-                ])
+              ? _Welcome(onAsk: _send, aboutPlan: _planId != null)
               : ListView.builder(
                   controller: _scroll,
                   padding: const EdgeInsets.all(Space.m),
@@ -209,32 +234,106 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  minLines: 1,
-                  maxLines: 4,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: _send,
-                  decoration: const InputDecoration(labelText: 'Écrire un message'),
-                ),
-              ),
-              const SizedBox(width: Space.xs),
-              VoiceInputButton(onText: (t) => setState(() => _input.text = t)),
-              const SizedBox(width: Space.xs),
-              IconButton.filled(
-                tooltip: 'Envoyer',
-                iconSize: 26,
-                style: IconButton.styleFrom(minimumSize: Size.square(context.u.iconTap > kPrimaryTap ? context.u.iconTap : kPrimaryTap)),
-                onPressed: _sending ? null : () => _send(_input.text),
-                icon: const Icon(Icons.send_rounded),
-              ),
-            ]),
+            child: context.simplified
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    HandRow(children: [Expanded(child: _field()), const SizedBox(width: Space.xs), _mic()]),
+                    const SizedBox(height: Space.s),
+                    PrimaryAction(icon: Icons.send_rounded, label: 'Envoyer', busy: _sending, onPressed: () => _send(_input.text)),
+                  ])
+                : HandRow(children: [
+                    Expanded(child: _field()),
+                    const SizedBox(width: Space.xs),
+                    _mic(),
+                    const SizedBox(width: Space.xs),
+                    IconButton.filled(
+                      tooltip: 'Envoyer',
+                      iconSize: 26,
+                      style: IconButton.styleFrom(minimumSize: Size.square(context.u.iconTap > kPrimaryTap ? context.u.iconTap : kPrimaryTap)),
+                      onPressed: _sending ? null : () => _send(_input.text),
+                      icon: const Icon(Icons.send_rounded),
+                    ),
+                  ]),
           ),
         ),
       ]),
     );
+  }
+}
+
+/// Le plan dont on parle, toujours visible : aucune demande ne s'applique à un autre.
+class _AboutPlan extends ConsumerWidget {
+  final String planId;
+  final VoidCallback onClose;
+  const _AboutPlan(this.planId, {required this.onClose});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final title = ref.watch(planProvider(planId)).value?.title;
+    return Container(
+      key: const Key('about-plan'),
+      width: double.infinity,
+      color: p.primary.withValues(alpha: 0.10),
+      padding: const EdgeInsets.only(left: Space.m),
+      child: Row(children: [
+        Icon(Icons.auto_awesome_rounded, size: 18, color: p.primary),
+        const SizedBox(width: Space.s),
+        Expanded(child: Text(title == null ? 'À propos de votre plan' : 'À propos de : $title', style: TextStyle(color: p.onSurface))),
+        IconButton(tooltip: 'Parler d’autre chose', onPressed: onClose, icon: const Icon(Icons.close_rounded)),
+      ]),
+    );
+  }
+}
+
+/// Accueil du Copilot : ce qu'il est en deux phrases, puis des exemples en une seule liste.
+class _Welcome extends StatelessWidget {
+  final ValueChanged<String> onAsk;
+  final bool aboutPlan;
+  const _Welcome({required this.onAsk, this.aboutPlan = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.u;
+    final p = u.palette;
+    final t = Theme.of(context).textTheme;
+    final starters = aboutPlan ? _planStarters : _starters;
+    final shown = u.simplified ? starters.take(3) : starters;
+    return ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m), children: [
+      Semantics(header: true, child: Text(aboutPlan ? 'Que voulez-vous changer ?' : 'On prépare quoi ensemble ?', style: t.headlineSmall)),
+      const SizedBox(height: Space.xs),
+      Text(aboutPlan ? 'Je prépare un aperçu avant et après. Votre plan ne change que si vous l’appliquez.' : 'Je suis un programme automatique et je peux me tromper. Je ne réserve rien à votre place.', style: TextStyle(color: p.muted)),
+      const SizedBox(height: Space.m),
+      GlassCard(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        child: Column(children: [
+          for (final (i, (icon, s)) in shown.indexed) ...[
+            if (i > 0) const Divider(indent: 56, endIndent: Space.m),
+            InkWell(
+              onTap: () => onAsk(s),
+              child: Semantics(
+                button: true,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: u.primaryTap),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                    child: Row(children: [
+                      Icon(icon, size: 22, color: p.primary),
+                      const SizedBox(width: Space.m),
+                      Expanded(child: Text(s, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600, height: 1.3))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ]),
+      ),
+      const SizedBox(height: Space.s),
+      const MoreContent(always: true, about: 'ce que je sais faire', children: [
+        Text('Je cherche des lieux et des sorties réels, j’explique le Freedom Score, je prépare des brouillons de plans et je calcule vos trajets.'),
+        SizedBox(height: Space.s),
+        Text('Je ne prends aucune décision médicale. Je ne lis que ce que vous autorisez dans mes réglages.'),
+      ]),
+    ]);
   }
 }
 
@@ -267,7 +366,7 @@ class _HistoryDrawer extends ConsumerWidget {
                         ListTile(
                           selected: c.id == currentId,
                           minVerticalPadding: 12,
-                          title: Text(c.title ?? 'Conversation', maxLines: 2, overflow: TextOverflow.ellipsis),
+                          title: Text(c.title ?? 'Conversation'),
                           subtitle: Text(fmt.format(c.updatedAt.toLocal())),
                           onTap: () => onOpen(c),
                           trailing: IconButton(
@@ -296,23 +395,12 @@ class _HistoryDrawer extends ConsumerWidget {
               icon: Icon(Icons.delete_sweep_rounded, color: p.danger),
               label: Text('Tout effacer', style: TextStyle(color: p.danger)),
               onPressed: () async {
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('Effacer tout l’historique ?'),
-                    content: const Text('Toutes vos conversations avec le Copilot seront supprimées définitivement.'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Effacer')),
-                    ],
-                  ),
-                );
-                if (ok != true) return;
+                if (!await confirmAction(context, title: 'Effacer tout l’historique ?', body: 'Toutes vos conversations avec le Copilot seront supprimées définitivement.', action: 'Effacer')) return;
                 try {
                   await ref.read(repositoryProvider).deleteAllConversations();
                   ref.invalidate(conversationsProvider);
                   onDeleted(null);
-                  if (context.mounted) showMessage(context, 'Historique effacé');
+                  if (context.mounted) showDone(context, 'Historique effacé');
                 } catch (e) {
                   if (context.mounted) showMessage(context, ApiException.from(e).message);
                 }
@@ -372,7 +460,18 @@ class _Bubble extends StatelessWidget {
                 padding: const EdgeInsets.only(top: Space.s),
                 child: OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh_rounded), label: const Text('Renvoyer')),
               ),
-            if (type == 'question' && isLast) ...[
+            if (type == 'plan_edit') ...[
+              for (final r in (payload!['rows'] as List).cast<Map>()) ...[const SizedBox(height: Space.s), BeforeAfter(label: '${r['label']}', before: '${r['before']}', after: '${r['after']}')],
+              if (payload['open'] == true) ...[
+                const SizedBox(height: Space.s),
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.compare_arrows_rounded),
+                  label: const Text('Ouvrir l’aperçu'),
+                  onPressed: () => context.push('/plans/${payload['planId']}/edit'),
+                ),
+              ],
+            ],
+            if ((type == 'question' || type == 'plan_edit') && isLast) ...[
               const SizedBox(height: Space.s),
               Wrap(spacing: Space.s, runSpacing: Space.s, children: [
                 for (final q in (payload!['quickReplies'] as List).cast<String>())
@@ -414,7 +513,7 @@ class _Bubble extends StatelessWidget {
                   child: GlassCard(
                     padding: const EdgeInsets.all(12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Scénario ${s['index']} · ${s['name']}', style: Theme.of(context).textTheme.titleSmall),
+                      Text('Scénario ${s['index']} : ${s['name']}', style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 4),
                       AccessBadge(level: s['accessLevel'] as String, compact: true),
                       if (s['departure'] != null) Text('Départ ${_hm(s['departure'] as String)}${s['homeArrival'] != null ? ' · retour ${_hm(s['homeArrival'] as String)}' : ''}'),

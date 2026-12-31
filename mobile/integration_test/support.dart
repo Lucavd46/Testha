@@ -5,6 +5,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Dossier privé de l'application, lu et écrit par les scripts hôtes (adb run-as).
+const e2eDir = '/data/user/0/app.unlimited.unlimited/cache';
+
+/// Résultat d'un parcours lancé sans l'outil flutter (deux téléphones).
+void result(String text) {
+  debugPrint('E2E_RESULT $text');
+  try {
+    File('$e2eDir/e2e_result').writeAsStringSync(text, flush: true);
+  } catch (_) {}
+}
+
 /// Repère lu par le script CI (adb run-as) pour nommer les captures.
 /// Les print() d'un testWidgets sont captés par le framework de test et n'arrivent pas dans logcat :
 /// on écrit donc l'étape dans le dossier privé de l'app.
@@ -22,7 +33,25 @@ Future<void> waitFor(WidgetTester tester, Finder f, {Duration timeout = const Du
     await tester.pump(const Duration(milliseconds: 250));
     if (f.evaluate().isNotEmpty) return;
   }
-  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f');
+  // Ce qui est affiché à la place : le journal est souvent la seule trace lisible.
+  final seen = [for (final e in find.byType(Text).evaluate().take(40)) (e.widget as Text).data ?? (e.widget as Text).textSpan?.toPlainText()];
+  throw TestFailure('Introuvable après ${timeout.inSeconds} s : $f\nÀ l’écran : $seen');
+}
+
+/// Fuseau où il est environ [hour] h, et son décalage : une sortie qui part bientôt garde le même jour
+/// (ou finit le lendemain, le soir) quelle que soit l'heure à laquelle le parcours est lancé.
+({String zone, Duration offset}) zoneAround(int hour) {
+  var offset = (hour - DateTime.now().toUtc().hour) % 24;
+  if (offset > 12) offset -= 24;
+  // Dans « Etc/GMT », le signe est inversé : Etc/GMT-2 est en avance de deux heures.
+  return (zone: offset == 0 ? 'UTC' : 'Etc/GMT${offset > 0 ? '-' : '+'}${offset.abs()}', offset: Duration(hours: offset));
+}
+
+/// Appuie sur un bouton une fois actif : pendant un enregistrement il est affiché mais grisé, et l'appui serait perdu.
+Future<void> tapReady(WidgetTester tester, Key key) async {
+  final button = find.descendant(of: find.byKey(key), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton && w.enabled), matchRoot: true);
+  await waitFor(tester, button);
+  await tester.tap(button);
 }
 
 Future<void> waitGone(WidgetTester tester, Finder f, {Duration timeout = const Duration(seconds: 30)}) async {
@@ -106,6 +135,20 @@ Future<void> tapAbove(WidgetTester tester, Finder f) async {
   await hold(tester, 1);
 }
 
+/// Écrit comme une personne : toucher le champ, attendre le clavier, écrire, relire. Le clavier d'Android peut rendre
+/// un texte vide ou ancien s'il s'ouvre pendant l'écriture (vu en CI sur F13 et F14).
+Future<void> typeIn(WidgetTester tester, Finder field, String text) async {
+  await waitFor(tester, field);
+  String now() => tester.widget<TextField>(field).controller!.text;
+  for (var i = 0; i < 3 && now() != text; i++) {
+    await tester.tap(field);
+    await hold(tester, 2);
+    await tester.enterText(field, text);
+    await hold(tester, 1);
+  }
+  expect(now(), text, reason: 'texte écrit');
+}
+
 /// Remplit un champ, puis ferme le clavier (il recouvre le bas de l'écran sur l'émulateur).
 Future<void> fill(WidgetTester tester, String label, String value) async {
   final f = find.widgetWithText(TextField, label);
@@ -142,7 +185,7 @@ class Peer {
   static Future<Peer> create(String alias) async {
     final r = await testApi('POST', '/auth/register', expected: 201, body: {
       'email': '${alias.toLowerCase().replaceAll(' ', '-')}-${DateTime.now().microsecondsSinceEpoch}@test.invalid',
-      'password': 'TestUnlimited2026', 'displayName': alias, 'acceptPrivacy': true,
+      'password': 'TestUnlimited2026', 'displayName': alias, 'acceptPrivacy': true, 'confirmMinAge': 15,
     });
     final token = r['accessToken'] as String;
     final me = await testApi('PUT', '/together/me', token: token, body: {
@@ -157,4 +200,58 @@ class Peer {
   /// Identifiant de la relation avec [profileId] vue par ce membre.
   Future<String> connectionWith(String otherProfileId) async =>
       ((await call('GET', ''))['connections'] as List).cast<Map>().singleWhere((c) => (c['profile'] as Map)['id'] == otherProfileId)['id'] as String;
+}
+
+const testPassword = 'TestUnlimited2026';
+
+/// Compte fictif créé par l'API, avec un profil Together prêt.
+typedef TestAccount = ({String token, String pid, String email});
+Future<TestAccount> joinTogether(String alias) async {
+  final email = '${alias.toLowerCase()}-${DateTime.now().microsecondsSinceEpoch}@test.invalid';
+  final token = (await testApi('POST', '/auth/register', expected: 201, body: {'email': email, 'password': testPassword, 'displayName': alias, 'acceptPrivacy': true, 'confirmMinAge': 15}))['accessToken'] as String;
+  final version = (await testApi('GET', '/me/consents/needs', token: token))['version'];
+  await testApi('PATCH', '/me/profile', token: token, body: {'needsConsent': version, 'city': 'Paris', 'onboardingCompleted': true});
+  final me = await testApi('PUT', '/together/me', token: token, body: {'alias': alias, 'interests': <String>[], 'discoverable': false, 'acceptPublicProfile': true, ...togetherConsent});
+  return (token: token, pid: me['id'] as String, email: email);
+}
+
+/// Relation acceptée des deux côtés.
+Future<void> befriend(TestAccount a, TestAccount b) async {
+  await testApi('POST', '/together/invitations', token: a.token, expected: 204, body: {'profileId': b.pid});
+  final link = ((await testApi('GET', '/together', token: b.token))['connections'] as List).cast<Map>().firstWhere((c) => (c['profile'] as Map)['id'] == a.pid);
+  await testApi('POST', '/together/connections/${link['id']}/accept', token: b.token, expected: 204);
+}
+
+/// Connexion à l'écran, comme une personne.
+Future<void> loginOnScreen(WidgetTester tester, TestAccount u) async {
+  await waitFor(tester, find.text('Se connecter'));
+  await typeIn(tester, find.widgetWithText(TextField, 'Adresse e-mail'), u.email);
+  await typeIn(tester, find.widgetWithText(TextField, 'Mot de passe'), testPassword);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await hold(tester, 1);
+  await tester.tap(find.text('Se connecter'));
+  await waitFor(tester, find.text('Accueil'));
+  await hold(tester, 2);
+}
+
+/// Le mode avion est commandé par le script hôte : on attend que l'API ne réponde vraiment plus (ou réponde à nouveau).
+Future<void> network(WidgetTester tester, {required bool on}) async {
+  step(on ? 'cmd-reseau' : 'cmd-avion');
+  for (var i = 0; i < 60; i++) {
+    await hold(tester, 1);
+    var up = false;
+    try {
+      final c = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+      up = (await (await c.getUrl(Uri.parse('http://10.0.2.2:3000/health'))).close()).statusCode == 200;
+      c.close(force: true);
+    } catch (_) {}
+    if (up == on) return;
+  }
+  throw TestFailure('Réseau toujours ${on ? 'coupé' : 'présent'}');
+}
+
+/// Position du téléphone coupée par le script hôte.
+Future<void> positionOff(WidgetTester tester) async {
+  step('cmd-sans-position');
+  await hold(tester, 6);
 }

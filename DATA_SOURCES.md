@@ -29,6 +29,7 @@ Zones : **Nancy et Vandœuvre-lès-Nancy** (données réelles livrées) et **Lyo
    - les lieux sont enregistrés avec l'origine `IMPORTED`, jamais `isDemo` ;
    - chaque information a le statut **déclaré**, jamais « vérifié », et la date de collecte reste vide (non fournie par les sources) ;
    - une information communautaire modérée ou vérifiée sur place n'est **jamais écrasée** ; si l'import la contredit, elle passe en « contestée » ;
+   - une information que la source ne publie plus redevient **inconnue** (« oui → inconnu » dans l'historique), sauf si elle vient de la communauté ou d'une vérification ;
    - chaque changement de valeur est historisé (`AttributeChange`) et visible sur la fiche ;
    - un lieu disparu de la source est retiré, sauf s'il porte des avis, des favoris, des signalements ou des contributions ;
    - le retrait est **limité à l'emprise de la zone** de l'instantané (`meta.bbox`, ou à défaut l'enveloppe de ses lieux élargie d'environ 5 km) : importer Lyon ne retire jamais un lieu ou un événement de Nancy, et inversement. Un événement sans coordonnées n'est jamais retiré automatiquement.

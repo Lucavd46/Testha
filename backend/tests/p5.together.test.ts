@@ -111,7 +111,7 @@ describe('Freedom Together — confidentialité et consentement', () => {
     const report = items[0];
     expect(report.reporterId).toBeUndefined();
     expect(report.reportedId).toBeUndefined();
-    expect((await moderator.post('/api/v1/moderation/together/' + report.id + '/decision', { decision: 'remove' })).status).toBe(204);
+    expect((await moderator.post('/api/v1/moderation/together/' + report.id + '/decision', { decision: 'remove', explanation: 'Messages insistants après un refus clair.' })).status).toBe(204);
     expect((await dashboard(b)).me).toBeNull();
     expect((await b.get('/api/v1/me/profile')).body.city).toBe('Lyon');
     const exp = await a.get('/api/v1/me/export');

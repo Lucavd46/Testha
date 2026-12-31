@@ -5,7 +5,9 @@ import { ah, HttpError, notFound } from '../../lib/errors';
 import { uid } from '../../lib/auth';
 import { getFullProfile } from '../profile/service';
 import { assertPlaceVisible } from '../places/service';
-import { earliestArrival, findStop, latestDepartureBefore, OutOfValidityError, searchAllStops, snapshotAt, transitSnapshots, transitSource, type Point } from './transit';
+import { earliestArrival, findStop, latestDepartureBefore, missingNetworks, periodLabel, OutOfValidityError, searchAllStops, snapshotAt, transitSnapshots, transitSource, type Point } from './transit';
+import { redact } from '../../lib/redact';
+import { denialSchema, deny, isContested, observedDay, observedOnSchema, undeny } from '../places/reports';
 import { journeyOptions, obstaclesNear } from './service';
 import { alternativesAt, networkAt, NETWORKS } from './networks';
 
@@ -21,7 +23,8 @@ moveRouter.get(
     const mine = findStop((await getFullProfile(uid(req))).sensitive.homeStopId)?.snapshot ?? all[0];
     res.json({
       transit: mine ? transitSource(mine) : null,
-      networks: all.map(transitSource),
+      networks: all.map((n) => transitSource(n)),
+      missing: missingNetworks(),
       alternatives: NETWORKS.flatMap((n) => n.alternatives),
     });
   }),
@@ -100,7 +103,7 @@ moveRouter.post(
       });
     } catch (e) {
       if (e instanceof OutOfValidityError) {
-        throw new HttpError(422, 'outside_timetable', 'Date hors de la période des horaires publiés');
+        throw new HttpError(422, 'outside_timetable', `Date hors de la période des horaires publiés (${periodLabel(s)})`);
       }
       throw e;
     }
@@ -117,6 +120,8 @@ export const obstacleSchema = z.object({
   stopId: z.string().max(40).optional(),
   /** Durée prévue de l'obstacle (jours) : 1 à 90, 7 par défaut. */
   durationDays: z.number().int().min(1).max(90).default(7),
+  /** Jour de l'observation, AAAA-MM-JJ. */
+  observedOn: observedOnSchema,
 });
 
 moveRouter.post(
@@ -132,11 +137,22 @@ moveRouter.post(
     }
     if (lat == null || lon == null) throw new HttpError(400, 'location_required', 'Choisissez un arrêt ou une position');
     const userId = uid(req);
+    const observedOn = observedDay(b.observedOn);
+    const me = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true } });
+    const { text } = redact(b.description, [me.displayName]);
+    const expiresAt = new Date(Date.now() + b.durationDays * 86400_000);
+    // Le même obstacle, encore en attente : on le met à jour au lieu de l'empiler.
+    const same = await prisma.obstacleReport.findFirst({ where: { userId, kind: b.kind, status: 'PENDING', expiresAt: { gt: new Date() }, ...(b.stopId ? { stopId: b.stopId } : { stopId: null, lat, lon }) } });
+    if (same) {
+      const o = await prisma.obstacleReport.update({ where: { id: same.id }, data: { observedOn, expiresAt, ...(text ? { description: text } : {}) } });
+      res.status(201).json({ id: o.id, status: o.status, expiresAt: o.expiresAt, message: 'Vous l’aviez déjà signalé : la date est mise à jour.' });
+      return;
+    }
     // Anti-abus simple : 20 signalements en attente maximum par compte.
     const pending = await prisma.obstacleReport.count({ where: { userId, status: 'PENDING' } });
     if (pending >= 20) throw new HttpError(429, 'too_many_pending', 'Trop de signalements en attente de modération');
     const o = await prisma.obstacleReport.create({
-      data: { userId, kind: b.kind, description: b.description ?? null, lat, lon, stopId: b.stopId ?? null, expiresAt: new Date(Date.now() + b.durationDays * 86400_000) },
+      data: { userId, kind: b.kind, description: text, lat, lon, stopId: b.stopId ?? null, observedOn, expiresAt },
     });
     res.status(201).json({ id: o.id, status: o.status, expiresAt: o.expiresAt, message: 'Merci : le signalement sera visible après vérification par la modération.' });
   }),
@@ -156,6 +172,7 @@ moveRouter.get(
       where: { ...box, OR: [{ status: 'PUBLISHED', expiresAt: { gt: new Date() } }, { userId }] },
       orderBy: { createdAt: 'desc' },
       take: 200,
+      include: { denials: { select: { userId: true, observedOn: true } } },
     });
     res.json({
       items: rows.map((o) => ({
@@ -168,11 +185,24 @@ moveRouter.get(
         status: o.status,
         expiresAt: o.expiresAt,
         createdAt: o.createdAt,
+        observedOn: o.observedOn.toISOString().slice(0, 10),
+        contested: isContested(o),
+        deniedByMe: o.denials.some((d) => d.userId === userId),
         mine: o.userId === userId,
       })),
     });
   }),
 );
+
+/** « Je n'ai pas vu cet obstacle » : l'information devient incertaine, elle n'est pas effacée. */
+moveRouter.put('/obstacles/:id/denial', ah(async (req, res) => {
+  await deny(uid(req), { obstacleId: z.string().uuid().parse(req.params.id) }, denialSchema.parse(req.body ?? {}).observedOn);
+  res.status(204).end();
+}));
+moveRouter.delete('/obstacles/:id/denial', ah(async (req, res) => {
+  await undeny(uid(req), { obstacleId: z.string().uuid().parse(req.params.id) });
+  res.status(204).end();
+}));
 
 /** L'auteur peut déclarer l'obstacle levé ou retirer son signalement. */
 moveRouter.post(

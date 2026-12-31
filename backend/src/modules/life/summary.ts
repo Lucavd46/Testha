@@ -1,4 +1,6 @@
+import { deadlines as outingDeadlines, type Live } from '../outing/live';
 import { addLocalDays, atLocalTime, fmtDayFr, fmtHm, fromLocalDateStr, localDateStr } from '../../lib/tz';
+import { plural } from '../../lib/plural';
 import { agendaFor, freeWindows, type AgendaItem } from './agenda';
 import { prisma } from '../../lib/prisma';
 import { getFullProfile } from '../profile/service';
@@ -15,7 +17,8 @@ export async function daySummary(userId: string, date: string | undefined, now =
   const dayEnd = addLocalDays(dayStart, 1, tz);
   const a = await agendaFor(userId, dayStart, dayEnd, now);
   const fmt = (d: Date) => fmtHm(d, tz);
-  const main = a.items.filter((i) => i.kind !== 'prep');
+  // Une aide pas encore trouvée est un point d'attention, pas un élément prévu.
+  const main = a.items.filter((i) => i.kind !== 'prep' && !i.toCover);
   const isToday = localDateStr(now, tz) === localDateStr(dayStart, tz);
   const upcoming = isToday ? main.filter((i) => i.endAt > now) : main;
   const care = main.filter((i) => i.prescribed || i.category === 'CARE');
@@ -28,19 +31,19 @@ export async function daySummary(userId: string, date: string | undefined, now =
   else if (!upcoming.length) lines.push(`${dayLabel}, tout ce qui était prévu est passé.`);
   else {
     const first = upcoming[0];
-    lines.push(`${dayLabel} : ${upcoming.length} élément(s)${isToday ? ' à venir' : ''}. ${isToday && first.startAt <= now ? 'En cours' : 'Premier'} : « ${first.title} » à ${fmt(first.startAt)}.`);
+    lines.push(`${dayLabel} : ${plural(upcoming.length, 'élément')}${isToday ? ' à venir' : ''}. ${isToday && first.startAt <= now ? 'En cours' : 'Premier'} : « ${first.title} » à ${fmt(first.startAt)}.`);
   }
   if (care.length) lines.push(`Soins prévus : ${care.map((c) => `${c.title} (${fmt(c.startAt)})`).join(', ')}. Ils ne sont jamais déplacés par l’application.`);
   const helperVisits = aid.filter((i) => i.helperName);
   if (helperVisits.length) lines.push(`Passages prévus : ${helperVisits.map((i) => `${i.helperName} à ${fmt(i.startAt)}`).join(', ')}.`);
   if (preps.length) lines.push(`Temps de préparation réservé : ${preps.reduce((s, p) => s + (p.endAt.getTime() - p.startAt.getTime()) / 60_000, 0)} min au total.`);
-  if (a.conflicts.length) lines.push(`${a.conflicts.length} conflit(s) à regarder.`);
-  if (a.issues.length) lines.push(`${a.issues.length} point(s) d’attention.`);
+  if (a.conflicts.length) lines.push(`${plural(a.conflicts.length, 'conflit')} à regarder.`);
+  if (a.issues.length) lines.push(`${plural(a.issues.length, 'point')} d’attention.`);
   if (windows.length) {
     const longest = [...windows].sort((x, y) => y.endAt.getTime() - y.startAt.getTime() - (x.endAt.getTime() - x.startAt.getTime()))[0];
     lines.push(`Plus long moment libre : ${fmt(longest.startAt)}–${fmt(longest.endAt)}.`);
   } else if (main.length) lines.push('Pas de moment libre de plus de 45 min dans vos heures choisies.');
-  const strip = (i: AgendaItem) => ({ id: i.id, kind: i.kind, title: i.title, category: i.category, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed, isFixed: i.isFixed, helperName: i.helperName, prepMinutes: i.prepMinutes });
+  const strip = (i: AgendaItem) => ({ id: i.id, kind: i.kind, title: i.title, category: i.category, startAt: i.startAt, endAt: i.endAt, prescribed: i.prescribed, isFixed: i.isFixed, helperName: i.helperName, prepMinutes: i.prepMinutes, toCover: i.toCover });
   return {
     date: localDateStr(dayStart, tz),
     timeZone: tz,
@@ -67,7 +70,7 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
     const qe = atLocalTime(d, s.quietEnd, tz);
     return qs < qe ? d >= qs && d < qe : d >= qs || d < qe;
   };
-  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep' | 'admin'; quiet: boolean; important: boolean }> = [];
+  const out: Array<{ id: string; itemId: string; at: Date; startAt: Date; title: string; publicText: string; minutesBefore: number; kind: 'start' | 'prep' | 'admin' | 'question' | 'outing'; quiet: boolean; important: boolean }> = [];
   for (const it of a.items) {
     if (it.kind === 'prep' || it.kind === 'profile_routine') continue;
     for (const m of it.reminderMinutes) {
@@ -119,6 +122,27 @@ export async function remindersFor(userId: string, from: Date, to: Date, now = n
         important: false,
       });
     }
+  }
+  // Sortie en cours, si la personne l'a demandé : échéances du déroulé actuel. Un nouveau déroulé remplace les anciennes.
+  const live = await prisma.outingSession.findFirst({ where: { userId, state: 'ACTIVE', remindersOn: true }, select: { id: true, step: true, content: true } });
+  if (live) {
+    for (const d of outingDeadlines(live.content as unknown as Live, live.step, now)) {
+      if (d.at < from || d.at >= to) continue;
+      out.push({ id: `outing:${live.id}:${d.key}:${+d.at}`, itemId: live.id, at: d.at, startAt: d.at, title: d.text, publicText: `Rappel UNLIMITED à ${fmtHm(d.at, tz)}`, minutesBefore: 0, kind: 'outing', quiet: false, important: false });
+    }
+  }
+  // Réponse attendue d'un lieu : rappel choisi par la personne. Le nom du lieu ne sort pas sur l'écran verrouillé.
+  const waiting = await prisma.venueAnswer.findMany({ where: { userId, state: 'ASKED', remindAt: { gte: from, lt: to, gt: now } }, select: { id: true, remindAt: true, content: true } });
+  for (const w of waiting) {
+    const at = w.remindAt!;
+    out.push({ id: `answer:${w.id}`, itemId: w.id, at, startAt: at, title: `Réponse attendue : ${(w.content as unknown as { placeName: string }).placeName}`, publicText: 'Rappel UNLIMITED : une réponse est attendue', minutesBefore: 0, kind: 'question', quiet: inQuiet(at), important: false });
+  }
+  // Relance d'une demande de place ou d'assistance, à 10 h. Ni le service ni la nature de la demande sur l'écran verrouillé.
+  const followUps = await prisma.requestFile.findMany({ where: { userId, followUpOn: { gte: localDateStr(from, tz), lte: localDateStr(to, tz) } }, select: { id: true, title: true, followUpOn: true } });
+  for (const f of followUps) {
+    const at = atLocalTime(fromLocalDateStr(f.followUpOn!, tz), '10:00', tz);
+    if (at < from || at >= to || at <= now) continue;
+    out.push({ id: `request:${f.id}`, itemId: f.id, at, startAt: at, title: `Relance prévue : ${f.title}`, publicText: 'Rappel UNLIMITED : une réponse est attendue', minutesBefore: 0, kind: 'question', quiet: inQuiet(at), important: false });
   }
   out.sort((x, y) => x.at.getTime() - y.at.getTime());
   return { timeZone: tz, lockScreenDetails: s.lockScreenDetails, reminders: out };

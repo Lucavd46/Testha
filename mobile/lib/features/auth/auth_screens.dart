@@ -12,7 +12,7 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Center(child: Semantics(label: 'UNLIMITED, chargement', child: const _Logo(size: 40))),
+        body: Center(child: Semantics(label: 'Envol, chargement', child: const _Logo(size: 40))),
       );
 }
 
@@ -22,17 +22,20 @@ class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return ExcludeSemantics(
+    return Semantics(label: 'Envol', excludeSemantics: true,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(size * 0.3),
-          child: Image.asset('assets/brand/icon.png', width: size * 1.35, height: size * 1.35, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+          borderRadius: BorderRadius.circular(size * .43),
+          child: Image.asset('assets/brand/icon.png',
+              width: size * 1.35, height: size * 1.35, excludeFromSemantics: true),
         ),
         SizedBox(width: size * 0.35),
         Flexible(
-          child: ShaderMask(
-            shaderCallback: (r) => LinearGradient(colors: [p.primary, p.accent]).createShader(r),
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text('UNLIMITED', maxLines: 1, style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: Colors.white))),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Envol', maxLines: 1, style: TextStyle(
+              fontSize: size, fontWeight: FontWeight.w900, letterSpacing: -1.5, color: p.onSurface,
+            )),
           ),
         ),
       ]),
@@ -60,7 +63,7 @@ class AuthScaffold extends StatelessWidget {
                 const SizedBox(height: Space.l),
                 const _Logo(),
                 const SizedBox(height: Space.s),
-                Text('Vis ta vie, pas tes contraintes.', style: t.titleMedium?.copyWith(color: context.palette.muted)),
+                Text('Vos sorties, à votre rythme.', style: t.titleMedium?.copyWith(color: context.palette.muted)),
                 const SizedBox(height: Space.xl),
                 Semantics(header: true, child: Text(title, style: t.headlineMedium)),
                 const SizedBox(height: Space.xs),
@@ -187,7 +190,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         OutlinedButton(onPressed: _busy ? null : () => context.go('/register'), child: const Text('Créer un compte')),
         const SizedBox(height: Space.s),
         TextButton(onPressed: _busy ? null : () => context.push('/forgot-password'), child: const Text('Mot de passe oublié')),
-        TextButton(onPressed: _busy ? null : () => context.push('/welcome'), child: const Text('Découvrir UNLIMITED')),
+        TextButton(onPressed: _busy ? null : () => context.push('/welcome'), child: const Text('Découvrir Envol')),
         const SizedBox(height: Space.l),
         if (EnvPolicy.current.allowsServerOverride) ...[
           OutlinedButton.icon(

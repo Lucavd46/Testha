@@ -27,6 +27,9 @@ class EnvPolicy {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) return 'Adresse invalide';
     if (uri.scheme != 'https' && uri.scheme != 'http') return 'Seules les adresses http(s) sont acceptées';
+    if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
+      return 'Saisissez une adresse sans identifiants, paramètres ni fragment.';
+    }
     if (isProd) {
       if (uri.scheme != 'https') return 'HTTPS obligatoire en production';
       if (!approvedHosts.contains(uri.host.toLowerCase())) return 'Serveur non approuvé pour cette version de l’app';

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Parcours E2E sur émulateur Android (lancé par la CI dans android-emulator-runner).
 # Usage : e2e_android.sh [app|together|vagues]   (« app » : parcours général ; « together » : Freedom Together, puis petit écran)
-# Prérequis : API UNLIMITED joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
+# Prérequis : API Envol joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SUITE=${1:-app}
@@ -51,7 +51,7 @@ run_target() {
           if [ "${did:-}" != "$s" ]; then
             did=$s
             adb shell input keyevent KEYCODE_HOME; sleep 6; capture f2805-accueil-du-telephone
-            tap_node 'content-desc="[^"]*ouvrir dans UNLIMITED' || { echo "Widget introuvable sur l'écran d'accueil"; adb shell am start -n app.unlimited.unlimited/.MainActivity; }
+            tap_node 'content-desc="[^"]*ouvrir dans Envol' || { echo "Widget introuvable sur l'écran d'accueil"; adb shell am start -n app.unlimited.unlimited/.MainActivity; }
           fi
           sleep 1; continue ;;
         cmd-voir-accueil)

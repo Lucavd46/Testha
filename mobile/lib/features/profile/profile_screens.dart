@@ -335,7 +335,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
         SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Ouvrir Explorer sur la carte'), subtitle: const Text('Sinon, la liste s’affiche en premier'), value: s.exploreMapFirst, onChanged: (v) => c.update(s.copyWith(exploreMapFirst: v))),
         const SizedBox(height: Space.m),
         Text('L’ordre des sections de l’accueil se règle depuis l’accueil (bouton Personnaliser). '
-            'UNLIMITED fonctionne avec TalkBack, VoiceOver, Voice Access, Contrôle vocal, les contacteurs et un clavier.',
+            'Envol fonctionne avec TalkBack, VoiceOver, Voice Access, Contrôle vocal, les contacteurs et un clavier.',
             style: TextStyle(color: context.palette.muted)),
       ]),
     );

@@ -467,6 +467,13 @@ class DemoData {
   /// Soins et aides retirés du planning, des résumés et des rappels d'essai, avec ce qui en dépend.
   void _eraseCare() {
     final erased = {for (final i in _agenda['items'] as List) if (_revealsCare(i as Map)) i['id']};
+    // Les résumés journaliers conservent l’id de préparation mais pas son parentId.
+    // Résoudre les liens avant de supprimer les lignes de l’agenda.
+    for (final item in (_agenda['items'] as List).cast<Map>()) {
+      if (item['parentId'] != null && erased.contains(item['parentId']) && item['id'] != null) {
+        erased.add(item['id']);
+      }
+    }
     bool keep(Object? i) => !erased.contains((i as Map)['id']) && !erased.contains(i['parentId']);
     final items = [for (final i in _agenda['items'] as List) if (keep(i)) i];
     _agenda['items'] = items;

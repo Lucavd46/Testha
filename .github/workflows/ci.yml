@@ -82,7 +82,18 @@ jobs:
       - name: APK de test (HTTP local autorisé)
         env:
           ORG_GRADLE_PROJECT_allowCleartext: 'true'
-        run: flutter build apk --release --split-per-abi
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --release --split-per-abi 2>&1 | tee "$RUNNER_TEMP/apk.log"; then
+              exit 0
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Eiq 'status code (429|502|503|504)|Too Many Requests|Connection timed out' "$RUNNER_TEMP/apk.log"; then
+              exit 1
+            fi
+            sleep "$((attempt * 45))"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: unlimited-apk

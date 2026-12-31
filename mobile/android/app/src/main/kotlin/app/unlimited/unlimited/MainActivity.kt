@@ -18,6 +18,14 @@ import java.io.File
  * la valeur (liste blanche) et n'ouvre l'écran qu'une fois la personne connectée.
  */
 class MainActivity : FlutterFragmentActivity() {
+    // Ne pas exposer les pièces et les trajets dans la vue des tâches récentes.
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33) {
+            setRecentsScreenshotEnabled(false)
+        }
+    }
+
     private var pendingRoute: Map<String, String?>? = null
     private var pendingText: String? = null
     private var channel: MethodChannel? = null

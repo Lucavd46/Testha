@@ -1,11 +1,11 @@
 {
-    "name": "unlimited",
-    "short_name": "unlimited",
+    "name": "Envol",
+    "short_name": "Envol",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#082938",
+    "theme_color": "#082938",
+    "description": "Vos sorties, à votre rythme.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

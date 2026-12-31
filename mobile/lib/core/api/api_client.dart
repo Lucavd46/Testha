@@ -134,6 +134,7 @@ final dioProvider = Provider<Dio>((ref) {
   final storage = ref.watch(tokenStorageProvider);
   final dio = Dio(BaseOptions(
     baseUrl: '$baseUrl/api/v1',
+    followRedirects: false,
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 30),
     contentType: 'application/json',
@@ -142,9 +143,9 @@ final dioProvider = Provider<Dio>((ref) {
   if (ref.watch(settingsProvider.select((s) => s.demo))) dio.httpClientAdapter = ref.watch(demoServerProvider);
   Future<String?>? refreshing;
 
-  Future<String?> doRefresh() async {
+  Future<String?> doRefresh(String? expectedAccess) async {
     final t = await storage.read();
-    if (t.refresh == null) return null;
+    if (t.refresh == null || t.access != expectedAccess) return null;
     try {
       if (EnvPolicy.current.check(baseUrl) != null) return null;
       // Même client et mêmes délais. /auth/refresh est exclu du refresh automatique
@@ -158,7 +159,7 @@ final dioProvider = Provider<Dio>((ref) {
       // La session ne doit être effacée que sur un refus explicite de l'API,
       // pas sur un timeout, une perte de réseau, une 409 de concurrence ou une 5xx.
       final error = ApiException.from(e);
-      if (error.status == 401 && error.code == 'invalid_refresh') {
+      if (error.status == 401 && error.code == 'invalid_refresh' && (await storage.read()).refresh == t.refresh) {
         await storage.clear();
         ref.read(sessionExpiredProvider.notifier).bump();
         return null;
@@ -170,12 +171,19 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(InterceptorsWrapper(
     onRequest: (options, handler) async {
       // Garde-fou : aucune requête vers un serveur non autorisé (HTTP ou hôte non approuvé en production).
-      final refusal = EnvPolicy.current.check(options.baseUrl);
+      final refusal = EnvPolicy.current.check(options.baseUrl) ??
+          (options.uri.origin != Uri.parse(baseUrl).origin ? 'Serveur différent de celui de la session.' : null);
       if (refusal != null) {
         return handler.reject(DioException(requestOptions: options, type: DioExceptionType.cancel, error: refusal, message: refusal));
       }
       if (!options.path.startsWith('/auth/')) {
         final t = await storage.read();
+        // Une tentative différée ne doit pas migrer vers un autre compte.
+        final prior = options.headers['authorization'];
+        if ((options.extra['attempt'] != null || options.extra['retried'] == true) &&
+            prior != (t.access == null ? null : 'Bearer ${t.access}')) {
+          return handler.reject(DioException(requestOptions: options, type: DioExceptionType.cancel, error: 'Session modifiée. Relancez la demande.'));
+        }
         if (t.access != null) options.headers['authorization'] = 'Bearer ${t.access}';
       }
       handler.next(options);
@@ -194,7 +202,11 @@ final dioProvider = Provider<Dio>((ref) {
         }
       }
       if (e.response?.statusCode == 401 && !req.path.startsWith('/auth/') && req.extra['retried'] != true) {
-        refreshing ??= doRefresh().whenComplete(() => refreshing = null);
+        final current = await storage.read();
+        if (req.headers['authorization'] != (current.access == null ? null : 'Bearer ${current.access}')) {
+          return handler.next(e);
+        }
+        refreshing ??= doRefresh(current.access).whenComplete(() => refreshing = null);
         String? token;
         try {
           token = await refreshing;

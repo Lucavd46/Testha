@@ -30,7 +30,7 @@ class UnlimitedApp extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
-      title: 'UNLIMITED',
+      title: 'Envol',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       locale: const Locale('fr', 'FR'),
@@ -39,7 +39,7 @@ class UnlimitedApp extends ConsumerWidget {
       themeMode: switch (s.theme) { 'light' => ThemeMode.light, 'dark' => ThemeMode.dark, _ => ThemeMode.system },
       builder: (context, child) {
         final mq = MediaQuery.of(context);
-        // Respecte les réglages système (taille du texte, animations, contraste) et les préférences UNLIMITED.
+        // Respecte les réglages système (taille du texte, animations, contraste) et les préférences Envol.
         final reduce = s.reduceMotion || mq.disableAnimations;
         final contrast = s.highContrast || mq.highContrast;
         final scaler = s.largeText ? TextScaler.linear(mq.textScaler.scale(1) * 1.3) : mq.textScaler;

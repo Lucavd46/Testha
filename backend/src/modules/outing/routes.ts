@@ -1,3 +1,4 @@
+import { visiblePlan } from '../../lib/catalogue';
 import { Prisma, type OutingSession } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -43,9 +44,10 @@ export const restoreSchema = z.object({ number: z.number().int().min(1), version
 export const remindersSchema = z.object({ on: z.boolean() });
 
 async function own(userId: string, sessionId: string) {
-  const s = await prisma.outingSession.findFirst({ where: { id: sessionId, userId } });
-  if (!s) throw notFound('Sortie');
-  return s as unknown as Session;
+  const s = await prisma.outingSession.findFirst({ where: { id: sessionId, userId }, include: { plan: { select: { content: true } } } });
+  if (!s || !visiblePlan(s.plan)) throw notFound('Sortie');
+  const { plan: _parent, ...session } = s;
+  return session as unknown as Session;
 }
 function active(s: Session, version?: number) {
   if (s.state !== 'ACTIVE') throw new HttpError(409, 'ended', 'Cette sortie est terminée');
@@ -133,7 +135,7 @@ export async function liveFromPlan(content: PlanContent, companion: boolean): Pr
 /** Lancer la sortie, le jour J. Rejouable : un second appui rend la même sortie. */
 export async function startSession(userId: string, planId: string, now = new Date()) {
   const plan = await prisma.plan.findFirst({ where: { id: planId, userId }, include: { outingSession: true } });
-  if (!plan) throw notFound('Plan');
+  if (!plan || !visiblePlan(plan)) throw notFound('Plan');
   const existing = plan.outingSession as unknown as Session | null;
   if (existing) return existing;
   const c = plan.content as unknown as PlanContent;
@@ -243,7 +245,8 @@ outingRouter.post('/', ah(async (req, res) => {
   res.status(201).json(await view(s));
 }));
 outingRouter.get('/current', ah(async (req, res) => {
-  const s = (await prisma.outingSession.findFirst({ where: { userId: uid(req), state: 'ACTIVE' } })) as unknown as Session | null;
+  const row = await prisma.outingSession.findFirst({ where: { userId: uid(req), state: 'ACTIVE' }, include: { plan: { select: { content: true } } } });
+  const s = row && visiblePlan(row.plan) ? row as unknown as Session : null;
   res.json({ session: s && (await view(s)) });
 }));
 outingRouter.get('/:id', ah(async (req, res) => { res.json(await view(await own(uid(req), id(req)))); }));

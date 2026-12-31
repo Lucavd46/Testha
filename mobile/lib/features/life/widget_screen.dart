@@ -66,7 +66,7 @@ class _WidgetScreenState extends ConsumerState<WidgetScreen> with WidgetsBinding
     return Scaffold(
       appBar: AppBar(title: const BarTitle('Prochaine étape')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
-        const Text('Un cadre sur votre écran d’accueil : l’heure de ce qui vient ensuite. Un appui ouvre votre plan ou votre planning.'),
+        const Text('Un cadre sur votre écran d’accueil : l’heure de ce qui vient ensuite. Un appui ouvre le détail.'),
         const SectionHeader('Ce que le cadre montre'),
         RadioGroup<String>(
           groupValue: detail,
@@ -88,10 +88,10 @@ class _WidgetScreenState extends ConsumerState<WidgetScreen> with WidgetsBinding
           if (_manual)
             const Padding(
               padding: EdgeInsets.only(top: Space.s),
-              child: Text('Votre téléphone ne permet pas de l’ajouter d’ici. Restez appuyé sur un espace vide de l’écran d’accueil, choisissez « Widgets », puis Envol. Une personne peut le faire pour vous : aucune donnée ne lui est montrée.', key: Key('widget-manual')),
+              child: Text('Votre téléphone ne permet pas de l’ajouter d’ici. Restez appuyé sur un espace vide de l’écran d’accueil, choisissez « Widgets », puis SEUIL. Une personne peut le faire pour vous : aucune donnée ne lui est montrée.', key: Key('widget-manual')),
             ),
           const SizedBox(height: Space.s),
-          Text('Il se met à jour quand vous ouvrez ou quittez Envol, et écrit l’heure de sa dernière mise à jour. Un changement fait sur un autre appareil n’y apparaît qu’ensuite. Il s’efface quand vous vous déconnectez.', style: TextStyle(color: p.muted)),
+          Text('Il se met à jour quand vous ouvrez ou quittez SEUIL, et écrit l’heure de sa dernière mise à jour. Un changement fait sur un autre appareil n’y apparaît qu’ensuite. Il s’efface quand vous vous déconnectez.', style: TextStyle(color: p.muted)),
         ],
         const SectionHeader('Ouvrir d’un appui'),
         const Text('« Demander de l’aide » et « Sortie en cours » peuvent aussi devenir des raccourcis de l’écran d’accueil.'),

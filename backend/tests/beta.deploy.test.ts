@@ -1,7 +1,14 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { assertProductionConfig, config, databaseUsesTls } from '../src/config';
+import { assertProductionConfig, config, databaseUsesTls, registrationAge } from '../src/config';
 import { app } from './helpers';
+
+it('SEUIL impose 18 ans en production même avec une ancienne configuration', () => {
+  for (const age of [15, 16, 17, 18]) {
+    expect(registrationAge('production', age)).toBe(18);
+    expect(registrationAge('test', age)).toBe(age);
+  }
+});
 
 const CODE = 'beta-unlimited-2027-code';
 const body = (extra: Record<string, unknown> = {}) => ({

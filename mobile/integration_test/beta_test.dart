@@ -54,7 +54,7 @@ void main() {
 
     // 1. Présentation, avec le confort d'affichage, avant tout compte.
     await waitFor(tester, find.text('Se connecter'));
-    await tap(find.text('Découvrir Envol'));
+    await tap(find.text('Découvrir SEUIL'));
     await waitFor(tester, find.text('Sortir, à votre façon'));
     await shot(tester, 'b101-bienvenue');
     await tester.tap(find.text('Continuer'));

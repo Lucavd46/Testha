@@ -1,5 +1,5 @@
 name: unlimited
-description: "Envol — Vos sorties, à votre rythme."
+description: "SEUIL — Sortir, et rentrer, en confiance."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -87,10 +87,21 @@ flutter:
 
   assets:
     - assets/brand/icon.png
+    - assets/fonts/OFL-sora.txt
+    - assets/fonts/OFL-atkinsonhyperlegible.txt
     # Mode essai (données fictives) : voir tools/demo/capture.mjs.
     - assets/demo/snapshot.json
   # Horizon 3.0 : police contemporaine embarquée (OFL, voir assets/fonts/OFL-PlusJakartaSans.txt).
   fonts:
+    - family: AtkinsonHyperlegible
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora.ttf
     - family: PlusJakartaSans
       fonts:
         - asset: assets/fonts/PlusJakartaSans-Regular.ttf

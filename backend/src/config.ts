@@ -16,7 +16,7 @@ const schema = z.object({
   AI_BASE_URL: z.string().optional(),
   /** Budget IA externe : nombre maximal d'appels par utilisateur et par jour. */
   AI_DAILY_CALLS_PER_USER: z.coerce.number().int().min(0).default(30),
-  /** Afficher les données de démonstration. Par défaut : oui en dev/test, non en production. */
+  /** Afficher les données de démonstration. Uniquement en développement ou test, jamais en production. */
   SHOW_DEMO_DATA: z.enum(['true', 'false']).optional(),
   /** Les conversations inactives depuis plus longtemps sont supprimées (minimisation RGPD). */
   CONVERSATION_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
@@ -43,9 +43,15 @@ if (!parsed.success) {
   throw new Error(`Configuration invalide : ${names}`);
 }
 
+/** SEUIL est réservé aux adultes. Les scénarios historiques restent rejouables hors production. */
+export function registrationAge(environment: string, configured: number) {
+  return environment === 'production' ? 18 : configured;
+}
+
 export const config = {
   ...parsed.data,
-  SHOW_DEMO_DATA: parsed.data.SHOW_DEMO_DATA ? parsed.data.SHOW_DEMO_DATA === 'true' : parsed.data.NODE_ENV !== 'production',
+  BETA_MIN_AGE: registrationAge(parsed.data.NODE_ENV, parsed.data.BETA_MIN_AGE),
+  SHOW_DEMO_DATA: parsed.data.NODE_ENV !== 'production' && parsed.data.SHOW_DEMO_DATA !== 'false',
   TOGETHER_ENABLED: parsed.data.TOGETHER_ENABLED ? parsed.data.TOGETHER_ENABLED === 'true' : parsed.data.NODE_ENV !== 'production',
 };
 process.env.TZ = config.TZ;

@@ -127,6 +127,7 @@ class InfoStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final (String l, Color c, IconData i) = switch (status) {
+      'CONFIRMED' => ('Confirmé', p.primary, Icons.people_outline_rounded),
       'VERIFIED' => ('Vérifié', p.verified, Icons.verified_rounded),
       'DECLARED' => ('Déclaré', p.declared, Icons.campaign_rounded),
       _ => ('Inconnu', p.unknown, Icons.help_outline_rounded),

@@ -122,7 +122,7 @@ void main() {
       await c.read(authProvider.notifier).logout();
       await hold(tester, 2);
       final t = await texts();
-      check(t[1] == 'Ouvrez Envol pour l’afficher' && !t.join().contains('Concert') && t[3].isEmpty, 'Widget après déconnexion inattendu : $t');
+      check(t[1] == 'Ouvrez SEUIL pour l’afficher' && !t.join().contains('Concert') && t[3].isEmpty, 'Widget après déconnexion inattendu : $t');
       step('cmd-voir-accueil');
       await hold(tester, 12);
       final ben = await joinTogether('Ben');

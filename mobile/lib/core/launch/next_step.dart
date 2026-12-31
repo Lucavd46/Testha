@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -81,7 +82,9 @@ class NextStepWidget {
       if (await count() == 0) return;
       final account = await currentAccount(storage);
       if (account == null) return;
-      final steps = await repo.nextSteps();
+      final beta = _ref.read(seuilProvider);
+      final all = await repo.nextSteps();
+      final steps = beta ? all.where((s) => s.planId != null).toList() : all;
       if (cache.session != session || await currentAccount(storage) != account) return;
       await _channel.invokeMethod<void>('setNextStep', nextStepPayload(steps, account: account, detail: _ref.read(settingsProvider).widgetDetail, at: DateTime.now()));
       // Déconnexion pendant l'envoi : elle a déjà effacé, on efface à nouveau.

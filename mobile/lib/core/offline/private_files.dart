@@ -1,3 +1,4 @@
+import '../settings/app_settings.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -133,4 +134,4 @@ class MemoryPrivateFiles extends PrivateFiles {
 }
 
 /// Sur le web, rien n'est gardé après la fermeture de l'onglet.
-final privateFilesProvider = Provider<PrivateFiles>((ref) => kIsWeb ? MemoryPrivateFiles() : EncryptedPrivateFiles());
+final privateFilesProvider = Provider<PrivateFiles>((ref) => kIsWeb || ref.watch(isolatedTrialProvider) ? MemoryPrivateFiles() : EncryptedPrivateFiles());

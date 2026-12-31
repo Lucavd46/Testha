@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,7 +31,9 @@ class AppSettings {
   final bool reduceMotion;
   final bool largeText;
   final bool highContrast;
-  final String theme; // system | light | dark
+  final String theme; // system = automatique dans SEUIL, light / dark = choix manuel
+  final bool? calmDay;
+  bool get calm => calmDay ?? simplified;
   /// Notifications Together sur cet appareil : désactivées tant que la personne ne les active pas.
   final bool togetherAlerts;
   /// Mode autonomie maximale (motricité réduite) : grandes cibles, raccourcis, commande vocale.
@@ -66,6 +69,7 @@ class AppSettings {
     required this.largeText,
     required this.highContrast,
     required this.theme,
+    this.calmDay,
     this.togetherAlerts = false,
     this.autonomy = false,
     this.touchSize = 48,
@@ -98,6 +102,7 @@ class AppSettings {
     bool? largeText,
     bool? highContrast,
     String? theme,
+    bool? calmDay,
     bool? togetherAlerts,
     bool? autonomy,
     int? touchSize,
@@ -118,6 +123,7 @@ class AppSettings {
         largeText: largeText ?? this.largeText,
         highContrast: highContrast ?? this.highContrast,
         theme: theme ?? this.theme,
+        calmDay: calmDay ?? this.calmDay,
         togetherAlerts: togetherAlerts ?? this.togetherAlerts,
         autonomy: autonomy ?? this.autonomy,
         touchSize: touchSize ?? this.touchSize,
@@ -151,6 +157,10 @@ class SettingsController extends Notifier<AppSettings> {
       largeText: p.getBool('largeText') ?? false,
       highContrast: p.getBool('highContrast') ?? false,
       theme: p.getString('theme') ?? 'system',
+      // Conserver les préférences des installations antérieures à J5.
+      calmDay: p.getBool('seuil.calmDay') ?? (p.containsKey('theme')
+          ? (p.getBool('autonomy') ?? false) && (p.getBool('simpleView') ?? false)
+          : null),
       togetherAlerts: p.getBool('togetherAlerts') ?? false,
       autonomy: p.getBool('autonomy') ?? false,
       touchSize: kTouchSizes.contains(p.getInt('touchSize')) ? p.getInt('touchSize')! : 48,
@@ -166,6 +176,7 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> update(AppSettings s) async {
     state = s;
+    if (s.calmDay != null) await _p.setBool('seuil.calmDay', s.calmDay!);
     await _p.setString('apiUrl', s.apiUrl);
     await _p.setStringList('homeOrder', s.homeOrder);
     await _p.setStringList('hiddenSections', s.hiddenSections.toList());
@@ -178,7 +189,7 @@ class SettingsController extends Notifier<AppSettings> {
     await _p.setBool('autonomy', s.autonomy);
     await _p.setInt('touchSize', s.touchSize);
     await _p.setStringList('shortcuts', s.shortcuts);
-    await _p.setBool('demo', s.demo);
+    await _p.setBool('demo', !ref.read(seuilProvider) && s.demo);
     await _p.setString('hand', s.hand);
     await _p.setBool('simpleView', s.simpleView);
     await _p.setInt('repeatDelay', s.repeatDelay);
@@ -255,3 +266,5 @@ List<String> _mergeOrder(List<String> saved) {
   }
   return out;
 }
+
+final isolatedTrialProvider = Provider<bool>((ref) => ref.watch(seuilProvider) && ref.watch(settingsProvider.select((s) => s.demo)));

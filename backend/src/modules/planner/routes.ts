@@ -1,3 +1,4 @@
+import { visiblePlan } from '../../lib/catalogue';
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -89,7 +90,7 @@ plannerRouter.get(
   '/plans',
   ah(async (req, res) => {
     const plans = await prisma.plan.findMany({ where: { userId: uid(req), status: { not: 'CANCELLED' } }, orderBy: { date: 'asc' }, take: 50 });
-    res.json({ items: plans.map(serialize) });
+    res.json({ items: plans.filter(visiblePlan).map(serialize) });
   }),
 );
 
@@ -111,7 +112,7 @@ plannerRouter.post(
 
 async function own(userId: string, id: string) {
   const plan = await prisma.plan.findFirst({ where: { id, userId } });
-  if (!plan) throw notFound('Plan');
+  if (!plan || !visiblePlan(plan)) throw notFound('Plan');
   return plan;
 }
 

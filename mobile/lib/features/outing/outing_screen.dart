@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import '../home/return_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -108,7 +109,7 @@ class _OutingScreenState extends ConsumerState<OutingScreen> {
         loadingLabel: 'Chargement de votre sortie',
         builder: (view) => view.session == null || !view.session!.active ? _none(context, view.session) : _body(context, view),
       ),
-      bottomNavigationBar: !live
+      bottomNavigationBar: !live || ref.watch(seuilProvider)
           ? null
           : BottomActionBar(children: [
               if (s.current!.way != 'inbound')
@@ -137,6 +138,7 @@ class _OutingScreenState extends ConsumerState<OutingScreen> {
     final p = context.palette;
     final t = Theme.of(context).textTheme;
     final cur = s.current;
+    final beta = ref.watch(seuilProvider);
     final uncertain = s.home == null || s.marginMinutes == null || v.cachedAt != null;
     final late = s.returnState == 'late';
     return ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
@@ -155,6 +157,10 @@ class _OutingScreenState extends ConsumerState<OutingScreen> {
           ),
         ),
       const SizedBox(height: Space.s),
+      if (beta && cur != null) ...[
+        LiveActions(session: s, offline: v.cachedAt != null, busy: _busy),
+        const SizedBox(height: Space.m),
+      ],
       if (cur == null)
         GlassCard(child: Text('Toutes les étapes sont faites.', style: t.titleLarge))
       else
@@ -276,4 +282,90 @@ class ContactButton extends StatelessWidget {
           Text('Source : ${c.source}', style: TextStyle(color: context.palette.muted, fontSize: 13)),
         ]),
       );
+}
+
+class LiveActions extends StatelessWidget {
+  final OutingSession session;
+  final bool offline;
+  final bool busy;
+  const LiveActions({super.key, required this.session, required this.offline, required this.busy});
+
+  Future<void> _contacts(BuildContext context) => showModalBottomSheet<void>(
+    context: context, useSafeArea: true, isScrollControlled: true,
+    builder: (sheet) => SafeArea(child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(20), children: [
+      const SectionHeader('Qui appeler ?'),
+      if (session.contacts.isEmpty)
+        const Text('Aucun numéro enregistré pour ce trajet. Utilisez les contacts de votre téléphone.'),
+      for (final contact in session.contacts) ContactButton(contact),
+      TextButton(onPressed: () => Navigator.pop(sheet), child: const Text('Fermer')),
+    ])),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    final p = context.palette;
+    final t = Theme.of(context).textTheme;
+    final inbound = s.current?.way == 'inbound';
+    final leave = s.steps.where((step) => step.way == 'inbound').firstOrNull?.from;
+    final time = inbound ? s.home : leave;
+    final late = s.returnState == 'late' || (s.marginMinutes ?? 0) < 0;
+    final actions = <({String title, IconData icon, VoidCallback? tap})>[
+      (title: 'Je suis bloqué', icon: Icons.front_hand_outlined, tap: () => context.push('/say')),
+      (title: 'Plan B', icon: Icons.alt_route_rounded, tap: offline || busy ? null : () => context.push('/outing/problem')),
+      (title: 'Appeler', icon: Icons.phone_outlined, tap: () => _contacts(context)),
+      (title: inbound ? 'Voir le retour' : 'Rentrer maintenant', icon: Icons.home_outlined, tap: inbound
+          ? () => showModalBottomSheet<void>(context: context, useSafeArea: true, builder: (_) => SafeArea(child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16), child: DoorTimeline.steps(s.steps, current: s.step),
+            )))
+          : offline || busy ? null : () => context.push('/outing/problem?now=1')),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      MergeSemantics(child: Column(children: [
+        Text(inbound ? 'Arrivée estimée' : 'Départ du lieu prévu', style: t.titleMedium, textAlign: TextAlign.center),
+        Text(time == null ? 'Horaire inconnu' : clock(time), textAlign: TextAlign.center,
+          style: t.headlineMedium?.copyWith(fontSize: time == null || MediaQuery.textScalerOf(context).scale(16) > 22 ? 30 : 52)),
+        if (time != null) Text(DateFormat('EEEE d MMMM', 'fr_FR').format(time), style: t.bodySmall),
+        if (!inbound) Text('Départ limite non confirmé', style: TextStyle(color: p.declared)),
+        if (late || s.marginMinutes == null || s.home == null || offline)
+          Text(offline ? 'Horaires enregistrés, à vérifier' : late ? 'Retour tardif prévu' : 'Marge inconnue', style: TextStyle(color: late ? p.danger : p.unknown))
+        else
+          Text('Marge estimée · ${minutesText(s.marginMinutes!)}', style: t.titleMedium),
+      ])),
+      const SizedBox(height: 16),
+      LayoutBuilder(builder: (context, box) {
+        final single = context.simplified || box.maxWidth < 310 || MediaQuery.textScalerOf(context).scale(16) > 20;
+        return Wrap(spacing: 10, runSpacing: 10, children: [
+          for (final (i, action) in actions.indexed)
+            SizedBox(
+              width: single ? box.maxWidth : (box.maxWidth - 10) / 2,
+              child: FilledButton(
+                key: Key('live-$i'),
+                onPressed: action.tap,
+                style: FilledButton.styleFrom(
+                  minimumSize: Size(0, single ? 80 : 118),
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.all(14),
+                  backgroundColor: i == 0 ? p.danger : i == 3 ? p.primary : p.surfaceHigh,
+                  foregroundColor: i == 0 ? (context.u.isDark ? Colors.black : Colors.white) : i == 3 ? p.onPrimary : p.onSurface,
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(action.icon, size: 28),
+                  const SizedBox(height: 6),
+                  Text(action.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
+        ]);
+      }),
+      const SizedBox(height: 8),
+      Text('« Je suis bloqué » affiche des phrases d’aide. Aucun appel automatique.', style: t.bodySmall),
+      if (offline) const Text('Le calcul d’un autre trajet nécessite une connexion.'),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => context.push(Uri(path: '/assistant', queryParameters: {'planId': s.planId}).toString()),
+        icon: const Icon(Icons.mic_none_rounded), label: const Text('Parler ou écrire à SEUIL'),
+      ),
+    ]);
+  }
 }

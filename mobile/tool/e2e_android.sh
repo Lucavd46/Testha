@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Parcours E2E sur émulateur Android (lancé par la CI dans android-emulator-runner).
 # Usage : e2e_android.sh [app|together|vagues]   (« app » : parcours général ; « together » : Freedom Together, puis petit écran)
-# Prérequis : API Envol joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
+# Prérequis : API SEUIL joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SUITE=${1:-app}
@@ -51,7 +51,7 @@ run_target() {
           if [ "${did:-}" != "$s" ]; then
             did=$s
             adb shell input keyevent KEYCODE_HOME; sleep 6; capture f2805-accueil-du-telephone
-            tap_node 'content-desc="[^"]*ouvrir dans Envol' || { echo "Widget introuvable sur l'écran d'accueil"; adb shell am start -n app.unlimited.unlimited/.MainActivity; }
+            tap_node 'content-desc="[^"]*ouvrir dans SEUIL' || { echo "Widget introuvable sur l'écran d'accueil"; adb shell am start -n app.unlimited.unlimited/.MainActivity; }
           fi
           sleep 1; continue ;;
         cmd-voir-accueil)
@@ -89,7 +89,10 @@ run_target() {
     (while true; do adb shell pm grant app.unlimited.unlimited android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true; sleep 5; done) &
     grants=$!
   fi
-  flutter test "integration_test/$1" -d emulator-5554 \
+  # Les scénarios historiques restent joués sur leur navigation d'origine.
+  local archive=true
+  if [ "$1" = seuil_test.dart ]; then archive=false; fi
+  flutter test "integration_test/$1" --dart-define=SEUIL_ARCHIVE="$archive" -d emulator-5554 \
     --dart-define=API_URL=http://10.0.2.2:3000 2>&1 | tee -a "$OUT/flutter-test.log" || {
     status=$?
     # Parcours en échec : dernier écran vu et dernières réponses de l'API, lisibles dans le journal.
@@ -165,6 +168,7 @@ else
   run_target wave3_journey_test.dart
   # Vague 7 : sortie en fauteuil électrique (captures x01 à x09). En dernier : dépose un signalement fictif.
   run_target wheelchair_journey_test.dart
+  run_target seuil_test.dart
   # Widget d'écran d'accueil (mode autonomie) : le système le connaît-il ? Information seulement
   # (l'appli peut avoir été désinstallée par flutter test) ; le parcours lui-même est couvert par test/launch_widget_test.dart.
   if adb shell cmd package query-receivers --components -a android.appwidget.action.APPWIDGET_UPDATE 2>/dev/null | grep -q ShortcutsWidgetProvider; then

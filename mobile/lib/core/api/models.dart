@@ -119,6 +119,26 @@ class PlaceSummary {
 }
 
 class AccessAttribute {
+  final DateTime? collectedAt;
+  final DateTime? expiresAt;
+  final String? evidenceReason;
+  final String confidence;
+
+  bool expiredAt(DateTime now) => stale || (expiresAt != null && !now.isBefore(expiresAt!));
+
+  String confidenceAt(DateTime now) {
+    final date = status == 'VERIFIED' ? verifiedAt : collectedAt;
+    if (contested || expiredAt(now) || unknownReason != null || evidenceReason != null ||
+        date == null || date.isAfter(now) || expiresAt == null ||
+        (source ?? '').trim().isEmpty || (value ?? '').trim().isEmpty ||
+        value!.trim().toLowerCase() == 'unknown') {
+      return 'UNKNOWN';
+    }
+    if (status == 'VERIFIED' && confidence == 'VERIFIED') return 'VERIFIED';
+    if (status == 'DECLARED' && (confidence == 'DECLARED' || confidence == 'CONFIRMED')) return confidence;
+    return 'UNKNOWN';
+  }
+
   final String key;
   final String label;
   final String? value;
@@ -130,12 +150,16 @@ class AccessAttribute {
   /// Raison lisible d'un statut inconnu (ex. « information contredite, à revérifier »).
   final String? unknownReason;
   AccessAttribute.fromJson(Map<String, dynamic> j)
-      : key = j['key'] as String,
+      : collectedAt = DateTime.tryParse('${j['collectedAt']}')?.toLocal(),
+        expiresAt = DateTime.tryParse('${j['expiresAt']}')?.toLocal(),
+        evidenceReason = j['evidenceReason'] as String?,
+        confidence = j['confidence'] as String? ?? 'UNKNOWN',
+        key = j['key'] as String,
         label = j['label'] as String,
         value = j['value'] as String?,
         status = j['status'] as String,
         source = j['source'] as String?,
-        verifiedAt = j['verifiedAt'] == null ? null : _d(j['verifiedAt']),
+        verifiedAt = DateTime.tryParse('${j['verifiedAt']}')?.toLocal(),
         stale = j['stale'] as bool? ?? false,
         contested = j['contested'] as bool? ?? false,
         unknownReason = j['unknownReason'] as String?;

@@ -1,3 +1,4 @@
+import { nancyOnly, realNancy } from './catalogue';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { decryptJson, decryptText, encryptJson, encryptText } from './crypto';
 
@@ -110,6 +111,13 @@ function createClient() {
         async $allOperations({ model, operation, args, query }) {
           const m = model.charAt(0).toLowerCase() + model.slice(1);
           const a = args as Data;
+          // Garder les clés uniques à la racine et les conditions du demandeur.
+          if (nancyOnly() && ['place', 'cultureEvent', 'venueEvent'].includes(m) &&
+              (operation.startsWith('find') || ['count', 'groupBy', 'aggregate'].includes(operation))) {
+            const where = (a.where ?? {}) as Data;
+            const required = m === 'venueEvent' ? { isDemo: false, place: realNancy } : realNancy;
+            a.where = { ...where, AND: [required, ...(where.AND ? [{ AND: where.AND }] : [])] };
+          }
           if (TEXT_FIELDS[m] || JSON_FIELDS[m]) {
             if (WRITE_OPS.has(operation) && a.data) a.data = encryptData(m, a.data);
             if (operation === 'upsert') {

@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -265,9 +266,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           part('Vos envies'),
           ChipSelector(options: interestLabels, selected: _interests, onChanged: (v) => setState(() => _interests = v)),
           part('Où sortez-vous ?'),
-          TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Ville', hintText: 'Paris, Lyon…')),
+          TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Ville', hintText: 'Nancy')),
         ]);
       case _Step.together:
+        // Conserver l’étape enregistrée pour les inscriptions déjà commencées.
+        if (ref.watch(seuilProvider)) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Semantics(header: true, child: Text('Votre première sortie', style: t.headlineSmall)),
+            const SizedBox(height: Space.m),
+            const Text('Dans Aujourd’hui, choisissez « Préparer une sortie ». Retrouvez ensuite vos plans dans Sorties.'),
+            const SizedBox(height: Space.m),
+            const Text('Un accès inconnu reste à vérifier auprès du lieu. Prévoyez aussi votre retour et une solution de repli.'),
+          ]);
+        }
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           HorizonPanel(
             builder: (context, ink) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

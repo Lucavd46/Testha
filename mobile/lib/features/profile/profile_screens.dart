@@ -1,3 +1,5 @@
+import '../../design/day_picker.dart';
+import '../../seuil.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show FileSystemException;
@@ -25,6 +27,7 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final beta = ref.watch(seuilProvider);
     final profile = ref.watch(profileProvider);
     final p = context.palette;
     return Scaffold(
@@ -67,8 +70,9 @@ class ProfileScreen extends ConsumerWidget {
               const _NavTile(icon: Icons.accessible_forward_rounded, title: 'Mes équipements', subtitle: 'Fauteuil, dimensions, prestataire, panne', to: '/equipment'),
               _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', subtitle: 'Lieux et sorties', to: '/favorites'),
               const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
-              const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
+              if (!beta) const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
             ]),
+            if (!beta) ...[
             const SectionHeader('Organisation'),
             _NavGroup([
               const _NavTile(icon: Icons.folder_shared_rounded, title: 'Mes démarches', subtitle: 'MDPH, AAH, PCH, RQTH, CMI : pièces, délais, courriers', to: '/admin'),
@@ -77,6 +81,7 @@ class ProfileScreen extends ConsumerWidget {
               const _NavTile(icon: Icons.handshake_rounded, title: 'Aides et accompagnateurs', subtitle: 'Disponibilités déclarées, absences', to: '/life/helpers'),
               const _NavTile(icon: Icons.notifications_rounded, title: 'Horaires et rappels', subtitle: 'Heures choisies, pauses, notifications', to: '/life/settings'),
             ]),
+            ],
             const SectionHeader('Application'),
             _NavGroup([
               const _NavTile(icon: Icons.text_fields_rounded, title: 'Affichage et accessibilité', subtitle: 'Thème, taille du texte, animations, contraste, mode autonomie', to: '/profile/display'),
@@ -304,7 +309,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const BarTitle('Affichage et accessibilité')),
       body: ListView(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl), children: [
         const SectionHeader('Thème'),
-        SegmentChoice<String>(
+        if (ref.watch(seuilProvider)) const DisplayChoices() else SegmentChoice<String>(
           options: const [('system', 'Système'), ('light', 'Clair'), ('dark', 'Sombre')],
           selected: s.theme,
           onChanged: (v) => c.update(s.copyWith(theme: v)),
@@ -335,7 +340,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
         SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Ouvrir Explorer sur la carte'), subtitle: const Text('Sinon, la liste s’affiche en premier'), value: s.exploreMapFirst, onChanged: (v) => c.update(s.copyWith(exploreMapFirst: v))),
         const SizedBox(height: Space.m),
         Text('L’ordre des sections de l’accueil se règle depuis l’accueil (bouton Personnaliser). '
-            'Envol fonctionne avec TalkBack, VoiceOver, Voice Access, Contrôle vocal, les contacteurs et un clavier.',
+            'SEUIL fonctionne avec TalkBack, VoiceOver, Voice Access, Contrôle vocal, les contacteurs et un clavier.',
             style: TextStyle(color: context.palette.muted)),
       ]),
     );

@@ -1,7 +1,8 @@
+import { nancyOnly, realNancy } from '../../lib/catalogue';
 import { Prisma, type Place, type AccessibilityAttribute, type PlaceCategory, type ReportType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { config } from '../../config';
-import { accessLevel, checkNeeds, hasEssentialUnmet, haversineKm, matchScore, serializeAttributes, type Attr } from './accessibility';
+import { accessLevel, checkNeeds, hasEssentialUnknown, hasEssentialUnmet, haversineKm, matchScore, serializeAttributes, type Attr } from './accessibility';
 import type { Sensitive } from '../profile/service';
 import { freedomScore } from './score';
 import { activeReports, isContested, openReports } from './reports';
@@ -52,7 +53,7 @@ export function placeSummary(p: PlaceWithAttrs, sensitive?: NeedsInput, origin?:
     photoUrl: p.photoUrls[0] ?? null,
     accessLevel: accessLevel(p.attributes, now, reports),
     needs: checks,
-    compatible: !hasEssentialUnmet(checks),
+    compatible: !hasEssentialUnmet(checks) && (!nancyOnly() || (checks.some(c => c.essential) && !hasEssentialUnknown(checks) && checks.every(c => !c.essential || c.status === 'VERIFIED'))),
     score: matchScore(p.attributes, checks, now, reports),
     freedomScore: freedomScore(p.attributes, checks, now, reports),
     distanceKm: origin ? roundedKm(origin, p) : null,
@@ -89,6 +90,7 @@ export function provenance(p: Place & { attributes: AccessibilityAttribute[] }) 
 }
 
 export function demoFilter(includeDemo?: boolean, dataset?: 'real' | 'demo' | 'all'): Prisma.PlaceWhereInput {
+  if (nancyOnly()) return dataset === 'demo' ? { id: { in: [] } } : realNancy;
   if (dataset === 'real') return { isDemo: false };
   // Les données fictives ne sont jamais servies si la configuration les désactive.
   if (dataset === 'demo') return config.SHOW_DEMO_DATA ? { isDemo: true } : { id: { in: [] } };
@@ -129,6 +131,7 @@ async function rankRows(params: SearchParams) {
   const demo = demoFilter(params.includeDemo, params.dataset);
   if (demo.id) return [];
   const and = [Prisma.sql`TRUE`];
+  if (nancyOnly()) and.push(Prisma.sql`lower(p."city") = 'nancy'`);
   if (demo.isDemo !== undefined) and.push(Prisma.sql`p."isDemo" = ${demo.isDemo}`);
   if (params.city) and.push(Prisma.sql`lower(p."city") = lower(${params.city})`);
   if (params.categories?.length) and.push(Prisma.sql`p."category" = ANY(${params.categories}::"PlaceCategory"[])`);
@@ -189,12 +192,16 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
       attributes: true,
       reviews: { orderBy: { createdAt: 'desc' }, take: 20, include: { user: { select: { displayName: true } } } },
       // Les signalements ouverts influencent le statut effectif (ex. ascenseur en panne) ; expirés, ils ne comptent plus.
-      reports: { where: activeReports(), orderBy: [{ observedOn: 'desc' }, { createdAt: 'desc' }], take: 20, include: { denials: { select: { userId: true, observedOn: true } } } },
-      venueEvents: { where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: 'asc' }, take: 10 },
+      reports: { where: activeReports(), orderBy: [{ observedOn: 'desc' }, { createdAt: 'desc' }], take: nancyOnly() ? undefined : 20, include: { denials: { select: { userId: true, observedOn: true } } } },
+      venueEvents: { where: { ...(nancyOnly() ? { isDemo: false } : {}), startsAt: { gte: new Date() } }, orderBy: { startsAt: 'asc' }, take: 10 },
       favorites: { where: { userId } },
       attributeChanges: { orderBy: { changedAt: 'desc' }, take: 10 },
     },
   });
+  const statements = nancyOnly() ? await prisma.contribution.findMany({
+    where: { placeId: id, status: 'APPROVED', createdAt: { gt: new Date(Date.now() - 180 * 86400_000) } },
+    select: { userId: true, key: true, value: true, createdAt: true },
+  }) : [];
   const ratings = p.reviews.map((r) => r.rating);
   const reportTypes = p.reports.map((r) => r.type);
   // Texte libre : pour les autres, seulement après relecture ; l'auteur voit le sien avec son état. Note et type restent immédiats.
@@ -212,7 +219,7 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
     photoCredit: p.photoCredit,
     // Toujours un texte : les applications déjà installées n'acceptent pas une nouvelle valeur vide.
     history: p.attributeChanges.map((c) => ({ key: c.key, oldValue: c.oldValue, newValue: c.newValue ?? 'inconnu', cause: c.cause, changedAt: c.changedAt })),
-    attributes: serializeAttributes(p.attributes, new Date(), reportTypes),
+    attributes: serializeAttributes(p.attributes, new Date(), reportTypes, statements),
     isFavorite: p.favorites.length > 0,
     rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
     reviewCount: ratings.length,
@@ -229,7 +236,7 @@ export async function placeDetail(id: string, userId: string, sensitive?: NeedsI
         mine: r.userId === userId,
       };
     }),
-    openReports: p.reports.map((r) => {
+    openReports: p.reports.slice(0, 20).map((r) => {
       const { text, state } = readable(r.description, r.descriptionStatus, r.descriptionReason, r.userId === userId);
       return { id: r.id, type: r.type, description: text, ...state, mine: r.userId === userId, createdAt: r.createdAt,
         zone: r.zone, observedOn: r.observedOn.toISOString().slice(0, 10), temporary: r.temporary, expiresAt: r.expiresAt,

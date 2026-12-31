@@ -1,3 +1,4 @@
+import '../../seuil.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/token_storage.dart';
@@ -97,7 +98,7 @@ bool isTransient(DioException e) {
 /// Délais entre les tentatives automatiques (le serveur de bêta peut être en veille).
 const kRetryDelays = [Duration(seconds: 2), Duration(seconds: 5)];
 
-final tokenStorageProvider = Provider<TokenStorage>((ref) => SecureTokenStorage());
+final tokenStorageProvider = Provider<TokenStorage>((ref) => ref.watch(isolatedTrialProvider) ? MemoryTokenStorage() : SecureTokenStorage());
 
 /// Notifié quand la session devient invalide (refresh refusé) : l'app revient à l'écran de connexion.
 final sessionExpiredProvider = NotifierProvider<_Tick, int>(_Tick.new);
@@ -114,6 +115,7 @@ Duration Function(int attempt) retryDelay = (attempt) => kRetryDelays[attempt];
 /// Réveille le serveur dès l'écran de connexion (hébergement de bêta mis en veille quand il est inutilisé).
 /// Vrai si le serveur répond ; ne lève jamais d'exception.
 final serverWarmupProvider = FutureProvider<bool>((ref) async {
+  if (ref.watch(isolatedTrialProvider)) return false;
   final baseUrl = ref.watch(settingsProvider.select((s) => s.apiUrl));
   if (EnvPolicy.current.check(baseUrl) != null) return false;
   try {
@@ -140,12 +142,16 @@ final dioProvider = Provider<Dio>((ref) {
     contentType: 'application/json',
   ));
   // Mode essai : la couche réseau est remplacée, aucune requête ne quitte l'appareil.
-  if (ref.watch(settingsProvider.select((s) => s.demo))) dio.httpClientAdapter = ref.watch(demoServerProvider);
+  final demo = ref.watch(settingsProvider.select((s) => s.demo));
+  final beta = ref.watch(seuilProvider);
+  final strict = beta && !demo;
+  if (strict) dio.options.headers['X-Seuil-Catalogue'] = 'nancy-v1';
+  if (demo) dio.httpClientAdapter = ref.watch(demoServerProvider);
   Future<String?>? refreshing;
 
   Future<String?> doRefresh(String? expectedAccess) async {
     final t = await storage.read();
-    if (t.refresh == null || t.access != expectedAccess) return null;
+    if (t.refresh == null || (!demo && t.refresh == 'essai') || t.access != expectedAccess) return null;
     try {
       if (EnvPolicy.current.check(baseUrl) != null) return null;
       // Même client et mêmes délais. /auth/refresh est exclu du refresh automatique
@@ -184,9 +190,22 @@ final dioProvider = Provider<Dio>((ref) {
             prior != (t.access == null ? null : 'Bearer ${t.access}')) {
           return handler.reject(DioException(requestOptions: options, type: DioExceptionType.cancel, error: 'Session modifiée. Relancez la demande.'));
         }
-        if (t.access != null) options.headers['authorization'] = 'Bearer ${t.access}';
+        if (t.access != null && (demo || t.access != 'essai')) options.headers['authorization'] = 'Bearer ${t.access}';
       }
       handler.next(options);
+    },
+    onResponse: (response, handler) {
+      if (beta && demo) clearTrialClaims(response.data);
+      final req = response.requestOptions;
+      if (strict && req.method == 'GET' &&
+          RegExp(r'^/?(home|places|events|favorites|planner|outing-sessions|outings)(/|$)').hasMatch(req.path) &&
+          (response.headers.value('X-Seuil-Catalogue') != 'nancy-v1' || response.headers.value('X-Seuil-Evidence') != 'v1' || containsDemo(response.data))) {
+        return handler.reject(DioException(requestOptions: req, response: Response(
+          requestOptions: req, statusCode: 409,
+          data: {'error': {'code': 'catalogue', 'message': 'Catalogue de Nancy indisponible. Vérifiez la version du serveur.'}},
+        )));
+      }
+      handler.next(response);
     },
     onError: (e, handler) async {
       final req = e.requestOptions;
@@ -254,3 +273,27 @@ class Api {
 }
 
 final apiProvider = Provider<Api>((ref) => Api(ref.watch(dioProvider)));
+
+bool containsDemo(Object? value) {
+  if (value is List) return value.any(containsDemo);
+  if (value is Map) return value['isDemo'] == true || value.values.any(containsDemo);
+  return false;
+}
+
+// Le jeu d’essai antérieur à J7 ne fournit aucune échéance pour ses badges.
+// Les fiches et les listes doivent rester aussi prudentes l’une que l’autre.
+void clearTrialClaims(Object? data) {
+  if (data is List) {
+    for (final item in data) {
+      clearTrialClaims(item);
+    }
+  } else if (data is Map<String, dynamic>) {
+    if (data.containsKey('accessLevel') && data['accessLevel'] != 'not_accessible') {
+      data['accessLevel'] = 'unknown';
+      if (data.containsKey('compatible')) data['compatible'] = false;
+    }
+    for (final child in data.values) {
+      clearTrialClaims(child);
+    }
+  }
+}

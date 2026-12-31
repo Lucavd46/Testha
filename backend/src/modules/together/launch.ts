@@ -29,7 +29,7 @@ export async function launchGuard(req: Request, _res: Response, next: NextFuncti
   try {
     const path = req.path === '/' ? '' : req.path;
     if (CLOSED.some(([m, r]) => m === req.method && r.test(path)) || await togetherOpen()) return next();
-    throw new HttpError(403, 'together_closed', 'Together n’est pas encore ouvert. Le reste d’UNLIMITED fonctionne normalement.');
+    throw new HttpError(403, 'together_closed', 'Together n’est pas encore ouvert. Le reste de SEUIL fonctionne normalement.');
   } catch (e) {
     next(e);
   }

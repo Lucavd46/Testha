@@ -17,7 +17,7 @@ const ok = (what) => { done++; console.log(`  ok  ${what}`); };
 
 if (mode === 'create') {
   const email = `upgrade-${Date.now()}@test.invalid`;
-  const { accessToken: t, refreshToken } = await call('POST', '/auth/register', null, { email, password, displayName: 'Ancien compte', acceptPrivacy: true });
+  const { accessToken: t, refreshToken } = await call('POST', '/auth/register', null, { email, password, displayName: 'Ancien compte', acceptPrivacy: true, confirmMinAge: Number(process.env.BETA_MIN_AGE ?? 15) });
   const needsConsent = (await call('GET', '/me/consents/needs', t)).version;
   await call('PATCH', '/me/profile', t, { needsConsent, city: 'Paris', mobilityModes: ['electric_wheelchair'], transportPrefs: ['taxi'], sensitive: { accessNeeds: ['step_free_entrance'], minDoorWidthCm: 75 }, onboardingCompleted: true });
   const place = (await call('GET', '/places?q=Lucioles', t)).items[0];

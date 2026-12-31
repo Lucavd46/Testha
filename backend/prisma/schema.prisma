@@ -1,4 +1,4 @@
-// UNLIMITED — schéma de données (Phase 1 MVP)
+// SEUIL — schéma de données (Phase 1 MVP)
 // Principes : collecte minimale, aucune donnée de diagnostic médical,
 // champs sensibles chiffrés côté application (voir src/lib/crypto.ts).
 
@@ -419,7 +419,7 @@ model CalendarEvent {
   planId    String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
-  // ── Phase 3 Freedom Life ──
+  // ── Phase 3 Life ──
   /// Soin prescrit : jamais déplacé, modifié ou supprimé par l'application ni par le Copilot.
   prescribed      Boolean @default(false)
   /// Aide humaine / accompagnateur prévu pour cet élément
@@ -446,7 +446,7 @@ enum PlanStatus {
   CANCELLED
 }
 
-/// Freedom Planner : une envie transformée en plan réalisable.
+/// Planner : une envie transformée en plan réalisable.
 model Plan {
   id        String          @id @default(uuid())
   userId    String
@@ -523,7 +523,7 @@ enum VenueAnswerScope {
 model VenueAnswer {
   id         String           @id @default(uuid())
   userId     String
-  /// Lieu UNLIMITED, ou « event-venue:… » pour un lieu d'événement non référencé.
+  /// Lieu SEUIL, ou « event-venue:… » pour un lieu d'événement non référencé.
   placeKey   String
   scope      VenueAnswerScope @default(OUTING)
   /// Jour local de la sortie (AAAA-MM-JJ), pour la portée OUTING.
@@ -628,7 +628,7 @@ model AttributeChange {
   @@index([placeId, key, changedAt])
 }
 
-/// Freedom Night : événement réel importé d'une source ouverte (DATAtourisme), jamais inventé.
+/// Night : événement réel importé d'une source ouverte (DATAtourisme), jamais inventé.
 /// Les champs absents de la source restent vides (« non communiqué »).
 model CultureEvent {
   id                  String          @id @default(uuid())
@@ -669,7 +669,7 @@ model CultureEvent {
   /// Date de mise à jour indiquée par la source
   sourceUpdatedAt     DateTime?
   importedAt          DateTime        @default(now())
-  /// Lieu UNLIMITED correspondant (même adresse / coordonnées proches), si trouvé
+  /// Lieu SEUIL correspondant (même adresse / coordonnées proches), si trouvé
   placeId             String?
   isDemo              Boolean         @default(false)
   place               Place?          @relation(fields: [placeId], references: [id], onDelete: SetNull)
@@ -707,7 +707,7 @@ enum ObstacleStatus {
   RESOLVED
 }
 
-/// Freedom Move : obstacle signalé par un membre. Publié seulement après modération, puis expire.
+/// Move : obstacle signalé par un membre. Publié seulement après modération, puis expire.
 model ObstacleReport {
   id             String         @id @default(uuid())
   userId         String
@@ -734,7 +734,7 @@ model ObstacleReport {
   @@index([lat, lon])
 }
 
-// ─────────────────────────── Phase 3 : Freedom Life ───────────────────────────
+// ─────────────────────────── Phase 3 : Life ───────────────────────────
 
 enum RecurrenceFreq {
   DAILY
@@ -861,7 +861,7 @@ enum ShareKind {
   PASS
 }
 
-/// Lien de partage révocable (planning sélectif, abonnement iCalendar, Freedom Pass).
+/// Lien de partage révocable (planning sélectif, abonnement iCalendar, Pass).
 /// Seule l'empreinte SHA-256 du jeton est stockée ; le jeton n'est montré qu'une fois.
 model ShareLink {
   id           String    @id @default(uuid())
@@ -871,7 +871,7 @@ model ShareLink {
   label        String?
   /// Portée choisie par l'utilisateur (catégories, niveau de détail, sections…)
   scope        Json      @default("{}")
-  /// Freedom Pass : contenu figé au moment du partage (tel que prévisualisé), chiffré. Effacé à la révocation.
+  /// Pass : contenu figé au moment du partage (tel que prévisualisé), chiffré. Effacé à la révocation.
   snapshotEnc  String?
   expiresAt    DateTime?
   revokedAt    DateTime?
@@ -883,7 +883,7 @@ model ShareLink {
   @@index([userId, kind])
 }
 
-// ─────────────────────────── Phase 3 : Freedom Pass ───────────────────────────
+// ─────────────────────────── Phase 3 : Pass ───────────────────────────
 
 /// Carte de communication des besoins, rédigée par l'utilisateur (chiffrée). Aucune information
 /// n'y est copiée automatiquement depuis le profil, et rien n'est partagé sans choix explicite.
@@ -901,7 +901,7 @@ model AppMeta {
   updatedAt DateTime @updatedAt
 }
 
-// Freedom Together — identité sociale indépendante du profil fonctionnel.
+// Together — identité sociale indépendante du profil fonctionnel.
 model TogetherProfile {
   id           String   @id @default(uuid())
   userId       String   @unique
@@ -1178,7 +1178,7 @@ model TogetherGroupOuting {
   createdAt   DateTime @default(now())
   /// Auteur (nul : organisateur, ou membre parti depuis).
   creatorId   String?
-  /// Lieu de l'annuaire UNLIMITED, pour afficher ses informations d'accessibilité publiques.
+  /// Lieu de l'annuaire SEUIL, pour afficher ses informations d'accessibilité publiques.
   placeId     String?
   group       TogetherGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   creator     TogetherGroupMember? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
@@ -1559,7 +1559,7 @@ model TogetherNotificationPrefs {
 }
 
 // ---------------------------------------------------------------------------
-// Vague 3 — Freedom Admin : suivi des démarches (MDPH, AAH, PCH, RQTH, CMI…)
+// Vague 3 — Admin : suivi des démarches (MDPH, AAH, PCH, RQTH, CMI…)
 // Aucun document n'est stocké (pas de pièce médicale) : seulement l'état, les dates
 // et des notes chiffrées. Le stockage de documents attend une validation juridique.
 // ---------------------------------------------------------------------------
@@ -1719,7 +1719,7 @@ model AdminHistory {
 }
 
 // ---------------------------------------------------------------------------
-// Vague 3 — Freedom Copilot 3.0 : permissions par module et mémoire choisie
+// Vague 3 — Copilot 3.0 : permissions par module et mémoire choisie
 // ---------------------------------------------------------------------------
 model CopilotSettings {
   userId      String   @id

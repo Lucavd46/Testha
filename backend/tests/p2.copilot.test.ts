@@ -29,7 +29,7 @@ async function say(u: TestUser, message: string, conversationId?: string) {
   return r.body;
 }
 
-describe('Freedom Copilot — dialogue local multi-tours', () => {
+describe('Copilot — dialogue local multi-tours', () => {
   it('pose les questions manquantes puis crée un brouillon', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
@@ -68,7 +68,7 @@ describe('Freedom Copilot — dialogue local multi-tours', () => {
     expect(plan.status).toBe('DRAFT');
   });
 
-  it('lieux : « pourquoi ce score pour le 1 » explique le Freedom Score', async () => {
+  it('lieux : « pourquoi ce score pour le 1 » explique le Score', async () => {
     const u = await newUser();
     await withWheelchairProfile(u);
     const a = await say(u, 'Trouve-moi un restaurant accessible à Paris');
@@ -125,7 +125,7 @@ describe('Freedom Copilot — dialogue local multi-tours', () => {
   });
 });
 
-describe('Freedom Copilot — confidentialité', () => {
+describe('Copilot — confidentialité', () => {
   it('classification au-delà des mots-clés', () => {
     const yes = [
       'Je prends 50 mg le soir',

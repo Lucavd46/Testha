@@ -126,7 +126,7 @@ class _LifeSettingsScreenState extends ConsumerState<LifeSettingsScreen> {
               value: s.lockScreenDetails,
               onChanged: (v) => setState(() => _s = _copy(lock: v)),
               title: const Text('Afficher le détail sur l’écran verrouillé'),
-              subtitle: const Text('Désactivé : seul « Rappel UNLIMITED à 14:00 » apparaît tant que le téléphone est verrouillé.'),
+              subtitle: const Text('Désactivé : seul « Rappel SEUIL à 14:00 » apparaît tant que le téléphone est verrouillé.'),
             ),
             const SizedBox(height: Space.s),
             OutlinedButton.icon(

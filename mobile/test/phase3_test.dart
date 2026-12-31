@@ -4,12 +4,12 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:unlimited/features/life/life_providers.dart';
 import 'helpers.dart';
 
-/// Phase 3 : Freedom Life (planning) et Freedom Pass (carte partagée par QR temporaire).
+/// Phase 3 : Life (planning) et Pass (carte partagée par QR temporaire).
 /// Les données viennent des réponses réelles de l'API locale capturées dans test/fixtures.
 ButtonStyleButton _button(WidgetTester t, Finder label) => t.widget<ButtonStyleButton>(find.ancestor(of: label, matching: find.bySubtype<ButtonStyleButton>()).first);
 
 void main() {
-  group('Freedom Life', () {
+  group('Life', () {
     testWidgets('semaine : conflit détecté, la proposition déplace l’activité libre et jamais le soin prescrit', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/calendar');
@@ -81,7 +81,7 @@ void main() {
       expect(h.reminders.scheduled, isNotEmpty);
       expect(h.reminders.lastLockScreenDetails, isFalse);
       for (final r in h.reminders.scheduled) {
-        expect(r.publicText, startsWith('Rappel UNLIMITED'));
+        expect(r.publicText, startsWith('Rappel SEUIL'));
       }
     });
 
@@ -96,7 +96,7 @@ void main() {
     }
   });
 
-  group('Freedom Pass', () {
+  group('Pass', () {
     testWidgets('carte affichée, accessible', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester, location: '/pass');

@@ -286,7 +286,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: Space.m),
               Semantics(header: true, child: Text('Sortir à plusieurs', style: t.headlineSmall?.copyWith(color: ink))),
               const SizedBox(height: Space.s),
-              const Text('Avec Freedom Together : un groupe d’amis, un vote, une sortie.'),
+              const Text('Avec Together : un groupe d’amis, un vote, une sortie.'),
               const SizedBox(height: Space.m),
               HorizonButton(icon: Icons.explore_rounded, label: 'Découvrir Together', onPressed: _saving ? null : () => _finish(then: '/together')),
             ]),

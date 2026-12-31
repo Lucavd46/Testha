@@ -223,7 +223,7 @@ class _TogetherGroupOutingState extends ConsumerState<TogetherGroupOutingScreen>
 
   List<Widget> _rides(TogetherOutingDetail d) => [
     const SectionHeader('Trajets'),
-    Text('Entraide volontaire entre membres, sans paiement. Chaque trajet demande l’accord des deux personnes. UNLIMITED ne vérifie ni le véhicule, ni l’assurance, ni son accessibilité.', style: TextStyle(color: context.palette.muted)),
+    Text('Entraide volontaire entre membres, sans paiement. Chaque trajet demande l’accord des deux personnes. SEUIL ne vérifie ni le véhicule, ni l’assurance, ni son accessibilité.', style: TextStyle(color: context.palette.muted)),
     const SizedBox(height: Space.s),
     for (final r in d.rides) _rideCard(r, d.outing.open),
     if (d.outing.open && !d.rides.any((r) => r.mine)) RideForm(busy: busy, onSave: (kind, seats, location, note) =>

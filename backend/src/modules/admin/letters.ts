@@ -15,7 +15,7 @@ export interface LetterDraft {
 }
 
 /**
- * Brouillons de courriers : jamais envoyés par UNLIMITED. Les crochets [ ] signalent ce que la personne complète.
+ * Brouillons de courriers : jamais envoyés par SEUIL. Les crochets [ ] signalent ce que la personne complète.
  * Aucun élément médical n'est inséré automatiquement.
  */
 export function draftLetter(template: LetterTemplate, c: Pick<AdminCase, 'kind' | 'title' | 'organism' | 'reference' | 'submittedOn' | 'decidedOn' | 'rightsEndOn'>, fullName: string): LetterDraft {
@@ -24,7 +24,7 @@ export function draftLetter(template: LetterTemplate, c: Pick<AdminCase, 'kind' 
   const ref = c.reference?.trim() ? `Dossier n° ${c.reference.trim()}` : 'Dossier n° [numéro de dossier]';
   const head = `${fullName}\n[Adresse]\n[Téléphone ou adresse électronique]\n\n${org}\n[Adresse de l’organisme]\n\n[Lieu], le [date]\n\n`;
   const sign = `\n\nJe vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.\n\n${fullName}`;
-  const checks = ['Compléter les passages entre crochets.', 'Relire avant tout envoi : UNLIMITED n’envoie rien à votre place.'];
+  const checks = ['Compléter les passages entre crochets.', 'Relire avant tout envoi : SEUIL n’envoie rien à votre place.'];
   switch (template) {
     case 'follow_up':
       return {

@@ -58,6 +58,22 @@ void main() {
     await waitFor(tester, find.text('La Station Lumière'));
     expect(find.text('Accessibilité vérifiée'), findsNothing);
     await shot(tester, 'seuil-13-essai');
+    // Préparer une sortie : phrase, reformulation, choix. En essai, l'app dit que la phrase n'est pas analysée.
+    router.go('/planner');
+    await waitFor(tester, find.byKey(const Key('wish')));
+    await shot(tester, 'seuil-15-envie');
+    await tester.enterText(find.byKey(const Key('wish')), 'Concert samedi avec deux amis, 45 €, rentré avant 00 h 30');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await hold(tester, 1);
+    await tester.ensureVisible(find.byKey(const Key('wish-next')));
+    await tester.tap(find.byKey(const Key('wish-next')));
+    await waitFor(tester, find.text('Voilà ce que j’ai compris'));
+    expect(find.textContaining('votre phrase n’est pas analysée'), findsOneWidget);
+    await shot(tester, 'seuil-16-compris');
+    await tester.ensureVisible(find.byKey(const Key('understood-next')));
+    await tester.tap(find.byKey(const Key('understood-next')));
+    await waitFor(tester, find.text('Vérifier l’aller et le retour'));
+    await shot(tester, 'seuil-17-choix');
     router.go('/profile/display');
     await waitFor(tester, find.text('Automatique'));
     await tapText(tester, 'Affichage de jour');

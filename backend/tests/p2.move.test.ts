@@ -6,7 +6,7 @@ import { earliestArrival, searchStops, transitSnapshot } from '../src/modules/mo
 import { newUser, needsConsent } from './helpers';
 
 /**
- * Freedom Move — horaires réels STAN (GTFS publié, valable du 28/10/2026 au 24/02/2027).
+ * Move — horaires réels STAN (GTFS publié, valable du 28/10/2026 au 24/02/2027).
  * Les dates de test sont fixées dans cette période pour rester déterministes.
  */
 const snap = transitSnapshot()!;
@@ -65,7 +65,7 @@ describe('Moteur d’itinéraires (GTFS STAN)', () => {
   });
 });
 
-describe('Profil de mobilité et Freedom Planner', () => {
+describe('Profil de mobilité et Planner', () => {
   it('arrêt habituel vérifié et chiffré', async () => {
     const u = await newUser();
     expect((await u.patch('/api/v1/me/profile', { ...needsConsent, sensitive: { homeStopId: 'NEXISTEPAS' } })).status).toBe(400);

@@ -105,7 +105,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     final p = context.palette, pieces = chosenPieces(c), missing = missingPieces(c);
     return ListView(padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl), children: [
       Text(c.title, style: Theme.of(context).textTheme.titleLarge),
-      const Text('Pour garder la trace d’un dossier que vous avez déjà remis. UNLIMITED n’envoie rien à l’administration.'),
+      const Text('Pour garder la trace d’un dossier que vous avez déjà remis. SEUIL n’envoie rien à l’administration.'),
       const SizedBox(height: Space.m),
       AnswerRow(
         key: const Key('deposit-on'), icon: Icons.today_rounded, label: 'Déposé le', value: frDate(_on),

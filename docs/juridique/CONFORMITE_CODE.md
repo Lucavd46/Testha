@@ -7,7 +7,7 @@
 | Exigence | Ce que fait le code | Preuve |
 |---|---|---|
 | Consentement explicite (RGPD 9) | Texte séparé, case jamais cochée d'avance, daté, versionné, exigé par le serveur | `src/modules/profile/consentText.ts:11-24`, `service.ts:155`, `consent.ts:9-12`, `app/features/profile/needs_consent.dart:44-51` |
-| Retrait aussi simple | Un bouton ; efface besoins, Freedom Pass, soins, aides, démarches, et coupe les liens de carte et de planning | `src/modules/profile/consent.ts:15-34` |
+| Retrait aussi simple | Un bouton ; efface besoins, Pass, soins, aides, démarches, et coupe les liens de carte et de planning | `src/modules/profile/consent.ts:15-34` |
 | Chiffrement des textes | AES-256-GCM, clé hors de la base | `src/lib/crypto.ts:7-13`, `src/lib/prisma.ts:17-44` |
 | Mots de passe et sessions | bcrypt coût 12 ; jetons hachés, valables 30 jours | `src/modules/auth/routes.ts:69`, `sessions.ts:8,23` |
 | Accès et portabilité | Export JSON | `src/modules/profile/routes.ts:49-98` |

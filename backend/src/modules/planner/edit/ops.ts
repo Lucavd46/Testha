@@ -224,7 +224,7 @@ async function move(ctx: EditContext, s: EditState, op: Extract<Op, { type: 'mov
     if (date === day && startTime === s.intent.startTime) return s;
     throw await eventQuestion(ctx, s, date === day ? null : date, op);
   }
-  if (op.withoutEvent && !s.placeId) throw new HttpError(409, 'event_plan', 'Le lieu de cet événement n’est pas dans UNLIMITED : créez une autre sortie.');
+  if (op.withoutEvent && !s.placeId) throw new HttpError(409, 'event_plan', 'Le lieu de cet événement n’est pas dans SEUIL : créez une autre sortie.');
   if (!op.withoutEvent && date === day && startTime === s.intent.startTime) return s;
   const a = freeTimes(s.adjustments);
   // La personne garde sa durée sur place : la fin suit le début.

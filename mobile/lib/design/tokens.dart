@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens UNLIMITED.
+/// Design tokens SEUIL.
 /// Toutes les paires texte/fond ont été contrôlées par script (voir ACCESSIBILITY.md,
 /// `tool/contrast_check.dart`) : ratio ≥ 4,5:1 pour le texte courant.
 class Palette {

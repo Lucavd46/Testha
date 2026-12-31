@@ -75,7 +75,7 @@ void main() {
     });
   });
 
-  group('Freedom Night : lecteur d’écran', () {
+  group('Night : lecteur d’écran', () {
     for (final (demo, favorite) in [(true, true), (false, false)]) {
       testWidgets('carte d’événement : fictif $demo et favori $favorite dits comme à l’écran', (tester) async {
         final handle = tester.ensureSemantics();
@@ -88,7 +88,7 @@ void main() {
     }
   });
 
-  group('Freedom Night : fiche événement', () {
+  group('Night : fiche événement', () {
     testWidgets('sources, prix publiés, PMR non communiqué, billets non vérifiés, Organiser ma sortie', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/events/e1');

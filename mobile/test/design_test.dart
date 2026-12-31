@@ -92,7 +92,7 @@ void main() {
   });
 
   group('Modèles (réponses réelles de l’API)', () {
-    test('plan Freedom Planner', () {
+    test('plan Planner', () {
       final p = Plan.fromJson(fixture('plan'));
       expect(p.steps.length, 8);
       expect(p.timeline.length, 6);

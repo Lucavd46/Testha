@@ -27,7 +27,7 @@ const _examples = [
   'Un verre dans un bar ce soir',
 ];
 
-/// Freedom Planner : saisie d'une envie + liste des plans.
+/// Planner : saisie d'une envie + liste des plans.
 class PlannerScreen extends ConsumerStatefulWidget {
   final String? initialIntent;
   final String? placeId;
@@ -79,7 +79,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     final t = Theme.of(context).textTheme;
     final plans = ref.watch(plansProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Freedom Planner')),
+      appBar: AppBar(title: const Text('Planner')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.xl),
         children: [
@@ -357,6 +357,7 @@ class _PlanBodyState extends State<_PlanBody> {
     final around = <({String key, IconData icon, String label, String? spoken, VoidCallback go})>[
       if (open) (key: 'plan-fallback', icon: Icons.alt_route_rounded, label: 'Un imprévu ?', spoken: 'Un imprévu ? Chercher une solution de repli', go: () => go('/plans/${plan.id}/imprevu')),
       if (open) (key: 'venue-questions', icon: Icons.contact_support_rounded, label: 'Que demander au lieu ?', spoken: null, go: () => go('/plans/${plan.id}/questions')),
+      if (open && beta) (key: 'plan-share', icon: Icons.ios_share_rounded, label: 'Partager cette sortie', spoken: null, go: () => go('/plans/${plan.id}/partager')),
       if (open && !beta) (key: 'plan-help', icon: Icons.volunteer_activism_rounded, label: 'Prévoir une aide', spoken: null, go: () => go('/life/help/new', extra: HelpDraft.fromPlan(plan))),
       if (open && !beta) (key: 'plan-group', icon: Icons.group_add_rounded, label: 'Y aller à plusieurs', spoken: null, go: () => go('/together/meet', extra: MeetDraft.fromPlan(plan))),
       if (open && real && plan.place!.placeId.isNotEmpty) (key: 'plan-access', icon: Icons.door_front_door_rounded, label: 'Quelle porte prendre, aller et retour', spoken: null, go: () => go('/accesses/${plan.place!.placeId}?planId=${plan.id}')),

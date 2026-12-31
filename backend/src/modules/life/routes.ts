@@ -18,7 +18,7 @@ import { nextSteps } from '../home/next';
 import { createShare, listShares, publicBase, revokeShare } from '../share/service';
 
 /**
- * Freedom Life : organisation quotidienne (routines, aides humaines, contraintes, conflits,
+ * Life : organisation quotidienne (routines, aides humaines, contraintes, conflits,
  * rappels, synchronisation, partage sélectif). Toutes les routes sont limitées au compte connecté.
  */
 export const lifeRouter = Router();
@@ -352,7 +352,7 @@ lifeRouter.get(
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="unlimited-planning.ics"');
     res.setHeader('Cache-Control', 'no-store');
-    res.send(buildIcs(items, { name: 'UNLIMITED — mon planning', detail: q.detail, includeLocation: q.detail === 'titles' }));
+    res.send(buildIcs(items, { name: 'SEUIL — mon planning', detail: q.detail, includeLocation: q.detail === 'titles' }));
   }),
 );
 

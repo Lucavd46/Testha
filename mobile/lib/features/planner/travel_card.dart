@@ -162,7 +162,7 @@ class _JourneyView extends StatelessWidget {
   }
 }
 
-/// Encadré de l'événement Freedom Night lié au plan (contacts et liens officiels uniquement).
+/// Encadré de l'événement Night lié au plan (contacts et liens officiels uniquement).
 class CultureEventCard extends StatelessWidget {
   final Map<String, dynamic> event;
   const CultureEventCard({super.key, required this.event});

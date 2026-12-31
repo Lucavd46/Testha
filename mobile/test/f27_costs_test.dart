@@ -38,7 +38,7 @@ void main() {
     expect(find.textContaining('Plafond de 3,00 € dépassé de 12,67 €'), findsOneWidget);
     // Noter un remboursement : le bon sens, la date du jour, aucun envoi d'argent.
     await _tap(tester, _k('pay-Cléo-Alba'));
-    expect(find.textContaining('UNLIMITED n’envoie pas d’argent. Alba devra confirmer'), findsOneWidget);
+    expect(find.textContaining('SEUIL n’envoie pas d’argent. Alba devra confirmer'), findsOneWidget);
     await _tap(tester, _k('sheet-save'));
     final (what, body) = repo.costCalls.single;
     final settle = (repo.costsJson()['settle'] as List).single as Map;

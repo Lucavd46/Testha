@@ -31,12 +31,12 @@ void main() {
   });
 
   group('Accueil', () {
-    testWidgets('affiche le tableau de bord et Freedom Planner', (tester) async {
+    testWidgets('affiche le tableau de bord et Planner', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester);
       expect(h.repo.calls, contains('home'));
       expect(find.textContaining('Alex (démo)'), findsOneWidget);
-      expect(find.text('Freedom Planner'), findsOneWidget);
+      expect(find.text('Planner'), findsOneWidget);
       expect(find.text('Accueil'), findsOneWidget); // navigation principale
       expect(find.text('Explorer'), findsWidgets);
       await expectAccessibleScreen(tester);
@@ -51,7 +51,7 @@ void main() {
       h.repo.failHome = false;
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
-      expect(find.text('Freedom Planner'), findsOneWidget);
+      expect(find.text('Planner'), findsOneWidget);
     });
     testWidgets('personnalisation de l’accueil sans glisser-déposer', (tester) async {
       final h = await pumpApp(tester);
@@ -108,7 +108,7 @@ void main() {
       await pumpApp(tester, location: '/places/real');
       expect(find.bySemanticsLabel(RegExp(r'Photo du lieu, crédit : .*CC BY')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Lieu réel, données Acceslibre')), findsWidgets);
-      expect(find.text('Freedom Score'), findsOneWidget);
+      expect(find.text('Score'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('D’où viennent ces informations ?'), 200, scrollable: find.byType(Scrollable).first);
       await tester.scrollUntilVisible(find.textContaining('Jamais vérifié sur place'), 120, scrollable: find.byType(Scrollable).first);
       expect(find.textContaining('Licence Ouverte 2.0'), findsWidgets);
@@ -118,7 +118,7 @@ void main() {
     });
   });
 
-  group('Freedom Planner', () {
+  group('Planner', () {
     testWidgets('plan détaillé : 8 étapes et validation explicite', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpApp(tester, location: '/plans/p1');

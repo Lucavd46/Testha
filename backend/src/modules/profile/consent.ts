@@ -35,7 +35,7 @@ export function withoutNeeds({ travel: _travel, needReasons: _reasons, newRuleRe
   };
 }
 
-/** Retrait : l'accord cesse (sa trace reste dans l'historique), et avec lui tout ce qu'il couvrait, partages du Freedom Pass et du planning compris. */
+/** Retrait : l'accord cesse (sa trace reste dans l'historique), et avec lui tout ce qu'il couvrait, partages du Pass et du planning compris. */
 export async function withdrawNeedsConsent(userId: string, { everything = false } = {}) {
   const { sensitive } = await getFullProfile(userId);
   const kept = everything ? EMPTY_SENSITIVE : { ...sensitive, ...Object.fromEntries(COVERED.map((k) => [k, EMPTY_SENSITIVE[k]])) };

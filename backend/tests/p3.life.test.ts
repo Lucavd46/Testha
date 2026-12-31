@@ -15,7 +15,7 @@ const agenda = async (u: TestUser, day = 4) => {
 };
 const careRoutine = { title: 'Kiné', category: 'CARE', prescribed: true, freq: 'WEEKLY', byWeekday: [1], startTime: '09:00', durationMinutes: 60, startsOn: '2027-01-01' };
 
-describe('Freedom Life — routines et soins prescrits', () => {
+describe('Life — routines et soins prescrits', () => {
   it('une routine prescrite apparaît dans l’agenda, non déplaçable, et ne se modifie qu’avec confirmation', async () => {
     const u = await newUser();
     const c = await u.post('/api/v1/life/routines', careRoutine);
@@ -137,7 +137,7 @@ describe('Freedom Life — routines et soins prescrits', () => {
   });
 });
 
-describe('Freedom Life — rappels et résumé', () => {
+describe('Life — rappels et résumé', () => {
   it('rappels : minutes choisies, réglage par défaut, écran verrouillé discret, soins jamais silencieux', async () => {
     const u = await newUser();
     await u.post('/api/v1/calendar', { title: 'Dentiste', category: 'APPOINTMENT', startAt: at(14), endAt: at(15), reminderMinutes: [60, 15], prepMinutes: 30 });
@@ -147,7 +147,7 @@ describe('Freedom Life — rappels et résumé', () => {
     expect(r.body.lockScreenDetails).toBe(false);
     const den = r.body.reminders.filter((x: any) => x.kind === 'start' && x.title.includes('Dentiste'));
     expect(den.map((x: any) => new Date(x.at).toISOString())).toEqual([at(13).toISOString(), at(13, 45).toISOString()]);
-    expect(den[0].publicText).toBe('Rappel UNLIMITED à 14:00');
+    expect(den[0].publicText).toBe('Rappel SEUIL à 14:00');
     expect(r.body.reminders.some((x: any) => x.kind === 'prep' && new Date(x.at).getTime() === at(13, 30).getTime())).toBe(true);
     const soin = r.body.reminders.find((x: any) => x.title.includes('Soin du matin'));
     expect(new Date(soin.at).toISOString()).toBe(at(6).toISOString());
@@ -175,7 +175,7 @@ describe('Freedom Life — rappels et résumé', () => {
   });
 });
 
-describe('Freedom Life — synchronisation et partage sélectif', () => {
+describe('Life — synchronisation et partage sélectif', () => {
   it('export iCalendar (détail ou « occupé ») et import avec aperçu, sans doublon', async () => {
     const u = await newUser();
     await u.post('/api/v1/calendar', { title: 'Réunion, projet; suivi', category: 'WORK', startAt: at(10), endAt: at(11), location: 'Salle A' });

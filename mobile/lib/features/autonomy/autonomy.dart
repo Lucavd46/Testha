@@ -25,7 +25,7 @@ const shortcutCatalog = <String, Shortcut>{
   'planner': (label: 'Organiser une sortie', icon: Icons.route_rounded, route: '/planner'),
   'admin': (label: 'Mes démarches', icon: Icons.folder_shared_rounded, route: '/admin'),
   'homes': (label: 'Mes logements', icon: Icons.home_work_rounded, route: '/homes'),
-  'pass': (label: 'Freedom Pass', icon: Icons.badge_rounded, route: '/pass'),
+  'pass': (label: 'Pass', icon: Icons.badge_rounded, route: '/pass'),
   'favorites': (label: 'Mes favoris', icon: Icons.favorite_rounded, route: '/favorites'),
 };
 
@@ -69,6 +69,18 @@ String? parseVoiceCommand(String said) {
   return null;
 }
 
+/// « En sortie » : les quatre actions à la voix. Une phrase ouvre l'écran, elle ne lance jamais d'appel ni de changement.
+/// 0 bloqué, 1 plan B, 2 appeler, 3 rentrer ; null si rien n'est sûr.
+int? parseOutingCommand(String said) {
+  final t = ' ${_norm(said)} ';
+  bool has(String words) => RegExp('(^|[^a-z])($words)([^a-z]|\$)').hasMatch(t);
+  if (has('bloque|bloquee|coince|coincee|aide|aidez|secours')) return 0;
+  if (has('appeler|appelle|appelez|telephoner|telephone')) return 2;
+  if (has('rentrer|rentre|retour|maison')) return 3;
+  if (has('plan b|autre solution|autre trajet|probleme|imprevu')) return 1;
+  return null;
+}
+
 /// Remplace la reconnaissance vocale dans les tests (aucun micro disponible).
 @visibleForTesting
 Future<String?> Function()? debugVoiceListener;
@@ -77,7 +89,11 @@ Future<String?> Function()? debugVoiceListener;
 class VoiceCommandButton extends StatefulWidget {
   /// Testable : remplace la reconnaissance réelle.
   final Future<String?> Function()? listenOverride;
-  const VoiceCommandButton({super.key, this.listenOverride});
+  /// Commandes propres à un écran : renvoie vrai si la phrase a été comprise.
+  final bool Function(String said)? onSaid;
+  final String label;
+  final String? examples;
+  const VoiceCommandButton({super.key, this.listenOverride, this.onSaid, this.label = 'Commande vocale', this.examples});
   @override
   State<VoiceCommandButton> createState() => _VoiceCommandButtonState();
 }
@@ -120,9 +136,10 @@ class _VoiceCommandButtonState extends State<VoiceCommandButton> {
       showMessage(context, 'Commande vocale indisponible sur cet appareil. Utilisez les raccourcis ou Voice Access.');
       return;
     }
-    final route = parseVoiceCommand(heard);
+    if (widget.onSaid?.call(heard) ?? false) return;
+    final route = widget.onSaid == null ? parseVoiceCommand(heard) : null;
     if (route == null) {
-      showMessage(context, heard.isEmpty ? 'Je n’ai rien entendu. Réessayez.' : 'Commande « $heard » non reconnue. Dites par exemple « planning », « ma journée » ou « retour ».');
+      showMessage(context, heard.isEmpty ? 'Je n’ai rien entendu. Réessayez.' : 'Commande « $heard » non reconnue. Dites par exemple ${widget.examples ?? '« planning », « ma journée » ou « retour »'}.');
       return;
     }
     if (route == 'back') {
@@ -139,7 +156,7 @@ class _VoiceCommandButtonState extends State<VoiceCommandButton> {
       style: FilledButton.styleFrom(minimumSize: Size.fromHeight(u.primaryTap)),
       onPressed: _go,
       icon: Icon(_listening ? Icons.hearing_rounded : Icons.mic_rounded),
-      label: Text(_listening ? 'J’écoute…' : 'Commande vocale'),
+      label: Text(_listening ? 'J’écoute…' : widget.label),
     );
   }
 }

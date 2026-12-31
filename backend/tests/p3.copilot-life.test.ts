@@ -13,7 +13,7 @@ async function say(u: TestUser, message: string, conversationId?: string) {
   return r.body;
 }
 
-describe('Freedom Copilot × Freedom Life', () => {
+describe('Copilot × Life', () => {
   it('propose des créneaux autour d’une envie sans toucher aux soins prescrits, puis un brouillon', async () => {
     const u = await newUser();
     const care = (await u.post('/api/v1/life/routines', { title: 'Soin du soir', category: 'CARE', prescribed: true, freq: 'DAILY', startTime: '20:00', durationMinutes: 60, startsOn: '2027-01-01' })).body;
@@ -69,7 +69,7 @@ describe('Freedom Copilot × Freedom Life', () => {
     expect(r.reply.content).toMatch(/« Atelier » à 10:00/);
   });
 
-  it('les outils Freedom Life ne sont jamais exposés à un modèle externe', () => {
+  it('les outils Life ne sont jamais exposés à un modèle externe', () => {
     const names = toolSchemasForModel().map((t) => t.name);
     expect(names).not.toContain('organize_around_wish');
     expect(names).not.toContain('day_summary');

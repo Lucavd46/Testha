@@ -43,17 +43,17 @@ class TooYoungCard extends StatelessWidget {
   Widget build(BuildContext context) => GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Semantics(header: true, child: Text('Together ouvre à 15 ans', style: Theme.of(context).textTheme.titleLarge)),
     const SizedBox(height: Space.xs),
-    const Text('D’après l’âge indiqué, vous ne pouvez pas encore créer de profil. Toutes les autres fonctions d’UNLIMITED restent disponibles.'),
+    const Text('D’après l’âge indiqué, vous ne pouvez pas encore créer de profil. Toutes les autres fonctions de SEUIL restent disponibles.'),
     const SizedBox(height: Space.s),
-    const Text('Si vous vous êtes trompé de date, contactez l’équipe UNLIMITED.'),
+    const Text('Si vous vous êtes trompé de date, contactez l’équipe SEUIL.'),
   ]));
 }
 
 String _effect(TogetherSanction s) => switch (s.kind) {
   'WARNING' => 'Rien n’est bloqué. Relisez les règles pour éviter une mesure plus importante.',
   'RESTRICTION' => 'Vous pouvez lire et répondre aux sorties, mais pas écrire ni inviter.',
-  'SUSPENSION' => 'Together est fermé pour vous. Le reste d’UNLIMITED fonctionne normalement.',
-  _ => 'Votre profil Together a été supprimé et ne peut pas être recréé. Le reste d’UNLIMITED fonctionne normalement.',
+  'SUSPENSION' => 'Together est fermé pour vous. Le reste de SEUIL fonctionne normalement.',
+  _ => 'Votre profil Together a été supprimé et ne peut pas être recréé. Le reste de SEUIL fonctionne normalement.',
 };
 
 /// Une mesure, dans l'ordre où l'on se pose les questions : quoi, jusqu'à quand, pourquoi, que faire.

@@ -22,6 +22,8 @@ class OutingSession {
   final bool remindersOn;
   final List<LiveStep> steps;
   final DateTime? home, deadline, dataAt, servedAt;
+  /// Dernière heure pour quitter le lieu ; null : inconnue.
+  final DateTime? exitBy;
   final int? marginMinutes;
   final num? costEuros;
   final List<({String kind, String text, DateTime? at})> incidents;
@@ -46,6 +48,7 @@ class OutingSession {
         steps = [for (final s in j['steps'] as List) LiveStep.fromJson((s as Map).cast())],
         home = _date(j['home']),
         deadline = _date(j['deadline']),
+        exitBy = _date(j['exitBy']),
         marginMinutes = j['marginMinutes'] as int?,
         costEuros = j['costEuros'] as num?,
         incidents = [for (final i in j['incidents'] as List? ?? const []) (kind: (i as Map)['kind'] as String, text: i['text'] as String, at: _date(i['at']))],

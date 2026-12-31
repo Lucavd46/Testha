@@ -19,7 +19,7 @@ import { proposeOrganization } from '../life/organize';
 import { daySummary } from '../life/summary';
 
 /**
- * Outils métier typés du Freedom Copilot.
+ * Outils métier typés du Copilot.
  *
  * Chaque outil a un schéma d'entrée Zod (validé, et exporté en JSON Schema pour un modèle externe),
  * une exécution déterministe et deux sorties :
@@ -129,7 +129,7 @@ export const searchPlacesTool = tool({
 
 export const explainScoreTool = tool({
   name: 'explain_score',
-  description: 'Expliquer le Freedom Score d’un lieu (compatibilité avec les besoins + confiance dans les informations).',
+  description: 'Expliquer le Score d’un lieu (compatibilité avec les besoins + confiance dans les informations).',
   input: z.object({ placeId: z.string().uuid() }),
   localOnly: true,
   async run(ctx, input) {
@@ -141,7 +141,7 @@ export const explainScoreTool = tool({
     }
     const s = d.freedomScore;
     const lines = [
-      `Freedom Score de ${d.name} : ${s.summary}`,
+      `Score de ${d.name} : ${s.summary}`,
       s.compatibilityScore != null ? `Compatibilité : ${s.compatibilityScore}/100 (${COMPAT[s.compatibility]}).` : 'Compatibilité : pas de score, car aucun besoin n’est déclaré dans votre profil (je ne devine pas).',
       `Confiance dans les informations : ${s.confidence}/100 (${s.confidenceLabel}).`,
       ...s.factors.map((f) => `• ${f.explanation}`),
@@ -212,7 +212,7 @@ function planText(c: PlanContent, tz: string) {
 
 export const createPlanDraftTool = tool({
   name: 'create_plan_draft',
-  description: 'Créer un BROUILLON de plan Freedom Planner (jamais validé ni réservé automatiquement) depuis une envie, un lieu ou un événement réel.',
+  description: 'Créer un BROUILLON de plan Planner (jamais validé ni réservé automatiquement) depuis une envie, un lieu ou un événement réel.',
   input: z
     .object({ request: z.string().min(3).max(500).optional(), placeId: z.string().uuid().optional(), cultureEventId: z.string().uuid().optional() })
     .refine((x) => x.request || x.cultureEventId, 'request ou cultureEventId requis'),

@@ -7,7 +7,7 @@ import { expandLifeRoutines, type Occurrence } from './recurrence';
 import { helpTitle, needInclude, slotsBetween } from '../help/coverage';
 
 /**
- * Freedom Life : agenda unifié d'une période.
+ * Life : agenda unifié d'une période.
  *
  * Sources : événements saisis, routines récurrentes (avec exceptions), routines héritées du profil,
  * blocs de préparation (temps personnel avant un élément). Analyse :

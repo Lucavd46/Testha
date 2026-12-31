@@ -11,7 +11,7 @@ import { resolveShare } from './service';
 import type { RenderedSection } from '../pass/content';
 
 /**
- * Pages et données publiques des partages (sans connexion) : Freedom Pass (/p/:jeton),
+ * Pages et données publiques des partages (sans connexion) : Pass (/p/:jeton),
  * planning partagé (/s/:jeton), abonnement iCalendar. Jamais indexées, jamais mises en cache.
  */
 const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false });
@@ -61,12 +61,12 @@ publicPagesRouter.get('/p/:token', limiter, async (req, res) => {
   try {
     const d = await passData(String(req.params.token));
     const body = [
-      '<h1>Freedom Pass</h1>',
+      '<h1>Pass</h1>',
       `<p class="meta">Carte partagée volontairement, valable jusqu’au ${esc(fmtDayFr(d.expiresAt, d.tz))} à ${esc(fmtHm(d.expiresAt, d.tz))}.</p>`,
       ...d.sections.map((s) => `<section aria-labelledby="h-${s.key}"><h2 id="h-${s.key}">${esc(s.title)}</h2><ul>${s.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>`),
-      '<footer>Merci de votre attention. Ces informations ne doivent pas être copiées ni conservées. Le titulaire peut révoquer ce lien à tout moment. UNLIMITED.</footer>',
+      '<footer>Merci de votre attention. Ces informations ne doivent pas être copiées ni conservées. Le titulaire peut révoquer ce lien à tout moment. SEUIL.</footer>',
     ].join('');
-    res.type('html').send(page('Freedom Pass', body));
+    res.type('html').send(page('Pass', body));
   } catch (e) {
     errorPage(res, e);
   }
@@ -102,7 +102,7 @@ publicPagesRouter.get('/s/:token', limiter, async (req, res) => {
       `<h1>${esc(d.label ?? 'Planning partagé')}</h1>`,
       `<p class="meta">Partage valable jusqu’au ${esc(fmtDayFr(d.expiresAt, d.timeZone))} à ${esc(fmtHm(d.expiresAt, d.timeZone))}. Seuls les éléments choisis par le titulaire sont visibles.</p>`,
       byDay.size ? [...byDay].map(([day, items]) => `<section><h2>${esc(day)}</h2><ul>${items.map((i) => `<li>${esc(fmtHm(i.startAt, d.timeZone))}–${esc(fmtHm(i.endAt, d.timeZone))} : ${esc(i.title)}${'location' in i && i.location ? ` (${esc(String(i.location))})` : ''}</li>`).join('')}</ul></section>`).join('') : '<section><p>Rien de prévu sur la période partagée.</p></section>',
-      '<footer>UNLIMITED. Le titulaire peut révoquer ce lien à tout moment.</footer>',
+      '<footer>SEUIL. Le titulaire peut révoquer ce lien à tout moment.</footer>',
     ].join('');
     res.type('html').send(page('Planning partagé', body));
   } catch (e) {
@@ -119,7 +119,7 @@ publicApiRouter.get('/ics/:token', limiter, async (req, res) => {
     const from = new Date(Date.now() - 7 * 86400_000);
     const { items } = await loadAgendaItems(s.userId, from, new Date(Date.now() + 62 * 86400_000));
     const cats = new Set(scope.categories);
-    res.type('text/calendar; charset=utf-8').send(buildIcs(items.filter((i) => cats.has(i.category as string)), { name: s.label ?? 'UNLIMITED', detail: scope.detail }));
+    res.type('text/calendar; charset=utf-8').send(buildIcs(items.filter((i) => cats.has(i.category as string)), { name: s.label ?? 'SEUIL', detail: scope.detail }));
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     res.status(status).type('text/plain').send(e instanceof HttpError ? e.message : 'Erreur');

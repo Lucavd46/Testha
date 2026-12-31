@@ -59,7 +59,7 @@ async function accessToken(a: Account): Promise<string> {
 
 /** Même extra que le widget Android (ShortcutsWidgetProvider.EXTRA_ROUTE) : toucher la notification ouvre Together. */
 const LAUNCH_EXTRA = 'unlimited_route';
-export const PUSH_TITLE = 'UNLIMITED';
+export const PUSH_TITLE = 'SEUIL';
 export const PUSH_BODY = 'Du nouveau dans Together';
 
 /**

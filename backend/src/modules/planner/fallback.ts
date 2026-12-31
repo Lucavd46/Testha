@@ -165,7 +165,7 @@ export async function findFallbacks(userId: string, plan: Plan, asked: Issue[], 
     excluded,
     note: solutions.length
       ? 'Rien n’est changé pour l’instant. Votre choix crée un brouillon à relire ; votre plan et votre planning ne changent que si vous le validez.'
-      : 'Aucune solution trouvée avec les informations connues d’UNLIMITED. Vous pouvez reporter cette sortie en créant un plan pour un autre jour, ou l’annuler.',
+      : 'Aucune solution trouvée avec les informations connues de SEUIL. Vous pouvez reporter cette sortie en créant un plan pour un autre jour, ou l’annuler.',
   };
 
   /** Recalcule chaque variante et ne garde que ce qui est réellement possible. */

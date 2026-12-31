@@ -11,8 +11,8 @@ import { caseLists, pieceDeadlines } from './pieces';
 import { draftLetter, LETTER_TEMPLATES } from './letters';
 
 /**
- * Freedom Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI…).
- * Tout est privé (jamais partagé, ni dans Together ni dans le Freedom Pass), chiffré au repos,
+ * Admin : suivi personnel des démarches (MDPH, AAH, PCH, RQTH, CMI…).
+ * Tout est privé (jamais partagé, ni dans Together ni dans le Pass), chiffré au repos,
  * et aucun fichier n'est reçu : les copies restent sur le téléphone (voir pieces.ts).
  */
 export const adminRouter = Router();
@@ -239,7 +239,7 @@ adminRouter.post(
     const draft = draftLetter(template, c, user.displayName);
     // Le brouillon n'est pas conservé : seule sa génération est inscrite dans l'historique.
     await prisma.adminHistory.create({ data: { caseId: c.id, kind: 'letter', note: `Brouillon de courrier préparé : ${draft.subject.replace(/^Objet : /, '')}` } });
-    res.json({ ...draft, notice: 'Brouillon à relire et compléter. UNLIMITED ne l’envoie jamais à votre place.' });
+    res.json({ ...draft, notice: 'Brouillon à relire et compléter. SEUIL ne l’envoie jamais à votre place.' });
   }),
 );
 

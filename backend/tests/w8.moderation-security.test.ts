@@ -447,7 +447,7 @@ describe('Vague 8 — après un blocage', () => {
 });
 
 describe('Vague 8 — interrupteur de lancement', () => {
-  it('fermé : message clair, se protéger, exporter et effacer restent possibles, le reste d’UNLIMITED fonctionne', async () => {
+  it('fermé : message clair, se protéger, exporter et effacer restent possibles, le reste de SEUIL fonctionne', async () => {
     const [a, b] = [await join('Fermee A'), await join('Fermee B')];
     const c = await friends(a, b);
     launch.enabled = false;

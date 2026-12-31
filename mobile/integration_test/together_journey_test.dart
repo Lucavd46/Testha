@@ -1,4 +1,4 @@
-// Parcours Freedom Together de bout en bout, contre l'API et PostgreSQL réels.
+// Parcours Together de bout en bout, contre l'API et PostgreSQL réels.
 // Une personne utilise l'application (écran réel) ; Samir et Lina sont deux comptes réels pilotés par l'API.
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -45,8 +45,8 @@ void main() {
     // 2. Profil Together : consentement explicite, annuaire désactivé par défaut.
     await tester.tap(find.text('Profil'));
     await hold(tester, 2);
-    await reveal(tester, find.text('Freedom Together'));
-    await tester.tap(find.text('Freedom Together'));
+    await reveal(tester, find.text('Together'));
+    await tester.tap(find.text('Together'));
     await waitFor(tester, find.text('Créer mon profil Together'));
     await shot(tester, 't02-together-accueil');
     await tapText(tester, 'Créer mon profil Together');

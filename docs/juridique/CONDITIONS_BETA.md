@@ -5,21 +5,21 @@
 Version : [date].
 
 ## 1. Le service
-UNLIMITED est une application en test, gratuite, sur invitation. Elle peut changer, tomber en panne ou s'arrêter. Nous prévenons [30 jours] avant la fin pour que vous puissiez récupérer vos données, sauf urgence de sécurité.
+SEUIL aide à préparer une sortie, aller et retour, à Nancy. C'est une application en test, gratuite, sur invitation. Elle peut changer, tomber en panne ou s'arrêter. Nous prévenons [30 jours] avant la fin pour que vous puissiez récupérer vos données, sauf urgence de sécurité.
 
 Éditeur et hébergeur : voir les mentions légales plus bas.
 
 ## 2. Qui peut l'utiliser ?
-[18 ans et plus / 15 ans et plus : décision de luca.] Un compte par personne, avec un e-mail valable. Gardez votre mot de passe et votre code d'invitation pour vous.
+**18 ans et plus.** L'âge est déclaré, pas vérifié. La bêta concerne les sorties à Nancy. Un compte par personne, avec un e-mail valable. Gardez votre mot de passe et votre code d'invitation pour vous.
 
-## 3. Ce qu'UNLIMITED n'est pas
+## 3. Ce que SEUIL n'est pas
 - **Pas un service d'urgence.** Danger immédiat : **112**, ou **114** par SMS. Détresse, idées suicidaires : **3114**.
 - **Pas un service médical.** Il ne pose aucun diagnostic et ne conseille aucun traitement. Il ne remplace ni soignant, ni aide à domicile, ni pilulier.
 - **Pas une garantie de rappel.** Un téléphone peut retarder ou bloquer une notification.
 - **Pas un conseil juridique.** Les délais des démarches sont indicatifs : vérifiez auprès de l'organisme.
 
 ## 4. Accessibilité des lieux et trajets
-Les informations viennent de bases ouvertes et d'utilisateurs. Elles peuvent être fausses, incomplètes ou dépassées. « Déclaré » veut dire que personne d'UNLIMITED n'a vérifié sur place. « Inconnu » veut dire inconnu. Les durées à pied ou en fauteuil sont des estimations.
+Les informations viennent de bases ouvertes et d'utilisateurs. Elles peuvent être fausses, incomplètes ou dépassées. « Déclaré » veut dire que personne de SEUIL n'a vérifié sur place. « Inconnu » veut dire inconnu : nous ne le présentons jamais comme accessible. « Vérifié » veut dire relevé sur place, à la date affichée. Les durées à pied ou en fauteuil sont des estimations.
 
 **Vérifiez auprès du lieu ou du transporteur avant de partir si un obstacle peut vous mettre en difficulté.** Cette phrase ne supprime pas notre responsabilité quand la loi la prévoit.
 
@@ -30,7 +30,9 @@ C'est un programme automatique, pas une personne. Il peut se tromper. Il ne rés
 Vos avis et messages restent à vous. Vous nous autorisez à les conserver et à les afficher aux personnes prévues, seulement pour faire marcher le service. Restez honnête et n'écrivez rien de privé sur quelqu'un d'autre.
 
 ## 7. Règles de Together
-Le texte de référence est celui affiché dans l'application (`backend/src/modules/together/rules.ts`, version `2026-12-25`). En résumé :
+**Together est fermé pendant cette bêta.** Cette partie ne s'applique que s'il ouvre un jour.
+
+Le texte de référence est celui affiché dans l'application (`backend/src/modules/together/rules.ts`, version `2026-12-30`). En résumé :
 
 - **Attendu** : respect, accepter un refus, ne jamais demander de justifier un handicap, garder les confidences.
 - **Interdit** : harcèlement, menaces, haine, contenu sexuel non demandé ou concernant un mineur, arnaques, publicité, usurpation, mensonge sur l'âge.

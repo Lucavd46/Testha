@@ -33,7 +33,7 @@ def main() -> None:
         shots = sorted(p for p in (root / suite).glob('*.png') if 'echec' not in p.stem)
         links.append(f'<li><a href="#{suite}">{html.escape(TITLES[suite])}</a> ({len(shots)})</li>')
         parts.append(f'<section id="{suite}"><h2>{html.escape(TITLES[suite])}</h2><p>{html.escape(results.get(suite, "Résultat non renseigné"))}</p><div class="grid">{"".join(map(picture, shots))}</div></section>')
-    out.write_text(f'''<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNLIMITED, captures Android</title>
+    out.write_text(f'''<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEUIL, captures Android</title>
 <style>:root{{color-scheme:light dark;--bg:#f7f6f2;--ink:#1c1b22;--soft:#55525f;--line:#d9d5cc;--link:#4a2fb8}}@media(prefers-color-scheme:dark){{:root{{--bg:#15141b;--ink:#f3f1fa;--soft:#b9b5c7;--line:#37343f;--link:#b9a8ff}}}}
 body{{margin:0 auto;max-width:1200px;padding:20px 16px 48px;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}}h1{{font-size:1.7rem;line-height:1.2;margin:8px 0}}h2{{margin:40px 0 4px;font-size:1.3rem}}p{{color:var(--soft);margin:4px 0 12px}}
 nav ul{{list-style:none;padding:0;margin:16px 0}}nav a{{display:inline-block;padding:12px 0;color:var(--link);font-weight:600}}.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}}

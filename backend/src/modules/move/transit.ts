@@ -1,5 +1,5 @@
 /**
- * Freedom Move — calcul d'itinéraires en transports en commun à partir des horaires théoriques
+ * Move — calcul d'itinéraires en transports en commun à partir des horaires théoriques
  * réels des réseaux connus (networks.ts : STAN à Nancy, TCL à Lyon), par l'algorithme Connection Scan.
  * Un réseau n'existe dans l'application que si son instantané est présent dans data/pilot.
  *
@@ -653,7 +653,7 @@ export const missingNetworks = () =>
   NETWORKS.filter((n) => !transitSnapshots().some((s) => s.network.id === n.id)).map((n) => ({
     network: n.short,
     city: n.city,
-    label: `Horaires ${n.short} (${n.city}) non disponibles dans UNLIMITED pour l’instant : les trajets y ont une durée estimée, non calculée.`,
+    label: `Horaires ${n.short} (${n.city}) non disponibles dans SEUIL pour l’instant : les trajets y ont une durée estimée, non calculée.`,
   }));
 
 export function transitSource(s: Snapshot, now = new Date()) {

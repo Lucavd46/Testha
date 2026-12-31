@@ -1,6 +1,6 @@
 import 'outing_check.dart';
 
-// Modèles de données échangés avec l'API UNLIMITED.
+// Modèles de données échangés avec l'API SEUIL.
 
 DateTime _d(Object? v) => DateTime.parse(v as String).toLocal();
 List<String> _sl(Object? v) => (v as List? ?? const []).map((e) => e.toString()).toList();
@@ -57,7 +57,7 @@ class Provenance {
   }
 }
 
-/// Freedom Score : compatibilité avec les besoins + niveau de confiance dans les données.
+/// Score : compatibilité avec les besoins + niveau de confiance dans les données.
 class FreedomScore {
   final String compatibility; // compatible | uncertain | incompatible | no_needs
   final int? compatibilityScore;
@@ -127,9 +127,11 @@ class AccessAttribute {
   bool expiredAt(DateTime now) => stale || (expiresAt != null && !now.isBefore(expiresAt!));
 
   String confidenceAt(DateTime now) {
-    final date = status == 'VERIFIED' ? verifiedAt : collectedAt;
+    // Déclaré sans date par la source (Acceslibre) : montré comme tel, jamais confirmé ni vérifié.
+    final undated = status == 'DECLARED' && confidence == 'DECLARED' && collectedAt == null && expiresAt == null;
+    final date = undated ? now : status == 'VERIFIED' ? verifiedAt : collectedAt;
     if (contested || expiredAt(now) || unknownReason != null || evidenceReason != null ||
-        date == null || date.isAfter(now) || expiresAt == null ||
+        date == null || date.isAfter(now) || (expiresAt == null && !undated) ||
         (source ?? '').trim().isEmpty || (value ?? '').trim().isEmpty ||
         value!.trim().toLowerCase() == 'unknown') {
       return 'UNKNOWN';
@@ -353,7 +355,7 @@ class PlanPlace {
   final bool isDemo;
   final String? eventTitle;
   final List<NeedCheck> needs;
-  /// Lieu d'un événement non référencé : pas de fiche UNLIMITED.
+  /// Lieu d'un événement non référencé : pas de fiche SEUIL.
   final bool virtualVenue;
   PlanPlace.fromJson(Map<String, dynamic> j)
       : placeId = j['placeId'] as String,
@@ -428,9 +430,9 @@ class Plan {
   final List<({String time, String label, String kind})> timeline;
   final List<String> disclaimers;
   final List<ChecklistItem> checklist;
-  /// Freedom Move : trajet calculé ou forfaitaire (structure brute de l'API).
+  /// Move : trajet calculé ou forfaitaire (structure brute de l'API).
   final Map<String, dynamic>? travel;
-  /// Freedom Night : événement à l'origine du plan.
+  /// Night : événement à l'origine du plan.
   final Map<String, dynamic>? cultureEvent;
   final DateTime? returnDeadline;
   /// Plan validé : ce qui s'est dégradé depuis la validation (vide sinon).
@@ -661,7 +663,7 @@ class ChatMessage {
 
 // ── Phase 2 ──────────────────────────────────────────────────────────────────
 
-/// Freedom Night : événement réel (DATAtourisme). Les champs absents de la source restent null.
+/// Night : événement réel (DATAtourisme). Les champs absents de la source restent null.
 class EventSummary {
   final String id;
   final String title;
@@ -744,7 +746,7 @@ class EventPage {
         hasMore = j['hasMore'] as bool? ?? false;
 }
 
-/// Freedom Move : arrêt d'un réseau connu du serveur (STAN, TCL…). L'accessibilité n'est affichée que si une source la déclare.
+/// Move : arrêt d'un réseau connu du serveur (STAN, TCL…). L'accessibilité n'est affichée que si une source la déclare.
 class TransitStop {
   final String id;
   final String name;

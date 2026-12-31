@@ -69,8 +69,8 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const _NavTile(icon: Icons.accessible_forward_rounded, title: 'Mes équipements', subtitle: 'Fauteuil, dimensions, prestataire, panne', to: '/equipment'),
               _NavTile(icon: Icons.favorite_rounded, title: 'Mes favoris', subtitle: 'Lieux et sorties', to: '/favorites'),
-              const _NavTile(icon: Icons.badge_rounded, title: 'Freedom Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
-              if (!beta) const _NavTile(icon: Icons.people_outline_rounded, title: 'Freedom Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
+              const _NavTile(icon: Icons.badge_rounded, title: 'Pass', subtitle: 'Ma carte de besoins, QR code temporaire', to: '/pass'),
+              if (!beta) const _NavTile(icon: Icons.people_outline_rounded, title: 'Together', subtitle: 'Rencontres, amis et invitations', to: '/together'),
             ]),
             if (!beta) ...[
             const SectionHeader('Organisation'),
@@ -424,7 +424,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
           onPressed: _busy
               ? null
               : () async {
-                  if (!await _confirm('Effacer vos besoins, soins et démarches ?', 'Seront effacés : vos besoins, vos moyens et préférences de déplacement, votre temps de préparation, vos routines du profil, votre Freedom Pass, vos soins et aides du planning et vos démarches. Votre accord est retiré. Votre compte et le reste de votre planning sont gardés.', 'Effacer')) return;
+                  if (!await _confirm('Effacer vos besoins, soins et démarches ?', 'Seront effacés : vos besoins, vos moyens et préférences de déplacement, votre temps de préparation, vos routines du profil, votre Pass, vos soins et aides du planning et vos démarches. Votre accord est retiré. Votre compte et le reste de votre planning sont gardés.', 'Effacer')) return;
                   try {
                     await repo.clearSensitive();
                     await needsErased(ref);

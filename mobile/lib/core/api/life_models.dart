@@ -1,4 +1,4 @@
-/// Modèles Phase 3 : Freedom Life (agenda, routines, aides, partages) et Freedom Pass.
+/// Modèles Phase 3 : Life (agenda, routines, aides, partages) et Pass.
 DateTime _d(Object? v) => DateTime.parse(v as String).toLocal();
 DateTime? _dn(Object? v) => v == null ? null : _d(v);
 List<int> _il(Object? v) => (v as List? ?? const []).map((e) => (e as num).toInt()).toList();
@@ -285,7 +285,7 @@ class ReminderInfo {
         important = j['important'] as bool? ?? false;
 }
 
-// ── Freedom Pass ──
+// ── Pass ──
 
 class PassContent {
   String? firstName;

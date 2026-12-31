@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show protected;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Cache hors ligne (Freedom Life, Freedom Pass) : dernières données reçues du serveur.
+/// Cache hors ligne (Life, Pass) : dernières données reçues du serveur.
 ///
 /// Le planning et la carte contiennent des données personnelles : ils sont rangés dans le stockage
 /// chiffré du système (Keystore Android / Keychain iOS), jamais en clair, et effacés à la déconnexion.

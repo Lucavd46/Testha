@@ -479,7 +479,7 @@
      {
       "state": "missing",
       "topic": "Horaires d’ouverture",
-      "text": "Horaires d’ouverture inconnus d’UNLIMITED.",
+      "text": "Horaires d’ouverture inconnus de SEUIL.",
       "source": null,
       "action": {
        "label": "Voir la fiche du lieu",
@@ -526,7 +526,7 @@
       "state": "verified",
       "topic": "Votre planning",
       "text": "Rien d’enregistré ne chevauche cette sortie, trajets et préparation compris.",
-      "source": "Votre planning dans UNLIMITED",
+      "source": "Votre planning dans SEUIL",
       "action": null,
       "essential": false
      }
@@ -707,7 +707,7 @@
       "id": "tickets",
       "title": "Réservation",
       "status": "action_required",
-      "summary": "La réservation reste entre vos mains : UNLIMITED ne contacte personne sans vous.",
+      "summary": "La réservation reste entre vos mains : SEUIL ne contacte personne sans vous.",
       "details": [
        "Places PMR : information inconnue.",
        "Conditions d'accompagnement : information inconnue."
@@ -777,7 +777,7 @@
        "Autre table fictive — Accessibilité partielle",
        "Si l’accès est impossible sur place : demandez l’entrée alternative au personnel, ou basculez sur une alternative ci-dessus.",
        "Si le transport fait défaut : taxi accessible de secours.",
-       "Bus ou tram manqué : relancez le calcul depuis « Freedom Move » pour le départ suivant.",
+       "Bus ou tram manqué : relancez le calcul depuis « Move » pour le départ suivant.",
        "Optibus — transport adapté de l’agglomération lyonnaise : 04 37 25 24 24 (source : Site Optibus, SYTRAL Mobilités).",
        "Allô TCL — information voyageurs : 04 26 10 12 12 (source : Site TCL, page « Nous contacter »)."
       ],

@@ -83,7 +83,7 @@ describe('F30 — récit 1 : deux heures libres, puis un empêchement', () => {
     const before = await views();
     expect(before.widget.map((i) => i.title)).toEqual(expect.arrayContaining([expect.stringContaining('Musée fictif du Récit')]));
     expect(before.reminders.map((r) => r.title)).toEqual(['Dans 1 h : Enfiler mon manteau (fictif)', 'Dans 1 h : Trajet aller — Musée fictif du Récit']);
-    expect(before.reminders.every((r) => /^Rappel UNLIMITED/.test(r.publicText))).toBe(true);
+    expect(before.reminders.every((r) => /^Rappel SEUIL/.test(r.publicText))).toBe(true);
     expect([before.calendar, before.home.outing.planId, before.agenda.filter((i) => i.planId === plan.id).length]).toEqual([3, plan.id, 3]);
     expect(before.home.toConfirm.some((x: any) => x.kind === 'help_left')).toBe(false);
     // Ce que lit Noa : ni la sortie, ni le lieu, ni la note.

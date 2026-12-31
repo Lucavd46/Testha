@@ -9,7 +9,7 @@ const attr = (key: string, value: string, status: 'VERIFIED' | 'DECLARED', extra
 const score = (attrs: any[], accessNeeds: string[], essentialNeeds: string[] | null = null) =>
   freedomScore(attrs, checkNeeds(attrs, { accessNeeds, minDoorWidthCm: null, essentialNeeds } as any, now), now);
 
-describe('Freedom Score', () => {
+describe('Score', () => {
   it('un besoin indispensable non satisfait n’est jamais compensé', () => {
     const attrs = [attr('ENTRANCE_STEP_FREE', 'no', 'VERIFIED'), attr('ACCESSIBLE_TOILET', 'yes', 'VERIFIED'), attr('ELEVATOR', 'yes', 'VERIFIED'), attr('PMR_PARKING', 'yes', 'VERIFIED')];
     const s = score(attrs, ['step_free_entrance', 'accessible_toilet', 'elevator', 'pmr_parking'], ['step_free_entrance']);

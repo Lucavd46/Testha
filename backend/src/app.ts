@@ -84,7 +84,7 @@ export function createApp() {
     }
   });
 
-  // Pages publiques des partages (Freedom Pass, planning) : sans connexion, jeton révocable.
+  // Pages publiques des partages (Pass, planning) : sans connexion, jeton révocable.
   app.use(publicPagesRouter);
 
   const api = express.Router();

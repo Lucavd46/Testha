@@ -112,7 +112,7 @@ class _FallbackScreenState extends ConsumerState<FallbackScreen> {
           if (r != null) ...[
             SectionHeader(r.solutions.isEmpty ? 'Aucune solution trouvée' : plural(r.solutions.length, 'solution possible', 'solutions possibles')),
             Semantics(liveRegion: true, child: Text(r.note)),
-            if (r.placeGone) const Padding(padding: EdgeInsets.only(top: Space.xs), child: Text('Le lieu de ce plan n’est plus disponible dans UNLIMITED.')),
+            if (r.placeGone) const Padding(padding: EdgeInsets.only(top: Space.xs), child: Text('Le lieu de ce plan n’est plus disponible dans SEUIL.')),
             for (final e in r.excluded)
               Padding(
                 padding: const EdgeInsets.only(top: Space.s),

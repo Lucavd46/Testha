@@ -1,4 +1,4 @@
-// Freedom Together V4 : la vie d'un groupe privé.
+// Together V4 : la vie d'un groupe privé.
 // Principes : appartenance revérifiée dans chaque transaction, chacun n'agit que pour soi,
 // aucune donnée du profil fonctionnel, du planning ou des routines n'est lue pour être partagée.
 import { Router } from 'express';

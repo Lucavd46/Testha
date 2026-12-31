@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Notifications Together affichées par l'appareil lui-même.
 ///
-/// L'application interroge l'API UNLIMITED tant qu'elle est active, puis affiche ici un texte générique,
+/// L'application interroge l'API SEUIL tant qu'elle est active, puis affiche ici un texte générique,
 /// sauf si la personne a choisi d'afficher les détails. Application fermée : voir push.dart.
 abstract class TogetherAlerts {
   Future<bool> ensurePermission();
@@ -12,7 +12,7 @@ abstract class TogetherAlerts {
 }
 
 const _channelId = 'together';
-const _channelName = 'Freedom Together';
+const _channelName = 'Together';
 const _channelDescription = 'Messages, invitations et sorties de vos groupes privés';
 
 class LocalTogetherAlerts implements TogetherAlerts {

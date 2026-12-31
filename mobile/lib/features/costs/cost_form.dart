@@ -172,7 +172,7 @@ class _FormState extends ConsumerState<_Form> {
           ),
         ],
         MoreContent(always: true, about: 'payé dans une autre devise', children: [
-          Text('Notez d’abord ci-dessus le montant débité dans la devise des comptes, puis ici ce qui a été payé sur place. UNLIMITED ne convertit rien.', style: TextStyle(color: p.muted)),
+          Text('Notez d’abord ci-dessus le montant débité dans la devise des comptes, puis ici ce qui a été payé sur place. SEUIL ne convertit rien.', style: TextStyle(color: p.muted)),
           if (_originCurrency == null)
             TextButton(key: const Key('origin-add'), onPressed: () => setState(() => _originCurrency = _currency == 'EUR' ? 'CHF' : 'EUR'), child: const Text('Ajouter le montant d’origine'))
           else ...[

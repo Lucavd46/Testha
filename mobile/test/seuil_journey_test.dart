@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:unlimited/core/api/models.dart';
 import 'package:unlimited/core/api/outing_session.dart';
 import 'package:unlimited/design/theme.dart';
+import 'package:unlimited/features/autonomy/autonomy.dart';
 import 'package:unlimited/features/explore/place_detail_screen.dart';
 import 'package:unlimited/features/outing/outing_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -30,6 +31,38 @@ void main() {
     }
   });
 
+  test('Les quatre actions à la voix ; le reste n’est pas deviné', () {
+    for (final (said, i) in const [('je suis bloqué', 0), ('Aidez-moi', 0), ('plan B', 1), ('appeler', 2), ('rentrer maintenant', 3), ('je veux rentrer chez moi', 3)]) {
+      expect(parseOutingCommand(said), i, reason: said);
+    }
+    expect(parseOutingCommand('il fait beau'), isNull);
+    expect(parseOutingCommand(''), isNull);
+  });
+
+  testWidgets('Départ limite connu : affiché en très grand, avec le départ prévu', (tester) async {
+    final data = (jsonDecode(File('test/fixtures/outing_session.json').readAsStringSync()) as Map)['session'] as Map<String, dynamic>;
+    data['exitBy'] = '2027-01-16T23:50:00+01:00';
+    Future<void> show() => tester.pumpWidget(MaterialApp(
+      theme: buildTheme(brightness: Brightness.light, highContrast: false, reduceMotion: true, seuil: true),
+      home: Scaffold(body: SingleChildScrollView(child: LiveActions(session: OutingSession.fromJson(data), offline: true, busy: false))),
+    ));
+    await show();
+    expect(find.text('Départ limite du lieu'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('23 h 50')).style!.fontSize, 64);
+    expect(find.text('Départ prévu à 23 h 45'), findsOneWidget);
+    debugVoiceListener = () async => 'appeler';
+    addTearDown(() => debugVoiceListener = null);
+    await tester.ensureVisible(find.byKey(const Key('live-voice')));
+    await tester.tap(find.byKey(const Key('live-voice')));
+    await tester.pumpAndSettle();
+    expect(find.text('Qui appeler ?'), findsOneWidget);
+    Navigator.pop(tester.element(find.text('Qui appeler ?')));
+    data['exitBy'] = '2026-01-16T23:50:00+01:00';
+    await show();
+    await tester.pumpAndSettle();
+    expect(find.text('Départ limite dépassé'), findsOneWidget);
+  });
+
   for (final missing in [true, false]) {
     testWidgets('Sortie à 200 % • trajet manquant = $missing', (tester) async {
       final data = (jsonDecode(File('test/fixtures/outing_session.json').readAsStringSync()) as Map)['session'] as Map<String, dynamic>;
@@ -50,7 +83,7 @@ void main() {
         ),
       ));
       expect(find.text(missing ? 'Horaire inconnu' : '23 h 45'), findsOneWidget);
-      expect(find.text('Départ limite non confirmé'), findsOneWidget);
+      expect(find.text('Départ limite inconnu'), findsOneWidget);
       for (var i = 0; i < 4; i++) {
         final action = find.byKey(Key('live-$i'));
         expect(tester.widget<FilledButton>(action).onPressed != null, i == 0 || i == 2);

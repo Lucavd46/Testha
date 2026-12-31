@@ -40,7 +40,7 @@ class FeedbackCard extends StatelessWidget {
                 [
                   'Envoyé le ${dateOf(item)}',
                   if (item.screen != null) feedbackScreenLabels[item.screen] ?? item.screen!,
-                  if (item.appVersion != null) 'UNLIMITED ${item.appVersion}',
+                  if (item.appVersion != null) 'SEUIL ${item.appVersion}',
                   if (item.androidVersion != null) 'Android ${item.androidVersion}',
                 ].join(' · '),
                 style: TextStyle(color: p.muted),

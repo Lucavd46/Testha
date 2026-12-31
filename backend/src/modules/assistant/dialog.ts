@@ -24,7 +24,7 @@ import { upcomingDeadlines } from '../admin/routes';
 import { frDate } from '../admin/deadlines';
 
 /**
- * Freedom Copilot — gestionnaire de dialogue LOCAL (sans service externe).
+ * Copilot — gestionnaire de dialogue LOCAL (sans service externe).
  *
  * Il comprend les demandes complexes et les messages successifs grâce à un contexte de conversation
  * (chiffré en base) : demande en cours et informations manquantes, derniers résultats affichés
@@ -72,7 +72,7 @@ const SCENARIOS = /\b(plusieurs|options|scenarios|scenario|alternatives|compare|
 const MODIFY = /\b(plutot|change|changer|modifie|modifier|decale|decaler|avance|avancer|recule|un autre lieu|autre endroit|ailleurs|pas ce lieu)\b/;
 const EVENTS = /\b(concert|concerts|spectacle|spectacles|theatre|expo|exposition|festival|soiree|soirees|agenda|que faire|qu est-ce qu il y a|quoi faire|sorties|evenement|evenements|danse|humour|marche de noel)\b/;
 const YES = /^\s*(oui|ok|d accord|vas-y|go|parfait|super|c est bon|ca marche|volontiers|allez)\b/;
-/** Freedom Life : trouver un moment / organiser autour d'une envie. */
+/** Life : trouver un moment / organiser autour d'une envie. */
 const ORGANIZE = /\b(quand (puis-je|puis je|est-ce que je peux|est ce que je peux|pourrais-je|pourrais je|je peux|pourrai-je)|trouve(r)?( moi| -moi|-moi)? (un|des) creneaux?|creneaux? libres?|un moment (libre )?pour|organise(r)? (ma|mes) (journee|semaine|journees)|caser|ou placer|a quel moment)\b/;
 /** Résumé de journée. */
 const DAY_SUMMARY = /\b(resume|resumer|recap|recapitule|qu est-ce que j ai|qu est ce que j ai|quoi de prevu|qu y a-t-il dans mon planning|mon programme|ma journee|ma journee de)\b/;
@@ -177,7 +177,7 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
   if (/\b(demarches?|dossiers? mdph|mdph|aah|rqth|pch|cmi|carte mobilite|echeances? administratives?|papiers)\b/.test(t) && !PLAN_VERB.test(t)) {
     const settings = await getSettings(ctx.userId);
     if (!settings.permissions.admin) {
-      return { text: 'Je n’ai pas accès à vos démarches. Si vous le souhaitez, autorisez « Freedom Admin » dans Copilot → Réglages ; sinon ouvrez directement Mes démarches.', payload: { type: 'action', label: 'Ouvrir mes démarches', route: '/admin' }, context: dctx, tool: 'admin' };
+      return { text: 'Je n’ai pas accès à vos démarches. Si vous le souhaitez, autorisez « Admin » dans Copilot → Réglages ; sinon ouvrez directement Mes démarches.', payload: { type: 'action', label: 'Ouvrir mes démarches', route: '/admin' }, context: dctx, tool: 'admin' };
     }
     const dl = await upcomingDeadlines(ctx.userId, 60, ctx.now, ctx.profile.timeZone);
     const n = await prisma.adminCase.count({ where: { userId: ctx.userId, status: { not: 'CLOSED' } } });
@@ -274,9 +274,9 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
     return { text: 'Pour quel lieu ? Cherchez d’abord un lieu ou un événement, puis demandez « comment y aller ».', payload: null, context: dctx };
   }
 
-  // 4 bis. Freedom Life : organisation autour d'une envie, résumé de journée.
+  // 4 bis. Life : organisation autour d'une envie, résumé de journée.
   if ((ORGANIZE.test(t) || (DAY_SUMMARY.test(t) && !PLAN_VERB.test(t))) && !(await getSettings(ctx.userId)).permissions.life) {
-    return { text: 'Vous n’avez pas autorisé le Copilot à lire votre planning (Freedom Life). Vous pouvez l’autoriser dans Copilot → Réglages.', payload: { type: 'action', label: 'Réglages du Copilot', route: '/assistant/settings' }, context: dctx, tool: 'permission' };
+    return { text: 'Vous n’avez pas autorisé le Copilot à lire votre planning (Life). Vous pouvez l’autoriser dans Copilot → Réglages.', payload: { type: 'action', label: 'Réglages du Copilot', route: '/assistant/settings' }, context: dctx, tool: 'permission' };
   }
   if (ORGANIZE.test(t)) {
     const intent = parseIntent(message, ctx.now, [], ctx.profile.timeZone);
@@ -303,7 +303,7 @@ export async function localTurn(ctx: ToolContext, message: string, dctx: DialogC
     return startPlan(ctx, message, dctx, 'plan');
   }
 
-  // 7. Événements (Freedom Night). « Trouve un concert accessible » vise plutôt une salle : l'accessibilité
+  // 7. Événements (Night). « Trouve un concert accessible » vise plutôt une salle : l'accessibilité
   // est connue pour les lieux, pas pour les événements (non publiée par la source).
   if (EVENTS.test(t) && !(FIND.test(t) && /\b(accessibles?|lieux?|salles?|endroits?)\b/.test(t))) {
     const input = await eventSearchInput(message, ctx);

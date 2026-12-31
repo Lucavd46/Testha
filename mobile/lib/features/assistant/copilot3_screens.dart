@@ -11,7 +11,7 @@ import '../life/life_event_form.dart';
 import '../life/life_providers.dart';
 import '../together/widgets.dart' show confirmTogether;
 
-/// Freedom Copilot 3.0 : ce que le Copilot peut lire, ce qu'il retient, et le résumé de la journée.
+/// Copilot 3.0 : ce que le Copilot peut lire, ce qu'il retient, et le résumé de la journée.
 /// La personne garde la main : chaque action est un bouton qu'elle touche elle-même.
 
 const copilotModuleIcons = {

@@ -172,7 +172,7 @@ async function main() {
         description: p.description,
         phone: p.phone,
         isDemo: true,
-        source: 'Données de démonstration UNLIMITED (fictives)',
+        source: 'Données de démonstration SEUIL (fictives)',
         attributes: {
           create: p.attrs.map(([key, value, status]) => ({
             key,

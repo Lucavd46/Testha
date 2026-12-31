@@ -45,7 +45,7 @@ class _ReuseScreenState extends ConsumerState<ReuseScreen> {
     try {
       await ref.read(repositoryProvider).createOutingTemplate(widget.planId, name);
       ref.invalidate(templatesProvider);
-      if (mounted) showDone(context, 'Modèle gardé, pour vous seul·e. Il est dans Freedom Planner.');
+      if (mounted) showDone(context, 'Modèle gardé, pour vous seul·e. Il est dans Planner.');
     } catch (e) {
       if (mounted) showMessage(context, ApiException.from(e).message);
     } finally {

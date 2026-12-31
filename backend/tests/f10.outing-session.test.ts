@@ -95,6 +95,8 @@ describe('Recette F10', () => {
     const s = await row();
     expect(paris(summary(s.content).home)).toBe('00:24');
     expect(s.content.steps[0]).toMatchObject({ kind: 'home_stop', way: 'outbound' });
+    // SEUIL J9 : dernière sortie possible du lieu pour être chez soi à 00 h 30.
+    expect(paris(s.content.exitBy!)).toBe('23:45');
     expect((await startSession(u.userId, planId, at('18:31'))).id).toBe(sessionId);
     await prisma.outingSession.deleteMany({ where: { id: sessionId } });
     await expect(startSession(u.userId, planId, at('20:00', '2027-01-15'))).rejects.toMatchObject({ code: 'too_early' });
@@ -132,6 +134,8 @@ describe('Recette F10', () => {
     // Ce qui est passé n'a pas bougé.
     const l = (await row()).content;
     expect(l.steps[0].kind).toBe('home_stop');
+    // Le retour a changé de mode : l'ancienne heure limite ne vaut plus rien.
+    expect(l.exitBy).toBeNull();
     expect(l.steps.at(-1)).toMatchObject({ kind: 'trip', way: 'inbound', minutes: 25 });
 
     // Revenir au premier déroulé : possible tant que le bus n'est pas parti, refusé ensuite.
@@ -177,6 +181,8 @@ describe('Recette F10', () => {
     expect(p.steps[0].way).toBe('outbound');
     expect(paris(p.home)).toBe('00:24');
     expect(p.redo.join(' ')).toMatch(/Prévenir le lieu : arrivée vers/);
+    const kept = (await applyProposal(u.userId, sessionId, { version: 1, proposalId: p.id }, at('18:31'))).content;
+    expect(paris(kept.exitBy!)).toBe('23:45');
   });
 
   it('accompagnant absent : jamais « continuer sans » si l’aide est indispensable', async () => {

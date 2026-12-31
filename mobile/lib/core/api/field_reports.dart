@@ -23,7 +23,7 @@ class OutingReview {
 
 class ReviewContext {
   final String planId, place, day;
-  /// Null : lieu d'un événement, sans fiche UNLIMITED.
+  /// Null : lieu d'un événement, sans fiche SEUIL.
   final String? placeId;
   final OutingReview? review;
   /// Écart mesuré avec accord, à confirmer.

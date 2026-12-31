@@ -25,7 +25,7 @@ export async function placeChanged(userId: string, plans: { id: string; content:
     const shown = content.place!;
     const place = places.find((x) => x.id === shown.placeId);
     if (!place) {
-      out.set(id, 'Ce lieu n’est plus disponible dans UNLIMITED.');
+      out.set(id, 'Ce lieu n’est plus disponible dans SEUIL.');
       continue;
     }
     // Plan enregistré avant que ces raisons existent, ou accord retiré : rien à comparer.

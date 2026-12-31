@@ -31,7 +31,7 @@ export async function loadSlots(userId: string, from: Date, to: Date) {
   ]);
   const tz = profile.timeZone;
   const routines = expandRoutines(profile.sensitive.routines, from, to, tz);
-  // Phase 3 : les routines Freedom Life (soins prescrits, aides…) sont respectées par le Planner et le Copilot.
+  // Phase 3 : les routines Life (soins prescrits, aides…) sont respectées par le Planner et le Copilot.
   const occurrences = expandLifeRoutines(lifeRoutines, from, to, tz);
   // Aides trouvées (F16) : respectées aussi. Celle prévue pour une sortie ne gêne pas cette sortie.
   const help = (await helpItems(userId, from, to, tz)).filter((h) => !h.forPlanId);
@@ -66,7 +66,7 @@ export const eventSchema = z
     location: z.string().trim().max(200).nullable().optional(),
     notes: z.string().trim().max(2000).nullable().optional(),
     isFixed: z.boolean().optional(),
-    // Phase 3 Freedom Life
+    // Phase 3 Life
     prescribed: z.boolean().optional(),
     helperId: z.string().uuid().nullable().optional(),
     prepMinutes: z.number().int().min(0).max(240).optional(),

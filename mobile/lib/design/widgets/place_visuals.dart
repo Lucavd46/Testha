@@ -134,7 +134,7 @@ class ProvenancePanel extends StatelessWidget {
           row(Icons.public_rounded, 'Source', '${pr.source ?? 'Inconnue'}${pr.license != null ? ' · ${pr.license}' : ''}'),
           if (pr.attribution != null) row(Icons.copyright_rounded, 'Attribution', pr.attribution!),
           row(Icons.update_rounded, pr.sourceDateLabel ?? 'Mise à jour à la source', pr.sourceUpdatedAt != null ? _date(pr.sourceUpdatedAt!) : 'Date non fournie par la source'),
-          if (pr.importedAt != null) row(Icons.download_done_rounded, 'Importé dans UNLIMITED', _date(pr.importedAt!)),
+          if (pr.importedAt != null) row(Icons.download_done_rounded, 'Importé dans SEUIL', _date(pr.importedAt!)),
         ],
         row(
           Icons.fact_check_rounded,

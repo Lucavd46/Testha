@@ -2,15 +2,17 @@
 
 > **Brouillon à relire par un juriste.** À remettre **avant** l'inscription, avec la [politique de confidentialité](POLITIQUE_CONFIDENTIALITE.md) et les [conditions](CONDITIONS_BETA.md). Prévoir une version lisible par lecteur d'écran, en gros caractères et à l'oral.
 
-## Merci de tester UNLIMITED
+## Merci de tester SEUIL
 
-**Ce que c'est.** Une application qui aide à trouver des lieux, préparer des sorties et organiser son planning. Elle n'est pas terminée : il y aura des erreurs.
+**Ce que c'est.** Une application qui aide à préparer une sortie à Nancy, aller et retour. Elle n'est pas terminée : il y aura des erreurs.
+
+**Pour qui.** Personnes de 18 ans et plus, sur invitation.
 
 **Ce que ce n'est pas.** Ni un service médical, ni un service d'urgence. **En danger : 112, ou SMS au 114.** Gardez votre moyen habituel pour vos soins et rendez-vous importants.
 
 **C'est gratuit et volontaire.** Vous arrêtez quand vous voulez, sans raison à donner et sans conséquence.
 
-**Avant de sortir.** Une information d'accessibilité peut être fausse ou ancienne. Appelez le lieu si un obstacle vous bloquerait. Ayez un plan de retour.
+**Avant de sortir.** Chaque information dit d'où elle vient : « Vérifié » (vu sur place), « Confirmé », « Déclaré » (non vérifié) ou « Inconnu ». Elle peut quand même être fausse ou ancienne. Appelez le lieu si un obstacle vous bloquerait. Ayez un plan de retour.
 
 **Vos informations**
 - N'écrivez que ce que vous voulez. Vous pouvez tester avec un pseudo et des besoins inventés.
@@ -28,18 +30,7 @@
 
 ---
 
-## Tu as entre 15 et 17 ans
-
-*À utiliser seulement si luca et le juriste ouvrent la bêta aux mineurs. Sinon, retirer cet encart.*
-
-> - Tu choisis ce que tu dis. Tu n'as jamais à expliquer ton handicap.
-> - Parles-en à un parent ou à un adulte de confiance avant de commencer. [Accord d'un parent : à décider avec le juriste.]
-> - Dans Together, tu ne peux parler qu'avec des personnes qui ont déclaré entre 15 et 17 ans. **Mais nous ne vérifions pas les âges : quelqu'un peut mentir.**
-> - Ne donne ni ton adresse, ni ton école, ni ton numéro. N'envoie pas de photo intime, même si on insiste.
-> - Une première rencontre se fait dans un lieu public, avec un adulte prévenu.
-> - Quelqu'un te met mal à l'aise ? Bloque, signale, parles-en. Ce n'est pas ta faute.
-> - Harcèlement ou violence en ligne : **3018**, gratuit [horaires à vérifier]. Enfant en danger : **119**. Danger immédiat : **112** ou SMS au **114**.
-> - Tu peux demander à effacer tes informations, à tout moment. Tes parents peuvent aussi nous écrire.
+**Une information fausse vous a été donnée comme sûre ?** Dites-le tout de suite : le test s'arrête pour tout le monde le temps de corriger.
 
 ---
 

@@ -1,14 +1,10 @@
-# UNLIMITED — Vis ta vie, pas tes contraintes.
+# SEUIL. Sortir, et rentrer, en confiance.
 
-Application mobile pour les personnes en situation de handicap, en particulier les jeunes adultes qui veulent sortir, voyager, rencontrer du monde et s'organiser librement. UNLIMITED n'est pas un logiciel médical : c'est une app lifestyle, accessible dès le premier commit.
+Application mobile pour préparer une sortie à Nancy en fauteuil ou à mobilité réduite, de la porte de chez soi jusqu'au retour. Pour chaque maillon, SEUIL dit ce qui est vérifié, ce qui est seulement déclaré et ce qu'on ne sait pas. **Une accessibilité inconnue n'est jamais présentée comme garantie.**
 
-**Fonctionnalité phare : Freedom Planner.** Vous écrivez une envie (« Je veux aller à un concert samedi soir avec mes amis ») ; l'app construit un plan en 8 étapes : accessibilité du lieu, billets et places PMR, transport, contraintes horaires, routines, préparation, plan B, planning complet. Vous validez, rien n'est réservé sans vous.
-
-> **État : V2 + Phase 2 « Freedom Intelligence » sur la branche `claude/unlimited-v2` (PR #1, non fusionnée).**
-> - Données **réelles** pour Nancy et Vandœuvre-lès-Nancy : lieux (Acceslibre, OSM), sorties (DATAtourisme), horaires STAN.
-> - Données **fictives** séparées, marquées « DÉMO ».
+> **État au 30/12/2026 : rien n'est en ligne, aucun testeur invité.** Bêta prévue pour des adultes, sur invitation. SEUIL est la suite d'UNLIMITED : les identifiants techniques gardent l'ancien nom. Together, Life et Admin existent dans le code et sont fermés.
 >
-> Voir [P2_CHANGES.md](P2_CHANGES.md), [PROGRESS.md](PROGRESS.md) et [TEST_REPORT.md](TEST_REPORT.md).
+> Avant toute mise en ligne : [liste de lancement](docs/CHECKLIST_LANCEMENT.md). Essai sur téléphone : [protocole](docs/TALKBACK_PROTOCOL.md). Vraies sorties : [carnet](docs/CARNET_3_SORTIES.md). Relevés sur place : `tools/terrain/releve.html` puis `npm run import:terrain`.
 
 ![Captures](docs/screenshots/02-home.png)
 

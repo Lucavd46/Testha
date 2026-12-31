@@ -2,7 +2,7 @@ import type { EventCategory, LifeRoutine, RoutineException } from '@prisma/clien
 import { addLocalDays, atLocalTime, daysBetween, DEFAULT_TZ, localDateStr, localParts, startOfLocalDay } from '../../lib/tz';
 
 /**
- * Freedom Life : dépliage des routines récurrentes en occurrences concrètes.
+ * Life : dépliage des routines récurrentes en occurrences concrètes.
  *
  * Tout est calculé dans le fuseau de l'utilisateur (jours, heures, changements d'heure) :
  *  - DAILY   : tous les N jours depuis la date de début ;

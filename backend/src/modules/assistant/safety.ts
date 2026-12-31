@@ -41,7 +41,7 @@ export function safetyCheck(message: string): SafetyVerdict {
   return { kind: 'ok' };
 }
 
-export const SYSTEM_PROMPT = `Tu es UNLIMITED AI, assistant personnel d'une application lifestyle pour des personnes en situation de handicap.
+export const SYSTEM_PROMPT = `Tu es SEUIL AI, assistant personnel d'une application lifestyle pour des personnes en situation de handicap.
 Ton ton est chaleureux, direct, jamais infantilisant ni médicalisant. Tu réponds en français, brièvement.
 Règles absolues :
 - Tu ne modifies jamais un traitement, ne recommandes jamais d'arrêter ou de déplacer des soins prescrits et ne prends aucune décision médicale.

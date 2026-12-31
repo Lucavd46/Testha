@@ -38,7 +38,7 @@ export async function newUser(overrides: Record<string, unknown> = {}) {
 }
 export type TestUser = Awaited<ReturnType<typeof newUser>>;
 
-/** Donne l'accord demandé avant d'enregistrer des besoins ou un Freedom Pass. */
+/** Donne l'accord demandé avant d'enregistrer des besoins ou un Pass. */
 export const grantNeeds = (u: TestUser) => u.patch('/api/v1/me/profile', needsConsent);
 
 /** Profil type : fauteuil électrique, besoins d'entrée/toilettes/porte. */

@@ -4,13 +4,13 @@ import { prisma } from '../lib/prisma';
 import { PILOT_DIR, PILOT_ZONES, retireBounds, zoneFiles, type BBox } from './pilot';
 
 /**
- * Import des événements réels Freedom Night (instantané produit par tools/pilot-data/build_events.py
+ * Import des événements réels Night (instantané produit par tools/pilot-data/build_events.py
  * à partir de DATAtourisme, Licence Ouverte / Etalab).
  *
  *  - jamais isDemo ; aucun champ complété ou deviné : ce que la source ne publie pas reste null ;
  *  - idempotent : upsert par (source, sourceId) ;
  *  - retire (CLI uniquement) : supprime les événements de la source absents de l'instantané ;
- *  - lien vers un lieu UNLIMITED seulement si coordonnées à moins de 40 m ET nom de lieu proche.
+ *  - lien vers un lieu SEUIL seulement si coordonnées à moins de 40 m ET nom de lieu proche.
  */
 export interface SnapshotEvent {
   sourceId: string;

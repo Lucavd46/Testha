@@ -4,7 +4,7 @@ import 'package:unlimited/core/api/repository.dart';
 import 'helpers.dart';
 import 'together_test.dart' show reveal;
 
-/// Vague 3 : Freedom Admin et Freedom Copilot 3.0 (fixtures capturées depuis l'API locale, données fictives).
+/// Vague 3 : Admin et Copilot 3.0 (fixtures capturées depuis l'API locale, données fictives).
 class Wave3Repository extends FakeRepository {
   CopilotSettings settings = CopilotSettings.fromJson(fixture('copilot_settings'));
   List<CopilotMemoryItem> memory = (fixture('copilot_memory')['items'] as List).map((e) => CopilotMemoryItem.fromJson((e as Map).cast())).toList();
@@ -66,7 +66,7 @@ String _location(Harness h) => h.router.routerDelegate.currentConfiguration.matc
 Finder _buttonWithText(String text) => find.ancestor(of: find.text(text), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
 
 void main() {
-  group('Freedom Admin', () {
+  group('Admin', () {
     testWidgets('sans accord : refuser ne crée rien, accepter crée la démarche', (tester) async {
       final repo = Wave3Repository()..needsConsent = false;
       final h = await pumpApp(tester, location: '/admin', repoOverride: repo);
@@ -132,7 +132,7 @@ void main() {
       await tester.tap(find.text('Comprendre'));
       await tester.pumpAndSettle();
       await reveal(tester, find.textContaining('Vérifiée par l’éditeur le 14 septembre 2026'));
-      expect(find.textContaining('Relue par UNLIMITED le 24 décembre 2026'), findsWidgets);
+      expect(find.textContaining('Relue par SEUIL le 24 décembre 2026'), findsWidgets);
       // Les actions principales restent en bas, sans geste complexe.
       final letter = _buttonWithText('Courrier');
       expect(tester.getRect(letter).top, greaterThan(915 * 0.75));
@@ -159,11 +159,11 @@ void main() {
     });
   });
 
-  group('Freedom Copilot 3.0', () {
+  group('Copilot 3.0', () {
     testWidgets('réglages : modules autorisés, mémoire visible et effaçable', (tester) async {
       final h = await pumpApp(tester, location: '/assistant/settings', repoOverride: Wave3Repository());
-      expect(find.text('Freedom Together'), findsOneWidget);
-      final together = find.ancestor(of: find.text('Freedom Together'), matching: find.byType(SwitchListTile));
+      expect(find.text('Together'), findsOneWidget);
+      final together = find.ancestor(of: find.text('Together'), matching: find.byType(SwitchListTile));
       await reveal(tester, together);
       expect(tester.widget<SwitchListTile>(together).value, isFalse);
       await tester.tap(together);

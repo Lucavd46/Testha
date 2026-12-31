@@ -4,6 +4,8 @@
 # L'application de test est compilée une fois, installée sur les deux, puis lancée sans l'outil flutter :
 # le rôle est déposé dans le dossier privé de l'application, qui y écrit ses étapes et son résultat.
 set -euo pipefail
+# Quoi qu'il arrive, arrêter ce qui tourne en arrière-plan : sinon le job GitHub attend sa limite de 45 minutes.
+trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 cd "$(dirname "$0")/.."
 OUT=build/e2e
 mkdir -p "$OUT/frames" "$OUT/steps"

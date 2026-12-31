@@ -242,7 +242,7 @@ void main() {
     });
 
     testWidgets('aucune solution : dit, avec une suite possible', (tester) async {
-      final repo = FakeRepository()..fallbacksJson = {'issues': ['place'], 'placeGone': true, 'solutions': <Map>[], 'excluded': ['2 solutions écartées : elles tombaient pendant un soin.'], 'note': 'Aucune solution trouvée avec les informations connues d’UNLIMITED.'};
+      final repo = FakeRepository()..fallbacksJson = {'issues': ['place'], 'placeGone': true, 'solutions': <Map>[], 'excluded': ['2 solutions écartées : elles tombaient pendant un soin.'], 'note': 'Aucune solution trouvée avec les informations connues de SEUIL.'};
       await pumpApp(tester, location: '/plans/p1/imprevu', repoOverride: repo);
       await tester.tap(find.text('Le lieu'));
       await tester.pumpAndSettle();

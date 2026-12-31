@@ -295,7 +295,7 @@ class _SpontaneousScreenState extends ConsumerState<SpontaneousScreen> {
         const SizedBox(height: Space.s),
         for (final o in r.toCheck) _OptionCard(o),
       ],
-      if (none && r.excluded.isEmpty) Text(r.demo ? 'Aucun exemple pour ce moment.' : 'Aucun lieu ni événement connu d’UNLIMITED à ${r.city} pour ce moment.'),
+      if (none && r.excluded.isEmpty) Text(r.demo ? 'Aucun exemple pour ce moment.' : 'Aucun lieu ni événement connu de SEUIL à ${r.city} pour ce moment.'),
       if (r.unlocks.isNotEmpty) ...[
         const SectionHeader('Changer une seule chose'),
         for (final u in r.unlocks)

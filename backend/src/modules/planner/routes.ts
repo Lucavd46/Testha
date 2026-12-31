@@ -14,6 +14,7 @@ import { helpLeft } from '../help/service';
 import { doorInZone } from './doorToDoor';
 import { endSession } from '../outing/session';
 import { addAnswer, answerSchema, answerUpdateSchema, questionsFor, removeAnswer, updateAnswer } from './questions';
+import { outingIntentSchema, understand } from './outingIntent';
 import { checkOuting, outingCheckSchema, outingSaveSchema, saveOuting } from './outingCheck';
 import { eventVisibility } from '../events/routes';
 import { reasonLabel } from '../places/accessibility';
@@ -91,6 +92,14 @@ plannerRouter.get(
   ah(async (req, res) => {
     const plans = await prisma.plan.findMany({ where: { userId: uid(req), status: { not: 'CANCELLED' } }, orderBy: { date: 'asc' }, take: 50 });
     res.json({ items: plans.filter(visiblePlan).map(serialize) });
+  }),
+);
+
+/** SEUIL : ce que l'app a compris d'une envie, et trois choix au plus. Lecture seule. */
+plannerRouter.post(
+  '/outing-intents',
+  ah(async (req, res) => {
+    res.json(await understand(uid(req), outingIntentSchema.parse(req.body)));
   }),
 );
 
@@ -344,7 +353,7 @@ plannerRouter.post(
         data: [
           // Un seul rappel par sortie, avant le départ : aux délais choisis par la personne, comme pour ses autres rendez-vous.
           { userId, planId: plan.id, category: 'TRANSPORT', title: `Trajet aller — ${place.name}`, startAt: new Date(w.departure), endAt: new Date(w.start), location, reminderMinutes: profile.sensitive.life.defaultReminderMinutes },
-          { userId, planId: plan.id, category: 'OUTING', title: plan.title, startAt: new Date(w.start), endAt: new Date(w.end), location, notes: 'Créé par Freedom Planner' },
+          { userId, planId: plan.id, category: 'OUTING', title: plan.title, startAt: new Date(w.start), endAt: new Date(w.end), location, notes: 'Créé par Planner' },
           { userId, planId: plan.id, category: 'TRANSPORT', title: 'Trajet retour', startAt: new Date(w.end), endAt: new Date(w.homeArrival) },
         ],
       });

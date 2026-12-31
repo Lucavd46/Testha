@@ -88,7 +88,7 @@ void main() {
       expect(a.calls.length, 3);
     });
 
-    test('erreur de l’API (409, 503 avec corps UNLIMITED) : jamais rejouée', () async {
+    test('erreur de l’API (409, 503 avec corps SEUIL) : jamais rejouée', () async {
       final (api, a) = await apiWith([
         (409, {'error': {'code': 'email_taken', 'message': 'Un compte existe déjà avec cette adresse'}}),
       ]);

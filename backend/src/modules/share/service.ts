@@ -7,7 +7,7 @@ import { logger } from '../../lib/logger';
 import { randomToken, sha256 } from '../../lib/crypto';
 
 /**
- * Liens de partage révocables (planning sélectif, abonnement iCalendar, Freedom Pass).
+ * Liens de partage révocables (planning sélectif, abonnement iCalendar, Pass).
  *  - le jeton (48 octets aléatoires) n'est renvoyé qu'à la création ; seule son empreinte est stockée ;
  *  - chaque lien a une date d'expiration ; un lien expiré ou révoqué répond 410 et son contenu figé est effacé ;
  *  - le titulaire voit le nombre de consultations et la dernière date, jamais qui a consulté (aucune IP stockée).

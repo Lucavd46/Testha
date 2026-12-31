@@ -1,4 +1,4 @@
-/// Modèles de la vague 3 : Freedom Admin (démarches) et Freedom Copilot 3.0 (permissions, mémoire, résumé).
+/// Modèles de la vague 3 : Admin (démarches) et Copilot 3.0 (permissions, mémoire, résumé).
 library;
 
 import 'pieces.dart';

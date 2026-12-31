@@ -48,8 +48,8 @@ void main() {
     await waitFor(tester, find.text('Profil'));
     await tester.tap(find.text('Profil'));
     await hold(tester, 2);
-    await reveal(tester, find.text('Freedom Together'));
-    await tester.tap(find.text('Freedom Together'));
+    await reveal(tester, find.text('Together'));
+    await tester.tap(find.text('Together'));
     await waitFor(tester, find.text('Accès suspendu'));
     expect(find.text('Plusieurs invitations répétées ont été signalées.'), findsOneWidget);
     expect(find.text('Mes groupes privés'), findsNothing);

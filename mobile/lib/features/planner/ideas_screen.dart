@@ -263,7 +263,7 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
   /// Aucun résultat : chaque filtre dit ce qu'il écarte ; la personne choisit celui à assouplir.
   List<Widget> _blocked(IdeasResult r, Palette p) => [
         if (r.blockers.isEmpty) ...[
-          Text(r.demo ? 'Aucun exemple pour ce moment.' : 'Aucun lieu ni événement connu d’UNLIMITED à ${r.city} pour ce moment.'),
+          Text(r.demo ? 'Aucun exemple pour ce moment.' : 'Aucun lieu ni événement connu de SEUIL à ${r.city} pour ce moment.'),
           const SizedBox(height: Space.s),
         ] else
           Padding(padding: const EdgeInsets.only(bottom: Space.s), child: Text('Voici ce qui bloque. Rien n’est changé sans vous.', style: TextStyle(color: p.muted))),

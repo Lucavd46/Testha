@@ -186,7 +186,7 @@ describe('F21 — liens, rappel, confidentialité', () => {
     const rem = (await u.get(`/api/v1/life/reminders?from=${day(0)}T00:00:00Z&to=${day(7)}T00:00:00Z`)).body.reminders;
     const mine = rem.find((x: any) => x.id === `request:${r.id}`);
     expect(mine.title).toContain('Relance prévue');
-    expect(mine.publicText).toBe('Rappel UNLIMITED : une réponse est attendue');
+    expect(mine.publicText).toBe('Rappel SEUIL : une réponse est attendue');
     expect((await send(r, { op: 'followUp', on: day(-2) })).body.error.code).toBe('past_date');
     expect((await u.post('/api/v1/requests', { clientId: randomUUID(), title: 'x', kind: 'other', planId: randomUUID() })).body.error.code).toBe('no_link');
   });

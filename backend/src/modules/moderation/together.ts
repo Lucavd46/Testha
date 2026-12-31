@@ -1,4 +1,4 @@
-// Modération de Freedom Together. Le rôle est vérifié par moderationRouter, qui monte ce routeur.
+// Modération de Together. Le rôle est vérifié par moderationRouter, qui monte ce routeur.
 // Chaque mesure est décidée par une personne, motivée, et contestable une fois.
 import { Router } from 'express';
 import { z } from 'zod';

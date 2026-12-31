@@ -138,7 +138,7 @@ describe('Envoi', () => {
     // Contenu complet : toute donnée ajoutée plus tard fera échouer ce test.
     expect(sent[0].message).toEqual({
       fid: b.fid,
-      notification: { title: 'UNLIMITED', body: 'Du nouveau dans Together' },
+      notification: { title: 'SEUIL', body: 'Du nouveau dans Together' },
       data: { 'unlimited_route': '/together' },
       android: { priority: 'HIGH', ttl: '86400s', collapse_key: 'together', notification: { channel_id: 'together', tag: 'together', visibility: 'PRIVATE' } },
     });

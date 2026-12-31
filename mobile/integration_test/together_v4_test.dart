@@ -1,4 +1,4 @@
-// Freedom Together V4 de bout en bout, contre l'API et PostgreSQL réels : discussion de groupe, non lus,
+// Together V4 de bout en bout, contre l'API et PostgreSQL réels : discussion de groupe, non lus,
 // sondage transformé en sortie, accessibilité du lieu, tâches, trajet volontaire, partage choisi,
 // notification locale et perte d'accès. Samir et Lina sont deux comptes réels pilotés par l'API.
 import 'package:flutter/material.dart';

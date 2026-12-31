@@ -90,7 +90,7 @@ bool isTransient(DioException e) {
   if (!_isReadOnly(e.requestOptions.method)) return false;
   if (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout) return true;
   final s = e.response?.statusCode;
-  // 502/503/504 renvoyés par la passerelle de l'hébergeur (pas de corps d'erreur UNLIMITED).
+  // 502/503/504 renvoyés par la passerelle de l'hébergeur (pas de corps d'erreur SEUIL).
   final fromApi = e.response?.data is Map && (e.response!.data as Map)['error'] is Map;
   return (s == 502 || s == 503 || s == 504) && !fromApi;
 }

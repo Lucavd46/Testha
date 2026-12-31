@@ -34,7 +34,7 @@
 
 ### HDS
 
-La certification est exigée quand des données recueillies lors d'activités de prévention, de diagnostic, de soins ou de suivi social et médico-social sont confiées à un tiers ([art. L1111-8](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571347), [CNIL](https://www.cnil.fr/fr/applications-mobiles-en-sante-et-protection-des-donnees-personnelles-les-questions-se-poser)). **A priori non requise** ici : la personne saisit elle-même, pour elle-même, sans professionnel. À confirmer (question 2).
+La certification est exigée quand des données recueillies lors d'activités de prévention, de diagnostic, de soins ou de suivi social et médico-social sont confiées à un tiers ([art. L1111-8](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571347), [CNIL](https://www.cnil.fr/fr/applications-mobiles-en-sante-et-protection-des-donnees-personnelles-les-questions-se-poser)). La personne saisit elle-même, pour elle-même, sans professionnel, ce qui plaidait pour « non requise ». Mais le Conseil d'État a jugé le 15/12/2026 que l'article ne prévoit pas d'exception à la certification ([n° 498542](https://www.conseil-etat.fr/fr/arianeweb/CE/decision/2026-12-15/498542)). **Ne rien mettre en ligne avant la réponse du juriste** (question 2).
 
 **Si elle l'était**, le plan de `docs/DEPLOYMENT.md` ne suffirait pas. La [page HDS de Scaleway](https://www.scaleway.com/en/security-and-compliance/hds/) cite notamment instances, stockage bloc et objet, Dedibox, Elastic Metal, VPC, répartiteur de charge et Kapsule. **Serverless Containers et Serverless SQL Database n'y figurent pas.** La couverture demande aussi un contrat propre. À faire confirmer par l'hébergeur.
 

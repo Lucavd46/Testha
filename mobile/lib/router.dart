@@ -89,6 +89,8 @@ import 'features/planner/outing_check_screen.dart';
 import 'features/planner/venue_questions_screen.dart';
 import 'features/planner/plan_edit_screen.dart';
 import 'features/planner/plan_screens.dart';
+import 'features/planner/prepare_screen.dart';
+import 'features/planner/share_outing_screen.dart';
 import 'features/profile/account_screens.dart';
 import 'features/profile/legal_screen.dart';
 import 'features/profile/profile_screens.dart';
@@ -149,8 +151,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(initialMessage: s.uri.queryParameters['q'], planId: s.uri.queryParameters['planId'])),
       ],
       GoRoute(path: '/places/:id', builder: (_, s) => PlaceDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/planner', builder: (_, s) => PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
+      GoRoute(path: '/planner', builder: (_, s) => beta ? PrepareScreen(initial: s.uri.queryParameters['q']) : PlannerScreen(initialIntent: s.uri.queryParameters['q'], placeId: s.uri.queryParameters['placeId'])),
       GoRoute(path: '/plans/:id', builder: (_, s) => PlanDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/plans/:id/partager', builder: (_, s) => ShareOutingScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/plans/:id/edit', builder: (_, s) => PlanEditScreen(planId: s.pathParameters['id']!, departAt: s.uri.queryParameters['depart'])),
       GoRoute(path: '/plans/:id/questions', builder: (_, s) => VenueQuestionsScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/outing', builder: (_, _) => const OutingScreen()),
@@ -220,7 +223,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/moderation/:kind', builder: (_, s) => ModerationQueueScreen(key: ValueKey(s.uri.path), kind: s.pathParameters['kind']!)),
       GoRoute(path: '/events', builder: (_, _) => Scaffold(appBar: AppBar(title: const Text('Concerts et sorties')), body: const EventsBrowser())),
       GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
-      // Phase 3 : Freedom Life (fonctions secondaires du Planning) et Freedom Pass.
+      // Phase 3 : Life (fonctions secondaires du Planning) et Pass.
       GoRoute(path: '/life/routines', builder: (_, _) => const RoutinesScreen()),
       GoRoute(path: '/life/helpers', builder: (_, _) => const HelpersScreen()),
       GoRoute(path: '/life/help', builder: (_, _) => const HelpScreen()),
@@ -265,7 +268,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/together/notifications', builder: (_, _) => const TogetherNotificationsScreen()),
       GoRoute(path: '/together/thread/:id', builder: (_, s) => TogetherThreadScreen(connectionId: s.pathParameters['id']!)),
       GoRoute(path: '/together/thread/:id/outing', builder: (_, s) => TogetherOutingFormScreen(connectionId: s.pathParameters['id']!)),
-      // Vague 3 : Freedom Admin et Copilot 3.0.
+      // Vague 3 : Admin et Copilot 3.0.
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/admin/pieces', builder: (_, _) => const PiecesScreen()),
       GoRoute(path: '/admin/pieces/add', builder: (_, s) => PieceFormScreen(pieceId: s.uri.queryParameters['pieceId'], caseId: s.uri.queryParameters['caseId'], slot: s.uri.queryParameters['slot'], label: s.uri.queryParameters['label'])),

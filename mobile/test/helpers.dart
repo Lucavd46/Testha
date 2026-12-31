@@ -37,6 +37,8 @@ import 'package:unlimited/core/api/phrases.dart';
 import 'package:unlimited/features/trips/trip_dossier_screen.dart' show TicketPicker, ticketPickerProvider;
 import 'package:unlimited/core/offline/private_files.dart';
 import 'package:unlimited/core/api/outing_check.dart';
+import 'package:unlimited/core/api/outing_intent.dart';
+import 'package:unlimited/seuil.dart';
 import 'package:unlimited/core/api/outing_session.dart' show Replan;
 import 'package:unlimited/core/api/plan_edit.dart';
 import 'package:unlimited/core/api/plan_questions.dart';
@@ -54,7 +56,7 @@ import 'package:unlimited/router.dart';
 /// Fixtures = réponses réelles capturées depuis l'API locale avec les données de démo.
 Map<String, dynamic> fixture(String name) => jsonDecode(File('test/fixtures/$name.json').readAsStringSync()) as Map<String, dynamic>;
 
-/// Les fixtures Freedom Life ont été capturées pour la semaine du lundi 4 janvier 2027 :
+/// Les fixtures Life ont été capturées pour la semaine du lundi 4 janvier 2027 :
 /// on les décale d'un nombre entier de semaines vers la période demandée (jours de la semaine conservés).
 final _isoDateTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$');
 final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -141,7 +143,7 @@ class FakeRepository extends Repository {
     ]);
   }
 
-  // ── Freedom Together V4 : état en mémoire, réponses au format réel de l'API ──
+  // ── Together V4 : état en mémoire, réponses au format réel de l'API ──
   List<TogetherGroup> groups = const [];
   List<TogetherGroupMessage> groupMessages = const [];
   List<TogetherPoll> polls = const [];
@@ -1129,6 +1131,14 @@ class FakeRepository extends Repository {
 
   ApiException? outingError;
   @override
+  Future<OutingIntent> outingIntent(Map<String, Object?> body) async {
+    intentBodies.add(body);
+    if (outingError != null) throw outingError!;
+    return OutingIntent.fromJson(intentJson!);
+  }
+  final intentBodies = <Map<String, Object?>>[];
+  Map<String, dynamic>? intentJson;
+  @override
   Future<OutingCheck> checkOuting(Map<String, dynamic> body) async {
     outingBodies.add(body);
     if (outingError != null) throw outingError!;
@@ -1440,6 +1450,7 @@ Future<Harness> pumpApp(
   FileSharer? sharer,
   Future<bool> Function(String? phone, String text)? openMessages,
   MemoryOfflineCache? offline,
+  bool seuil = false,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -1455,6 +1466,7 @@ Future<Harness> pumpApp(
     retry: (_, _) => null,
     overrides: [
       sharedPrefsProvider.overrideWithValue(sp),
+      seuilProvider.overrideWithValue(seuil),
       tokenStorageProvider.overrideWithValue(storage),
       repositoryProvider.overrideWithValue(repo),
       offlineCacheProvider.overrideWithValue(cache),

@@ -8,7 +8,7 @@ import { scheduleEvidenceRetention } from './modules/moderation/together';
 import { schedulePushRetention } from './modules/push/service';
 import { scheduleShareRetention } from './modules/share/service';
 
-const server = createApp().listen(config.PORT, () => logger.info(`API UNLIMITED sur :${config.PORT}`));
+const server = createApp().listen(config.PORT, () => logger.info(`API SEUIL sur :${config.PORT}`));
 
 scheduleRetention();
 scheduleEvidenceRetention();

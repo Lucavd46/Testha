@@ -4,6 +4,8 @@
 # ce qu'une personne ferait sur le téléphone (étapes « cmd-… »). API réelle sur le port 3000 de l'hôte.
 # Usage : e2e_recette.sh [recette|recits]   (« recits » : les trois récits de F30, même écran avant et après l'arrêt forcé)
 set -euo pipefail
+# Quoi qu'il arrive, arrêter ce qui tourne en arrière-plan : sinon le job GitHub attend sa limite de 45 minutes.
+trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 cd "$(dirname "$0")/.."
 OUT=build/e2e
 SUITE=${1:-recette}

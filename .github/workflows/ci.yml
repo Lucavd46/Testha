@@ -79,6 +79,9 @@ jobs:
           flutter-version: '3.38.5'
           channel: stable
           cache: true
+      - name: Outils Android de compilation (nouvel essai si un téléchargement est abîmé)
+        working-directory: .
+        run: bash mobile/tool/android_sdk_ci.sh
       - name: APK de test (HTTP local autorisé)
         env:
           ORG_GRADLE_PROJECT_allowCleartext: 'true'
@@ -179,6 +182,8 @@ jobs:
       - name: Montage de la vidéo à deux téléphones
         if: matrix.suite == 'duo'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Outils Android de compilation (nouvel essai si un téléchargement est abîmé)
+        run: bash mobile/tool/android_sdk_ci.sh
       - name: Émulateur Android 14 (x86_64) + parcours E2E
         uses: reactivecircus/android-emulator-runner@v2
         with:

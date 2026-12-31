@@ -3,6 +3,8 @@
 # Usage : e2e_android.sh [app|together|vagues]   (« app » : parcours général ; « together » : Together, puis petit écran)
 # Prérequis : API SEUIL joignable sur l'hôte au port 3000 (10.0.2.2 depuis l'émulateur).
 set -euo pipefail
+# Quoi qu'il arrive, arrêter ce qui tourne en arrière-plan : sinon le job GitHub attend sa limite de 45 minutes.
+trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 cd "$(dirname "$0")/.."
 SUITE=${1:-app}
 OUT=build/e2e
@@ -96,7 +98,7 @@ run_target() {
     --dart-define=API_URL=http://10.0.2.2:3000 2>&1 | tee -a "$OUT/flutter-test.log" || {
     status=$?
     # Parcours en échec : dernier écran vu et dernières réponses de l'API, lisibles dans le journal.
-    last=$(ls -t "$OUT/frames/"*.png 2>/dev/null | head -1)
+    last=$(ls -t "$OUT/frames/"*.png 2>/dev/null | head -1 || true)
     [ -n "$last" ] && cp "$last" "$OUT/steps/echec-${1%_test.dart}.png"
     echo "== Dernières requêtes de l'API ($1) =="
     grep -ao '"method":"[A-Z]*","url":"[^"?]*\|"statusCode":[0-9]*' "$OUT/../../../api.log" 2>/dev/null | tail -40 || true
